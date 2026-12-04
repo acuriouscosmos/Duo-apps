@@ -1,0 +1,164 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App folder under apps/
+        default: DuoStarter
+      testflight:
+        description: Upload to TestFlight
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.app || 'DuoStarter' }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  APP: ${{ inputs.app || 'DuoStarter' }}
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode 27
+        run: |
+          ls -d /Applications/Xcode*.app
+          xc=$(ls -d /Applications/Xcode*27*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [[ -n "$xc" ]]; then sudo xcode-select -s "$xc"; fi
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Compute bundle ID
+        run: |
+          owner=$(tr '[:upper:]' '[:lower:]' <<< "$GITHUB_REPOSITORY_OWNER")
+          owner="${owner//[^a-z0-9-]/-}"
+          echo "BUNDLE_ID=io.github.${owner}.${APP}" >> "$GITHUB_ENV"
+          echo "APP_DIR=$GITHUB_WORKSPACE/apps/$APP" >> "$GITHUB_ENV"
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd "$APP_DIR" && xcodegen generate
+
+      - name: Simulator build (unsigned)
+        run: |
+          cd "$APP_DIR"
+          mkdir -p "$RUNNER_TEMP/logs"
+          xcodebuild -project "$APP.xcodeproj" -scheme "$APP" -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/sim" \
+            CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            build 2>&1 | tee "$RUNNER_TEMP/logs/sim-build.log" | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' || true
+          grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/logs/sim-build.log"
+
+      - name: iPhone Duo simulator screenshot
+        continue-on-error: true
+        run: |
+          app_path=$(find "$RUNNER_TEMP/sim/Build/Products" -maxdepth 2 -name "$APP.app" | head -1)
+          scripts/sim_screenshot.sh "$app_path" "$BUNDLE_ID" "$RUNNER_TEMP/screenshots"
+
+      - name: Decide on TestFlight upload
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          WANT: ${{ inputs.testflight }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          upload=true
+          if [[ "$EVENT" == "pull_request" ]]; then upload=false; fi
+          if [[ "$EVENT" == "workflow_dispatch" && "$WANT" != "true" ]]; then upload=false; fi
+          if [[ -z "$ASC_KEY_ID" || -z "$ASC_ISSUER_ID" || -z "$ASC_KEY_P8" || -z "$APPLE_TEAM_ID" ]]; then
+            echo "::notice::TestFlight secrets not set yet; built for simulator only"
+            upload=false
+          fi
+          echo "upload=$upload" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare App Store Connect
+        if: steps.gate.outputs.upload == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          key_dir="$RUNNER_TEMP/asc"; mkdir -p "$key_dir"
+          key_path="$key_dir/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$key_path"
+          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+          "$RUNNER_TEMP/venv/bin/python" scripts/asc_prepare.py --bundle-id "$BUNDLE_ID" --name "$APP"
+
+      - name: Archive (signed)
+        if: steps.gate.outputs.upload == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cd "$APP_DIR"
+          xcodebuild -project "$APP.xcodeproj" -scheme "$APP" -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/$APP.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
+            archive 2>&1 | tee "$RUNNER_TEMP/logs/archive.log" | grep -E 'error:|warning:|ARCHIVE (SUCCEEDED|FAILED)' || true
+          grep -q 'ARCHIVE SUCCEEDED' "$RUNNER_TEMP/logs/archive.log"
+
+      - name: Export and upload to TestFlight
+        if: steps.gate.outputs.upload == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          opts="$RUNNER_TEMP/ExportOptions.plist"
+          cp "$APP_DIR/ExportOptions.plist" "$opts"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$opts"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/$APP.xcarchive" \
+            -exportOptionsPlist "$opts" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/logs/export.log"
+          grep -qE 'EXPORT SUCCEEDED|Upload succeeded' "$RUNNER_TEMP/logs/export.log"
+          echo "::notice::Build ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT} uploaded; it appears in TestFlight after Apple finishes processing"
+
+      - name: Remove API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
+
+      - name: Upload logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP }}-run${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/logs
+            ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
