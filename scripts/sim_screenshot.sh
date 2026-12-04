@@ -15,12 +15,17 @@ if [[ -z "$devtype" ]]; then
   exit 0
 fi
 
-runtime=$(xcrun simctl list runtimes -j | python3 -c '
-import json, sys
-rts = [r for r in json.load(sys.stdin)["runtimes"]
-       if r.get("isAvailable") and r["identifier"].split(".")[-1].startswith("iOS")]
-print(rts[-1]["identifier"] if rts else "")')
-[[ -n "$runtime" ]] || { echo "::warning::No iOS simulator runtime"; exit 0; }
+# Pick the newest available runtime that actually supports this device type.
+runtime=$(xcrun simctl list runtimes -j | DEVTYPE="$devtype" python3 -c '
+import json, os, sys
+dt = os.environ["DEVTYPE"]
+rts = [r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable")]
+for r in rts:
+    ok = any(t.get("identifier") == dt for t in r.get("supportedDeviceTypes", []))
+    print("  runtime", r["identifier"], "supports duo:", ok, file=sys.stderr)
+ok = [r for r in rts if any(t.get("identifier") == dt for t in r.get("supportedDeviceTypes", []))]
+print(ok[-1]["identifier"] if ok else "")')
+[[ -n "$runtime" ]] || { echo "::warning::No installed runtime supports the iPhone Duo simulator"; exit 0; }
 
 echo "Device type: $devtype  Runtime: $runtime"
 udid=$(xcrun simctl create "DuoCI" "$devtype" "$runtime")
