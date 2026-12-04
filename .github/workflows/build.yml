@@ -66,12 +66,6 @@ jobs:
             build 2>&1 | tee "$RUNNER_TEMP/logs/sim-build.log" | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' || true
           grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/logs/sim-build.log"
 
-      - name: iPhone Duo simulator screenshot
-        continue-on-error: true
-        run: |
-          app_path=$(find "$RUNNER_TEMP/sim/Build/Products" -maxdepth 2 -name "$APP.app" | head -1)
-          scripts/sim_screenshot.sh "$app_path" "$BUNDLE_ID" "$RUNNER_TEMP/screenshots"
-
       - name: Decide on TestFlight upload
         id: gate
         env:
@@ -148,6 +142,13 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/logs/export.log"
           grep -qE 'EXPORT SUCCEEDED|Upload succeeded' "$RUNNER_TEMP/logs/export.log"
           echo "::notice::Build ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT} uploaded; it appears in TestFlight after Apple finishes processing"
+
+      - name: iPhone Duo simulator screenshot
+        continue-on-error: true
+        run: |
+          app_path=$(find "$RUNNER_TEMP/sim/Build/Products" -maxdepth 2 -name "$APP.app" | head -1)
+          scripts/sim_screenshot.sh "$app_path" "$BUNDLE_ID" "$RUNNER_TEMP/screenshots"
+
 
       - name: Remove API key
         if: always()

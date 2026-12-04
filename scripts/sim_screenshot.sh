@@ -36,5 +36,16 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app_path"
 xcrun simctl launch "$udid" "$bundle_id"
 sleep 8
-xcrun simctl io "$udid" screenshot "$out_dir/duo-launch.png"
-echo "Saved $out_dir/duo-launch.png"
+# The Duo simulator has two displays (inner + outer); simctl lists them when asked to choose.
+displays=$(xcrun simctl io "$udid" screenshot "$out_dir/probe.png" 2>&1 \
+  | sed -nE 's/.*--display=([0-9]+) +(.*)$/\1 \2/p' || true)
+rm -f "$out_dir/probe.png"
+if [[ -z "$displays" ]]; then
+  xcrun simctl io "$udid" screenshot "$out_dir/duo.png" && echo "Saved $out_dir/duo.png"
+  exit 0
+fi
+while read -r id desc; do
+  name=$(tr -c 'A-Za-z0-9\n' '_' <<< "$desc")
+  xcrun simctl io "$udid" screenshot --display="$id" "$out_dir/duo-display${id}-${name}.png" \
+    && echo "Saved display $id ($desc)"
+done <<< "$displays"
