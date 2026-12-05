@@ -101,6 +101,8 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
           "$RUNNER_TEMP/venv/bin/python" scripts/asc_prepare.py --bundle-id "$BUNDLE_ID" --name "$APP"
 
+      # Archive is ad-hoc signed: a development-signed archive needs a registered device.
+      # Export re-signs it for App Store distribution via cloud signing.
       - name: Archive (signed)
         if: steps.gate.outputs.upload == 'true'
         env:
@@ -119,6 +121,7 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
             archive 2>&1 | tee "$RUNNER_TEMP/logs/archive.log" | grep -E 'error:|warning:|ARCHIVE (SUCCEEDED|FAILED)' || true
           grep -q 'ARCHIVE SUCCEEDED' "$RUNNER_TEMP/logs/archive.log"
 
