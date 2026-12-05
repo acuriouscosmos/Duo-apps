@@ -76,6 +76,10 @@ A new app folder needs its own app record in App Store Connect (can't be created
   "41"/"42" + ExtraCare number + CPN# + value in cents; the 16 digits printed under the barcode are a
   different code. The app redraws the encoded data and shows the printed number (`printedNumber`,
   what a cashier keys in) under it; 18.1.
+  CVS policy (cvs.com coupon policy, checked 2026-12-05): "We cannot scan coupon barcodes directly from a
+  mobile device"; copied/scanned coupons are void. Coupons sent to the ExtraCare card apply automatically.
+  So at CVS the app is an organizer + expiry reminder (bring the paper, or send to card in the CVS app);
+  phone redemption may work at other stores (store policy varies). Register test at CVS cancelled.
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
