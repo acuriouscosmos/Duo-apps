@@ -32,8 +32,12 @@ A new app folder needs its own app record in App Store Connect (can't be created
   book posture (inner landscape, folded along the hinge; app on one half) 469×669 compact/regular.
   Safe-area insets: inner portrait top 82 (status band); inner landscape and outer portrait trailing 84,
   outer landscape leading 84 (system side bar); home indicator bottom 34. The hinge itself adds no inset.
-- NavigationSplitView collapses to one column at 669 pt (inner portrait); use an explicit 50/50 HStack
-  when both panes must show — the divider then lands on the hinge.
+- Hinge (inner display): runs HORIZONTALLY across the middle in portrait, VERTICALLY in landscape.
+  Book posture = inner landscape folded along that vertical hinge.
+- NavigationSplitView collapses to one column at 669 pt (inner portrait). For two panes, split on the
+  hinge yourself: portrait → VStack at full.height/2, landscape → HStack at full.width/2, computed in
+  full-window coordinates minus the leading/top inset (insets are asymmetric, so a plain 50/50 of the
+  safe area misses the hinge). See DuoStarter RegularLayout.
 - While folding, size class can briefly change before the window size does (seen: compact at
   951×669). Layouts must tolerate a momentary mismatch.
 - Runner has Xcode 27.0–27.2; the workflow selects the newest (27.2, iOS 27.2 SDK).

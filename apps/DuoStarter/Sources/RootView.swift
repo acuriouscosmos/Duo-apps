@@ -52,25 +52,49 @@ struct CompactLayout: View {
     }
 }
 
-/// Inner display: fixed 50/50 split so the divider sits on the hinge.
-/// (NavigationSplitView collapses to one column at 669 pt portrait.)
+/// Inner display: two panes split exactly on the hinge.
+/// Hinge runs across the middle in portrait and down the middle in landscape.
+/// The split is computed in full-window coordinates, then converted to the safe area,
+/// so status band (top 82) and side bar (84) don't shift it off the hinge.
 struct RegularLayout: View {
     let snapshot: LayoutSnapshot
     let log: [LogEntry]
 
     var body: some View {
-        HStack(spacing: 0) {
-            NavigationStack {
-                InspectorList(snapshot: snapshot)
-                    .navigationTitle("Layout")
+        let full = snapshot.fullSize
+        let insets = snapshot.insets
+        if full.width > full.height {
+            // Landscape: vertical hinge at full.width / 2.
+            let firstWidth = max(0, full.width / 2 - insets.leading - 0.5)
+            HStack(spacing: 0) {
+                inspectorPane.frame(width: firstWidth)
+                Divider()
+                logPane.frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
-            Divider()
-            NavigationStack {
-                LogList(log: log)
-                    .navigationTitle("Changes")
+        } else {
+            // Portrait: horizontal hinge at full.height / 2.
+            let firstHeight = max(0, full.height / 2 - insets.top - 0.5)
+            VStack(spacing: 0) {
+                inspectorPane.frame(height: firstHeight)
+                Divider()
+                logPane.frame(maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var inspectorPane: some View {
+        NavigationStack {
+            InspectorList(snapshot: snapshot)
+                .navigationTitle("Layout")
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var logPane: some View {
+        NavigationStack {
+            LogList(log: log)
+                .navigationTitle("Changes")
+                .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
