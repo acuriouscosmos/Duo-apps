@@ -11,6 +11,8 @@ final class Coupon {
     /// All text read from the receipt for this coupon.
     var details: String = ""
     var barcode: String = ""
+    /// Number printed under the barcode on the receipt, if different from `barcode`.
+    var printedNumber: String = ""
     var formatRaw: String = BarcodeFormat.code128.rawValue
     /// Start of the last day the coupon is valid.
     var expires: Date?
@@ -29,6 +31,7 @@ final class Coupon {
         value = draft.value.trimmingCharacters(in: .whitespacesAndNewlines)
         details = draft.details
         barcode = draft.barcode.trimmingCharacters(in: .whitespacesAndNewlines)
+        printedNumber = draft.printedNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         formatRaw = draft.format.rawValue
         expires = draft.expires.map { Calendar.current.startOfDay(for: $0) }
         addedAt = .now
@@ -57,10 +60,13 @@ final class Coupon {
 
     var displayStore: String { store.isEmpty ? "Unknown store" : store }
 
+    /// What to show under the barcode: the number as printed on the receipt, else the encoded data.
+    var displayNumber: String { printedNumber.isEmpty ? barcode : printedNumber }
+
     var draft: CouponDraft {
         CouponDraft(id: id, store: store, kind: kind, title: title, value: value, details: details,
                     barcode: barcode, format: format, expires: expires,
-                    scanImage: scanImage, barcodeImage: barcodeImage)
+                    scanImage: scanImage, barcodeImage: barcodeImage, printedNumber: printedNumber)
     }
 
     func apply(_ d: CouponDraft) {
@@ -69,6 +75,7 @@ final class Coupon {
         title = d.title.trimmingCharacters(in: .whitespacesAndNewlines)
         value = d.value.trimmingCharacters(in: .whitespacesAndNewlines)
         barcode = d.barcode.trimmingCharacters(in: .whitespacesAndNewlines)
+        printedNumber = d.printedNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         format = d.format
         expires = d.expires.map { Calendar.current.startOfDay(for: $0) }
     }

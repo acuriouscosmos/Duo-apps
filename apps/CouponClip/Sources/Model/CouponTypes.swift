@@ -73,6 +73,9 @@ nonisolated struct CouponDraft: Sendable, Identifiable, Equatable {
     var expires: Date?
     var scanImage: Data?
     var barcodeImage: Data?
+    /// Digits printed under the barcode, when they differ from what the barcode encodes
+    /// (CVS prints a short code; the barcode holds a longer one). Cashiers can key this in.
+    var printedNumber = ""
     /// Number came from OCR of printed digits, not from decoding a barcode.
     var barcodeFromText = false
     /// Checked in the review list.

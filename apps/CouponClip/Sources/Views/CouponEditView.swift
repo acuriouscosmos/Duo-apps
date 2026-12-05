@@ -58,6 +58,10 @@ struct CouponEditView: View {
                     .keyboardType(.asciiCapable)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
+                TextField("Number printed on receipt (optional)", text: $draft.printedNumber)
+                    .font(.body.monospaced())
+                    .keyboardType(.numbersAndPunctuation)
+                    .autocorrectionDisabled()
                 Picker("Barcode type", selection: $draft.format) {
                     ForEach(BarcodeFormat.allCases) { Text($0.title).tag($0) }
                 }
@@ -71,7 +75,9 @@ struct CouponEditView: View {
             } header: {
                 Text("Barcode")
             } footer: {
-                if draft.barcodeFromText {
+                if !draft.printedNumber.isEmpty && !draft.barcodeFromText {
+                    Text("The barcode holds more than the number printed under it; the register scans the barcode. The printed number is what a cashier would key in.")
+                } else if draft.barcodeFromText {
                     Text("No barcode could be decoded, so this number was read from the printed text. Check it against the receipt.")
                 } else if !draft.barcode.isEmpty && !BarcodeEncoder.canRender(payload: draft.barcode, format: draft.format) {
                     Text("This barcode type can't be redrawn, so the photo of the barcode is shown at the register.")

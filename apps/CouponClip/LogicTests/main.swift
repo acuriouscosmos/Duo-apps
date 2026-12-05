@@ -102,7 +102,7 @@ func decode(_ image: CGImage) -> [String] {
 
 let roundTrips: [(String, BarcodeFormat)] = [
     ("4006381333931", .ean13), ("96385074", .ean8), ("00012345678905", .itf),
-    ("COUPON-42", .code39), ("9912345678901234567", .code128), ("https://example.com/c/123", .qr),
+    ("COUPON-42", .code39), ("9912345678901234567", .code128), ("410001234567890101234567000500", .code128), ("https://example.com/c/123", .qr),
     ("CPN 1234567890", .pdf417),
 ]
 for (payload, format) in roundTrips {
@@ -142,13 +142,13 @@ func receipt() -> Data {
         CTLineDraw(line, ctx)
         y += 56
     }
-    func barcode(_ payload: String) {
+    func barcode(_ payload: String, printed: String? = nil) {
         let img = BarcodeEncoder.cgImage(payload: payload, format: .code128, scale: 3)!
         let bw = min(img.width, w - 140), bh = 150
         y += 10
         ctx.draw(img, in: CGRect(x: 70, y: h - y - bh, width: bw, height: bh))
         y += bh + 50
-        text(payload)
+        text(printed ?? payload)
     }
     text("CVS pharmacy")
     text("STORE 1234  PROVIDENCE RI")
@@ -165,7 +165,7 @@ func receipt() -> Data {
     text("40% OFF")
     text("ONE REGULAR PRICE ITEM")
     text("Expires 12/31/2026")
-    barcode("9987654321098765432")
+    barcode("420001234567890101234567009900", printed: "7216 2635 9309 9003")
     let out = NSMutableData()
     let dest = CGImageDestinationCreateWithData(out, UTType.png.identifier as CFString, 1, nil)!
     CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
@@ -188,7 +188,9 @@ check(drafts.count == 2, "receipt: two coupons", "got \(drafts.count): \(drafts.
 if drafts.count == 2 {
     let (a, b) = (drafts[0], drafts[1])
     for d in drafts { print("     [\(d.store)] \(d.kind) '\(d.value)' '\(d.title)' exp \(String(describing: d.expires)) \(d.barcode)\n     text: \(d.details.replacingOccurrences(of: "\n", with: " | "))") }
-    check(a.barcode == "9912345678901234567" && b.barcode == "9987654321098765432", "receipt: barcodes in order")
+    check(a.barcode == "9912345678901234567" && b.barcode == "420001234567890101234567009900", "receipt: barcodes in order")
+    check(a.printedNumber.isEmpty && b.printedNumber.filter(\.isNumber) == "7216263593099003", "receipt: printed number kept when it differs",
+          "a '\(a.printedNumber)' b '\(b.printedNumber)'")
     check(a.kind == .offPurchase && a.value == "$3 off $15", "receipt: first is $3 off $15", "\(a.kind) \(a.value)")
     check(b.kind == .percentOff && b.value == "40% off", "receipt: second is 40% off", "\(b.kind) \(b.value)")
     check(a.expires == day(2027, 1, 4) && b.expires == day(2026, 12, 31), "receipt: expiry dates")

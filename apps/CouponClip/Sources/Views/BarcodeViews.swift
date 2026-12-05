@@ -34,7 +34,7 @@ struct BarcodeCard: View {
         VStack(spacing: 8) {
             BarcodeView(payload: coupon.barcode, format: coupon.format, fallback: coupon.barcodeImage)
                 .frame(maxHeight: coupon.format.isTwoDimensional ? 200 : 140)
-            Text(coupon.barcode)
+            Text(coupon.displayNumber)
                 .font(.callout.monospaced())
                 .foregroundStyle(.black)
                 .lineLimit(1)
@@ -67,7 +67,7 @@ struct RegisterView: View {
                     .lineLimit(2)
                 BarcodeView(payload: coupon.barcode, format: coupon.format, fallback: coupon.barcodeImage)
                     .frame(maxHeight: 320)
-                Text(coupon.barcode)
+                Text(coupon.displayNumber)
                     .font(.title3.monospaced())
                     .textSelection(.enabled)
                     .lineLimit(1)
@@ -130,7 +130,7 @@ struct ShareCard: View {
             BarcodeView(payload: coupon.barcode, format: coupon.format, fallback: coupon.barcodeImage)
                 .frame(height: coupon.format.isTwoDimensional ? 200 : 110)
                 .frame(maxWidth: .infinity)
-            Text(coupon.barcode).font(.callout.monospaced()).frame(maxWidth: .infinity)
+            Text(coupon.displayNumber).font(.callout.monospaced()).frame(maxWidth: .infinity)
             if let expires = coupon.expires {
                 Text("Expires \(expires.formatted(date: .abbreviated, time: .omitted))").font(.footnote).opacity(0.7)
             }

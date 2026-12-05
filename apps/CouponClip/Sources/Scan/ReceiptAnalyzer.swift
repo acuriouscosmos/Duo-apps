@@ -193,6 +193,17 @@ nonisolated enum ReceiptAnalyzer {
         d.format = code.format
         d.expires = parsed.expires
         d.barcodeFromText = code.fromText
+        if !code.fromText {
+            // First mostly-digit line at or below the barcode whose digits differ from the payload.
+            let payloadDigits = code.payload.filter { $0.isASCII && $0.isNumber }
+            for line in segment where line.rect.midY > code.rect.minY && CouponParser.isMostlyDigits(line.text) {
+                let digits = line.text.filter { $0.isASCII && $0.isNumber }
+                if digits != payloadDigits && digits != code.payload {
+                    d.printedNumber = line.text.trimmingCharacters(in: .whitespaces)
+                }
+                break
+            }
+        }
         d.include = parsed.looksLikeCoupon
         let region = segment.reduce(code.rect) { $0.union($1.rect) }
         if let crop = crop(image, region.insetBy(dx: -0.03, dy: -0.01)) {

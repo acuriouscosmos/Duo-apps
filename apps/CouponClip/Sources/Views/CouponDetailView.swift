@@ -48,6 +48,13 @@ private struct CouponDetailContent: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     expiryLine
+                    if !coupon.printedNumber.isEmpty {
+                        LabeledContent("Barcode data") {
+                            Text(coupon.barcode).font(.caption.monospaced()).textSelection(.enabled)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
                 }
 
                 if let data = coupon.scanImage, let photo = UIImage(data: data) {
@@ -136,7 +143,7 @@ private struct CouponDetailContent: View {
     private var shareMessage: String {
         var parts = [shareSubject]
         if !coupon.title.isEmpty { parts.append(coupon.title) }
-        parts.append("Barcode \(coupon.barcode)")
+        parts.append("Number \(coupon.displayNumber)")
         if let expires = coupon.expires {
             parts.append("Expires \(expires.formatted(date: .abbreviated, time: .omitted))")
         }
