@@ -72,6 +72,10 @@ A new app folder needs its own app record in App Store Connect (can't be created
   2-coupon receipt), simulator build clean; build 15.1 uploaded to TestFlight 2026-12-05. First real CVS receipt (3 coupons) read correctly
   apart from titles repeating the value and "$3 off $3"; fixed in 17.1, with those lines as logic tests. Not yet
   tested at a real register.
+  CVS coupon barcodes (decoded from Jake's receipt, 2026-12-05): plain Code 128 (]C0), 30 digits =
+  "41"/"42" + ExtraCare number + CPN# + value in cents; the 16 digits printed under the barcode are a
+  different code. The app redraws the encoded data and shows the printed number (`printedNumber`,
+  what a cashier keys in) under it; 18.1.
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
