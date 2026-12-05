@@ -12,7 +12,8 @@ iPhone apps for **iPhone Duo**, written by Claude, built entirely in GitHub Acti
 - `.github/workflows/build.yml` — runner `xcode-27`; unsigned simulator build always;
   TestFlight upload on push to main / manual run when secrets exist
 
-Bundle ID = `io.github.<owner>.<AppFolder>`; build number = `run_number.run_attempt`.
+Bundle ID = `io.github.<owner>.<AppFolder>`; build number = `run_number.run_attempt`
+(project.yml must map CFBundleVersion to $(CURRENT_PROJECT_VERSION) or uploads reuse "1").
 Secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (Admin-role App Store Connect key).
 A new app folder needs its own app record in App Store Connect (can't be created via API).
 
@@ -28,7 +29,7 @@ A new app folder needs its own app record in App Store Connect (can't be created
 - Display sizes, confirmed on Jake's Duo 2026-12-05 (3x):
   outer portrait 466×678 pt compact/regular; outer landscape 678×466 compact/compact;
   inner portrait 669×951 regular/regular; inner landscape 951×669 regular/regular;
-  half of inner (tent/half-fold?, unconfirmed) 469×669 compact/regular with an 84 pt trailing inset.
+  book posture (inner landscape, folded along the hinge; app on one half) 469×669 compact/regular with an 84 pt trailing inset.
 - While folding, size class can briefly change before the window size does (seen: compact at
   951×669). Layouts must tolerate a momentary mismatch.
 - Runner has Xcode 27.0–27.2; the workflow selects the newest (27.2, iOS 27.2 SDK).
