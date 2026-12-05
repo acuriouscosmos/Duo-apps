@@ -70,8 +70,10 @@ nonisolated enum CouponParser {
         let percent = firstMatch(#"(\d{1,2})\s?%\s?OFF"#, in: upper)
         let rewards = firstMatch(#"\$\s?"# + amount + #"\s?(?:IN\s+)?(?:EXTRA\s?BUCKS|EB\b|REWARDS?\b)"#, in: upper)
         let dollarsOff = firstMatch(#"\$\s?"# + amount + #"\s?OFF\b"#, in: upper)
-        let minSpend = firstMatch(#"\bOFF\s+(?:A\s+|YOUR\s+|ANY\s+|AN\s+)?(?:(?:PURCHASE|ORDER|TRANSACTION)\s+)?(?:OF\s+)?\$\s?(\d{1,4}(?:\.\d{2})?)"#, in: upper)
-            ?? firstMatch(#"(?:\bSPEND|PURCHASE\s+OF|\bMIN(?:IMUM)?(?:\s+PURCHASE)?(?:\s+OF)?)\s+\$\s?(\d{1,4}(?:\.\d{2})?)"#, in: upper)
+        // The amount must not itself be followed by OFF: "$3.00 OFF $3 OFF ANY…" is a repeated value, not "$3 off $3".
+        let spend = #"\$\s?(\d{1,4}(?:\.\d{2})?)(?![\d.]|\s?OFF)"#
+        let minSpend = firstMatch(#"\bOFF\s+(?:A\s+|YOUR\s+|ANY\s+|AN\s+)?(?:(?:PURCHASE|ORDER|TRANSACTION)\s+)?(?:OF\s+)?"# + spend, in: upper)
+            ?? firstMatch(#"(?:\bSPEND|PURCHASE\s+OF|\bMIN(?:IMUM)?(?:\s+PURCHASE)?(?:\s+OF)?)\s+"# + spend, in: upper)
             ?? firstMatch(#"\$\s?(\d{1,4}(?:\.\d{2})?)\s+OR\s+MORE"#, in: upper)
         let purchaseWords = firstMatch(#"\b(?:PURCHASE|ORDER|TRANSACTION|ENTIRE)\b"#, in: upper) != nil
         let isExtraBucks = upper.contains("EXTRABUCKS") || upper.contains("EXTRA BUCKS")
@@ -178,17 +180,19 @@ nonisolated enum CouponParser {
     // MARK: Title
 
     static func title(from lines: [String], store: String?) -> String {
-        let valueWords = #"\bOFF\b|\bFREE\b|%|EXTRA\s?BUCKS|\bBOGO\b|\bSAVE\b|\bREWARD"#
-        let descriptive = lines.filter { isDescriptive($0, store: store) }
+        let valueWords = #"\bOFF\b|\bFREE\b|%|EXTRA\s?B[AUO]CKS|\bBOGO\b|\bSAVE\b|\bREWARD"#
+        // Header-only lines ("40% off", "$4.00", "rewards") repeat the value; boilerplate is fine print.
+        let descriptive = lines.filter { isDescriptive($0, store: store) && !isHeaderOnly($0) && !isBoilerplate($0) }
         let start = descriptive.firstIndex { firstMatch(valueWords, in: $0.uppercased()) != nil } ?? 0
-        let picked = descriptive.dropFirst(start).prefix(3)
+        let picked = descriptive.dropFirst(start).prefix(4)
         var text = picked.joined(separator: " ")
             .replacingOccurrences(of: #"(?<![A-Za-z0-9$])S(?=\d{1,3}(?:\.\d{2})?\s?(?:OFF|off|Off|EXTRA|EB\b))"#,
                                   with: "$", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)extra\s?b[ao]cks"#, with: "ExtraBucks", options: .regularExpression)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
-        if text.count > 90 {
-            let cut = text.prefix(90)
+        if text.count > 160 {
+            let cut = text.prefix(160)
             text = (cut.lastIndex(of: " ").map { String(cut[..<$0]) } ?? String(cut)) + "…"
         }
         return prettify(text)
@@ -215,6 +219,20 @@ nonisolated enum CouponParser {
         return true
     }
 
+    /// Only a value/logo: "40% off", "$4.00", "rewards", "$4.00 ExtraBucks Rewards", "CVS pharmacy".
+    static func isHeaderOnly(_ line: String) -> Bool {
+        let rest = line.uppercased().replacingOccurrences(
+            of: #"\$\s?\d+(?:\.\d{2})?|\d{1,3}\s?%|\bOFF\b|EXTRA\s?B[AUO]CKS|\bREWARDS?\b|\bCVS\b|\bPHARMACY\b|\bCOUPON\b|[^A-Z]"#,
+            with: "", options: .regularExpression)
+        return rest.count < 3
+    }
+
+    /// Store fine print printed with every coupon.
+    static func isBoilerplate(_ line: String) -> Bool {
+        firstMatch(#"CARD\s+REQUIRED|COUPON\s?POLICY|WWW\.|\.COM\b|FOR\s+DETAILS|EXTRACARE\s+CARD|\bCPN\s?#|^SEE\b|EXCLUDES\s+SALE|^\s*ITEMS\.|^REGISTER\b"#,
+                   in: line.uppercased()) != nil
+    }
+
     /// Title Case for all-caps receipt text; small words stay lowercase.
     static func prettify(_ text: String) -> String {
         let letters = text.filter(\.isLetter)
@@ -239,6 +257,7 @@ nonisolated enum CouponParser {
         // OCR often reads "$" as "S" in front of an amount: "S5.00 OFF".
         s = s.replacingOccurrences(of: #"(?<![A-Z0-9$])S(?=\d{1,3}(?:\.\d{2})?\s?(?:OFF|EXTRA|EB\b|IN\s+EXTRA))"#,
                                    with: "$", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"EXTRA\s?B[AO]CKS"#, with: "EXTRABUCKS", options: .regularExpression)
         s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
         return s
     }

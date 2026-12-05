@@ -46,6 +46,28 @@ for (i, c) in cases.enumerated() {
     check(p.looksLikeCoupon, "parse[\(i)] looks like coupon")
     print("     title: \(p.title)")
 }
+// Real CVS receipt (2026-12-05), lines as the scanner returned them.
+let cvs: [(lines: [String], kind: CouponKind, value: String, expires: Date, title: String)] = [
+    (["extrabucks", "$4.00", "rewards", "$4.00 ExtraBacks Rewards", "Expires 01/03/2027 (Up to $4.00)",
+      "$4 ExtraBucks Rewards for purchasing 2", "Dove or MEN+Care Deodorant - excludes",
+      "sprays, twin pks, whole body and holiday", "treats"],
+     .rewards, "$4 ExtraBucks", day(2027, 1, 3),
+     "$4 ExtraBucks Rewards for purchasing 2 Dove or MEN+Care Deodorant - excludes sprays, twin pks, whole body and holiday treats"),
+    (["register for details.", "EXTRACARE CARD #: *1234 88316263578", "CPN#: 1083648", "CVS pharmacy", "40% off",
+      "40% off one full-price item!", "Expires 12/11/2026 (Up to $99.00)", "7216 2635 9309 9003"],
+     .percentOff, "40% off", day(2026, 12, 11), "40% off one full-price item!"),
+    (["CVS pharmacy", "$3.00 off", "$3 off any NATURE'S BOUNTY Supplement", "Expires 12/11/2026 (Up to $3.00)",
+      "7189 9168 9500 3007"],
+     .offItem, "$3 off", day(2026, 12, 11), "$3 off any NATURE'S BOUNTY Supplement"),
+]
+for (i, c) in cvs.enumerated() {
+    let p = CouponParser.parse(lines: c.lines, now: now, calendar: cal)
+    check(p.kind == c.kind && p.value == c.value, "cvs[\(i)] kind/value", "got \(p.kind) '\(p.value)'")
+    check(p.expires == c.expires, "cvs[\(i)] expires", "got \(String(describing: p.expires))")
+    check(p.store == "CVS", "cvs[\(i)] store")
+    check(p.title == c.title, "cvs[\(i)] title", "got '\(p.title)'")
+}
+
 let notCoupon = CouponParser.parse(lines: ["THANK YOU FOR SHOPPING", "RETURNS WITH RECEIPT"], now: now, calendar: cal)
 check(!notCoupon.looksLikeCoupon, "non-coupon text is not a coupon")
 check(CouponParser.parse(lines: ["$2.00 OFF", "ANY NATURE MADE VITAMINS"], now: now, calendar: cal).title
