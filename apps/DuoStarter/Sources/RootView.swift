@@ -52,22 +52,26 @@ struct CompactLayout: View {
     }
 }
 
+/// Inner display: fixed 50/50 split so the divider sits on the hinge.
+/// (NavigationSplitView collapses to one column at 669 pt portrait.)
 struct RegularLayout: View {
     let snapshot: LayoutSnapshot
     let log: [LogEntry]
-    @State private var columns: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columns) {
-            InspectorList(snapshot: snapshot)
-                .navigationTitle("Layout")
-        } detail: {
+        HStack(spacing: 0) {
+            NavigationStack {
+                InspectorList(snapshot: snapshot)
+                    .navigationTitle("Layout")
+            }
+            .frame(maxWidth: .infinity)
+            Divider()
             NavigationStack {
                 LogList(log: log)
                     .navigationTitle("Changes")
             }
+            .frame(maxWidth: .infinity)
         }
-        .navigationSplitViewStyle(.balanced)
     }
 }
 

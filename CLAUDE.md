@@ -29,7 +29,11 @@ A new app folder needs its own app record in App Store Connect (can't be created
 - Display sizes, confirmed on Jake's Duo 2026-12-05 (3x):
   outer portrait 466×678 pt compact/regular; outer landscape 678×466 compact/compact;
   inner portrait 669×951 regular/regular; inner landscape 951×669 regular/regular;
-  book posture (inner landscape, folded along the hinge; app on one half) 469×669 compact/regular with an 84 pt trailing inset.
+  book posture (inner landscape, folded along the hinge; app on one half) 469×669 compact/regular.
+  Safe-area insets: inner portrait top 82 (status band); inner landscape and outer portrait trailing 84,
+  outer landscape leading 84 (system side bar); home indicator bottom 34. The hinge itself adds no inset.
+- NavigationSplitView collapses to one column at 669 pt (inner portrait); use an explicit 50/50 HStack
+  when both panes must show — the divider then lands on the hinge.
 - While folding, size class can briefly change before the window size does (seen: compact at
   951×669). Layouts must tolerate a momentary mismatch.
 - Runner has Xcode 27.0–27.2; the workflow selects the newest (27.2, iOS 27.2 SDK).
