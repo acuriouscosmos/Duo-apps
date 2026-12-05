@@ -1,0 +1,4 @@
+Sources/Model/CouponTypes.swift
+Sources/Scan/CouponParser.swift
+Sources/Scan/ReceiptAnalyzer.swift
+Sources/Barcode/BarcodeEncoder.swift

@@ -17,21 +17,64 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: build-${{ github.ref }}-${{ inputs.app || 'DuoStarter' }}
-  cancel-in-progress: true
-
 defaults:
   run:
     shell: bash
 
-env:
-  APP: ${{ inputs.app || 'DuoStarter' }}
-
 jobs:
+  # Decide which apps to build: the app picked by hand, or every app folder the push/PR touched
+  # (all apps when the workflow or scripts change). Docs-only pushes build nothing.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_APP: ${{ inputs.app }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          all=$(find apps -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            picked="$INPUT_APP"
+          else
+            base="$BEFORE"
+            [[ "$EVENT" == "pull_request" ]] && base="$PR_BASE"
+            if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              picked="$all"
+            else
+              changed=$(git diff --name-only "$base" HEAD)
+              echo "Changed files:"; echo "$changed"
+              if grep -qE '^(\.github/workflows/|scripts/)' <<< "$changed"; then
+                picked="$all"
+              else
+                picked=$(grep -oE '^apps/[^/]+' <<< "$changed" | cut -d/ -f2 | sort -u || true)
+              fi
+            fi
+          fi
+          apps=$(for a in $picked; do [[ -d "apps/$a" ]] && echo "$a"; done | jq -R . | jq -sc .)
+          echo "Building: $apps"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
     runs-on: xcode-27
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    concurrency:
+      group: build-${{ github.ref }}-${{ matrix.app }}
+      cancel-in-progress: true
+    env:
+      APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,6 +93,22 @@ jobs:
           echo "BUNDLE_ID=io.github.${owner}.${APP}" >> "$GITHUB_ENV"
           echo "APP_DIR=$GITHUB_WORKSPACE/apps/$APP" >> "$GITHUB_ENV"
 
+      # Pure-logic tests (parsers, encoders): compiled with swiftc and run on the Mac runner.
+      # apps/<App>/LogicTests/sources.txt lists the app files they need. Failure blocks upload,
+      # but the simulator build still runs so one run shows both.
+      - name: Logic tests
+        id: logic
+        continue-on-error: true
+        run: |
+          t="$APP_DIR/LogicTests"
+          if [[ ! -f "$t/sources.txt" ]]; then echo "No logic tests for $APP"; exit 0; fi
+          files=()
+          while IFS= read -r f; do [[ -n "$f" ]] && files+=("$APP_DIR/$f"); done < "$t/sources.txt"
+          mkdir -p "$RUNNER_TEMP/logs"
+          xcrun swiftc -swift-version 6 "${files[@]}" "$t"/*.swift -o "$RUNNER_TEMP/logictests" 2>&1 | tee "$RUNNER_TEMP/logs/logic-build.log"
+          "$RUNNER_TEMP/logictests" 2>&1 | tee "$RUNNER_TEMP/logs/logic-tests.log"
+          exit "${PIPESTATUS[0]}"
+
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -65,6 +124,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             build 2>&1 | tee "$RUNNER_TEMP/logs/sim-build.log" | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' || true
           grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/logs/sim-build.log"
+
+      - name: Stop if logic tests failed
+        if: steps.logic.outcome == 'failure'
+        run: |
+          echo "::error::Logic tests failed; see the Logic tests step"
+          exit 1
 
       - name: Decide on TestFlight upload
         id: gate
