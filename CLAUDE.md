@@ -80,6 +80,11 @@ A new app folder needs its own app record in App Store Connect (can't be created
   mobile device"; copied/scanned coupons are void. Coupons sent to the ExtraCare card apply automatically.
   So at CVS the app is an organizer + expiry reminder (bring the paper, or send to card in the CVS app);
   phone redemption may work at other stores (store policy varies). Register test at CVS cancelled.
+  Local survey 2026-12-05: Stop & Shop, Walmart, BJ's, Shaw's refuse phone-displayed coupons; Walgreens
+  only its own app; Target accepts its own mobile coupons; Aldi/Costco take no coupons.
+  **SHELVED 2026-12-05** (Jake): stores won't take phone coupons, so the core use case doesn't hold.
+  Kept as a working reference (receipt OCR + barcode decode/redraw, logic tests, hinge split). Last build 19.1.
+  Idea if revived: per-store "how to redeem here" note + "bring the receipt" in expiry reminders.
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
