@@ -57,7 +57,7 @@ A new app folder needs its own app record in App Store Connect (can't be created
 
 ## Apps
 - **DuoStarter** — layout inspector (sizes/insets/size classes, change log). Reference for the hinge split.
-- **CouponClip** (`io.github.acuriouscosmos.CouponClip`, started 2026-12-05) — photograph a receipt (VisionKit
+- **CouponClip** (`io.github.acuriouscosmos.CouponClip`; App Store Connect name "CouponClipIt" because "CouponClip" was taken; started 2026-12-05) — photograph a receipt (VisionKit
   document camera, or Photos); each decoded barcode = one coupon; text above it (to the previous coupon,
   a dashed separator or a big gap) + digits/expiry below it are parsed into store, type, value, title,
   expiry (`CouponParser`). Barcodes are redrawn (EAN-13/UPC-A, EAN-8, ITF, Code 39 hand-encoded;
@@ -69,7 +69,7 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Build settings: Swift 6 + default MainActor isolation + approachable concurrency; analyzer, parser and
   encoder types are `nonisolated`, analysis is `@concurrent`.
   Status 2026-12-05: logic tests pass (parser cases, Vision decodes every redrawn type, synthetic
-  2-coupon receipt), simulator build clean; waiting on Jake's App Store Connect app record. Not yet
+  2-coupon receipt), simulator build clean; build 15.1 uploaded to TestFlight 2026-12-05. Not yet
   tested on real receipts or at a real register.
 
 ## Signing
