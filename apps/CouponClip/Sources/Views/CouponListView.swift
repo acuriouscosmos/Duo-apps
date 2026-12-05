@@ -99,6 +99,7 @@ struct CouponListView: View {
         } label: {
             CouponRow(coupon: coupon)
         }
+        .buttonStyle(.plain)   // a default button in a List tints the whole row with the accent colour
         .listRowBackground(split && selected?.id == coupon.id ? Color.accentColor.opacity(0.14) : nil)
         .swipeActions(edge: .leading) {
             Button(coupon.isUsed ? "Restore" : "Used", systemImage: coupon.isUsed ? "arrow.uturn.backward" : "checkmark") {
