@@ -181,8 +181,13 @@ nonisolated enum CouponParser {
 
     static func title(from lines: [String], store: String?) -> String {
         let valueWords = #"\bOFF\b|\bFREE\b|%|EXTRA\s?B[AUO]CKS|\bBOGO\b|\bSAVE\b|\bREWARD"#
-        // Header-only lines ("40% off", "$4.00", "rewards") repeat the value; boilerplate is fine print.
-        let descriptive = lines.filter { isDescriptive($0, store: store) && !isHeaderOnly($0) && !isBoilerplate($0) }
+        // Header-only lines ("40% off", "$4.00", "rewards") are dropped when a description line repeats
+        // the value ("40% off one full-price item!"); otherwise they carry it ("$1 OFF" / "BOUNTY …").
+        let candidates = lines.filter { isDescriptive($0, store: store) && !isBoilerplate($0) }
+        let describedValue = candidates.contains {
+            !isHeaderOnly($0) && firstMatch(valueWords, in: $0.uppercased()) != nil
+        }
+        let descriptive = describedValue ? candidates.filter { !isHeaderOnly($0) } : candidates
         let start = descriptive.firstIndex { firstMatch(valueWords, in: $0.uppercased()) != nil } ?? 0
         let picked = descriptive.dropFirst(start).prefix(4)
         var text = picked.joined(separator: " ")
