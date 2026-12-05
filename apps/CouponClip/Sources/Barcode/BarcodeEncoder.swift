@@ -4,7 +4,7 @@ import CoreImage.CIFilterBuiltins
 import Foundation
 
 /// Redraws a barcode from its number. EAN-13/UPC-A, EAN-8, ITF and Code 39 are encoded here;
-/// Code 128, PDF417, QR and Aztec use Core Image. Anything else returns nil and the app shows
+/// Code 128, PDF417 and QR use Core Image (Aztec redraws didn't decode in testing). Anything else returns nil and the app shows
 /// the barcode cropped from the photo instead. No UIKit, so the CI logic tests can decode the
 /// output with Vision.
 nonisolated enum BarcodeEncoder {
@@ -174,11 +174,6 @@ nonisolated enum BarcodeEncoder {
             let f = CIFilter.qrCodeGenerator()
             f.message = data
             f.correctionLevel = "M"
-            return f.outputImage
-        case .aztec:
-            guard let data = payload.data(using: .utf8) else { return nil }
-            let f = CIFilter.aztecCodeGenerator()
-            f.message = data
             return f.outputImage
         case .pdf417:
             guard let data = payload.data(using: .utf8) else { return nil }

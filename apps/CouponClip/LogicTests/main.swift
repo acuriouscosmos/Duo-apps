@@ -81,7 +81,7 @@ func decode(_ image: CGImage) -> [String] {
 let roundTrips: [(String, BarcodeFormat)] = [
     ("4006381333931", .ean13), ("96385074", .ean8), ("00012345678905", .itf),
     ("COUPON-42", .code39), ("9912345678901234567", .code128), ("https://example.com/c/123", .qr),
-    ("CPN 1234567890", .pdf417), ("AZTEC123", .aztec),
+    ("CPN 1234567890", .pdf417),
 ]
 for (payload, format) in roundTrips {
     guard let img = BarcodeEncoder.cgImage(payload: payload, format: format, scale: 3) else {
@@ -90,7 +90,15 @@ for (payload, format) in roundTrips {
     let got = decode(padded(img))
     check(got.contains(payload), "Vision decodes redrawn \(format.title)", "got \(got)")
 }
-check(!BarcodeEncoder.canRender(payload: "123", format: .dataMatrix), "unsupported format falls back")
+check(!BarcodeEncoder.canRender(payload: "123", format: .dataMatrix)
+      && !BarcodeEncoder.canRender(payload: "123", format: .aztec), "unsupported formats fall back to the photo")
+let titles = [
+    CouponParser.parse(lines: ["S4.00 OFF YOUR PURCHASE OF $20 OR MORE"], now: now, calendar: cal).title,
+    CouponParser.parse(lines: ["$1 OFF", "BOUNTY PAPER TOWELS", "EXPIRES", "1/15/2027"], now: now, calendar: cal).title,
+    CouponParser.parse(lines: ["$5.00 EXTRABUCKS REWARDS"], now: now, calendar: cal).title,
+]
+check(titles == ["$4.00 off Your Purchase of $20 or More", "$1 off Bounty Paper Towels", "$5.00 ExtraBucks Rewards"],
+      "titles cleaned", "\(titles)")
 
 // MARK: Synthetic receipt through the whole analyzer
 
@@ -143,7 +151,17 @@ func receipt() -> Data {
     return out as Data
 }
 
-let drafts = await ReceiptAnalyzer.analyze(pages: [receipt()], now: now)
+let receiptData = receipt()
+if let img = ReceiptAnalyzer.loadImage(receiptData) {
+    let (lines, codes) = ReceiptAnalyzer.recognize(img)
+    print("     receipt image \(img.width)x\(img.height): \(lines.count) text rows, \(codes.count) barcodes")
+    for l in lines { print("       text: \(l.text)") }
+    let t = VNRecognizeTextRequest()
+    do { try VNImageRequestHandler(cgImage: img, options: [:]).perform([t]) } catch { print("     text request error: \(error)") }
+} else {
+    check(false, "receipt image loads")
+}
+let drafts = await ReceiptAnalyzer.analyze(pages: [receiptData], now: now)
 check(drafts.count == 2, "receipt: two coupons", "got \(drafts.count): \(drafts.map(\.barcode))")
 if drafts.count == 2 {
     let (a, b) = (drafts[0], drafts[1])

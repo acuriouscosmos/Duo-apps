@@ -183,6 +183,8 @@ nonisolated enum CouponParser {
         let start = descriptive.firstIndex { firstMatch(valueWords, in: $0.uppercased()) != nil } ?? 0
         let picked = descriptive.dropFirst(start).prefix(3)
         var text = picked.joined(separator: " ")
+            .replacingOccurrences(of: #"(?<![A-Za-z0-9$])S(?=\d{1,3}(?:\.\d{2})?\s?(?:OFF|off|Off|EXTRA|EB\b))"#,
+                                  with: "$", options: .regularExpression)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
         if text.count > 90 {
@@ -197,6 +199,10 @@ nonisolated enum CouponParser {
         let up = t.uppercased()
         if t.count < 2 || isSeparator(t) || isMostlyDigits(t) { return false }
         if firstMatch(expiryKeyword, in: up) != nil { return false }
+        // A bare date (e.g. the line after "EXPIRES").
+        let withoutDates = up.replacingOccurrences(of: #"\d{1,2}\s?[/\-.]\s?\d{1,2}(?:\s?[/\-.]\s?\d{2,4})?"#,
+                                                   with: "", options: .regularExpression)
+        if withoutDates.filter({ $0.isLetter || $0.isNumber }).count < 2 { return false }
         if firstMatch(#"^(?:CPN|COUPON|SCAN|BARCODE|CARD\b|CASHIER|STORE\s*#|EXTRACARE(?:\s+CARD)?\s*#?)"#, in: up) != nil
             && firstMatch(#"\bOFF\b|%|\bFREE\b"#, in: up) == nil {
             return false
@@ -218,6 +224,8 @@ nonisolated enum CouponParser {
         return text.split(separator: " ").enumerated().map { pair in
             let (i, w) = (pair.offset, String(pair.element))
             if keepUpper.contains(w.uppercased()) { return w.uppercased() }
+            if w.uppercased() == "EXTRABUCKS" { return "ExtraBucks" }
+            if w.uppercased() == "EXTRACARE" { return "ExtraCare" }
             let lower = w.lowercased()
             if i > 0 && small.contains(lower) { return lower }
             return lower.prefix(1).uppercased() + lower.dropFirst()

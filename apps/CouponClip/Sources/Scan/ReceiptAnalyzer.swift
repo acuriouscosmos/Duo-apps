@@ -52,11 +52,14 @@ nonisolated enum ReceiptAnalyzer {
         textRequest.recognitionLevel = .accurate
         textRequest.usesLanguageCorrection = true
         let barcodeRequest = VNDetectBarcodesRequest()
-        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        // Separate calls: if one request fails (e.g. no text model), the other still runs.
+        try? VNImageRequestHandler(cgImage: image, options: [:]).perform([barcodeRequest])
         do {
-            try handler.perform([textRequest, barcodeRequest])
+            try VNImageRequestHandler(cgImage: image, options: [:]).perform([textRequest])
         } catch {
-            return ([], [])
+            textRequest.usesLanguageCorrection = false
+            textRequest.recognitionLevel = .fast
+            try? VNImageRequestHandler(cgImage: image, options: [:]).perform([textRequest])
         }
         let raw: [TextLine] = (textRequest.results ?? []).compactMap { obs in
             guard let s = obs.topCandidates(1).first?.string.trimmingCharacters(in: .whitespaces),
