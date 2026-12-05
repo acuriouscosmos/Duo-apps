@@ -69,8 +69,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Build settings: Swift 6 + default MainActor isolation + approachable concurrency; analyzer, parser and
   encoder types are `nonisolated`, analysis is `@concurrent`.
   Status 2026-12-05: logic tests pass (parser cases, Vision decodes every redrawn type, synthetic
-  2-coupon receipt), simulator build clean; build 15.1 uploaded to TestFlight 2026-12-05. Not yet
-  tested on real receipts or at a real register.
+  2-coupon receipt), simulator build clean; build 15.1 uploaded to TestFlight 2026-12-05. First real CVS receipt (3 coupons) read correctly
+  apart from titles repeating the value and "$3 off $3"; fixed in 17.1, with those lines as logic tests. Not yet
+  tested at a real register.
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
