@@ -95,7 +95,8 @@ jobs:
           key_dir="$RUNNER_TEMP/asc"; mkdir -p "$key_dir"
           key_path="$key_dir/AuthKey_${ASC_KEY_ID}.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$key_path"
-          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+          export ASC_KEY_PATH="$key_path"                      # this step
+          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"      # later steps
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
           "$RUNNER_TEMP/venv/bin/python" scripts/asc_prepare.py --bundle-id "$BUNDLE_ID" --name "$APP"
