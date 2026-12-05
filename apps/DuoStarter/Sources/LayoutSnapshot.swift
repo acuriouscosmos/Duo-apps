@@ -21,6 +21,7 @@ struct LayoutSnapshot: Equatable {
 
     var summary: String {
         "\(horizontal.label)/\(vertical.label)  \(pt(fullSize.width))×\(pt(fullSize.height)) pt"
+            + "  insets \(pt(insets.top))/\(pt(insets.leading))/\(pt(insets.bottom))/\(pt(insets.trailing))"
     }
 
     func report(scale: CGFloat) -> String {

@@ -25,9 +25,12 @@ A new app folder needs its own app record in App Store Connect (can't be created
 - Apps resize live between displays (state preserved) — never assume a fixed size.
 - Device uses Touch ID, not Face ID.
 - App Store validation requires all four UISupportedInterfaceOrientations (multitasking rule).
-- Display sizes (Xcode 27.2 simulator, 3x): outer 1398×2034 px = 466×678 pt;
-  inner 2007×2853 px = 669×951 pt (the 626×890 figure from the panel spec is wrong).
-  Confirm on device with DuoStarter's "Copy report".
+- Display sizes, confirmed on Jake's Duo 2026-12-05 (3x):
+  outer portrait 466×678 pt compact/regular; outer landscape 678×466 compact/compact;
+  inner portrait 669×951 regular/regular; inner landscape 951×669 regular/regular;
+  half of inner (tent/half-fold?, unconfirmed) 469×669 compact/regular with an 84 pt trailing inset.
+- While folding, size class can briefly change before the window size does (seen: compact at
+  951×669). Layouts must tolerate a momentary mismatch.
 - Runner has Xcode 27.0–27.2; the workflow selects the newest (27.2, iOS 27.2 SDK).
   The Duo simulator needs the device-specific runtime (iOS-27-2-iPhone19-4); boot+launch ≈ 7 min.
 

@@ -55,9 +55,10 @@ struct CompactLayout: View {
 struct RegularLayout: View {
     let snapshot: LayoutSnapshot
     let log: [LogEntry]
+    @State private var columns: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             InspectorList(snapshot: snapshot)
                 .navigationTitle("Layout")
         } detail: {
@@ -66,6 +67,7 @@ struct RegularLayout: View {
                     .navigationTitle("Changes")
             }
         }
+        .navigationSplitViewStyle(.balanced)
     }
 }
 
