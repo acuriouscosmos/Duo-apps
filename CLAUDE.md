@@ -13,8 +13,15 @@ where the phone can reach it: this file (canonical) and the claude.ai project do
 - `apps/<Name>/ExportOptions.plist` — app-store-connect + upload
 - `scripts/asc_prepare.py` — registers bundle ID, checks the App Store Connect app record exists
 - `scripts/sim_screenshot.sh` — iPhone Duo simulator screenshot when the runner's Xcode has one
-- `.github/workflows/build.yml` — runner `xcode-27`; unsigned simulator build always;
-  TestFlight upload on push to main / manual run when secrets exist
+- `.github/workflows/build.yml` — `plan` job picks the apps: every `apps/<Name>` folder the push/PR
+  touched (all apps if `.github/workflows/` or `scripts/` changed; docs-only pushes build nothing);
+  manual run builds the `app` input. Then a matrix `build` job per app on runner `xcode-27`:
+  logic tests → unsigned simulator build → TestFlight upload on push to main / manual run.
+- `apps/<Name>/LogicTests/` (optional) — `main.swift` + `sources.txt` (app files it needs). CI compiles
+  them with `xcrun swiftc -swift-version 6` and runs them on the Mac; a failure blocks the upload but the
+  simulator build still runs, so one run shows both. Keep pure logic free of UIKit so it can be tested here.
+  Vision's `.accurate` text model fails on the CI runner ("nilError"); `.fast` works. Code paths
+  must not depend on the accurate model being available.
 
 Bundle ID = `io.github.<owner>.<AppFolder>`; build number = `run_number.run_attempt`
 (project.yml must map CFBundleVersion to $(CURRENT_PROJECT_VERSION) or uploads reuse "1").
@@ -47,6 +54,23 @@ A new app folder needs its own app record in App Store Connect (can't be created
   951×669). Layouts must tolerate a momentary mismatch.
 - Runner has Xcode 27.0–27.2; the workflow selects the newest (27.2, iOS 27.2 SDK).
   The Duo simulator needs the device-specific runtime (iOS-27-2-iPhone19-4); boot+launch ≈ 7 min.
+
+## Apps
+- **DuoStarter** — layout inspector (sizes/insets/size classes, change log). Reference for the hinge split.
+- **CouponClip** (`io.github.acuriouscosmos.CouponClip`, started 2026-12-05) — photograph a receipt (VisionKit
+  document camera, or Photos); each decoded barcode = one coupon; text above it (to the previous coupon,
+  a dashed separator or a big gap) + digits/expiry below it are parsed into store, type, value, title,
+  expiry (`CouponParser`). Barcodes are redrawn (EAN-13/UPC-A, EAN-8, ITF, Code 39 hand-encoded;
+  Code 128, PDF417, QR via Core Image); other types (Aztec, Data Matrix, DataBar, UPC-E, GS1-128) show the
+  barcode cropped from the photo. SwiftData, on-device only. Review sheet before saving; list grouped by
+  store or type, Active vs Used & expired; register screen (white, full brightness, stays awake);
+  edit, mark used, share as image, expiry reminders (local notifications, N days before at a set hour).
+  Inner display: list and coupon split on the hinge (`HingeSplit`); compact: list pushes detail.
+  Build settings: Swift 6 + default MainActor isolation + approachable concurrency; analyzer, parser and
+  encoder types are `nonisolated`, analysis is `@concurrent`.
+  Status 2026-12-05: logic tests pass (parser cases, Vision decodes every redrawn type, synthetic
+  2-coupon receipt), simulator build clean; waiting on Jake's App Store Connect app record. Not yet
+  tested on real receipts or at a real register.
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
