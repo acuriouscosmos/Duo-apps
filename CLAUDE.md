@@ -3,6 +3,10 @@
 iPhone apps for **iPhone Duo**, written by Claude, built entirely in GitHub Actions
 (no local Mac). Jake tests on-device via TestFlight.
 
+**Phone-only project.** Jake works on this exclusively from his iPhone Duo. Everything learned must live
+where the phone can reach it: this file (canonical) and the claude.ai project doc
+`claude/duo-apps-pipeline.md` (summary). Update both at milestones. Never rely on his laptop.
+
 ## Layout
 - `apps/<Name>/project.yml` — XcodeGen spec (the .xcodeproj is generated in CI, never committed)
 - `apps/<Name>/Sources`, `Resources` (asset catalog incl. 1024 px AppIcon — required for upload)
@@ -37,7 +41,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
 - NavigationSplitView collapses to one column at 669 pt (inner portrait). For two panes, split on the
   hinge yourself: portrait → VStack at full.height/2, landscape → HStack at full.width/2, computed in
   full-window coordinates minus the leading/top inset (insets are asymmetric, so a plain 50/50 of the
-  safe area misses the hinge). See DuoStarter RegularLayout.
+  safe area misses the hinge). See DuoStarter RegularLayout. Verified on device in both orientations
+  2026-12-05 (build 12).
 - While folding, size class can briefly change before the window size does (seen: compact at
   951×669). Layouts must tolerate a momentary mismatch.
 - Runner has Xcode 27.0–27.2; the workflow selects the newest (27.2, iOS 27.2 SDK).
