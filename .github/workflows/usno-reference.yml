@@ -1,0 +1,49 @@
+name: USNO reference data
+
+# Fetches U.S. Naval Observatory sun/moon/twilight data for TargetPlanner's Astro tests and commits
+# the raw responses. USNO is not reachable from Claude's sandbox, but it is from GitHub's runners.
+# Runs when this file is pushed (workflow_dispatch needs the file on main first) or by hand.
+on:
+  push:
+    paths: ['.github/workflows/usno-reference.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      OUT: apps/TargetPlanner/PlannerCore/Tests/PlannerCoreTests/Fixtures/usno
+      LAT: "41.81"
+      LON: "-71.37"
+      DATE: "2026-12-21"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch
+        run: |
+          mkdir -p "$OUT"
+          base="https://aa.usno.navy.mil"
+          get() { # name url
+            echo "== $1: $2"
+            code=$(curl -sS -L --max-time 60 -o "$OUT/$1" -w '%{http_code}' "$2" || echo fail)
+            echo "HTTP $code, $(wc -c < "$OUT/$1" 2>/dev/null || echo 0) bytes"
+            head -c 1500 "$OUT/$1" 2>/dev/null; echo; echo
+          }
+          get oneday.json "$base/api/rstt/oneday?date=$DATE&coords=$LAT,$LON&tz=-5"
+          get moonphases.json "$base/api/moon/phases/date?date=$DATE&nump=4"
+          # Year tables: task 3 = nautical twilight, 4 = astronomical twilight, 0 = sunrise/set.
+          for task in 0 3 4; do
+            get "year-task$task.txt" "$base/calculated/rstt/year?ID=AA&year=2026&task=$task&lat=$LAT&lon=$LON&label=EastProvidence&tz=5&tz_sign=-1&submit=Get+Data"
+          done
+          ls -la "$OUT"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "TargetPlanner: USNO reference data for Astro tests [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
