@@ -224,7 +224,17 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee "$RUNNER_TEMP/logs/export.log"
-          grep -qE 'EXPORT SUCCEEDED|Upload succeeded' "$RUNNER_TEMP/logs/export.log"
+          if ! grep -qE 'EXPORT SUCCEEDED|Upload succeeded' "$RUNNER_TEMP/logs/export.log"; then
+            # Xcode's distribution logs say which signing/portal call failed; keep them and print the errors.
+            dl=$(sed -n 's/.*Created bundle at path "\(.*\.xcdistributionlogs\)".*/\1/p' "$RUNNER_TEMP/logs/export.log" | tail -1)
+            if [[ -n "$dl" && -d "$dl" ]]; then
+              cp -R "$dl" "$RUNNER_TEMP/logs/"
+              echo "::group::Distribution log errors"
+              grep -rhiE 'error|status ?code|40[13]|applicationGroup|appGroup|bearer|capabilit|entitlement' "$dl" | cut -c1-400 | head -200 || true
+              echo "::endgroup::"
+            fi
+            exit 1
+          fi
           echo "::notice::Build ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT} uploaded; it appears in TestFlight after Apple finishes processing"
 
       - name: iPhone Duo simulator screenshot
