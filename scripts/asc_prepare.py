@@ -68,8 +68,8 @@ def ensure_bundle_id(token: str, identifier: str, name: str) -> str:
 
 
 def ensure_capability(token: str, bundle_resource_id: str, identifier: str, capability: str) -> None:
-    have = call(token, "GET", f"/bundleIds/{bundle_resource_id}/bundleIdCapabilities",
-                {"limit": 200})["data"]
+    # This relationship endpoint rejects a `limit` parameter (400 PARAMETER_ERROR.ILLEGAL).
+    have = call(token, "GET", f"/bundleIds/{bundle_resource_id}/bundleIdCapabilities")["data"]
     if any(c["attributes"].get("capabilityType") == capability for c in have):
         log.info("%s already has %s", identifier, capability)
         return
