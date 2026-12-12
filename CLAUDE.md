@@ -98,8 +98,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Phone-only, talks only to Astrospheric GetForecastData_V1 (key in Keychain), catalogs bundled, RA/Dec copy
   buttons for manual ASIAIR entry. All logic in `PlannerCore` (no UIKit). App and widget share data via a
   keychain access group (see Signing). One PR per phase; Jake merges.
-  Status 2026-12-12: Phase 0 (shell, placeholder widget, shared-keychain round trip) uploaded as build 32.1;
-  awaiting on-device check. HEASARC, USNO and Astrospheric hosts are blocked from the cloud sandbox, so the
+  Status 2026-12-12: Phase 0 (shell, placeholder widget, shared-keychain round trip) build 32.1 verified on
+  Jake's Duo: keychain found, read back matches, widget shows and follows the app's writes. HEASARC, USNO and Astrospheric hosts are blocked from the cloud sandbox, so the
   catalog build and USNO reference fetch run as GitHub Actions jobs.
 
 ## Signing
