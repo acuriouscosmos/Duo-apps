@@ -6,3 +6,6 @@ DerivedData/
 .DS_Store
 *.p8
 __pycache__/
+apps/*/*-Info.plist
+.build/
+.swiftpm/

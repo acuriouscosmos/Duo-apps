@@ -90,24 +90,39 @@ jobs:
         run: |
           owner=$(tr '[:upper:]' '[:lower:]' <<< "$GITHUB_REPOSITORY_OWNER")
           owner="${owner//[^a-z0-9-]/-}"
+          # Targets derive their IDs from BUNDLE_ID_PREFIX (an app with a widget needs two IDs).
+          echo "BUNDLE_ID_PREFIX=io.github.${owner}" >> "$GITHUB_ENV"
           echo "BUNDLE_ID=io.github.${owner}.${APP}" >> "$GITHUB_ENV"
           echo "APP_DIR=$GITHUB_WORKSPACE/apps/$APP" >> "$GITHUB_ENV"
 
-      # Pure-logic tests (parsers, encoders): compiled with swiftc and run on the Mac runner.
-      # apps/<App>/LogicTests/sources.txt lists the app files they need. Failure blocks upload,
-      # but the simulator build still runs so one run shows both.
+      # Pure-logic tests, run on the Mac runner. Two kinds, either or both per app:
+      # - apps/<App>/LogicTests/: main.swift + sources.txt (app files they need), built with swiftc.
+      # - apps/<App>/PlannerCore/Package.swift: a local package, run with `swift test`.
+      # Failure blocks upload, but the simulator build still runs so one run shows both.
       - name: Logic tests
         id: logic
         continue-on-error: true
         run: |
-          t="$APP_DIR/LogicTests"
-          if [[ ! -f "$t/sources.txt" ]]; then echo "No logic tests for $APP"; exit 0; fi
-          files=()
-          while IFS= read -r f; do [[ -n "$f" ]] && files+=("$APP_DIR/$f"); done < "$t/sources.txt"
+          # `shell: bash` runs with -eo pipefail, so each pipeline is tested inside an `if`.
           mkdir -p "$RUNNER_TEMP/logs"
-          xcrun swiftc -swift-version 6 "${files[@]}" "$t"/*.swift -o "$RUNNER_TEMP/logictests" 2>&1 | tee "$RUNNER_TEMP/logs/logic-build.log"
-          "$RUNNER_TEMP/logictests" 2>&1 | tee "$RUNNER_TEMP/logs/logic-tests.log"
-          exit "${PIPESTATUS[0]}"
+          status=0 ran=0
+          t="$APP_DIR/LogicTests"
+          if [[ -f "$t/sources.txt" ]]; then
+            ran=1
+            files=()
+            while IFS= read -r f; do [[ -n "$f" ]] && files+=("$APP_DIR/$f"); done < "$t/sources.txt"
+            if xcrun swiftc -swift-version 6 "${files[@]}" "$t"/*.swift -o "$RUNNER_TEMP/logictests" 2>&1 | tee "$RUNNER_TEMP/logs/logic-build.log"; then
+              "$RUNNER_TEMP/logictests" 2>&1 | tee "$RUNNER_TEMP/logs/logic-tests.log" || status=1
+            else
+              status=1
+            fi
+          fi
+          if [[ -f "$APP_DIR/PlannerCore/Package.swift" ]]; then
+            ran=1
+            swift test --package-path "$APP_DIR/PlannerCore" --scratch-path "$RUNNER_TEMP/spm" 2>&1 | tee "$RUNNER_TEMP/logs/swift-test.log" || status=1
+          fi
+          [[ "$ran" == 1 ]] || echo "No logic tests for $APP"
+          exit "$status"
 
       - name: Generate Xcode project
         run: |
@@ -121,7 +136,7 @@ jobs:
           xcodebuild -project "$APP.xcodeproj" -scheme "$APP" -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/sim" \
-            CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CODE_SIGNING_ALLOWED=NO BUNDLE_ID_PREFIX="$BUNDLE_ID_PREFIX" \
             build 2>&1 | tee "$RUNNER_TEMP/logs/sim-build.log" | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' || true
           grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/logs/sim-build.log"
 
@@ -164,7 +179,7 @@ jobs:
           echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"      # later steps
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
-          "$RUNNER_TEMP/venv/bin/python" scripts/asc_prepare.py --bundle-id "$BUNDLE_ID" --name "$APP"
+          "$RUNNER_TEMP/venv/bin/python" scripts/asc_prepare.py --bundle-id "$BUNDLE_ID" --name "$APP" --config "$APP_DIR/asc.json"
 
       # Archive is ad-hoc signed: a development-signed archive needs a registered device.
       # Export re-signs it for App Store distribution via cloud signing.
@@ -184,7 +199,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            BUNDLE_ID_PREFIX="$BUNDLE_ID_PREFIX" \
             CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
             CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
             archive 2>&1 | tee "$RUNNER_TEMP/logs/archive.log" | grep -E 'error:|warning:|ARCHIVE (SUCCEEDED|FAILED)' || true

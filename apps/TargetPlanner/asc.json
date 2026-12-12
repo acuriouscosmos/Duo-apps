@@ -1,0 +1,5 @@
+{
+  "comment": "Read by scripts/asc_prepare.py: extra bundle IDs (suffixes on the app's ID) and capabilities to enable on every one.",
+  "bundleIdSuffixes": [".Widgets"],
+  "capabilities": ["APP_GROUPS"]
+}
