@@ -1,0 +1,37 @@
+{
+  "apiversion": "4.0.1", 
+  "day": 21, 
+  "month": 12, 
+  "numphases": 4, 
+  "phasedata": [
+    {
+      "day": 24, 
+      "month": 12, 
+      "phase": "Full Moon", 
+      "time": "01:28", 
+      "year": 2026
+    }, 
+    {
+      "day": 30, 
+      "month": 12, 
+      "phase": "Last Quarter", 
+      "time": "18:59", 
+      "year": 2026
+    }, 
+    {
+      "day": 7, 
+      "month": 1, 
+      "phase": "New Moon", 
+      "time": "20:24", 
+      "year": 2027
+    }, 
+    {
+      "day": 15, 
+      "month": 1, 
+      "phase": "First Quarter", 
+      "time": "20:34", 
+      "year": 2027
+    }
+  ], 
+  "year": 2026
+}

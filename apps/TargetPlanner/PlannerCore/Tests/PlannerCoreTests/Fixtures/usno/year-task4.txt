@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   
+    <title>Table of Sunrise/Sunset, Moonrise/Moonset, or Twilight Times for an Entire Year</title>
+
+
+    <link rel="stylesheet" href="/uswds/css/uswds.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/aa.css">
+    <link rel="stylesheet" href="/css/pretty_out.css">
+    <link rel="shortcut icon" href="/img/favicon.ico">
+</head>
+
+<body>
+    
+
+<a class="usa-skipnav" href="#main-content">Skip to main content</a>
+
+
+<div class="site-banner usa-banner">
+    <div class="usa-accordion">
+        <header class="usa-banner__header">
+            <div class="usa-banner__inner">
+                <div class="grid-col-auto">
+                    <img class="usa-banner__header-flag" src="/uswds/img/us_flag_small.png" alt="U.S. flag">
+                </div>
+                <div class="grid-col-fill tablet:grid-col-auto">
+                    <p class="usa-banner__header-text">An official website of the United States government</p>
+                    <p class="usa-banner__header-action" aria-hidden="true">Here’s how you know</p>
+                </div>
+                <button class="usa-accordion__button usa-banner__button" aria-expanded="false" aria-controls="gov-banner">
+            <span class="usa-banner__button-text">Here’s how you know</span>
+            </button>
+            </div>
+        </header>
+        <div class="usa-banner__content usa-accordion__content" id="gov-banner">
+            <div class="grid-row grid-gap-lg">
+                <div class="usa-banner__guidance tablet:grid-col-6">
+                    <img class="usa-banner__icon usa-media-block__img" src="/uswds/img/icon-dot-gov.svg" alt="Dot gov">
+                    <div class="usa-media-block__body">
+                        <p>
+                            <strong>The .gov means it’s official.</strong>
+                            <br> Federal government websites often end in .gov or .mil. Before sharing sensitive information, make sure you’re on a federal government site.
+                        </p>
+                    </div>
+                </div>
+                <div class="usa-banner__guidance tablet:grid-col-6">
+                    <img class="usa-banner__icon usa-media-block__img" src="/uswds/img/icon-https.svg" alt="Https">
+                    <div class="usa-media-block__body">
+                        <p>
+                            <strong>The site is secure.</strong>
+                            <br> The <strong>https://</strong> ensures that you are connecting to the official website and that any information you provide is encrypted and transmitted securely.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="usa-overlay"></div>
+<header class="usa-header site-header site-header-dark" role="banner">
+    <div class="usa-navbar site-header-navbar">
+        <div class="usa-logo site-logo" id="logo">
+            <em class="usa-logo__text">
+                <a class="margin-right-05" href="/" title="Home" aria-label="USNO Astronomical Applications Home">
+                <span aria-hidden="true" class="site-title-short">AA Dept</span>
+                <span class="site-title">Astronomical Applications Department</span>
+                </a>
+            </em>
+        </div>
+        <div class="urania-logo-container">
+            <a href="https://www.cnmoc.usff.navy.mil/usno/">
+                <img class="urania-logo" src="/graphics/urania_logo_circle.png" alt="Urania Logo">
+            </a>
+        </div>
+        <button class="usa-menu-btn">Menu</button>
+    </div>
+
+</header>
+<nav class="site-nav-secondary sticky">
+    <ul>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/index"><span>Main</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/data/index"><span>Data Services</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/faq/index"><span>Information Center</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/publications/index"><span>Publications</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/software/index"><span>Software</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/about/index"><span>About Us</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/sitemap/"><span>Site Map</span></a>
+        </li>
+        
+    </ul>
+</nav>
+    
+
+<nav role="navigation" aria-label="Mobile Navigation" class="usa-nav site-nav sidenav-mobile">
+    <div class="usa-nav__inner"><button class="usa-nav__close"><img src="/uswds/img/close.svg" role="img" alt="close"></button>
+    <ul class="usa-nav__primary">
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/index"><span>Main</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/data/index"><span>Data Services</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/faq/index"><span>Information Center</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/publications/index"><span>Publications</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/software/index"><span>Software</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/about/index"><span>About Us</span></a>
+        </li>
+        
+        <li class="usa-nav__primary-item " >
+        <a class="" href="/sitemap/"><span>Site Map</span></a>
+        </li>
+        
+    </ul>
+</nav>
+
+
+<main class="usa-layout-docs usa-section" id="main-content">
+    <div class="grid-container">
+        <div class="grid-row grid-gap">
+            <div class="usa-layout-docs__main desktop:grid-col-12 usa-prose">
+                
+
+    <h1>Table of Sunrise/Sunset, Moonrise/Moonset, or Twilight Times for an Entire Year</h1>
+    <div>
+
+<pre style="text-align: left; margin-left: auto; margin-right: auto;">
+             o  ,    o  ,                                   EASTPROVIDENCE                             Astronomical Applications Dept.
+Location: W071 22, N41 49                           Astronomical Twilight for 2026                     U. S. Naval Observatory        
+                                                                                                       Washington, DC  20392-5420     
+                                                      Zone:  5h West of Greenwich                                                     
+                                                                                                                                      
+                                                                                                                                      
+       Jan.       Feb.       Mar.       Apr.       May        June       July       Aug.       Sept.      Oct.       Nov.       Dec.  
+Day Begin End  Begin End  Begin End  Begin End  Begin End  Begin End  Begin End  Begin End  Begin End  Begin End  Begin End  Begin End
+     h m  h m   h m  h m   h m  h m   h m  h m   h m  h m   h m  h m   h m  h m   h m  h m   h m  h m   h m  h m   h m  h m   h m  h m
+01  0533 1806  0522 1836  0448 1908  0353 1947  0254 2032  0207 2121  0204 2134  0246 2057  0333 1957  0410 1900  0444 1814  0514 1755
+02  0533 1806  0521 1837  0446 1910  0351 1948  0252 2034  0206 2122  0205 2134  0247 2055  0334 1955  0411 1858  0445 1813  0515 1755
+03  0533 1807  0521 1839  0445 1911  0349 1950  0250 2036  0205 2123  0206 2133  0249 2053  0335 1953  0412 1856  0446 1812  0516 1754
+04  0533 1808  0520 1840  0443 1912  0347 1951  0248 2037  0204 2124  0207 2133  0250 2052  0337 1951  0413 1854  0447 1811  0517 1754
+05  0533 1809  0519 1841  0442 1913  0345 1953  0247 2039  0203 2125  0208 2132  0252 2050  0338 1949  0414 1853  0448 1810  0518 1754
+06  0533 1810  0518 1842  0440 1914  0343 1954  0245 2041  0203 2126  0209 2131  0254 2048  0339 1947  0415 1851  0449 1809  0519 1754
+07  0533 1811  0517 1843  0438 1915  0341 1955  0243 2042  0202 2127  0210 2130  0255 2046  0341 1945  0416 1849  0450 1808  0519 1754
+08  0533 1812  0516 1844  0437 1917  0339 1957  0241 2044  0201 2128  0211 2130  0257 2044  0342 1943  0418 1848  0451 1807  0520 1754
+09  0533 1812  0515 1845  0435 1918  0337 1958  0239 2046  0201 2129  0212 2129  0258 2042  0343 1941  0419 1846  0452 1806  0521 1755
+10  0533 1813  0513 1846  0433 1919  0335 2000  0238 2047  0200 2130  0213 2128  0300 2041  0345 1939  0420 1844  0453 1805  0522 1755
+11  0533 1814  0512 1848  0431 1920  0333 2001  0236 2049  0200 2131  0214 2127  0301 2039  0346 1937  0421 1843  0454 1804  0523 1755
+12  0533 1815  0511 1849  0430 1921  0331 2003  0234 2051  0159 2132  0216 2126  0303 2037  0347 1935  0422 1841  0455 1803  0523 1755
+13  0533 1816  0510 1850  0428 1923  0329 2004  0233 2052  0159 2132  0217 2125  0305 2035  0348 1933  0423 1840  0456 1803  0524 1755
+14  0532 1817  0509 1851  0426 1924  0327 2006  0231 2054  0159 2133  0218 2123  0306 2033  0350 1931  0424 1838  0457 1802  0525 1756
+15  0532 1818  0508 1852  0424 1925  0325 2007  0229 2056  0159 2134  0220 2122  0308 2031  0351 1929  0425 1836  0458 1801  0525 1756
+16  0532 1819  0506 1853  0423 1926  0323 2009  0228 2057  0159 2134  0221 2121  0309 2029  0352 1927  0426 1835  0500 1801  0526 1756
+17  0531 1820  0505 1854  0421 1928  0321 2010  0226 2059  0158 2135  0222 2120  0311 2027  0353 1926  0427 1833  0501 1800  0527 1757
+18  0531 1821  0504 1856  0419 1929  0319 2012  0225 2100  0158 2135  0224 2119  0312 2025  0355 1924  0429 1832  0502 1759  0527 1757
+19  0531 1822  0502 1857  0417 1930  0317 2013  0223 2102  0158 2135  0225 2117  0314 2023  0356 1922  0430 1831  0503 1759  0528 1758
+20  0530 1823  0501 1858  0415 1931  0315 2015  0222 2104  0159 2136  0227 2116  0315 2021  0357 1920  0431 1829  0504 1758  0528 1758
+21  0530 1824  0500 1859  0413 1933  0313 2016  0220 2105  0159 2136  0228 2114  0317 2019  0358 1918  0432 1828  0505 1758  0529 1758
+22  0529 1825  0458 1900  0412 1934  0311 2018  0219 2107  0159 2136  0230 2113  0318 2017  0359 1916  0433 1826  0506 1757  0529 1759
+23  0529 1826  0457 1901  0410 1935  0309 2019  0217 2108  0159 2136  0231 2111  0320 2015  0400 1914  0434 1825  0507 1757  0530 1759
+24  0528 1828  0455 1903  0408 1937  0307 2021  0216 2110  0200 2136  0233 2110  0321 2013  0402 1912  0435 1824  0508 1756  0530 1800
+25  0527 1829  0454 1904  0406 1938  0305 2023  0215 2111  0200 2136  0234 2108  0323 2011  0403 1910  0436 1822  0509 1756  0531 1801
+26  0527 1830  0453 1905  0404 1939  0303 2024  0214 2113  0201 2136  0236 2107  0324 2009  0404 1909  0437 1821  0510 1756  0531 1801
+27  0526 1831  0451 1906  0402 1940  0302 2026  0212 2114  0201 2136  0238 2105  0326 2007  0405 1907  0438 1820  0510 1755  0531 1802
+28  0525 1832  0449 1907  0400 1942  0300 2028  0211 2115  0202 2135  0239 2104  0327 2005  0406 1905  0439 1819  0511 1755  0532 1803
+29  0525 1833             0358 1943  0258 2029  0210 2117  0202 2135  0241 2102  0328 2003  0407 1903  0440 1817  0512 1755  0532 1803
+30  0524 1834             0356 1944  0256 2031  0209 2118  0203 2135  0242 2100  0330 2001  0409 1901  0441 1816  0513 1755  0532 1804
+31  0523 1835             0354 1946             0208 2119             0244 2059  0331 1959             0443 1815             0532 1805
+
+Add one hour for daylight time, if and when in use.
+</pre>
+
+
+</div>
+
+            </div>
+        </div> 
+    </div>
+
+     
+
+<footer class="usa-footer usa-footer--slim">
+    <div class="usa-footer">
+      <div class="usa-footer grid-row">
+        <div class="mobile-lg:grid-col-12 bg-gold padding-y-1 line-height-sans-3 font-lang-4">
+          <nav class="usa-footer__nav" aria-label="Footer navigation">
+            <ul class="grid-row grid-gap">
+              <li class="mobile-lg:grid-col-6 desktop:grid-col-3 usa-footer">
+                <p class="usa-footer">This is an official 
+
+<a href='https://www.navy.mil' target="_blank" rel="noreferrer">U.S. Navy</a>
+
+ Web site</p>
+              </li>
+              <li class="mobile-lg:grid-col-6 desktop:grid-col-7 usa-footer">
+                <p class="usa-footer">
+                  Hyperlinks do not constitute endorsement by the U.S. Navy of non-U.S.Government sites or the information, products, or services contained therein.
+                </p>
+              </li>
+              <li class="mobile-lg:grid-col-6 desktop:grid-col-2 usa-footer">
+                <p><a class="usa-footer" href="/about/PrivacyNotice">Privacy and Security Notice</a></p>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </footer> 
+
+    
+</main>
+
+
+
+<script src="/js/aa.js"></script>
+<script src="/uswds/js/uswds.min.js"></script>
+</body>
+
+</html>
