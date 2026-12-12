@@ -1,5 +1,6 @@
 # XcodeGen spec. CI runs `xcodegen generate` here; the .xcodeproj is never committed.
-# Two targets (app + widget extension) share PlannerCore and one App Group.
+# Two targets (app + widget extension) share PlannerCore and one keychain access group.
+# No App Group: API-key cloud signing fails on the App Groups entitlement (tested 2026-12-12).
 name: TargetPlanner
 options:
   deploymentTarget:
@@ -17,7 +18,8 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"         # iPhone only (Duo is an iPhone)
     CODE_SIGN_STYLE: Automatic
     BUNDLE_ID_PREFIX: io.github.duoapps # CI overrides per repo owner
-    APP_GROUP_ID: group.$(BUNDLE_ID_PREFIX).TargetPlanner
+    # DEVELOPMENT_TEAM is passed by CI at archive time; unsigned simulator builds leave it empty.
+    SHARED_KEYCHAIN_GROUP: $(DEVELOPMENT_TEAM).$(BUNDLE_ID_PREFIX).TargetPlanner.shared
 targets:
   TargetPlanner:
     type: application
@@ -32,8 +34,8 @@ targets:
     entitlements:
       path: Sources/App/TargetPlanner.entitlements
       properties:
-        com.apple.security.application-groups:
-          - $(APP_GROUP_ID)
+        keychain-access-groups:
+          - $(SHARED_KEYCHAIN_GROUP)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).TargetPlanner
@@ -44,7 +46,7 @@ targets:
         CFBundleDisplayName: Target Planner
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)       # CI sets run_number.run_attempt
-        AppGroupID: $(APP_GROUP_ID)
+        SharedKeychainGroup: $(SHARED_KEYCHAIN_GROUP)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations:
@@ -64,8 +66,8 @@ targets:
     entitlements:
       path: Sources/Widgets/TargetPlannerWidgets.entitlements
       properties:
-        com.apple.security.application-groups:
-          - $(APP_GROUP_ID)
+        keychain-access-groups:
+          - $(SHARED_KEYCHAIN_GROUP)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).TargetPlanner.Widgets
@@ -76,6 +78,6 @@ targets:
         CFBundleDisplayName: Target Planner
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        AppGroupID: $(APP_GROUP_ID)
+        SharedKeychainGroup: $(SHARED_KEYCHAIN_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

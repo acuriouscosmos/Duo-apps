@@ -2,11 +2,11 @@ import PlannerCore
 import SwiftUI
 import WidgetKit
 
-/// Phase 0: proves the App Group round trip the widgets depend on.
+/// Phase 0: proves the shared-keychain round trip the widgets depend on.
 /// Regular width (inner display) splits on the hinge; compact width is one column.
 struct TonightView: View {
     @Environment(\.horizontalSizeClass) private var horizontal
-    @State private var status = AppGroupStatus()
+    @State private var status = SharedFeedStatus()
 
     var body: some View {
         GeometryReader { proxy in
@@ -30,7 +30,7 @@ struct TonightView: View {
     private var checkList: some View {
         List {
             Section("Phase 0 check") {
-                LabeledContent("App Group", value: status.groupFound ? "found" : "missing")
+                LabeledContent("Shared keychain", value: status.groupFound ? "found" : "missing")
                 LabeledContent("Last write", value: status.lastWrite?.formatted(date: .omitted, time: .standard) ?? "none")
                 LabeledContent("Read back", value: status.readBackOK ? "matches" : "no")
                 LabeledContent("Writes", value: "\(status.count)")
@@ -48,7 +48,7 @@ struct TonightView: View {
 }
 
 @Observable
-final class AppGroupStatus {
+final class SharedFeedStatus {
     var groupFound = false
     var lastWrite: Date?
     var readBackOK = false
@@ -56,24 +56,24 @@ final class AppGroupStatus {
     var error: String?
 
     func writeHeartbeat() {
-        guard let store = SharedStore.appGroup() else {
+        guard let store = SharedFeedStore.sharedKeychain() else {
             groupFound = false
-            error = "No App Group container. Check the entitlement and the AppGroupID key."
+            error = "No shared keychain group. Check the entitlement and the SharedKeychainGroup key."
             return
         }
         groupFound = true
         do {
-            let previous = try store.read(Heartbeat.self, from: Heartbeat.fileName)
+            let previous = try store.read(Heartbeat.self, from: Heartbeat.key)
             let beat = Heartbeat(writtenAt: .now, count: (previous?.count ?? 0) + 1)
-            try store.write(beat, as: Heartbeat.fileName)
-            let back = try store.read(Heartbeat.self, from: Heartbeat.fileName)
+            try store.write(beat, as: Heartbeat.key)
+            let back = try store.read(Heartbeat.self, from: Heartbeat.key)
             readBackOK = back?.count == beat.count
             lastWrite = beat.writtenAt
             count = beat.count
             error = nil
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
-            self.error = "App Group write failed: \(error.localizedDescription)"
+            self.error = "Shared keychain write failed: \(error)"
         }
     }
 }
