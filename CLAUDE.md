@@ -11,7 +11,9 @@ where the phone can reach it: this file (canonical) and the claude.ai project do
 - `apps/<Name>/project.yml` — XcodeGen spec (the .xcodeproj is generated in CI, never committed)
 - `apps/<Name>/Sources`, `Resources` (asset catalog incl. 1024 px AppIcon — required for upload)
 - `apps/<Name>/ExportOptions.plist` — app-store-connect + upload
-- `scripts/asc_prepare.py` — registers bundle ID, checks the App Store Connect app record exists
+- `scripts/asc_prepare.py` — registers bundle ID(s), checks the App Store Connect app record exists.
+  Optional `apps/<Name>/asc.json`: `bundleIdSuffixes` (e.g. `.Widgets` for an extension) and
+  `capabilities` to enable on every ID.
 - `scripts/sim_screenshot.sh` — iPhone Duo simulator screenshot when the runner's Xcode has one
 - `.github/workflows/build.yml` — `plan` job picks the apps: every `apps/<Name>` folder the push/PR
   touched (all apps if `.github/workflows/` or `scripts/` changed; docs-only pushes build nothing);
@@ -22,8 +24,12 @@ where the phone can reach it: this file (canonical) and the claude.ai project do
   simulator build still runs, so one run shows both. Keep pure logic free of UIKit so it can be tested here.
   Vision's `.accurate` text model fails on the CI runner ("nilError"); `.fast` works. Code paths
   must not depend on the accurate model being available.
+- `apps/<Name>/PlannerCore/Package.swift` (optional) — a local Swift package; the logic-test step also
+  runs `swift test` on it (Swift Testing works). Either kind of test failing blocks the upload.
 
-Bundle ID = `io.github.<owner>.<AppFolder>`; build number = `run_number.run_attempt`
+Bundle ID = `io.github.<owner>.<AppFolder>`. CI passes `BUNDLE_ID_PREFIX=io.github.<owner>` (not
+PRODUCT_BUNDLE_IDENTIFIER, which would give an extension the app's ID); each target's project.yml
+sets `PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).<App>[.Widgets]`. Build number = `run_number.run_attempt`
 (project.yml must map CFBundleVersion to $(CURRENT_PROJECT_VERSION) or uploads reuse "1").
 Secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (Admin-role App Store Connect key).
 A new app folder needs its own app record in App Store Connect (can't be created via API).
@@ -85,10 +91,31 @@ A new app folder needs its own app record in App Store Connect (can't be created
   **SHELVED 2026-12-05** (Jake): stores won't take phone coupons, so the core use case doesn't hold.
   Kept as a working reference (receipt OCR + barcode decode/redraw, logic tests, hinge split). Last build 19.1.
   Idea if revived: per-store "how to redeem here" note + "bring the receipt" in expiry reminders.
+- **TargetPlanner** (`io.github.acuriouscosmos.TargetPlanner` + `.Widgets`; App Store Connect name
+  "Target Planner Astro"; started 2026-12-12) — deep-sky target planner: ranked targets for tonight, plan my
+  night, go/no-go, dew/wind, integration-time estimate, widgets. Spec: Claude Doc
+  https://claude.ai/artifact/8F8xkNYfwJAiDRgFuMMhoQ ; build plan https://claude.ai/artifact/DykLXFaehB1xQYw2q6SfVA .
+  Phone-only, talks only to Astrospheric GetForecastData_V1 (key in Keychain), catalogs bundled, RA/Dec copy
+  buttons for manual ASIAIR entry. All logic in `PlannerCore` (no UIKit). App and widget share data via a
+  keychain access group (see Signing). One PR per phase; Jake merges.
+  Status 2026-12-12: Phase 0 (shell, placeholder widget, shared-keychain round trip) uploaded as build 32.1;
+  awaiting on-device check. HEASARC, USNO and Astrospheric hosts are blocked from the cloud sandbox, so the
+  catalog build and USNO reference fetch run as GitHub Actions jobs.
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
 cloud signing with the API key. This works as of 2026-12-05.
+
+**No App Groups.** API-key cloud signing fails on the `com.apple.security.application-groups`
+entitlement at export ("Authentication failed … bearer token", then "No profiles" for every ID), even
+with the group created and assigned in the developer portal; the same app without it exports fine
+(TargetPlanner runs 24–29, 2026-12-12). To share data between an app and its extension, use a keychain
+access group: entitlement `keychain-access-groups: [$(DEVELOPMENT_TEAM).<prefix>.<App>.shared]` (CI
+passes DEVELOPMENT_TEAM at archive time; unsigned simulator builds expand it to `.…`, so treat that as
+unavailable). No portal setup needed. Works as of build 32.1.
+
+Manual TestFlight runs work from any branch (`workflow_dispatch` with `ref` = the branch), so uploads
+don't wait on merges to main.
 
 ## Signing fallback
 If cloud signing fails ("Cloud signing permission error"), switch to fastlane match with a
