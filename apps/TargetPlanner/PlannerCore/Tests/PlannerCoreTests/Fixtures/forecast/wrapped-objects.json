@@ -1,0 +1,23 @@
+{
+  "ReturnObject": {
+    "UTCStartTime": "2026-12-21T18:00:00Z",
+    "LocalStartTime": "2026-12-21T13:00:00",
+    "TimeZone": "Eastern Standard Time",
+    "UTCMinuteOffset": -300,
+    "ModelTime": "2026122112",
+    "APICreditUsedToday": 15,
+    "RDPS_CloudCover": [
+      {"HourOffset": 0, "Value": {"ActualValue": 80, "ValueColor": "#ffffff"}},
+      {"HourOffset": 2, "Value": {"ActualValue": 5, "ValueColor": "#0b3d91"}},
+      {"HourOffset": 1, "Value": {"ActualValue": 40, "ValueColor": "#7f8fa6"}}
+    ],
+    "Astrospheric_Seeing": [
+      {"HourOffset": 0, "Value": {"ActualValue": 1.5, "ValueColor": "#ff0000"}},
+      {"HourOffset": 1, "Value": {"ActualValue": 4.0, "ValueColor": "#00ff00"}}
+    ],
+    "RDPS_Temperature": [
+      {"HourOffset": 0, "Value": {"ActualValue": 271.15, "ValueColor": "#aaaaaa"}}
+    ],
+    "NAM_CloudCover": [ {"HourOffset": 0, "Value": {"ActualValue": 99}} ]
+  }
+}

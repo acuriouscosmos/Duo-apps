@@ -152,7 +152,7 @@ import Testing
 
     @Test func moonDownAddsNothing() {
         #expect(SkyBrightness.moonlight(phaseAngle: 0, separation: 60, moonAltitude: -5, targetAltitude: 40) == nil)
-        #expect(SkyBrightness.combine(18.7, nil) == 18.7)
+        #expect(abs(SkyBrightness.combine(18.7, nil) - 18.7) < 1e-9)
     }
 
     @Test func airmassAndRefraction() {

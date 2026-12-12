@@ -1,0 +1,9 @@
+{
+  "UTCStartTime": "2026-12-21T18:00:00",
+  "ModelTime": 2026122106,
+  "APICreditUsedToday": "20",
+  "RDPS_CloudCover": [ {"HourOffset": 0, "Value": 10}, {"HourOffset": 1, "Value": null} ],
+  "Astrospheric_Transparency": [3.5, 7, null, 30],
+  "RDPS_DewPoint": null,
+  "RDPS_WindVelocity": [ {"HourOffset": 0, "Value": {"ActualValue": "6.7"}} ]
+}

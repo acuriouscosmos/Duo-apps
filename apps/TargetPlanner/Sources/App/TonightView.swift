@@ -1,12 +1,11 @@
 import PlannerCore
 import SwiftUI
-import WidgetKit
 
-/// Phase 0: proves the shared-keychain round trip the widgets depend on.
+/// Phase 1 Tonight: twilight times, Moon, forecast status. Verdict and targets arrive later.
 /// Regular width (inner display) splits on the hinge; compact width is one column.
 struct TonightView: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontal
-    @State private var status = SharedFeedStatus()
 
     var body: some View {
         GeometryReader { proxy in
@@ -15,65 +14,110 @@ struct TonightView: View {
                               height: proxy.size.height + insets.top + insets.bottom)
             if horizontal == .regular {
                 HingeSplit(full: full, insets: insets) {
-                    NavigationStack { checkList.navigationTitle("Tonight") }
+                    NavigationStack { summary.navigationTitle("Tonight") }
                 } second: {
-                    ContentUnavailableView("Conditions", systemImage: "cloud.moon",
-                                           description: Text("Forecast and verdict arrive in Phases 1 to 3."))
+                    NavigationStack { HourlyConditionsList().navigationTitle("Hourly") }
                 }
             } else {
-                NavigationStack { checkList.navigationTitle("Tonight") }
+                NavigationStack {
+                    summary
+                        .navigationTitle("Tonight")
+                        .toolbar {
+                            NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
+                        }
+                }
             }
         }
-        .task { status.writeHeartbeat() }
     }
 
-    private var checkList: some View {
+    private var summary: some View {
         List {
-            Section("Phase 0 check") {
-                LabeledContent("Shared keychain", value: status.groupFound ? "found" : "missing")
-                LabeledContent("Last write", value: status.lastWrite?.formatted(date: .omitted, time: .standard) ?? "none")
-                LabeledContent("Read back", value: status.readBackOK ? "matches" : "no")
-                LabeledContent("Writes", value: "\(status.count)")
-                if let error = status.error {
-                    Text(error).foregroundStyle(.red).font(.footnote)
+            Section("Darkness") {
+                LabeledContent("Sunset", value: model.time(model.night?.sunset))
+                LabeledContent("Astronomical dusk", value: model.time(model.night?.astronomicalDusk))
+                LabeledContent("Astronomical dawn", value: model.time(model.night?.astronomicalDawn))
+                LabeledContent("Sunrise", value: model.time(model.night?.sunrise))
+                LabeledContent("Moon", value: model.moonIllumination.map { "\(Int(($0 * 100).rounded()))% lit" } ?? "—")
+            }
+            Section("Forecast") {
+                LabeledContent("Age", value: model.forecastAge)
+                if let run = model.entry?.forecast.modelTime { LabeledContent("Forecast run", value: run) }
+                CreditMeter(used: model.ledger.creditsUsed)
+                if !model.hasKey {
+                    Text("Add your Astrospheric API key in Settings.").foregroundStyle(.orange)
                 }
-                Button("Write again and refresh widgets") { status.writeHeartbeat() }
+                if let message = model.lastMessage {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                }
             }
-            Section {
-                Text("Add the Target Planner widget: it should show the same time and count as \"Last write\" above.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
+        }
+        .refreshable { await model.manualRefresh() }
+    }
+}
+
+struct CreditMeter: View {
+    let used: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent("Credits today (UTC)", value: "\(used) / 100")
+            ProgressView(value: Double(min(used, 100)), total: 100)
+                .tint(used >= RefreshPolicy.creditCeiling ? .red : .accentColor)
         }
     }
 }
 
-@Observable
-final class SharedFeedStatus {
-    var groupFound = false
-    var lastWrite: Date?
-    var readBackOK = false
-    var count = 0
-    var error: String?
+/// Hourly forecast values in local time, for the night and for the seeing-direction check.
+struct HourlyConditionsList: View {
+    @Environment(AppModel.self) private var model
 
-    func writeHeartbeat() {
-        guard let store = SharedFeedStore.sharedKeychain() else {
-            groupFound = false
-            error = "No shared keychain group. Check the entitlement and the SharedKeychainGroup key."
-            return
+    var body: some View {
+        if let f = model.entry?.forecast {
+            List {
+                Section {
+                    ForEach(0..<min(f.hourCount, 81), id: \.self) { hour in
+                        HourRow(forecast: f, hour: hour, time: model.time(f.date(ofHour: hour)))
+                    }
+                } header: {
+                    Text("Cloud %, transparency, seeing (dot = Astrospheric colour), wind m/s")
+                }
+            }
+        } else {
+            ContentUnavailableView("No forecast yet", systemImage: "cloud.moon",
+                                   description: Text("Add your API key in Settings, then pull to refresh on Tonight."))
         }
-        groupFound = true
-        do {
-            let previous = try store.read(Heartbeat.self, from: Heartbeat.key)
-            let beat = Heartbeat(writtenAt: .now, count: (previous?.count ?? 0) + 1)
-            try store.write(beat, as: Heartbeat.key)
-            let back = try store.read(Heartbeat.self, from: Heartbeat.key)
-            readBackOK = back?.count == beat.count
-            lastWrite = beat.writtenAt
-            count = beat.count
-            error = nil
-            WidgetCenter.shared.reloadAllTimelines()
-        } catch {
-            self.error = "Shared keychain write failed: \(error)"
+    }
+}
+
+struct HourRow: View {
+    let forecast: Forecast
+    let hour: Int
+    let time: String
+
+    var body: some View {
+        HStack {
+            Text(time).monospacedDigit().frame(width: 72, alignment: .leading)
+            Text(fmt(forecast.value(.cloudCover, hour: hour), "%.0f%%")).frame(width: 48, alignment: .trailing)
+            Text(fmt(forecast.value(.transparency, hour: hour), "T %.0f")).frame(width: 48, alignment: .trailing)
+            HStack(spacing: 4) {
+                Circle().fill(Color(hex: forecast.color(.seeing, hour: hour)) ?? .clear).frame(width: 8, height: 8)
+                Text(fmt(forecast.value(.seeing, hour: hour), "S %.1f"))
+            }
+            .frame(width: 64, alignment: .trailing)
+            Text(fmt(forecast.value(.windSpeed, hour: hour), "%.1f")).frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .font(.footnote.monospacedDigit())
+    }
+
+    private func fmt(_ v: Double?, _ format: String) -> String { v.map { String(format: format, $0) } ?? "—" }
+}
+
+extension Color {
+    /// "#rrggbb" → Color.
+    init?(hex: String?) {
+        guard var s = hex?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 }

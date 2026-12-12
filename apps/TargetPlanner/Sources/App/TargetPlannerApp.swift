@@ -2,9 +2,16 @@ import SwiftUI
 
 @main
 struct TargetPlannerApp: App {
+    @State private var model = AppModel()
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(model)
+                .task(id: scenePhase) {
+                    if scenePhase == .active { await model.appBecameActive() }
+                }
         }
     }
 }
