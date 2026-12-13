@@ -140,6 +140,15 @@ A new app folder needs its own app record in App Store Connect (can't be created
   re-timing), meridian-flip loss; `build` = beam search over orders → best + 2 alternatives with different first
   targets. Plans, calibration and manual hours live in `UserLog` JSON (Settings/userlog.json), not SwiftData.
   The feed carries the re-timed plan (`plan: [FeedBlock]`) for widgets and the notification.
+  Phase 5 (PR 6, 2026-12-13): `Mosaic` (Imaging/Mosaic.swift): `MosaicSpec` rows × columns (columns along the
+  long side), overlap (default 15%), angle = position angle of the long side (N through E). Panel offsets on the
+  tangent plane at the mosaic centre, inverse gnomonic to RA/Dec (matches astropy TAN within 1″). `suggest` =
+  smallest grid up to 9 panels, long side along or across the major axis. Mosaics are per rig
+  (`settings.mosaicRigIDs`, default off): oversized targets on those rigs score on the mosaic fill and their hours
+  are panels × the single-frame estimate. A mosaic is one `PlanEntry` (`mosaic`); panels share its block equally,
+  western (smallest RA offset) first; `HourLog.panel` logs hours per panel. App: Settings, Rigs toggle; target page
+  "Plan as mosaic" sheet (`MosaicViews.swift`); Plan tab `MosaicPanelsList`. PlannerCore helpers used by the app
+  must be public (`AstroMath` is internal).
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
