@@ -128,6 +128,21 @@ struct WidgetState {
     var ageText: String? { verdict?.forecastFetchedAt.map { "Forecast " + NightFormatter.age(from: $0, to: entry.date) } }
     var top: [WidgetFeed.FeedTarget] { rig?.top ?? [] }
 
+    /// Plan blocks tonight; empty without an active plan.
+    var planBlocks: [WidgetFeed.FeedBlock] { feed?.planBlocks ?? [] }
+
+    /// "Now: NGC 6888 with D1 until 11:40 PM" or "Next: … at 9:10 PM"; nil without a plan.
+    var planNow: String? {
+        guard let r = feed?.currentOrNextBlock(at: entry.date) else { return nil }
+        let b = r.block
+        if r.running, let e = b.end { return "Now \(b.name) with \(b.filter) until \(fmt.time(e))" }
+        if let s = b.start { return "Next \(b.name) with \(b.filter) at \(fmt.time(s))" }
+        return nil
+    }
+
+    /// Names for the Lock Screen: the plan's order, else the top targets.
+    var lineup: [String] { planBlocks.isEmpty ? top.prefix(2).map(\.name) : planBlocks.map(\.name) }
+
     func targetLine(_ t: WidgetFeed.FeedTarget) -> String {
         t.filter.map { "\(t.name) with \($0)" } ?? t.name
     }
@@ -232,7 +247,9 @@ struct MediumView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     CloudStrip(s: s, hours: 12).frame(height: 44)
                     WarningLines(s: s, compact: true)
-                    if let first = s.top.first {
+                    if let plan = s.planNow {
+                        Label(plan, systemImage: "calendar").font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.8)
+                    } else if let first = s.top.first {
                         Label(s.targetLine(first), systemImage: "scope").font(.caption.bold()).lineLimit(1)
                     }
                 }
@@ -260,11 +277,29 @@ struct LargeView: View {
                     .font(.caption)
                 }
                 Text("Cloud, next 12 hours").font(.caption2).foregroundStyle(.white.opacity(0.7))
-                CloudStrip(s: s, hours: 12).frame(height: 50)
+                CloudStrip(s: s, hours: 12).frame(height: 40)
                 Text("Moon altitude through the dark hours").font(.caption2).foregroundStyle(.white.opacity(0.7))
-                MoonCurve(s: s).frame(height: 40)
+                MoonCurve(s: s).frame(height: 30)
                 WarningLines(s: s, compact: false)
                 Divider().overlay(.white.opacity(0.3))
+                if !s.planBlocks.isEmpty {
+                    PlanStrip(s: s).frame(height: 22)
+                    ForEach(Array((s.feed?.plan ?? []).enumerated()), id: \.offset) { i, b in
+                        HStack {
+                            Circle().fill(PlanStrip.color(i)).frame(width: 8, height: 8)
+                            Text("\(b.name) with \(b.filter)").font(.caption.bold()).lineLimit(1)
+                            Spacer()
+                            if let st = b.start, let e = b.end {
+                                Text("\(s.fmt.time(st)) to \(s.fmt.time(e))").font(.caption2)
+                            } else {
+                                Text("Not tonight").font(.caption2).foregroundStyle(.white.opacity(0.6))
+                            }
+                            Text(b.goalHours.map { String(format: "%.1f of %.0f hours", b.loggedHours, $0) }
+                                 ?? String(format: "%.1f hours", b.loggedHours))
+                                .font(.caption2.monospacedDigit()).foregroundStyle(.white.opacity(0.8))
+                        }
+                    }
+                } else {
                 ForEach(Array(s.top.prefix(3).enumerated()), id: \.offset) { i, t in
                     HStack {
                         Text("\(i + 1)").font(.caption.bold()).frame(width: 14)
@@ -282,6 +317,7 @@ struct LargeView: View {
                 }
                 if s.top.isEmpty {
                     Text("Open the app to rank targets.").font(.caption).foregroundStyle(.white.opacity(0.7))
+                }
                 }
                 Spacer(minLength: 0)
             }
@@ -377,8 +413,8 @@ struct RectangularView: View {
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                if !s.top.isEmpty {
-                    Text(s.top.prefix(2).map(\.name).joined(separator: " then ")).font(.caption).lineLimit(1)
+                if !s.lineup.isEmpty {
+                    Text(s.lineup.joined(separator: " then ")).font(.caption).lineLimit(1)
                 }
                 if let dew = s.verdict?.dew.first {
                     Text("Dew from \(s.fmt.time(dew.from))").font(.caption2)
@@ -422,5 +458,32 @@ struct InlineView: View {
             let dew = s.verdict?.dew.first.map { " · dew \(s.fmt.time($0.from))" } ?? ""
             Text(s.levelText + start + dew)
         }
+    }
+}
+
+/// Plan blocks across the dark window, with a marker at the entry's time.
+struct PlanStrip: View {
+    let s: WidgetState
+    static let palette: [Color] = [.orange, .cyan, .pink, .mint]
+    static func color(_ i: Int) -> Color { palette[i % palette.count] }
+
+    var body: some View {
+        let plan = s.feed?.plan ?? []
+        let start = s.feed?.darkStart ?? s.entry.date, end = s.feed?.darkEnd ?? s.entry.date.addingTimeInterval(36_000)
+        Chart {
+            ForEach(Array(plan.enumerated()), id: \.offset) { i, b in
+                if let bs = b.start, let be = b.end {
+                    RectangleMark(xStart: .value("Start", bs), xEnd: .value("End", be), yStart: .value("Bottom", 0), yEnd: .value("Top", 1))
+                        .foregroundStyle(Self.color(i))
+                }
+            }
+            if s.entry.date > start && s.entry.date < end {
+                RuleMark(x: .value("Now", s.entry.date)).foregroundStyle(.white)
+            }
+        }
+        .chartXScale(domain: start...max(end, start.addingTimeInterval(60)))
+        .chartYScale(domain: 0...1)
+        .chartYAxis(.hidden)
+        .chartXAxis(.hidden)
     }
 }

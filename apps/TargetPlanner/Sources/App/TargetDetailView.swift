@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// Target page (spec, Screens: Target detail). Phase 2: coordinates with copy buttons, score and
-/// factors, altitude curve, framing preview, names, history flag. The integration panel is Phase 3.
+/// factors, altitude curve, framing preview, names, history flag; Phase 4 adds the integration panel.
 struct TargetDetailView: View {
     @Environment(AppModel.self) private var model
     let id: String
@@ -55,9 +55,6 @@ struct TargetDetailView: View {
                 if let filter = row.filter {
                     LabeledContent("Suggested filter", value: filter.rawValue)
                 }
-                if let clean = row.cleanHours {
-                    LabeledContent("To Clean (uncalibrated)", value: Scorer.formatHours(clean))
-                }
                 if let sky = row.track.skyMu {
                     LabeledContent("Mean sky", value: String(format: "%.2f mag/arcsec²", sky))
                 }
@@ -68,6 +65,8 @@ struct TargetDetailView: View {
                 LabeledContent("Fill", value: String(format: "%.0f%% of the short side", row.fill * 100)
                                + (row.mosaic ? " (mosaic)" : ""))
             }
+
+            IntegrationPanel(row: row)
 
             if let context = model.tracks?.context {
                 Section("Altitude tonight") {

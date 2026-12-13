@@ -17,6 +17,12 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var notificationsOn = true
     public var notifyHour = 16
     public var notifyMinute = 0
+    /// Fraction of time on target that reaches the stack (spec 0.765; adjustable, Jake 2026-12-13).
+    public var framesKept = SNRModel.defaultFramesKept
+    /// SII/Hα the user measured from their own D1 and D2 stacks, by target id.
+    public var measuredSII: [String: Double] = [:]
+    /// Planner: a block that spans the target's transit loses 10 minutes to the meridian flip (CEM26).
+    public var meridianFlipLoss = true
 
     public init() {}
 
@@ -26,7 +32,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower,
-             thresholds, notificationsOn, notifyHour, notifyMinute
+             thresholds, notificationsOn, notifyHour, notifyMinute, framesKept, measuredSII, meridianFlipLoss
     }
 
     public init(from decoder: Decoder) throws {
@@ -43,6 +49,9 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         notificationsOn = try c.decodeIfPresent(Bool.self, forKey: .notificationsOn) ?? d.notificationsOn
         notifyHour = try c.decodeIfPresent(Int.self, forKey: .notifyHour) ?? d.notifyHour
         notifyMinute = try c.decodeIfPresent(Int.self, forKey: .notifyMinute) ?? d.notifyMinute
+        framesKept = try c.decodeIfPresent(Double.self, forKey: .framesKept) ?? d.framesKept
+        measuredSII = try c.decodeIfPresent([String: Double].self, forKey: .measuredSII) ?? d.measuredSII
+        meridianFlipLoss = try c.decodeIfPresent(Bool.self, forKey: .meridianFlipLoss) ?? d.meridianFlipLoss
     }
 
     /// Defaults when the file is missing or unreadable.

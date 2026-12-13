@@ -50,6 +50,30 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
         }
     }
 
+    /// One entry of the active plan tonight (spec, Widgets: plan blocks and logged hours).
+    public struct FeedBlock: Codable, Sendable, Equatable {
+        public var name: String
+        public var filter: String
+        public var start: Date?
+        public var end: Date?
+        public var loggedHours: Double
+        /// Hours to the entry's goal level, when known.
+        public var goalHours: Double?
+        /// Why the entry has no block tonight.
+        public var dropped: String?
+
+        public init(name: String, filter: String, start: Date?, end: Date?, loggedHours: Double, goalHours: Double?,
+                    dropped: String?) {
+            self.name = name
+            self.filter = filter
+            self.start = start
+            self.end = end
+            self.loggedHours = loggedHours
+            self.goalHours = goalHours
+            self.dropped = dropped
+        }
+    }
+
     public var writtenAt: Date
     public var timeZoneID: String
     public var sunset: Date?
@@ -63,9 +87,27 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
     public var cloud: [Point]
     public var activeRigID: String
     public var rigs: [RigFeed]
+    /// The active plan re-timed for tonight (nil when there is none).
+    public var planName: String?
+    public var plan: [FeedBlock]?
+
+    /// Plan entries with a block tonight, in order.
+    public var planBlocks: [FeedBlock] { (plan ?? []).filter { $0.start != nil && $0.end != nil } }
+
+    /// The block running at `date`, or the next one.
+    public func currentOrNextBlock(at date: Date) -> (block: FeedBlock, running: Bool)? {
+        for b in planBlocks {
+            if let s = b.start, let e = b.end {
+                if s <= date && date < e { return (b, true) }
+                if date < s { return (b, false) }
+            }
+        }
+        return nil
+    }
 
     public init(writtenAt: Date, timeZoneID: String, sunset: Date?, sunrise: Date?, darkStart: Date?, darkEnd: Date?,
-                moonIllumination: Double, moonCurve: [Point], cloud: [Point], activeRigID: String, rigs: [RigFeed]) {
+                moonIllumination: Double, moonCurve: [Point], cloud: [Point], activeRigID: String, rigs: [RigFeed],
+                planName: String? = nil, plan: [FeedBlock]? = nil) {
         self.writtenAt = writtenAt
         self.timeZoneID = timeZoneID
         self.sunset = sunset
@@ -77,6 +119,8 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
         self.cloud = cloud
         self.activeRigID = activeRigID
         self.rigs = rigs
+        self.planName = planName
+        self.plan = plan
     }
 
     /// The feed for one rig id, or the active rig's when `rigID` is nil or unknown.
@@ -160,11 +204,17 @@ public struct NightFormatter: Sendable {
 
     /// Spec example: "GO, 9:10 PM to 3:40 AM. Plan: NGC 6888 then Sh2-129. Dew from 11:20 PM."
     /// Before plans exist (Phase 4) it names the top targets instead.
-    public func notificationBody(_ v: NightVerdict, top: [WidgetFeed.FeedTarget], at fireDate: Date) -> String {
+    public func notificationBody(_ v: NightVerdict, top: [WidgetFeed.FeedTarget], at fireDate: Date,
+                                 plan: [WidgetFeed.FeedBlock] = []) -> String {
         var parts: [String] = []
         let level = v.level?.rawValue ?? "No forecast"
         if let w = v.bestWindow { parts.append("\(level), \(window(w)).") } else { parts.append("\(level).") }
-        if !top.isEmpty {
+        let blocks = plan.filter { $0.start != nil }
+        if !blocks.isEmpty {
+            parts.append("Plan: " + blocks.map { b in
+                "\(b.name) with \(b.filter)" + (b.start.map { " from \(time($0))" } ?? "")
+            }.joined(separator: " then ") + ".")
+        } else if !top.isEmpty {
             parts.append("Top: " + top.prefix(2).map { t in t.filter.map { "\(t.name) with \($0)" } ?? t.name }
                 .joined(separator: " then ") + ".")
         }

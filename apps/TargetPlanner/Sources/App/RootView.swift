@@ -11,7 +11,7 @@ struct RootView: View {
                 TargetsView()
             }
             Tab("Plan", systemImage: "calendar.day.timeline.left") {
-                PlaceholderScreen(title: "Plan", note: "Plan my night arrives in Phase 4.")
+                PlanView()
             }
             Tab("Settings", systemImage: "gearshape") {
                 SettingsView()

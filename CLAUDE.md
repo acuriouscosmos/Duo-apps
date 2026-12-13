@@ -132,6 +132,14 @@ A new app folder needs its own app record in App Store Connect (can't be created
   alert when the level moves (last level per night+rig in UserDefaults). Background refresh: SwiftUI
   `.backgroundTask(.appRefresh("TargetPlanner.refresh"))`, requested ~90 min before the notification.
   Widget: one AppIntentConfiguration "Tonight" (rig: active/FRA400/RC6), six families, reads only the feed.
+  Phase 4 (PR 5, 2026-12-13): `EstimateOptions` (frames kept, default 0.765, adjustable; measured SII; calibration
+  factors) flows into Scorer/ranked. SII/Hα: user measurement → `SIILiterature` (7 sourced targets so far) →
+  class default. Rows carry `cleanByFilter`. Calibration: geometric mean of actual/model per (rig, narrowband or
+  broadband), applied at ≥3 entries; model hours use the site's moonless zenith sky. `Planner` (Planner.swift):
+  fixed-order hand-off DP in O(entries × steps) with 10-min setup, 60-min blocks (30 usable minutes when
+  re-timing), meridian-flip loss; `build` = beam search over orders → best + 2 alternatives with different first
+  targets. Plans, calibration and manual hours live in `UserLog` JSON (Settings/userlog.json), not SwiftData.
+  The feed carries the re-timed plan (`plan: [FeedBlock]`) for widgets and the notification.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

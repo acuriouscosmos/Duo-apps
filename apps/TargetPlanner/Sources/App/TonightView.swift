@@ -27,7 +27,7 @@ struct TonightView: View {
                     }
                 } second: {
                     NavigationStack {
-                        List { topSection }
+                        List { planSection; topSection }
                             .navigationTitle("Top targets")
                             .toolbar {
                                 ToolbarItem(placement: .topBarTrailing) {
@@ -40,6 +40,7 @@ struct TonightView: View {
                 NavigationStack {
                     List {
                         verdictSection
+                        planSection
                         topSection
                         darknessSection
                         forecastSection
@@ -79,6 +80,29 @@ struct TonightView: View {
         } header: {
             Text(model.nightOffset == 0 ? "Top targets on \(model.rig.id)"
                                         : "Top targets on \(model.rig.id), \(model.nightLabel(model.nightOffset))")
+        }
+    }
+
+    @ViewBuilder private var planSection: some View {
+        if let plan = model.userLog.activePlan {
+            Section {
+                ForEach(plan.entries) { e in
+                    let t = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.timing(e.id) : nil
+                    HStack {
+                        Circle().fill(PlanTimeline.color(for: plan.entries.firstIndex(of: e) ?? 0)).frame(width: 8, height: 8)
+                        Text("\(e.targetName) with \(e.filter.rawValue)")
+                        Spacer()
+                        if let d = t?.dropped {
+                            Text(d == .notUp ? "Not tonight" : "Dropped").foregroundStyle(.secondary)
+                        } else if let s = t?.start, let end = t?.end {
+                            Text("\(model.time(s)) to \(model.time(end))").monospacedDigit()
+                        }
+                    }
+                    .font(.callout)
+                }
+            } header: {
+                Text("Plan: \(plan.name)")
+            }
         }
     }
 

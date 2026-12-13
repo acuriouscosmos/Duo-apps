@@ -26,8 +26,40 @@ final class AppModel {
     var timeZone: TimeZone { settings.site.timeZone }
     var rig: Rig { settings.activeRig }
 
+    /// Plans, calibration entries and hours captured outside plans. Saved on every change; a calibration
+    /// change re-scores.
+    var userLog: UserLog {
+        didSet {
+            guard userLog != oldValue else { return }
+            try? userLog.save(to: Self.userLogURL)
+            if userLog.calibration != oldValue.calibration {
+                rescore()
+            } else {
+                Task { await publishTonight() }
+            }
+        }
+    }
+    /// The active plan re-timed for tonight.
+    private(set) var tonightPlan: TonightPlan?
+
+    nonisolated struct TonightPlan: Sendable {
+        let planID: UUID
+        let steps: [Date]
+        let tracks: [PlanTrack]
+        let timings: [EntryTiming]
+
+        func timing(_ entryID: UUID) -> EntryTiming? { timings.first { $0.entryID == entryID } }
+    }
+
+    /// Overhead, measured SII ratios and calibration, as the estimates use them.
+    var estimateOptions: EstimateOptions {
+        EstimateOptions(framesKept: settings.framesKept, measuredSII: settings.measuredSII,
+                        calibration: Calibration.factors(userLog.calibration))
+    }
+
     // Ranking
     private(set) var catalog: Catalog?
+    @ObservationIgnored private(set) var catalogIndex: [String: Target] = [:]
     private(set) var catalogError: String?
     private(set) var tracks: NightTracks?
     /// Every target scored for the active rig, best first; hidden rows carry `hidden`.
@@ -56,6 +88,7 @@ final class AppModel {
     static let refreshTaskID = "TargetPlanner.refresh"
 
     static let settingsURL = URL.applicationSupportDirectory.appending(path: "Settings/settings.json")
+    static let userLogURL = URL.applicationSupportDirectory.appending(path: "Settings/userlog.json")
 
     private(set) var entry: ForecastCache.Entry?
     private(set) var ledger: CreditLedger
@@ -71,6 +104,7 @@ final class AppModel {
 
     init() {
         settings = PlannerSettings.load(from: Self.settingsURL)
+        userLog = UserLog.load(from: Self.userLogURL)
         let dir = URL.applicationSupportDirectory.appending(path: "Forecast")
         let cache = ForecastCache(directory: dir)
         let keyStore = APIKeyStore()
@@ -136,6 +170,7 @@ final class AppModel {
             switch result {
             case .success(let c):
                 catalog = c
+                catalogIndex = Dictionary(c.targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                 rebuildTracks(debounce: false)
             case .failure(let e):
                 catalogError = "\(e)"
@@ -170,12 +205,13 @@ final class AppModel {
     func rescore() {
         guard let tracks else { return }
         let rig = settings.activeRig, flags = settings.flags, window = settings.minimumWindowMinutes
-        let penalty = settings.estimatePenalty
+        let penalty = settings.estimatePenalty, options = estimateOptions
         scoreTask?.cancel()
         isRanking = true
         scoreTask = Task {
             let scored = await Task.detached(priority: .userInitiated) {
-                tracks.timedRanking(rig: rig, flags: flags, minimumWindowMinutes: window, estimatePenalty: penalty)
+                tracks.timedRanking(rig: rig, flags: flags, minimumWindowMinutes: window, estimatePenalty: penalty,
+                                    options: options)
             }.value
             guard !Task.isCancelled else { return }
             rows = scored.rows
@@ -187,13 +223,16 @@ final class AppModel {
 
     /// Tonight's verdict for every rig, the widget feed, the daily notifications and the change alert.
     /// Runs after every re-score; when another night is on screen, tonight's top targets carry over.
-    private func publishTonight() async {
+    func publishTonight() async {
         let settings = settings, forecast = entry?.forecast, fetched = entry?.fetchedAt, day = nightDay(0)
+        let options = estimateOptions
+        let plan = userLog.activePlan
+        let planTargets = plan?.entries.compactMap { catalogIndex[$0.targetID] } ?? []
         let tonightTracks = nightOffset == 0 ? tracks : nil
         let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
         let previous = feed
         let now = Date.now
-        let made = await Task.detached(priority: .utility) {
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast)
             let rigs = settings.rigs.map { rig in
                 let v = Verdict.evaluate(context: c, forecast: forecast, rig: rig, thresholds: settings.thresholds,
@@ -204,15 +243,34 @@ final class AppModel {
                 } else if let tonightTracks {
                     top = tonightTracks.ranked(rig: rig, flags: settings.flags,
                                                minimumWindowMinutes: settings.minimumWindowMinutes,
-                                               estimatePenalty: settings.estimatePenalty)
+                                               estimatePenalty: settings.estimatePenalty, options: options)
                         .prefix(3).map(WidgetFeed.FeedTarget.init)
                 } else {
                     top = previous?.rigs.first { $0.rigID == rig.id }?.top ?? []
                 }
                 return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
             }
-            return WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs)
+            var tonight: TonightPlan?
+            if let plan {
+                let tracks = NightTracks.planTracks(for: planTargets, in: c)
+                let timings = plan.timings(tracks: tracks, steps: c.steps,
+                                           config: PlannerConfig(meridianFlip: settings.meridianFlipLoss))
+                tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: tracks, timings: timings)
+            }
+            return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
+                    tonight)
         }.value
+        var made = result.0
+        tonightPlan = result.1
+        if let plan, let tonight = result.1 {
+            made.planName = plan.name
+            made.plan = plan.entries.map { e in
+                let t = tonight.timing(e.id)
+                return WidgetFeed.FeedBlock(name: Target.display(e.targetID), filter: e.filter.rawValue, start: t?.start,
+                                            end: t?.end, loggedHours: userLog.loggedHours(for: e.targetID),
+                                            goalHours: goalHours(e, rigID: plan.rigID), dropped: t?.dropped?.label)
+            }
+        }
 
         let changed = checkForChange
         checkForChange = false
@@ -230,7 +288,8 @@ final class AppModel {
             let rigName = settings.activeRig.id
             await Notifier.post(id: "change-\(Int(now.timeIntervalSince1970))",
                                 title: "Tonight on \(rigName) is now \(level.rawValue)",
-                                body: "Was \(oldLevel.rawValue). " + formatter.notificationBody(v, top: made.rig(nil)?.top ?? [], at: now))
+                                body: "Was \(oldLevel.rawValue). " + formatter.notificationBody(v, top: made.rig(nil)?.top ?? [], at: now,
+                                                                                          plan: made.plan ?? []))
         }
         await scheduleDailyNotifications()
     }
@@ -253,8 +312,9 @@ final class AppModel {
                                          thresholds: settings.thresholds, fetchedAt: fetched)
                 let sameNight = Notifier.sameLocalDate(fire, tonight, timeZone: tz)
                 let top = sameNight ? (feed?.rig(settings.activeRigID)?.top ?? []) : []
+                let plan = sameNight ? (feed?.plan ?? []) : []
                 let title = (sameNight ? "Tonight" : Notifier.weekday(fire, timeZone: tz)) + " on \(settings.activeRig.id)"
-                out.append((i, fire, title, fmt.notificationBody(v, top: top, at: fire)))
+                out.append((i, fire, title, fmt.notificationBody(v, top: top, at: fire, plan: plan)))
             }
             return out
         }.value

@@ -49,7 +49,9 @@ public enum SNRModel {
     static let photonsV0 = 1.008e4          // photons s⁻¹ cm⁻² nm⁻¹ at V = 0
     static let rayleigh = 1.87e-6           // photons s⁻¹ cm⁻² arcsec⁻² per rayleigh
     static let tau = 0.90                   // optics
-    static let overhead = 0.85 * 0.90       // dither/download, rejected subs
+    /// Spec default: 0.85 for dither and download overhead × 0.90 for rejected subs. Adjustable in Settings
+    /// (Jake, 2026-12-13: he rarely loses frames).
+    public static let defaultFramesKept = 0.85 * 0.90
 
     enum Line { case ha, oiii, sii, hb }
     static func eta(_ line: Line) -> Double {
@@ -83,7 +85,7 @@ public enum SNRModel {
     /// `signalTransmission` (≤ 1) applies extra extinction to the target only (transparency).
     public static func hours(level: ResultLevel, rig: Rig, filter: ImagingFilter, majorArcmin: Double,
                              signal: TargetSignal, skyMu: Double, signalTransmission: Double = 1,
-                             kCal: Double = 1) -> Double? {
+                             kCal: Double = 1, framesKept: Double = defaultFramesKept) -> Double? {
         let e = elementArcsec(majorArcmin: majorArcmin, rig: rig)
         let omega = e * e
         let area = rig.areaCm2
@@ -121,7 +123,7 @@ public enum SNRModel {
         let s = s0 * level.brightnessFraction * signalTransmission
         guard s > 0 else { return nil }
         let noise = s + sky + nPx * rig.darkCurrent + nPx * rig.readNoise * rig.readNoise / rig.subSeconds
-        let seconds = level.snr * level.snr * noise / (s * s) / overhead * kCal
+        let seconds = level.snr * level.snr * noise / (s * s) / max(framesKept, 0.05) * kCal
         return seconds / 3600
     }
 

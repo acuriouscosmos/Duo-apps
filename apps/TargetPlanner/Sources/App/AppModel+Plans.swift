@@ -1,0 +1,156 @@
+import Foundation
+import PlannerCore
+
+/// A plan the builder offers: its targets with filters, and tonight's blocks.
+nonisolated struct PlanChoice: Sendable, Identifiable {
+    let id = UUID()
+    let entries: [(target: Target, filter: ImagingFilter)]
+    let blocks: [(start: Date, end: Date)]
+    let value: Double
+}
+
+/// Plans, logged hours, calibration and integration estimates (spec, Plan my night and Integration-time).
+extension AppModel {
+    func target(_ id: String) -> Target? { catalogIndex[id] }
+
+    func rigNamed(_ id: String) -> Rig { settings.rigs.first { $0.id == id } ?? settings.activeRig }
+
+    var plannerConfig: PlannerConfig { PlannerConfig(meridianFlip: settings.meridianFlipLoss) }
+
+    /// Hours to an entry's goal level with its filter, under tonight's mean sky for the target.
+    func goalHours(_ e: PlanEntry, rigID: String) -> Double? {
+        guard let t = target(e.targetID) else { return nil }
+        return estimate(t, rig: rigNamed(rigID), level: e.goal)[e.filter]
+    }
+
+    /// Hours per filter at one level, for tonight's sky at the target (site zenith when it's not up).
+    func estimate(_ t: Target, rig: Rig, level: ResultLevel) -> [ImagingFilter: Double] {
+        let row = row(for: t.id)
+        let sky = row?.track.skyMu ?? settings.site.zenithSky
+        return SNRModel.hoursByFilter(level: level, rig: rig, target: t, skyMu: sky,
+                                      signalTransmission: row?.track.transmission ?? 1, options: estimateOptions)
+    }
+
+    // MARK: Building
+
+    /// Best plan and two alternatives for tonight from the top 25 targets plus any pinned (spec, Building a plan).
+    func buildPlanChoices(pinned: [String] = []) async -> [PlanChoice] {
+        let top = topTargets(25)
+        var candidates: [(Target, ImagingFilter)] = top.compactMap { r in r.filter.map { (r.target, $0) } }
+        for id in pinned where !candidates.contains(where: { $0.0.id == id }) {
+            if let t = target(id), let f = row(for: id)?.filter { candidates.append((t, f)) }
+        }
+        let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = entry?.forecast
+        let config = plannerConfig
+        let list = candidates
+        return await Task.detached(priority: .userInitiated) {
+            let c = NightContext(site: site, day: day, limit: limit, forecast: forecast)
+            let tracks = NightTracks.planTracks(for: list.map(\.0), in: c)
+            let step = NightContext.stepMinutes * 60
+            return Planner.build(tracks: tracks, config: config).map { o in
+                PlanChoice(entries: o.order.map { (target: list[$0].0, filter: list[$0].1) },
+                           blocks: o.blocks.map { (start: c.steps[$0.start], end: c.steps[$0.end - 1].addingTimeInterval(step)) },
+                           value: o.value)
+            }
+        }.value
+    }
+
+    /// Tonight's timings for a hand-built order (spec: "the app fills in optimal hand-off times").
+    func previewTimings(_ entries: [PlanEntry]) async -> [EntryTiming] {
+        let plan = Plan(name: "", rigID: rig.id, entries: entries, firstNight: nightDay(0))
+        let targets = entries.compactMap { target($0.targetID) }
+        let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = entry?.forecast
+        let config = plannerConfig
+        return await Task.detached(priority: .userInitiated) {
+            let c = NightContext(site: site, day: day, limit: limit, forecast: forecast)
+            return plan.timings(tracks: NightTracks.planTracks(for: targets, in: c), steps: c.steps, config: config)
+        }.value
+    }
+
+    func defaultPlanName() -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = timeZone
+        f.dateFormat = "MMMM d"
+        return "Plan from \(f.string(from: nightDay(0)))"
+    }
+
+    /// Saves a plan and makes it the active one.
+    func savePlan(name: String, entries: [PlanEntry], nights: Int) {
+        let plan = Plan(name: name.isEmpty ? defaultPlanName() : name, rigID: rig.id, entries: entries,
+                        firstNight: nightDay(0), nights: nights)
+        userLog.plans.append(plan)
+        userLog.activate(plan.id)
+    }
+
+    func entries(from choice: PlanChoice) -> [PlanEntry] {
+        choice.entries.map { PlanEntry(targetID: $0.target.id, targetName: $0.target.displayName, filter: $0.filter) }
+    }
+
+    // MARK: Editing the active plan
+
+    func updatePlan(_ id: UUID, _ change: (inout Plan) -> Void) {
+        guard let i = userLog.plans.firstIndex(where: { $0.id == id }) else { return }
+        var log = userLog
+        change(&log.plans[i])
+        userLog = log
+    }
+
+    /// Adds a target to the active plan (up to four), or starts a plan with it.
+    @discardableResult
+    func addToPlan(_ t: Target, filter: ImagingFilter) -> String {
+        let entry = PlanEntry(targetID: t.id, targetName: t.displayName, filter: filter)
+        if let plan = userLog.activePlan {
+            if plan.entries.contains(where: { $0.targetID == t.id }) { return "Already in \(plan.name)." }
+            guard plan.entries.count < Plan.maxEntries else { return "\(plan.name) already has four targets." }
+            updatePlan(plan.id) { $0.entries.append(entry) }
+            return "Added to \(plan.name)."
+        }
+        savePlan(name: "", entries: [entry], nights: 5)
+        return "Started a new plan."
+    }
+
+    func logHours(_ hours: Double, plan: UUID, entry: UUID) {
+        let night = nightDay(0)
+        updatePlan(plan) { p in
+            guard let i = p.entries.firstIndex(where: { $0.id == entry }) else { return }
+            p.entries[i].setHours(hours, on: night)
+        }
+    }
+
+    // MARK: Calibration
+
+    /// Logs a finished project; the model's hours are worked out now under the reference sky.
+    func addCalibration(target t: Target, rigID: String, filter: ImagingFilter, hours: Double, level: ResultLevel) -> Bool {
+        var options = estimateOptions
+        options.calibration = [:]
+        let signal = t.signal(options: options)
+        guard let model = SNRModel.hours(level: level, rig: rigNamed(rigID), filter: filter, majorArcmin: t.majArcmin,
+                                         signal: signal, skyMu: settings.site.zenithSky, framesKept: options.framesKept)
+        else { return false }
+        userLog.calibration.append(CalibrationEntry(date: .now, targetID: t.id, targetName: t.displayName, rigID: rigID,
+                                                    filter: filter, hours: hours, level: level, modelHours: model))
+        return true
+    }
+
+    // MARK: Nights needed
+
+    /// Mean hours a night the target is up (clear sky assumed) over the next 30 nights, sampled every third night.
+    func clearNightHours(_ t: Target) async -> Double {
+        let site = settings.site, limit = settings.darknessLimit
+        let days = stride(from: 0, to: 30, by: 3).map { nightDay($0) }
+        return await Task.detached(priority: .utility) {
+            let hours = days.map { day in
+                NightTracks(context: NightContext(site: site, day: day, limit: limit), targets: [t]).summaries[0].upMinutes / 60
+            }
+            return hours.reduce(0, +) / Double(max(hours.count, 1))
+        }.value
+    }
+
+    /// Target search across the whole catalog (calibration entry, hand-built plans).
+    func searchCatalog(_ query: String, limit: Int = 30) -> [Target] {
+        let q = Catalog.fold(query.trimmingCharacters(in: .whitespaces))
+        guard q.count >= 2, let catalog else { return [] }
+        return Array(catalog.targets.lazy.filter { $0.searchNames.contains { Catalog.fold($0).contains(q) } }.prefix(limit))
+    }
+}
