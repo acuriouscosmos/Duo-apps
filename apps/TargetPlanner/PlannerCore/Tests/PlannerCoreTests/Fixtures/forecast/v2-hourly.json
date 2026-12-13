@@ -1,0 +1,11 @@
+{
+  "ModelTime": "2026122106",
+  "APICreditCostOfCall": 15,
+  "APICreditsRemaining": 99740,
+  "HourlyForecast": [
+    {"UTCForecastHour": "2026-12-21T18:00:00Z", "Cloud": {"ActualValue": 10}, "Transparency": {"ActualValue": 3.5}, "Seeing": {"ActualValue": 2}, "Temperature": {"ActualValue": 272}, "DewPoint": {"ActualValue": 268}, "Wind": {"ActualValue": 3}, "WindDirection": {"ActualValue": 270}},
+    {"UTCForecastHour": "2026-12-21T19:00:00Z", "Cloud": {"ActualValue": 20}, "Transparency": {"ActualValue": 7}, "Seeing": {"ActualValue": 2.5}, "Temperature": {"ActualValue": 271}, "DewPoint": {"ActualValue": 268}, "Wind": {"ActualValue": 3}, "WindDirection": {"ActualValue": 275}},
+    {"UTCForecastHour": "2026-12-21T20:00:00Z", "Cloud": {"ActualValue": 30}, "Transparency": {"ActualValue": 30}, "Seeing": {"ActualValue": 3}, "Temperature": {"ActualValue": 270}, "DewPoint": {"ActualValue": 267}, "Wind": {"ActualValue": 4}, "WindDirection": {"ActualValue": 280}},
+    {"UTCForecastHour": "2026-12-21T23:00:00Z", "Cloud": {"ActualValue": 90}, "Transparency": {"ActualValue": 30}, "Seeing": {"ActualValue": 1}, "Temperature": {"ActualValue": 269}, "DewPoint": {"ActualValue": 267}, "Wind": {"ActualValue": 5}, "WindDirection": {"ActualValue": 290}}
+  ]
+}

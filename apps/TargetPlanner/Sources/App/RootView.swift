@@ -14,7 +14,7 @@ struct RootView: View {
                 PlaceholderScreen(title: "Plan", note: "Plan my night arrives in Phase 4.")
             }
             Tab("Settings", systemImage: "gearshape") {
-                PlaceholderScreen(title: "Settings", note: "API key entry arrives in Phase 1.")
+                SettingsView()
             }
         }
         .tint(Color(red: 1.0, green: 0.84, blue: 0.47))

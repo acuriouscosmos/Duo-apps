@@ -61,24 +61,39 @@ public struct KeychainError: Error, CustomStringConvertible {
 /// Generic-password items in one access group, readable after first unlock so widgets and
 /// background refresh can read them while the phone is locked.
 public struct KeychainBackend: BlobBackend {
-    public static let service = "TargetPlanner.shared"
-    public let accessGroup: String
+    public static let sharedService = "TargetPlanner.shared"
+    /// nil = the app's own default group (not visible to the widget).
+    public let accessGroup: String?
+    public let service: String
+    /// kSecAttrAccessible value (kept as String: CFString isn't Sendable).
+    public let accessible: String
 
-    public init(accessGroup: String) {
+    public init(accessGroup: String?, service: String = KeychainBackend.sharedService,
+                accessible: CFString = kSecAttrAccessibleAfterFirstUnlock) {
         self.accessGroup = accessGroup
+        self.service = service
+        self.accessible = accessible as String
     }
 
     private func query(_ key: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: Self.service,
-         kSecAttrAccount as String: key,
-         kSecAttrAccessGroup as String: accessGroup,
-         kSecUseDataProtectionKeychain as String: true]
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: service,
+                                kSecAttrAccount as String: key,
+                                kSecUseDataProtectionKeychain as String: true]
+        if let accessGroup { q[kSecAttrAccessGroup as String] = accessGroup }
+        return q
+    }
+
+    public func delete(key: String) throws {
+        let status = SecItemDelete(query(key) as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw KeychainError(status: status, operation: "delete")
+        }
     }
 
     public func write(_ data: Data, key: String) throws {
         let attributes: [String: Any] = [kSecValueData as String: data,
-                                         kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
+                                         kSecAttrAccessible as String: accessible]
         var status = SecItemUpdate(query(key) as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             status = SecItemAdd(query(key).merging(attributes) { $1 } as CFDictionary, nil)
