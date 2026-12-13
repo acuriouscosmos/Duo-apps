@@ -54,7 +54,7 @@ final class AppModel {
     /// Overhead, measured SII ratios and calibration, as the estimates use them.
     var estimateOptions: EstimateOptions {
         EstimateOptions(framesKept: settings.framesKept, measuredSII: settings.measuredSII,
-                        calibration: Calibration.factors(userLog.calibration))
+                        calibration: Calibration.factors(userLog.calibration), mosaicRigIDs: settings.mosaicRigIDs)
     }
 
     // Ranking
@@ -266,7 +266,7 @@ final class AppModel {
             made.planName = plan.name
             made.plan = plan.entries.map { e in
                 let t = tonight.timing(e.id)
-                return WidgetFeed.FeedBlock(name: Target.display(e.targetID), filter: e.filter.rawValue, start: t?.start,
+                return WidgetFeed.FeedBlock(name: e.displayName, filter: e.filter.rawValue, start: t?.start,
                                             end: t?.end, loggedHours: userLog.loggedHours(for: e.targetID),
                                             goalHours: goalHours(e, rigID: plan.rigID), dropped: t?.dropped?.label)
             }

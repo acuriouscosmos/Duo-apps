@@ -20,7 +20,7 @@ extension AppModel {
     /// Hours to an entry's goal level with its filter, under tonight's mean sky for the target.
     func goalHours(_ e: PlanEntry, rigID: String) -> Double? {
         guard let t = target(e.targetID) else { return nil }
-        return estimate(t, rig: rigNamed(rigID), level: e.goal)[e.filter]
+        return estimate(t, rig: rigNamed(rigID), level: e.goal)[e.filter].map { $0 * Double(e.mosaic?.panels ?? 1) }
     }
 
     /// Hours per filter at one level, for tonight's sky at the target (site zenith when it's not up).
@@ -84,7 +84,8 @@ extension AppModel {
     }
 
     func entries(from choice: PlanChoice) -> [PlanEntry] {
-        choice.entries.map { PlanEntry(targetID: $0.target.id, targetName: $0.target.displayName, filter: $0.filter) }
+        choice.entries.map { PlanEntry(targetID: $0.target.id, targetName: $0.target.displayName, filter: $0.filter,
+                                       mosaic: row(for: $0.target.id)?.mosaicSpec) }
     }
 
     // MARK: Editing the active plan
@@ -98,10 +99,14 @@ extension AppModel {
 
     /// Adds a target to the active plan (up to four), or starts a plan with it.
     @discardableResult
-    func addToPlan(_ t: Target, filter: ImagingFilter) -> String {
-        let entry = PlanEntry(targetID: t.id, targetName: t.displayName, filter: filter)
+    func addToPlan(_ t: Target, filter: ImagingFilter, mosaic: MosaicSpec? = nil) -> String {
+        let entry = PlanEntry(targetID: t.id, targetName: t.displayName, filter: filter, mosaic: mosaic)
         if let plan = userLog.activePlan {
-            if plan.entries.contains(where: { $0.targetID == t.id }) { return "Already in \(plan.name)." }
+            if let i = plan.entries.firstIndex(where: { $0.targetID == t.id }) {
+                guard plan.entries[i].mosaic != mosaic || plan.entries[i].filter != filter else { return "Already in \(plan.name)." }
+                updatePlan(plan.id) { $0.entries[i].mosaic = mosaic; $0.entries[i].filter = filter }
+                return "Updated in \(plan.name)."
+            }
             guard plan.entries.count < Plan.maxEntries else { return "\(plan.name) already has four targets." }
             updatePlan(plan.id) { $0.entries.append(entry) }
             return "Added to \(plan.name)."
@@ -110,11 +115,11 @@ extension AppModel {
         return "Started a new plan."
     }
 
-    func logHours(_ hours: Double, plan: UUID, entry: UUID) {
+    func logHours(_ hours: Double, plan: UUID, entry: UUID, panel: Int? = nil) {
         let night = nightDay(0)
         updatePlan(plan) { p in
             guard let i = p.entries.firstIndex(where: { $0.id == entry }) else { return }
-            p.entries[i].setHours(hours, on: night)
+            p.entries[i].setHours(hours, on: night, panel: panel)
         }
     }
 

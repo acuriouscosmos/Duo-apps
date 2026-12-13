@@ -10,6 +10,7 @@ struct TargetDetailView: View {
     let id: String
     @State private var jnow = false
     @State private var copied: String?
+    @State private var showMosaic = false
 
     var body: some View {
         if let row = model.row(for: id) {
@@ -63,7 +64,26 @@ struct TargetDetailView: View {
                                                          (model.tracks?.context.moonIllumination ?? 0) * 100, sep))
                 }
                 LabeledContent("Fill", value: String(format: "%.0f%% of the short side", row.fill * 100)
-                               + (row.mosaic ? " (mosaic)" : ""))
+                               + (row.mosaicSpec.map { " as a \($0.label) mosaic" } ?? (row.mosaic ? " (mosaic)" : "")))
+            }
+
+            if row.mosaic || row.mosaicSpec != nil || t.majArcmin / 60 > model.rig.fovLongDeg {
+                Section {
+                    if let m = row.mosaicSpec {
+                        let per = row.filter.flatMap { model.estimate(t, rig: model.rig, level: .clean)[$0] }
+                        LabeledContent("Suggested grid", value: "\(m.label), \(Int((m.overlap * 100).rounded()))% overlap")
+                        if let per, let f = row.filter {
+                            LabeledContent("To Clean with \(f.rawValue)",
+                                           value: "\(Scorer.formatHours(per)) a panel, \(Scorer.formatHours(per * Double(m.panels))) in all")
+                        }
+                    } else if !model.settings.mosaicRigIDs.contains(model.rig.id) {
+                        Text("Mosaics are off for \(model.rig.id), so this target is ranked as a single frame. Turn them on in Settings, Rigs.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button("Plan as mosaic", systemImage: "square.grid.2x2") { showMosaic = true }
+                } header: {
+                    Text("Mosaic on \(model.rig.id)")
+                }
             }
 
             IntegrationPanel(row: row)
@@ -108,6 +128,11 @@ struct TargetDetailView: View {
         }
         .navigationTitle(t.displayName)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showMosaic) {
+            MosaicEditorSheet(target: t, filter: row.filter, rig: model.rig,
+                              start: row.mosaicSpec ?? model.userLog.activePlan?.entries.first { $0.targetID == t.id }?.mosaic)
+                .environment(model)
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { RigPicker() }
         }

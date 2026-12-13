@@ -119,12 +119,16 @@ public struct EstimateOptions: Sendable, Equatable {
     public var framesKept: Double
     public var measuredSII: [String: Double]
     public var calibration: [CalibrationFamily: Double]
+    /// Rigs with mosaics turned on (spec, Rigs: Mosaics off by default). Their oversized targets are
+    /// scored on the suggested mosaic's fill, with hours for every panel.
+    public var mosaicRigIDs: Set<String>
 
     public init(framesKept: Double = SNRModel.defaultFramesKept, measuredSII: [String: Double] = [:],
-                calibration: [CalibrationFamily: Double] = [:]) {
+                calibration: [CalibrationFamily: Double] = [:], mosaicRigIDs: Set<String> = []) {
         self.framesKept = framesKept
         self.measuredSII = measuredSII
         self.calibration = calibration
+        self.mosaicRigIDs = mosaicRigIDs
     }
 
     public func kCal(rigID: String, filter: ImagingFilter) -> Double {

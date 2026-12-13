@@ -69,8 +69,10 @@ public struct ScoredTarget: Sendable, Identifiable {
     public let filter: ImagingFilter?
     /// Hours to "Clean" with `filter` under tonight's mean sky.
     public let cleanHours: Double?
-    /// Hours to "Clean" with every filter that passes the target's light.
+    /// Hours to "Clean" with every filter that passes the target's light (whole mosaic when `mosaicSpec` is set).
     public let cleanByFilter: [ImagingFilter: Double]
+    /// The suggested mosaic this row is scored on (mosaics on for the rig and the target needs one).
+    public var mosaicSpec: MosaicSpec? = nil
     public let hidden: HiddenReason?
     public let reason: String
 
@@ -134,7 +136,15 @@ public enum Scorer {
         let shortSide = rig.fovShortDeg * 60
         let longSide = rig.fovLongDeg * 60
         let fill = target.majArcmin / shortSide
-        let framed = framing(fill: fill, longSideFill: target.majArcmin / longSide)
+        var framed = framing(fill: fill, longSideFill: target.majArcmin / longSide)
+        // Spec, Phase 5: with mosaics on, a target larger than the field is scored on its mosaic's fill.
+        var mosaicSpec: MosaicSpec?
+        if options.mosaicRigIDs.contains(rig.id), target.majArcmin > longSide,
+           let spec = Mosaic.suggest(for: target, rig: rig), spec.panels > 1 {
+            let m = Mosaic.fill(spec, rig: rig, target: target)
+            framed = (framing(fill: m.fill, longSideFill: m.longSideFill)?.f ?? 0.35, true)
+            mosaicSpec = spec
+        }
 
         let t = timeFactor(usableMinutes: track.usableMinutes)
         let f = framed?.f ?? 0
@@ -145,6 +155,7 @@ public enum Scorer {
         if let sky = track.skyMu {
             byFilter = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
                                               signalTransmission: track.transmission, options: options)
+            if let mosaicSpec { byFilter = byFilter.mapValues { $0 * Double(mosaicSpec.panels) } }
             // Fewest hours wins; ties keep the spec's order (D1, D2, L-Quad).
             for f in SNRModel.candidateFilters(emission: target.haR != nil) {
                 if let h = byFilter[f], clean == nil || h < clean! { filter = f; clean = h }
@@ -175,9 +186,11 @@ public enum Scorer {
                                 estimatePenalty: estimatePenalty,
                                 mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean,
                                 moonIllumination: moonIllumination, hidden: hidden)
-        return ScoredTarget(target: target, track: track, score: value, t: t, f: f, c: c, s: s, h: h, fill: fill,
-                            mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean,
-                            cleanByFilter: byFilter, hidden: hidden, reason: reason)
+        var row = ScoredTarget(target: target, track: track, score: value, t: t, f: f, c: c, s: s, h: h, fill: fill,
+                               mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean,
+                               cleanByFilter: byFilter, hidden: hidden, reason: reason)
+        row.mosaicSpec = mosaicSpec
+        return row
     }
 
     /// One line from the weakest factor (spec, Row display).
