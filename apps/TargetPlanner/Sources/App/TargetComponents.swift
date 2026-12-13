@@ -156,6 +156,9 @@ struct TargetRow: View {
                 }
                 .font(.caption.monospacedDigit())
                 FactorStrip(row: row)
+                if row.target.showsFilterHours && !row.cleanByFilter.isEmpty {
+                    FilterHoursLine(hours: row.cleanByFilter)
+                }
                 Text(row.reason)
                     .font(.caption)
                     .foregroundStyle(row.hidden == nil ? Color.secondary : Color.orange)
@@ -181,5 +184,25 @@ struct RankTimeReadout: View {
         } else if let error = model.catalogError {
             Text(error).font(.caption2).foregroundStyle(.red)
         }
+    }
+}
+
+/// Hours to Clean for each filter (spec, Row display): "D1 1.1 hours · D2 4.3 hours · L-Quad 6.0 hours".
+struct FilterHoursLine: View {
+    let hours: [ImagingFilter: Double]
+
+    var body: some View {
+        Text(SNRModel.displayOrder.compactMap { f in hours[f].map { "\(f.rawValue) \(Self.short($0))" } }
+            .joined(separator: " · ") + " to Clean")
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    static func short(_ h: Double) -> String {
+        if h < 0.5 { return "under half an hour" }
+        if h > 150 { return "over 150 hours" }
+        return h < 10 ? String(format: "%.1f hours", h) : String(format: "%.0f hours", h)
     }
 }
