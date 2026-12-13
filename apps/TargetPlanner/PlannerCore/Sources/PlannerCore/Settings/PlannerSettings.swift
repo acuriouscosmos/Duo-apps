@@ -10,13 +10,17 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var minimumWindowMinutes: Double = 60
     /// History flags by target id.
     public var flags: [String: TargetFlag] = [:]
+    /// Halve C for targets whose brightness is a type default (Jake, 2026-12-13: a toggle, default on).
+    public var rankGuessesLower = true
 
     public init() {}
+
+    public var estimatePenalty: Double { rankGuessesLower ? Scorer.estimatePenalty : 1 }
 
     public var activeRig: Rig { rigs.first { $0.id == activeRigID } ?? rigs.first ?? .fra400 }
 
     enum CodingKeys: String, CodingKey {
-        case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags
+        case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower
     }
 
     public init(from decoder: Decoder) throws {
@@ -28,6 +32,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         darknessLimit = try c.decodeIfPresent(DarknessLimit.self, forKey: .darknessLimit) ?? d.darknessLimit
         minimumWindowMinutes = try c.decodeIfPresent(Double.self, forKey: .minimumWindowMinutes) ?? d.minimumWindowMinutes
         flags = try c.decodeIfPresent([String: TargetFlag].self, forKey: .flags) ?? d.flags
+        rankGuessesLower = try c.decodeIfPresent(Bool.self, forKey: .rankGuessesLower) ?? d.rankGuessesLower
     }
 
     /// Defaults when the file is missing or unreadable.

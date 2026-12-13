@@ -153,11 +153,12 @@ final class AppModel {
     func rescore() {
         guard let tracks else { return }
         let rig = settings.activeRig, flags = settings.flags, window = settings.minimumWindowMinutes
+        let penalty = settings.estimatePenalty
         scoreTask?.cancel()
         isRanking = true
         scoreTask = Task {
             let scored = await Task.detached(priority: .userInitiated) {
-                tracks.timedRanking(rig: rig, flags: flags, minimumWindowMinutes: window)
+                tracks.timedRanking(rig: rig, flags: flags, minimumWindowMinutes: window, estimatePenalty: penalty)
             }.value
             guard !Task.isCancelled else { return }
             rows = scored.rows

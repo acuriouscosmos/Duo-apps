@@ -99,6 +99,9 @@ import Testing
         let a = Scorer.score(measured, track: Self.track(), rig: .fra400, flag: nil, moonIllumination: 0)
         let b = Scorer.score(guessed, track: Self.track(), rig: .fra400, flag: nil, moonIllumination: 0)
         #expect(abs(b.c - a.c * Scorer.estimatePenalty) < 1e-12)
+        let asSpec = Scorer.score(guessed, track: Self.track(), rig: .fra400, flag: nil, moonIllumination: 0,
+                                  estimatePenalty: 1)
+        #expect(asSpec.c == a.c, "toggle off ranks guesses like the spec")
     }
 }
 

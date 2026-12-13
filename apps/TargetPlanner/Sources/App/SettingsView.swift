@@ -198,10 +198,11 @@ struct SiteSection: View {
             }
             Stepper("Minimum window \(Int(model.settings.minimumWindowMinutes)) min",
                     value: $model.settings.minimumWindowMinutes, in: 15...240, step: 15)
+            Toggle("Rank guessed brightness lower", isOn: $model.settings.rankGuessesLower)
         } header: {
-            Text("Site")
+            Text("Site and ranking")
         } footer: {
-            Text("Nautical darkness suits narrowband. Targets above your horizon for less than the minimum window are hidden from the list.")
+            Text("Nautical darkness suits narrowband. Targets above your horizon for less than the minimum window are hidden from the list. Guessed brightness: most dark nebulae, faint LBN and Abell PNe have only a type default; when this is on their brightness factor is halved, so measured targets lead.")
         }
     }
 }

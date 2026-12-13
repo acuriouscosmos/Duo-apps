@@ -124,8 +124,10 @@ public enum Scorer {
     }
 
     /// Scores one target for a rig.
+    /// `estimatePenalty` scales C for targets with a default brightness (1 = rank them as the spec does).
     public static func score(_ target: Target, track: TrackSummary, rig: Rig, flag: TargetFlag?,
-                             moonIllumination: Double, minimumWindowMinutes: Double = 60) -> ScoredTarget {
+                             moonIllumination: Double, minimumWindowMinutes: Double = 60,
+                             estimatePenalty: Double = Scorer.estimatePenalty) -> ScoredTarget {
         let shortSide = rig.fovShortDeg * 60
         let longSide = rig.fovLongDeg * 60
         let fill = target.majArcmin / shortSide
@@ -165,6 +167,7 @@ public enum Scorer {
 
         let value = score(t: t, f: f, c: c, s: s, h: h)
         let reason = reasonLine(target: target, track: track, t: t, f: f, c: c, s: s, fill: fill,
+                                estimatePenalty: estimatePenalty,
                                 mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean,
                                 moonIllumination: moonIllumination, hidden: hidden)
         return ScoredTarget(target: target, track: track, score: value, t: t, f: f, c: c, s: s, h: h, fill: fill,
@@ -174,7 +177,7 @@ public enum Scorer {
 
     /// One line from the weakest factor (spec, Row display).
     static func reasonLine(target: Target, track: TrackSummary, t: Double, f: Double, c: Double, s: Double,
-                           fill: Double, mosaic: Bool, filter: ImagingFilter?, cleanHours: Double?,
+                           fill: Double, estimatePenalty: Double, mosaic: Bool, filter: ImagingFilter?, cleanHours: Double?,
                            moonIllumination: Double, hidden: HiddenReason?) -> String {
         if let hidden { return hidden.label }
         let hours = String(format: "%.1f h", track.usableMinutes / 60)
@@ -206,7 +209,7 @@ public enum Scorer {
             if let moon {
                 return filter?.isNarrowband == true ? "\(moon); narrowband only" : moon
             }
-            if target.isBrightnessEstimate {
+            if target.isBrightnessEstimate && estimatePenalty < 1 {
                 return "Brightness is a type default, not measured; ranked lower"
             }
             if let cleanHours, let filter {
@@ -240,7 +243,7 @@ public struct NightTracks: Sendable {
 
     /// Ranked rows for a rig; hidden rows are left out unless `includeHidden`.
     public func ranked(rig: Rig, flags: [String: TargetFlag] = [:], minimumWindowMinutes: Double = 60,
-                       includeHidden: Bool = false) -> [ScoredTarget] {
+                       includeHidden: Bool = false, estimatePenalty: Double = Scorer.estimatePenalty) -> [ScoredTarget] {
         var rows: [ScoredTarget] = []
         rows.reserveCapacity(includeHidden ? targets.count : 2_000)
         for (i, target) in targets.enumerated() {
@@ -249,7 +252,7 @@ public struct NightTracks: Sendable {
             if !includeHidden && (track.upMinutes <= 0 || flag == .done || flag == .skip) { continue }
             let row = Scorer.score(target, track: track, rig: rig, flag: flag,
                                    moonIllumination: context.moonIllumination,
-                                   minimumWindowMinutes: minimumWindowMinutes)
+                                   minimumWindowMinutes: minimumWindowMinutes, estimatePenalty: estimatePenalty)
             if row.hidden == nil || includeHidden { rows.append(row) }
         }
         // Many targets reach 100 on a wide field; among equal scores, fewer hours to Clean first.
@@ -261,10 +264,12 @@ public struct NightTracks: Sendable {
         return rows
     }
 
-    public func scored(_ target: Target, rig: Rig, flag: TargetFlag?, minimumWindowMinutes: Double = 60) -> ScoredTarget? {
+    public func scored(_ target: Target, rig: Rig, flag: TargetFlag?, minimumWindowMinutes: Double = 60,
+                       estimatePenalty: Double = Scorer.estimatePenalty) -> ScoredTarget? {
         guard let i = targets.firstIndex(where: { $0.id == target.id }) else { return nil }
         return Scorer.score(target, track: summaries[i], rig: rig, flag: flag,
-                            moonIllumination: context.moonIllumination, minimumWindowMinutes: minimumWindowMinutes)
+                            moonIllumination: context.moonIllumination, minimumWindowMinutes: minimumWindowMinutes,
+                            estimatePenalty: estimatePenalty)
     }
 }
 
