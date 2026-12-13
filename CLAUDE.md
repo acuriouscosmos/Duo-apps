@@ -122,6 +122,16 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Settings are JSON in Application Support (`PlannerSettings`). Jake's toggle "Rank guessed brightness lower"
   (default on) halves C for targets whose brightness is a type default (confidence "default"); off = spec.
   swift-testing: an `#expect` comment must be a literal or interpolation ("\(x)"), not a String variable.
+  Phase 3 (PR 4, 2026-12-13): `Verdict.evaluate` (PlannerCore/Verdict) classifies each 5-min dark step
+  (worst of cloud/transparency/wind; steps past the forecast count as Bad), GO/MARGINAL by run length,
+  best window = highest summed quality, dew from sunset to sunrise, wind over the dark window; thresholds
+  are user-editable (`Thresholds` in settings). After every re-score `AppModel.publishTonight` writes
+  `WidgetFeed` (key "feed.v1": verdict + top 3 per rig, hourly cloud, Moon curve) to the shared keychain,
+  reloads widgets, re-schedules the daily notification for the next three nights the forecast reaches
+  (time-interval triggers, ids "daily-verdict-N"), and after a fresh forecast before dusk posts a change
+  alert when the level moves (last level per night+rig in UserDefaults). Background refresh: SwiftUI
+  `.backgroundTask(.appRefresh("TargetPlanner.refresh"))`, requested ~90 min before the notification.
+  Widget: one AppIntentConfiguration "Tonight" (rig: active/FRA400/RC6), six families, reads only the feed.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

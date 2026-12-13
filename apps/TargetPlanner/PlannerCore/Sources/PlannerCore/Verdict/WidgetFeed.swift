@@ -1,0 +1,203 @@
+import Foundation
+
+/// What the widgets show, written by the app to the shared keychain after each recompute and read by
+/// the widget extension, which never calls the network (spec, Screens and widgets).
+public struct WidgetFeed: Codable, Sendable, Equatable {
+    public static let key = "feed.v1"
+
+    public struct Point: Codable, Sendable, Equatable {
+        public var date: Date
+        public var value: Double
+
+        public init(date: Date, value: Double) {
+            self.date = date
+            self.value = value
+        }
+    }
+
+    public struct FeedTarget: Codable, Sendable, Equatable {
+        public var id: String
+        public var name: String
+        public var commonName: String?
+        public var filter: String?
+        public var score: Double
+        public var transit: Date?
+        public var usableHours: Double
+
+        public init(id: String, name: String, commonName: String?, filter: String?, score: Double, transit: Date?,
+                    usableHours: Double) {
+            self.id = id
+            self.name = name
+            self.commonName = commonName
+            self.filter = filter
+            self.score = score
+            self.transit = transit
+            self.usableHours = usableHours
+        }
+    }
+
+    public struct RigFeed: Codable, Sendable, Equatable {
+        public var rigID: String
+        public var rigName: String
+        public var verdict: NightVerdict
+        public var top: [FeedTarget]
+
+        public init(rigID: String, rigName: String, verdict: NightVerdict, top: [FeedTarget]) {
+            self.rigID = rigID
+            self.rigName = rigName
+            self.verdict = verdict
+            self.top = top
+        }
+    }
+
+    public var writtenAt: Date
+    public var timeZoneID: String
+    public var sunset: Date?
+    public var sunrise: Date?
+    public var darkStart: Date?
+    public var darkEnd: Date?
+    public var moonIllumination: Double
+    /// Moon altitude through the dark window, every 30 minutes.
+    public var moonCurve: [Point]
+    /// Hourly cloud cover from about now, up to 24 hours.
+    public var cloud: [Point]
+    public var activeRigID: String
+    public var rigs: [RigFeed]
+
+    public init(writtenAt: Date, timeZoneID: String, sunset: Date?, sunrise: Date?, darkStart: Date?, darkEnd: Date?,
+                moonIllumination: Double, moonCurve: [Point], cloud: [Point], activeRigID: String, rigs: [RigFeed]) {
+        self.writtenAt = writtenAt
+        self.timeZoneID = timeZoneID
+        self.sunset = sunset
+        self.sunrise = sunrise
+        self.darkStart = darkStart
+        self.darkEnd = darkEnd
+        self.moonIllumination = moonIllumination
+        self.moonCurve = moonCurve
+        self.cloud = cloud
+        self.activeRigID = activeRigID
+        self.rigs = rigs
+    }
+
+    /// The feed for one rig id, or the active rig's when `rigID` is nil or unknown.
+    public func rig(_ rigID: String?) -> RigFeed? {
+        rigs.first { $0.rigID == (rigID ?? activeRigID) } ?? rigs.first { $0.rigID == activeRigID } ?? rigs.first
+    }
+
+    /// Cloud points for the `hours` hours starting at the hour that contains `date`.
+    public func cloudStrip(from date: Date, hours: Int = 12) -> [Point] {
+        let start = date.addingTimeInterval(-3600)
+        return Array(cloud.filter { $0.date > start }.prefix(hours))
+    }
+
+    /// Widget timeline dates: now, then every 30 minutes until sunrise (at least one entry).
+    public func entryDates(from now: Date) -> [Date] {
+        var dates = [now]
+        guard let end = sunrise, end > now else { return dates }
+        var t = now.addingTimeInterval(1800)
+        while t < end, dates.count < 48 {
+            dates.append(t)
+            t = t.addingTimeInterval(1800)
+        }
+        return dates
+    }
+
+    /// Builds the feed from tonight's context and the per-rig results.
+    public static func make(context c: NightContext, forecast: Forecast?, now: Date, activeRigID: String,
+                            rigs: [RigFeed]) -> WidgetFeed {
+        var moon: [Point] = []
+        for i in stride(from: 0, to: c.steps.count, by: 6) {
+            moon.append(Point(date: c.steps[i], value: c.moonAlt[i]))
+        }
+        var cloud: [Point] = []
+        if let f = forecast {
+            let first = f.hourIndex(for: now) ?? 0
+            for h in first..<min(first + 24, f.hourCount) {
+                if let v = f.value(.cloudCover, hour: h) { cloud.append(Point(date: f.date(ofHour: h), value: v)) }
+            }
+        }
+        return WidgetFeed(writtenAt: now, timeZoneID: c.site.timeZoneID, sunset: c.times.sunset, sunrise: c.times.sunrise,
+                          darkStart: c.darkStart, darkEnd: c.darkEnd, moonIllumination: c.moonIllumination,
+                          moonCurve: moon, cloud: cloud, activeRigID: activeRigID, rigs: rigs)
+    }
+}
+
+extension WidgetFeed.FeedTarget {
+    public init(_ row: ScoredTarget) {
+        self.init(id: row.target.id, name: row.target.displayName, commonName: row.target.commonName,
+                  filter: row.filter?.rawValue, score: row.score, transit: row.track.transit,
+                  usableHours: row.usableHours)
+    }
+}
+
+/// Times and lines shared by the app, the notification and the widgets.
+public struct NightFormatter: Sendable {
+    public let timeZone: TimeZone
+
+    public init(timeZone: TimeZone) {
+        self.timeZone = timeZone
+    }
+
+    /// "9:10 PM"
+    public func time(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = timeZone
+        f.dateFormat = "h:mm a"
+        return f.string(from: date)
+    }
+
+    /// "9:10 PM to 3:40 AM"
+    public func window(_ w: TimeWindow) -> String { "\(time(w.start)) to \(time(w.end))" }
+
+    /// "5 hours old", "40 minutes old"
+    public static func age(from fetched: Date, to now: Date) -> String {
+        let minutes = max(0, Int(now.timeIntervalSince(fetched) / 60))
+        if minutes < 60 { return "\(minutes) minutes old" }
+        let hours = Int((Double(minutes) / 60).rounded())
+        return hours == 1 ? "1 hour old" : "\(hours) hours old"
+    }
+
+    /// Spec example: "GO, 9:10 PM to 3:40 AM. Plan: NGC 6888 then Sh2-129. Dew from 11:20 PM."
+    /// Before plans exist (Phase 4) it names the top targets instead.
+    public func notificationBody(_ v: NightVerdict, top: [WidgetFeed.FeedTarget], at fireDate: Date) -> String {
+        var parts: [String] = []
+        let level = v.level?.rawValue ?? "No forecast"
+        if let w = v.bestWindow { parts.append("\(level), \(window(w)).") } else { parts.append("\(level).") }
+        if !top.isEmpty {
+            parts.append("Top: " + top.prefix(2).map { t in t.filter.map { "\(t.name) with \($0)" } ?? t.name }
+                .joined(separator: " then ") + ".")
+        }
+        if let dew = v.dew.first { parts.append("Dew from \(time(dew.from)).") }
+        if let wind = v.wind { parts.append(VerdictText.wind(wind, time: time) + ".") }
+        if let fetched = v.forecastFetchedAt { parts.append("Forecast \(Self.age(from: fetched, to: fireDate)).") }
+        return parts.joined(separator: " ")
+    }
+}
+
+extension VerdictLevel {
+    /// A whole-class move (GO ↔ MARGINAL ↔ NO-GO) worth a change alert.
+    public func differs(from other: VerdictLevel?) -> Bool { other != nil && other != self }
+}
+
+extension WidgetFeed {
+    /// Widget gallery placeholder: a plausible GO night.
+    public static func sample(now: Date = .now) -> WidgetFeed {
+        let dusk = now.addingTimeInterval(3600), dawn = now.addingTimeInterval(11 * 3600)
+        let hours = (0..<10).map { NightVerdict.HourMark(start: dusk.addingTimeInterval(Double($0) * 3600),
+                                                        hourClass: $0 < 7 ? .good : .fair, cloud: $0 < 7 ? 5 : 30) }
+        let verdict = NightVerdict(level: .go, bestWindow: TimeWindow(start: dusk, end: dusk.addingTimeInterval(7 * 3600)),
+                                   goodHours: 7, dew: [DewAlert(level: .watch, from: dusk.addingTimeInterval(4 * 3600))],
+                                   wind: nil, forecastFetchedAt: now.addingTimeInterval(-3600), hours: hours)
+        let top = [FeedTarget(id: "NGC6888", name: "NGC 6888", commonName: "Crescent Nebula", filter: "D1", score: 92,
+                              transit: dusk, usableHours: 3.5),
+                   FeedTarget(id: "Sh2-129", name: "Sh2-129", commonName: nil, filter: "D1", score: 88,
+                              transit: dusk.addingTimeInterval(3600), usableHours: 5)]
+        return WidgetFeed(writtenAt: now, timeZoneID: TimeZone.current.identifier, sunset: now, sunrise: dawn.addingTimeInterval(3600),
+                          darkStart: dusk, darkEnd: dawn, moonIllumination: 0.3,
+                          moonCurve: (0..<20).map { Point(date: dusk.addingTimeInterval(Double($0) * 1800), value: 40 - Double($0) * 4) },
+                          cloud: (0..<24).map { Point(date: now.addingTimeInterval(Double($0) * 3600), value: $0 < 9 ? 5 : 40) },
+                          activeRigID: "FRA400",
+                          rigs: [RigFeed(rigID: "FRA400", rigName: "FRA400", verdict: verdict, top: top)])
+    }
+}
