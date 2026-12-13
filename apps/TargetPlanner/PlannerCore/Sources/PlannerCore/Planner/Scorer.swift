@@ -193,7 +193,7 @@ public enum Scorer {
         let weakest = parts.min { $0.1 < $1.1 }!
         if weakest.1 >= 0.97 {
             if let cleanHours, let filter, !target.kind.isCluster {
-                return "Up \(hours), about \(formatHours(cleanHours)) to Clean with \(filter.rawValue)"
+                return "Up \(hours), \(approx(cleanHours)) to Clean with \(filter.rawValue)"
             }
             return "Up \(hours) in a good window"
         }
@@ -213,12 +213,17 @@ public enum Scorer {
                 return "Brightness is a type default, not measured; ranked lower"
             }
             if let cleanHours, let filter {
-                return "Faint here: about \(formatHours(cleanHours)) to Clean with \(filter.rawValue)"
+                return "Faint here: \(approx(cleanHours)) to Clean with \(filter.rawValue)"
             }
             return "Too faint for this sky"
         default:
             return String(format: "Seeing %.1f of 5 for a small target", track.seeing ?? 0)
         }
+    }
+
+    /// "about 2.9 h", "under 0.5 h", "over 150 h".
+    static func approx(_ h: Double) -> String {
+        h < 0.5 || h > 150 ? formatHours(h) : "about " + formatHours(h)
     }
 
     public static func formatHours(_ h: Double) -> String {
