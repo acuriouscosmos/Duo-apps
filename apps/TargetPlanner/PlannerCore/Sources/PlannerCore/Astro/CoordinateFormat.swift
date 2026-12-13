@@ -41,10 +41,11 @@ extension NightTracks {
 
     /// Scores every target for a rig (hidden ones included, flagged) and reports how long it took.
     public func timedRanking(rig: Rig, flags: [String: TargetFlag], minimumWindowMinutes: Double,
-                             estimatePenalty: Double = Scorer.estimatePenalty) -> (rows: [ScoredTarget], seconds: Double) {
+                             estimatePenalty: Double = Scorer.estimatePenalty,
+                             options: EstimateOptions = EstimateOptions()) -> (rows: [ScoredTarget], seconds: Double) {
         let start = ContinuousClock.now
         let rows = ranked(rig: rig, flags: flags, minimumWindowMinutes: minimumWindowMinutes, includeHidden: true,
-                          estimatePenalty: estimatePenalty)
+                          estimatePenalty: estimatePenalty, options: options)
         return (rows, (ContinuousClock.now - start).seconds)
     }
 }

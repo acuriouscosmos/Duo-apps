@@ -1,0 +1,249 @@
+import Foundation
+
+/// One candidate's night on the 5-minute dark grid, as the planner needs it.
+public struct PlanTrack: Sendable {
+    public let targetID: String
+    /// v(t) = altitude weight × cloud weight × sky factor (spec, Plan my night).
+    public let value: [Double]
+    /// altitude weight × cloud weight: 1 for a full-weight usable step.
+    public let usable: [Double]
+    /// Apparent altitude (degrees) and Moon separation (degrees, nil while the Moon is down).
+    public let altitude: [Double]
+    public let moonSeparation: [Double?]
+    /// Step of meridian transit inside the night, if any.
+    public let transitStep: Int?
+
+    public init(targetID: String, value: [Double], usable: [Double], altitude: [Double] = [],
+                moonSeparation: [Double?] = [], transitStep: Int? = nil) {
+        self.targetID = targetID
+        self.value = value
+        self.usable = usable
+        self.altitude = altitude.isEmpty ? Array(repeating: 0, count: value.count) : altitude
+        self.moonSeparation = moonSeparation.isEmpty ? Array(repeating: nil, count: value.count) : moonSeparation
+        self.transitStep = transitStep
+    }
+
+    public var usableMinutes: Double { usable.reduce(0, +) * NightContext.stepMinutes }
+}
+
+public struct PlannerConfig: Sendable, Equatable {
+    /// Slew, plate solve, focus and guiding settle: 10 minutes of zero value per target.
+    public var switchSteps = 2
+    /// A built plan's blocks last at least 60 minutes.
+    public var minimumBlockSteps = 12
+    /// Re-timing drops an entry for the night under 30 usable minutes.
+    public var keepMinimumMinutes = 30.0
+    /// 10 minutes lost when a block spans the target's transit (CEM26 meridian flip).
+    public var flipSteps = 2
+    public var meridianFlip = true
+    public var maxTargets = 4
+    public var beamWidth = 40
+
+    public init(meridianFlip: Bool = true) {
+        self.meridianFlip = meridianFlip
+    }
+
+    var keepMinimumSteps: Int { Int((keepMinimumMinutes / NightContext.stepMinutes).rounded(.up)) }
+}
+
+/// A block of the night: steps [start, end), the first `switchSteps` of which are setup.
+public struct PlanBlock: Sendable, Equatable {
+    public var track: Int
+    public var start: Int
+    public var end: Int
+    public var value: Double
+
+    public var steps: Int { end - start }
+}
+
+/// A plan for one night: the ordered blocks and their summed value.
+public struct PlanOption: Sendable, Equatable {
+    public var order: [Int]
+    public var blocks: [PlanBlock]
+    public var value: Double
+}
+
+/// Why an entry has no block tonight.
+public enum DropReason: String, Sendable, Equatable, Codable {
+    case notUp, tooShort
+
+    public var label: String {
+        switch self {
+        case .notUp: "Not usable tonight"
+        case .tooShort: "Under 30 usable minutes tonight"
+        }
+    }
+}
+
+/// Spec, Plan my night: a dynamic program over the 5-minute grid. For a fixed order it finds the best
+/// hand-off times in O(entries × steps); plans are built by a beam search over orders.
+public enum Planner {
+    /// Best hand-off times for `order` (indices into `tracks`); every entry gets a block of at least
+    /// `minimumBlock` steps, in order, gaps allowed. Nil when the blocks don't fit.
+    public static func time(order: [Int], tracks: [PlanTrack], minimumBlock: Int, config: PlannerConfig) -> PlanOption? {
+        guard let steps = tracks.first?.value.count, !order.isEmpty, steps > 0 else { return nil }
+        let sw = config.switchSteps
+        let L = max(minimumBlock, sw + 1)
+        guard order.count * L <= steps else { return nil }
+        let negInf = -Double.infinity
+
+        // bestUpTo[x]: best total with the previous blocks all ending at or before x (x in 0...steps).
+        var bestUpTo = Array(repeating: 0.0, count: steps + 1)
+        var bestUpToEnd = Array(repeating: -1, count: steps + 1)     // end of previous block achieving it
+        var ends: [[Double]] = []          // E[j][b]
+        var starts: [[Int]] = []           // chosen a for E[j][b]
+        var prevArgs: [[Int]] = []         // bestUpToEnd of layer j-1, by x
+
+        for (j, ti) in order.enumerated() {
+            let v = tracks[ti].value
+            var prefix = Array(repeating: 0.0, count: steps + 1)
+            for t in 0..<steps { prefix[t + 1] = prefix[t] + v[t] }
+            let tau = config.meridianFlip ? tracks[ti].transitStep : nil
+            let flipLoss: Double = tau.map { t in
+                (t..<min(t + config.flipSteps, steps)).reduce(0) { $0 + v[$1] }
+            } ?? 0
+
+            var e = Array(repeating: negInf, count: steps + 1)
+            var chosen = Array(repeating: -1, count: steps + 1)
+            var maxBefore = negInf, argBefore = -1     // starts a < τ (block spans transit if b > τ)
+            var maxAfter = negInf, argAfter = -1       // starts a ≥ τ
+            for b in L...steps {
+                let a = b - L                          // newly allowed start
+                let prev = j == 0 ? 0 : bestUpTo[a]
+                if prev > negInf {
+                    let f = prev - prefix[min(a + sw, steps)]
+                    if let tau, a >= tau {
+                        if f > maxAfter { maxAfter = f; argAfter = a }
+                    } else if f > maxBefore {
+                        maxBefore = f; argBefore = a
+                    }
+                }
+                let lossBefore = (tau != nil && b > tau!) ? flipLoss : 0
+                let candBefore = maxBefore - lossBefore
+                if candBefore >= maxAfter, argBefore >= 0 {
+                    e[b] = prefix[b] + candBefore; chosen[b] = argBefore
+                } else if argAfter >= 0 {
+                    e[b] = prefix[b] + maxAfter; chosen[b] = argAfter
+                }
+            }
+            ends.append(e)
+            starts.append(chosen)
+            prevArgs.append(bestUpToEnd)
+            // Next layer's bestUpTo from this layer's ends.
+            var running = negInf, arg = -1
+            for x in 0...steps {
+                if e[x] > running { running = e[x]; arg = x }
+                bestUpTo[x] = running
+                bestUpToEnd[x] = arg
+            }
+        }
+
+        // Reconstruct from the best end of the last block.
+        guard let lastEnds = ends.last, let total = lastEnds.max(), total > negInf,
+              var b = lastEnds.firstIndex(of: total) else { return nil }
+        var blocks: [PlanBlock] = []
+        for j in stride(from: order.count - 1, through: 0, by: -1) {
+            let a = starts[j][b]
+            guard a >= 0 else { return nil }
+            let ti = order[j]
+            let v = tracks[ti].value
+            var value = 0.0
+            for t in min(a + sw, b)..<b { value += v[t] }
+            if config.meridianFlip, let tau = tracks[ti].transitStep, a < tau, tau < b {
+                value -= (tau..<min(tau + config.flipSteps, steps)).reduce(0) { $0 + v[$1] }
+            }
+            blocks.append(PlanBlock(track: ti, start: a, end: b, value: value))
+            if j > 0 {
+                let prevEnd = prevArgs[j][a]
+                guard prevEnd >= 0 else { return nil }
+                b = prevEnd
+            }
+        }
+        blocks.reverse()
+        return PlanOption(order: order, blocks: blocks, value: total)
+    }
+
+    /// Usable minutes inside a block after the setup steps.
+    public static func usableMinutes(_ block: PlanBlock, tracks: [PlanTrack], config: PlannerConfig) -> Double {
+        let u = tracks[block.track].usable
+        let from = min(block.start + config.switchSteps, block.end)
+        return (from..<block.end).reduce(0) { $0 + u[$1] } * NightContext.stepMinutes
+    }
+
+    /// Spec, Keeping a plan: keep the order, re-optimise only the hand-off times, and drop an entry for
+    /// the night when it gets under 30 usable minutes. Returns the kept blocks and the dropped entries.
+    public static func retime(order: [Int], tracks: [PlanTrack], config: PlannerConfig)
+        -> (option: PlanOption?, dropped: [(track: Int, reason: DropReason)]) {
+        var keep = order
+        var dropped: [(track: Int, reason: DropReason)] = []
+        // Entries that can't reach the minimum even alone are out first.
+        for ti in order where tracks[ti].usableMinutes < config.keepMinimumMinutes {
+            keep.removeAll { $0 == ti }
+            dropped.append((ti, .notUp))
+        }
+        let minimumBlock = config.keepMinimumSteps + config.switchSteps
+        while !keep.isEmpty {
+            guard let option = time(order: keep, tracks: tracks, minimumBlock: minimumBlock, config: config) else {
+                // Doesn't fit: drop the entry with the least usable time tonight.
+                let worst = keep.min { tracks[$0].usableMinutes < tracks[$1].usableMinutes }!
+                keep.removeAll { $0 == worst }
+                dropped.append((worst, .tooShort))
+                continue
+            }
+            let short = option.blocks.filter { usableMinutes($0, tracks: tracks, config: config) < config.keepMinimumMinutes - 1e-9 }
+            if short.isEmpty {
+                return (option, dropped.sorted { order.firstIndex(of: $0.track)! < order.firstIndex(of: $1.track)! })
+            }
+            // Drop the shortest one and re-time the rest.
+            let worst = short.min { usableMinutes($0, tracks: tracks, config: config) < usableMinutes($1, tracks: tracks, config: config) }!
+            keep.removeAll { $0 == worst.track }
+            dropped.append((worst.track, .tooShort))
+        }
+        return (nil, dropped.sorted { order.firstIndex(of: $0.track)! < order.firstIndex(of: $1.track)! })
+    }
+
+    /// The best plan and up to two alternatives with different first targets (spec, Building a plan).
+    public static func build(tracks: [PlanTrack], config: PlannerConfig) -> [PlanOption] {
+        let n = tracks.count
+        guard n > 0 else { return [] }
+        var pool: [PlanOption] = []
+        var frontier: [PlanOption] = []
+        for i in 0..<n where tracks[i].usableMinutes >= Double(config.minimumBlockSteps) * NightContext.stepMinutes / 2 {
+            if let o = time(order: [i], tracks: tracks, minimumBlock: config.minimumBlockSteps, config: config) {
+                frontier.append(o)
+            }
+        }
+        pool += frontier
+        let viable = Set(frontier.map { $0.order[0] })
+        for _ in 1..<config.maxTargets {
+            frontier.sort(by: better)
+            var next: [PlanOption] = []
+            for base in frontier.prefix(config.beamWidth) {
+                for i in viable where !base.order.contains(i) {
+                    if let o = time(order: base.order + [i], tracks: tracks, minimumBlock: config.minimumBlockSteps,
+                                    config: config), o.value > base.value + 1e-9 {
+                        next.append(o)
+                    }
+                }
+            }
+            if next.isEmpty { break }
+            pool += next
+            frontier = next
+        }
+        pool.sort(by: better)
+        var out: [PlanOption] = []
+        var firsts: Set<Int> = []
+        for o in pool where !firsts.contains(o.order[0]) {
+            out.append(o)
+            firsts.insert(o.order[0])
+            if out.count == 3 { break }
+        }
+        return out
+    }
+
+    /// Higher value first; on a tie, fewer targets.
+    static func better(_ a: PlanOption, _ b: PlanOption) -> Bool {
+        if abs(a.value - b.value) > 1e-9 { return a.value > b.value }
+        return a.order.count < b.order.count
+    }
+}

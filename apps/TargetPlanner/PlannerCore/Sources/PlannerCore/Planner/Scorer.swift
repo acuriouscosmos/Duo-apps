@@ -69,6 +69,8 @@ public struct ScoredTarget: Sendable, Identifiable {
     public let filter: ImagingFilter?
     /// Hours to "Clean" with `filter` under tonight's mean sky.
     public let cleanHours: Double?
+    /// Hours to "Clean" with every filter that passes the target's light.
+    public let cleanByFilter: [ImagingFilter: Double]
     public let hidden: HiddenReason?
     public let reason: String
 
@@ -127,7 +129,8 @@ public enum Scorer {
     /// `estimatePenalty` scales C for targets with a default brightness (1 = rank them as the spec does).
     public static func score(_ target: Target, track: TrackSummary, rig: Rig, flag: TargetFlag?,
                              moonIllumination: Double, minimumWindowMinutes: Double = 60,
-                             estimatePenalty: Double = Scorer.estimatePenalty) -> ScoredTarget {
+                             estimatePenalty: Double = Scorer.estimatePenalty,
+                             options: EstimateOptions = EstimateOptions()) -> ScoredTarget {
         let shortSide = rig.fovShortDeg * 60
         let longSide = rig.fovLongDeg * 60
         let fill = target.majArcmin / shortSide
@@ -138,12 +141,14 @@ public enum Scorer {
 
         var filter: ImagingFilter?
         var clean: Double?
-        if let sky = track.skyMu,
-           let best = SNRModel.bestFilter(level: .clean, rig: rig, majorArcmin: target.majArcmin,
-                                          signal: target.signal, skyMu: sky,
-                                          signalTransmission: track.transmission) {
-            filter = best.filter
-            clean = best.hours
+        var byFilter: [ImagingFilter: Double] = [:]
+        if let sky = track.skyMu {
+            byFilter = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
+                                              signalTransmission: track.transmission, options: options)
+            // Fewest hours wins; ties keep the spec's order (D1, D2, L-Quad).
+            for f in SNRModel.candidateFilters(emission: target.haR != nil) {
+                if let h = byFilter[f], clean == nil || h < clean! { filter = f; clean = h }
+            }
         }
         var c: Double
         if target.kind.isCluster {
@@ -171,8 +176,8 @@ public enum Scorer {
                                 mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean,
                                 moonIllumination: moonIllumination, hidden: hidden)
         return ScoredTarget(target: target, track: track, score: value, t: t, f: f, c: c, s: s, h: h, fill: fill,
-                            mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean, hidden: hidden,
-                            reason: reason)
+                            mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean,
+                            cleanByFilter: byFilter, hidden: hidden, reason: reason)
     }
 
     /// One line from the weakest factor (spec, Row display).
@@ -248,7 +253,8 @@ public struct NightTracks: Sendable {
 
     /// Ranked rows for a rig; hidden rows are left out unless `includeHidden`.
     public func ranked(rig: Rig, flags: [String: TargetFlag] = [:], minimumWindowMinutes: Double = 60,
-                       includeHidden: Bool = false, estimatePenalty: Double = Scorer.estimatePenalty) -> [ScoredTarget] {
+                       includeHidden: Bool = false, estimatePenalty: Double = Scorer.estimatePenalty,
+                       options: EstimateOptions = EstimateOptions()) -> [ScoredTarget] {
         var rows: [ScoredTarget] = []
         rows.reserveCapacity(includeHidden ? targets.count : 2_000)
         for (i, target) in targets.enumerated() {
@@ -257,7 +263,8 @@ public struct NightTracks: Sendable {
             if !includeHidden && (track.upMinutes <= 0 || flag == .done || flag == .skip) { continue }
             let row = Scorer.score(target, track: track, rig: rig, flag: flag,
                                    moonIllumination: context.moonIllumination,
-                                   minimumWindowMinutes: minimumWindowMinutes, estimatePenalty: estimatePenalty)
+                                   minimumWindowMinutes: minimumWindowMinutes, estimatePenalty: estimatePenalty,
+                                   options: options)
             if row.hidden == nil || includeHidden { rows.append(row) }
         }
         // Many targets reach 100 on a wide field; among equal scores, fewer hours to Clean first.
@@ -270,11 +277,12 @@ public struct NightTracks: Sendable {
     }
 
     public func scored(_ target: Target, rig: Rig, flag: TargetFlag?, minimumWindowMinutes: Double = 60,
-                       estimatePenalty: Double = Scorer.estimatePenalty) -> ScoredTarget? {
+                       estimatePenalty: Double = Scorer.estimatePenalty,
+                       options: EstimateOptions = EstimateOptions()) -> ScoredTarget? {
         guard let i = targets.firstIndex(where: { $0.id == target.id }) else { return nil }
         return Scorer.score(target, track: summaries[i], rig: rig, flag: flag,
                             moonIllumination: context.moonIllumination, minimumWindowMinutes: minimumWindowMinutes,
-                            estimatePenalty: estimatePenalty)
+                            estimatePenalty: estimatePenalty, options: options)
     }
 }
 
@@ -439,5 +447,48 @@ struct StepPrep {
             seeing: sumSeeW > 0 ? sumSee / sumSeeW : nil,
             moonSeparation: sumSepW > 0 ? sumSep / sumSepW : nil,
             maxAltitude: maxApparent, transit: transit)
+    }
+}
+
+extension NightTracks {
+    /// Planner inputs for some targets on this night (spec, Plan my night): per step, the altitude
+    /// weight × cloud weight, and that × the sky factor (moonless zenith flux / flux at the target, ≤ 1).
+    public static func planTracks(for targets: [Target], in c: NightContext) -> [PlanTrack] {
+        let prep = StepPrep(c)
+        return targets.map { prep.planTrack(for: $0) }
+    }
+}
+
+extension StepPrep {
+    func planTrack(for target: Target) -> PlanTrack {
+        let c = context
+        let p = apparentPlace(target)
+        let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
+        var value: [Double] = [], usable: [Double] = [], alts: [Double] = [], seps: [Double?] = []
+        for i in c.steps.indices {
+            let hz = horizontal(sd: sd, cd: cd, ra: p.ra, step: i)
+            let alt = hz.alt + HorizonMath.refraction(trueAltitude: hz.alt)
+            alts.append(alt)
+            let sep: Double? = moonFactor[i] > 0
+                ? AstroMath.acosd(sd * sinMoonDec[i] + cd * cosMoonDec[i] * AstroMath.cosd(p.ra - c.moonRA[i])) : nil
+            seps.append(sep)
+            let wAlt = alt > 0 ? Scorer.altitudeWeight(altitude: alt, limit: c.site.horizon.altitude(atAzimuth: hz.az)) : 0
+            let w = wAlt * c.cloudWeight[i]
+            usable.append(w)
+            guard w > 0 else { value.append(0); continue }
+            let x = HorizonMath.airmass(apparentAltitude: alt)
+            let sky = zenithFlux * x.squareRoot() + (sep.map { moonFlux(step: i, separation: $0, targetAltitude: alt) } ?? 0)
+            value.append(w * min(1, zenithFlux / sky))
+        }
+        // Transit: hour angle 0 inside the night.
+        let dh = (p.ra - midLST + 540).truncatingRemainder(dividingBy: 360) - 180
+        let transit = midDate.addingTimeInterval(dh / 360.98564736629 * 86_400)
+        var transitStep: Int?
+        if let first = c.steps.first {
+            let s = Int((transit.timeIntervalSince(first) / (NightContext.stepMinutes * 60)).rounded())
+            if s > 0, s < c.steps.count { transitStep = s }
+        }
+        return PlanTrack(targetID: target.id, value: value, usable: usable, altitude: alts, moonSeparation: seps,
+                         transitStep: transitStep)
     }
 }
