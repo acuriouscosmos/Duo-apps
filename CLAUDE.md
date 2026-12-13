@@ -122,6 +122,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Settings are JSON in Application Support (`PlannerSettings`). Jake's toggle "Rank guessed brightness lower"
   (default on) halves C for targets whose brightness is a type default (confidence "default"); off = spec.
   swift-testing: an `#expect` comment must be a literal or interpolation ("\(x)"), not a String variable.
+  UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
+  Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
