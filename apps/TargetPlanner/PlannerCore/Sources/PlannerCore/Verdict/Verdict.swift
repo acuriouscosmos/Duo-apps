@@ -49,6 +49,11 @@ public enum DewLevel: Int, Codable, Sendable, Comparable, CaseIterable {
 public struct DewAlert: Codable, Sendable, Equatable {
     public var level: DewLevel
     public var from: Date
+
+    public init(level: DewLevel, from: Date) {
+        self.level = level
+        self.from = from
+    }
 }
 
 public enum WindLevel: Int, Codable, Sendable {
@@ -60,6 +65,13 @@ public struct WindAlert: Codable, Sendable, Equatable {
     public var from: Date
     public var speed: Double          // m/s
     public var direction: Double?     // degrees, 0 = north (where the wind comes from)
+
+    public init(level: WindLevel, from: Date, speed: Double, direction: Double?) {
+        self.level = level
+        self.from = from
+        self.speed = speed
+        self.direction = direction
+    }
 }
 
 /// One night's verdict for a rig (spec, Go/no-go, best window, dew and wind).
@@ -79,6 +91,23 @@ public struct NightVerdict: Codable, Sendable, Equatable {
         public var start: Date
         public var hourClass: HourClass
         public var cloud: Double?
+
+        public init(start: Date, hourClass: HourClass, cloud: Double?) {
+            self.start = start
+            self.hourClass = hourClass
+            self.cloud = cloud
+        }
+    }
+
+    public init(level: VerdictLevel?, bestWindow: TimeWindow?, goodHours: Double, dew: [DewAlert], wind: WindAlert?,
+                forecastFetchedAt: Date?, hours: [HourMark]) {
+        self.level = level
+        self.bestWindow = bestWindow
+        self.goodHours = goodHours
+        self.dew = dew
+        self.wind = wind
+        self.forecastFetchedAt = forecastFetchedAt
+        self.hours = hours
     }
 }
 
