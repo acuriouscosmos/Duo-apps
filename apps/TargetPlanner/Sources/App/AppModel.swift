@@ -1,5 +1,7 @@
+import BackgroundTasks
 import Foundation
 import Observation
+import UserNotifications
 import PlannerCore
 import WidgetKit
 
@@ -43,6 +45,15 @@ final class AppModel {
     }
     private var trackTask: Task<Void, Never>?
     private var scoreTask: Task<Void, Never>?
+    private var catalogTask: Task<Void, Never>?
+
+    // Tonight (night 0), shared with the widgets and the notifications.
+    /// The last feed written for the widgets: tonight's verdict per rig, cloud, Moon and top targets.
+    private(set) var feed: WidgetFeed?
+    /// Set by a successful forecast refresh; the next publish compares verdicts for a change alert.
+    @ObservationIgnored private var checkForChange = false
+
+    static let refreshTaskID = "TargetPlanner.refresh"
 
     static let settingsURL = URL.applicationSupportDirectory.appending(path: "Settings/settings.json")
 
@@ -68,9 +79,15 @@ final class AppModel {
         ledger = cache.ledger(at: .now)
         hasKey = keyStore.hasKey
         keyFingerprint = keyStore.fingerprint
+        UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
+        feed = SharedFeedStore.sharedKeychain().flatMap { try? $0.read(WidgetFeed.self, from: WidgetFeed.key) }
         recomputeAstronomy()
         loadCatalog()
     }
+
+    /// Tonight's verdict for the active rig, from the last publish.
+    var verdict: NightVerdict? { feed?.rig(settings.activeRigID)?.verdict }
+    var formatter: NightFormatter { NightFormatter(timeZone: timeZone) }
 
     func recomputeAstronomy() {
         night = Twilight.night(of: nightDay(0), observer: site, timeZone: timeZone)
@@ -112,7 +129,7 @@ final class AppModel {
             return
         }
         let minDec = settings.site.observer.latitude - 90
-        Task {
+        catalogTask = Task {
             let result = await Task.detached(priority: .userInitiated) { () -> Result<Catalog, Error> in
                 Result { try Catalog(url: url, minDec: minDec) }
             }.value
@@ -164,6 +181,85 @@ final class AppModel {
             rows = scored.rows
             scoreSeconds = scored.seconds
             isRanking = false
+            await publishTonight()
+        }
+    }
+
+    /// Tonight's verdict for every rig, the widget feed, the daily notifications and the change alert.
+    /// Runs after every re-score; when another night is on screen, tonight's top targets carry over.
+    private func publishTonight() async {
+        let settings = settings, forecast = entry?.forecast, fetched = entry?.fetchedAt, day = nightDay(0)
+        let tonightTracks = nightOffset == 0 ? tracks : nil
+        let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
+        let previous = feed
+        let now = Date.now
+        let made = await Task.detached(priority: .utility) {
+            let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast)
+            let rigs = settings.rigs.map { rig in
+                let v = Verdict.evaluate(context: c, forecast: forecast, rig: rig, thresholds: settings.thresholds,
+                                         fetchedAt: fetched)
+                let top: [WidgetFeed.FeedTarget]
+                if rig.id == settings.activeRigID, let activeTop {
+                    top = activeTop
+                } else if let tonightTracks {
+                    top = tonightTracks.ranked(rig: rig, flags: settings.flags,
+                                               minimumWindowMinutes: settings.minimumWindowMinutes,
+                                               estimatePenalty: settings.estimatePenalty)
+                        .prefix(3).map(WidgetFeed.FeedTarget.init)
+                } else {
+                    top = previous?.rigs.first { $0.rigID == rig.id }?.top ?? []
+                }
+                return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
+            }
+            return WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs)
+        }.value
+
+        let changed = checkForChange
+        checkForChange = false
+        let oldLevel = Notifier.storedLevel(night: day, rigID: settings.activeRigID, timeZone: timeZone)
+        feed = made
+        if let store = SharedFeedStore.sharedKeychain() {
+            do { try store.write(made, as: WidgetFeed.key) } catch { lastMessage = "Widgets not updated: \(error)" }
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+
+        guard let v = made.rig(settings.activeRigID)?.verdict, let level = v.level else { return }
+        Notifier.storeLevel(level, night: day, rigID: settings.activeRigID, timeZone: timeZone)
+        let dusk = made.darkStart ?? made.sunset ?? .distantPast
+        if changed, settings.notificationsOn, now < dusk, level.differs(from: oldLevel), let oldLevel {
+            let rigName = settings.activeRig.id
+            await Notifier.post(id: "change-\(Int(now.timeIntervalSince1970))",
+                                title: "Tonight on \(rigName) is now \(level.rawValue)",
+                                body: "Was \(oldLevel.rawValue). " + formatter.notificationBody(v, top: made.rig(nil)?.top ?? [], at: now))
+        }
+        await scheduleDailyNotifications()
+    }
+
+    /// The verdict notification at the chosen time for each of the next three nights the forecast reaches,
+    /// worded from the current forecast (its age is stated as of the delivery time). Each publish replaces them.
+    private func scheduleDailyNotifications() async {
+        await Notifier.cancelDaily()
+        guard settings.notificationsOn, let forecast = entry?.forecast else { return }
+        let settings = settings, fetched = entry?.fetchedAt, tz = timeZone, now = Date.now
+        let fires = Notifier.fireDates(hour: settings.notifyHour, minute: settings.notifyMinute, after: now, timeZone: tz)
+        let tonight = nightDay(0), feed = feed
+        let messages = await Task.detached(priority: .utility) { () -> [(Int, Date, String, String)] in
+            let fmt = NightFormatter(timeZone: tz)
+            var out: [(Int, Date, String, String)] = []
+            for (i, fire) in fires.enumerated() {
+                let c = NightContext(site: settings.site, day: fire, limit: settings.darknessLimit, forecast: forecast)
+                guard c.hasForecast else { continue }
+                let v = Verdict.evaluate(context: c, forecast: forecast, rig: settings.activeRig,
+                                         thresholds: settings.thresholds, fetchedAt: fetched)
+                let sameNight = Notifier.sameLocalDate(fire, tonight, timeZone: tz)
+                let top = sameNight ? (feed?.rig(settings.activeRigID)?.top ?? []) : []
+                let title = (sameNight ? "Tonight" : Notifier.weekday(fire, timeZone: tz)) + " on \(settings.activeRig.id)"
+                out.append((i, fire, title, fmt.notificationBody(v, top: top, at: fire)))
+            }
+            return out
+        }.value
+        for (i, fire, title, body) in messages {
+            await Notifier.schedule(id: "\(Notifier.dailyPrefix)\(i)", title: title, body: body, at: fire)
         }
     }
 
@@ -192,21 +288,53 @@ final class AppModel {
     /// Foreground refresh: silent when the policy says no (cache fresh, budget).
     func appBecameActive() async {
         recomputeAstronomy()
-        writeHeartbeat()
+        if settings.notificationsOn { await Notifier.requestAuthorization() }
+        scheduleBackgroundRefresh()
         await refresh(.foreground, quietWhenRefused: true)
+    }
+
+    /// Background app refresh: fetch if the policy allows, then recompute and publish before returning,
+    /// so the widgets and the next notification carry the new forecast.
+    func backgroundRefresh() async {
+        scheduleBackgroundRefresh()
+        recomputeAstronomy()
+        await catalogTask?.value
+        let fetched = await refresh(.background, quietWhenRefused: true)
+        if !fetched { rescore() }      // still republish: the feed's age and tonight's times move on
+        await trackTask?.value
+        await scoreTask?.value
+    }
+
+    /// Asks for the next background refresh about 90 minutes before the notification, else in 3 hours.
+    func scheduleBackgroundRefresh() {
+        let now = Date.now
+        let next = Notifier.fireDates(hour: settings.notifyHour, minute: settings.notifyMinute, after: now,
+                                      timeZone: timeZone).first?.addingTimeInterval(-90 * 60)
+        let request = BGAppRefreshTaskRequest(identifier: Self.refreshTaskID)
+        if let next, next.timeIntervalSince(now) > 15 * 60 {
+            request.earliestBeginDate = min(next, now.addingTimeInterval(6 * 3600))
+        } else {
+            request.earliestBeginDate = now.addingTimeInterval(3 * 3600)
+        }
+        try? BGTaskScheduler.shared.submit(request)
     }
 
     func manualRefresh() async {
         await refresh(.manual, quietWhenRefused: false)
     }
 
-    private func refresh(_ trigger: RefreshTrigger, quietWhenRefused: Bool) async {
-        guard !isRefreshing else { return }
+    /// True when a new forecast arrived (tracks are then rebuilding).
+    @discardableResult
+    private func refresh(_ trigger: RefreshTrigger, quietWhenRefused: Bool) async -> Bool {
+        guard !isRefreshing else { return false }
         isRefreshing = true
         defer { isRefreshing = false }
+        var fetched = false
         do {
             entry = try await service.refresh(trigger, site: site)
             lastMessage = "Forecast updated."
+            checkForChange = true
+            fetched = true
             rebuildTracks(debounce: false)
         } catch {
             if case .refused = error, quietWhenRefused {
@@ -217,14 +345,7 @@ final class AppModel {
             }
         }
         ledger = await service.ledger()
-    }
-
-    /// Phase 0 link check, kept so the placeholder widget stays meaningful.
-    private func writeHeartbeat() {
-        guard let store = SharedFeedStore.sharedKeychain() else { return }
-        let previous = try? store.read(Heartbeat.self, from: Heartbeat.key)
-        try? store.write(Heartbeat(writtenAt: .now, count: (previous?.count ?? 0) + 1), as: Heartbeat.key)
-        WidgetCenter.shared.reloadAllTimelines()
+        return fetched
     }
 
     // MARK: Formatting

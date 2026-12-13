@@ -13,5 +13,9 @@ struct TargetPlannerApp: App {
                     if scenePhase == .active { await model.appBecameActive() }
                 }
         }
+        // Spec: background refresh keeps the widgets and the 4 PM notification current.
+        .backgroundTask(.appRefresh(AppModel.refreshTaskID)) { [model] in
+            await model.backgroundRefresh()
+        }
     }
 }

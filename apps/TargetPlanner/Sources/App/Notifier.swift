@@ -1,0 +1,100 @@
+import Foundation
+import PlannerCore
+import UserNotifications
+
+/// Local notifications: the daily verdict at the chosen time and the change alert (spec, Notifications).
+/// Nothing leaves the phone; these are scheduled on the device only.
+nonisolated enum Notifier {
+    static let dailyPrefix = "daily-verdict-"
+
+    static func requestAuthorization() async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        guard settings.authorizationStatus == .notDetermined else { return }
+        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+    }
+
+    /// The next three times at `hour:minute` local, strictly after `now`.
+    static func fireDates(hour: Int, minute: Int, after now: Date, timeZone: TimeZone, count: Int = 3) -> [Date] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        var dates: [Date] = []
+        var day = cal.startOfDay(for: now)
+        while dates.count < count {
+            if let d = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day), d > now { dates.append(d) }
+            guard let next = cal.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return dates
+    }
+
+    static func sameLocalDate(_ a: Date, _ b: Date, timeZone: TimeZone) -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        return cal.isDate(a, inSameDayAs: b)
+    }
+
+    /// "Sunday"
+    static func weekday(_ date: Date, timeZone: TimeZone) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = timeZone
+        f.dateFormat = "EEEE"
+        return f.string(from: date)
+    }
+
+    static func cancelDaily() async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        let ids = pending.map(\.identifier).filter { $0.hasPrefix(dailyPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    static func schedule(id: String, title: String, body: String, at date: Date) async {
+        let interval = date.timeIntervalSinceNow
+        guard interval > 1 else { return }
+        await add(id: id, title: title, body: body,
+                  trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false))
+    }
+
+    /// Delivered at once (change alert).
+    static func post(id: String, title: String, body: String) async {
+        await add(id: id, title: title, body: body, trigger: nil)
+    }
+
+    private static func add(id: String, title: String, body: String, trigger: UNNotificationTrigger?) async {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    }
+
+    // MARK: Last verdict per night, for the change alert
+
+    private static func levelKey(night: Date, rigID: String, timeZone: TimeZone) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let c = cal.dateComponents([.year, .month, .day], from: night)
+        return "verdict.\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0).\(rigID)"
+    }
+
+    static func storedLevel(night: Date, rigID: String, timeZone: TimeZone) -> VerdictLevel? {
+        UserDefaults.standard.string(forKey: levelKey(night: night, rigID: rigID, timeZone: timeZone))
+            .flatMap(VerdictLevel.init(rawValue:))
+    }
+
+    static func storeLevel(_ level: VerdictLevel, night: Date, rigID: String, timeZone: TimeZone) {
+        UserDefaults.standard.set(level.rawValue, forKey: levelKey(night: night, rigID: rigID, timeZone: timeZone))
+    }
+}
+
+/// Shows the change alert as a banner while the app is open (iOS hides notifications in the foreground otherwise).
+final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationPresenter()
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound, .list]
+    }
+}

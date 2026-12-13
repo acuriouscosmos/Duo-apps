@@ -1,3 +1,5 @@
+import AppIntents
+import Charts
 import PlannerCore
 import SwiftUI
 import WidgetKit
@@ -5,76 +7,420 @@ import WidgetKit
 @main
 struct TargetPlannerWidgets: WidgetBundle {
     var body: some Widget {
-        HeartbeatWidget()
+        TonightWidget()
     }
 }
 
-/// Phase 0 placeholder: shows what the app last wrote to the shared keychain item.
-struct HeartbeatWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Heartbeat", provider: HeartbeatProvider()) { entry in
-            HeartbeatView(entry: entry)
-                .containerBackground(.black, for: .widget)
-        }
-        .configurationDisplayName("Target Planner check")
-        .description("Shows the last time the app wrote its shared data.")
-        .supportedFamilies([.systemSmall, .accessoryRectangular])
+// MARK: Configuration
+
+/// Which rig a widget follows (spec: widgets are configurable per rig).
+enum RigOption: String, AppEnum {
+    case active, fra400 = "FRA400", rc6 = "RC6"
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Rig" }
+    static var caseDisplayRepresentations: [RigOption: DisplayRepresentation] {
+        [.active: "Active rig", .fra400: "FRA400", .rc6: "RC6"]
     }
+
+    var rigID: String? { self == .active ? nil : rawValue }
 }
 
-struct HeartbeatEntry: TimelineEntry {
+struct RigIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource { "Rig" }
+    static var description: IntentDescription { "Choose which rig's verdict and targets to show." }
+
+    @Parameter(title: "Rig", default: .active)
+    var rig: RigOption
+
+    init() {}
+}
+
+// MARK: Timeline
+
+struct TonightEntry: TimelineEntry {
     let date: Date
-    let beat: Heartbeat?
-    let groupFound: Bool
+    let feed: WidgetFeed?
+    let rigID: String?
+    /// False when the shared keychain group is missing (unsigned build).
+    let storeFound: Bool
 }
 
-struct HeartbeatProvider: TimelineProvider {
-    func placeholder(in context: Context) -> HeartbeatEntry {
-        HeartbeatEntry(date: .now, beat: Heartbeat(writtenAt: .now, count: 1), groupFound: true)
+/// Reads the feed the app last wrote. The widget never calls the network: it shows the app's last
+/// result, so it keeps working in airplane mode.
+struct TonightProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> TonightEntry {
+        TonightEntry(date: .now, feed: .sample(), rigID: nil, storeFound: true)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (HeartbeatEntry) -> Void) {
-        completion(current())
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<HeartbeatEntry>) -> Void) {
-        // The app reloads timelines after each write; nothing to schedule here.
-        completion(Timeline(entries: [current()], policy: .never))
-    }
-
-    private func current() -> HeartbeatEntry {
-        guard let store = SharedFeedStore.sharedKeychain() else {
-            return HeartbeatEntry(date: .now, beat: nil, groupFound: false)
+    func snapshot(for configuration: RigIntent, in context: Context) async -> TonightEntry {
+        let (feed, found) = Self.read()
+        if context.isPreview && feed == nil {
+            return TonightEntry(date: .now, feed: .sample(), rigID: nil, storeFound: true)
         }
-        let beat = try? store.read(Heartbeat.self, from: Heartbeat.key)
-        return HeartbeatEntry(date: .now, beat: beat, groupFound: true)
+        return TonightEntry(date: .now, feed: feed, rigID: configuration.rig.rigID, storeFound: found)
+    }
+
+    func timeline(for configuration: RigIntent, in context: Context) async -> Timeline<TonightEntry> {
+        let (feed, found) = Self.read()
+        let now = Date.now
+        let dates = feed?.entryDates(from: now) ?? [now]
+        let entries = dates.map { TonightEntry(date: $0, feed: feed, rigID: configuration.rig.rigID, storeFound: found) }
+        return Timeline(entries: entries, policy: .atEnd)
+    }
+
+    static func read() -> (WidgetFeed?, Bool) {
+        guard let store = SharedFeedStore.sharedKeychain() else { return (nil, false) }
+        return ((try? store.read(WidgetFeed.self, from: WidgetFeed.key)) ?? nil, true)
     }
 }
 
-struct HeartbeatView: View {
+// MARK: Widget
+
+struct TonightWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "Tonight", intent: RigIntent.self, provider: TonightProvider()) { entry in
+            TonightWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Tonight")
+        .description("Go or no-go, best window, cloud, Moon and top targets. Updated when the app refreshes.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge,
+                            .accessoryRectangular, .accessoryCircular, .accessoryInline])
+    }
+}
+
+/// What every family needs from the entry, worked out once.
+struct WidgetState {
+    let entry: TonightEntry
+    let feed: WidgetFeed?
+    let rig: WidgetFeed.RigFeed?
+    let fmt: NightFormatter
+
+    init(_ entry: TonightEntry) {
+        self.entry = entry
+        feed = entry.feed
+        rig = entry.feed?.rig(entry.rigID)
+        fmt = NightFormatter(timeZone: entry.feed.flatMap { TimeZone(identifier: $0.timeZoneID) } ?? .current)
+    }
+
+    var verdict: NightVerdict? { rig?.verdict }
+    /// The feed's night has ended (after its sunrise): the app hasn't run since.
+    var nightOver: Bool {
+        guard let sunrise = feed?.sunrise else { return false }
+        return entry.date >= sunrise
+    }
+    var problem: String? {
+        if !entry.storeFound { return "Shared data unavailable" }
+        if feed == nil { return "Open Target Planner once" }
+        if nightOver { return "Open Target Planner for tonight" }
+        return nil
+    }
+    var levelText: String { verdict?.level?.rawValue ?? "No forecast" }
+    var color: Color {
+        switch verdict?.level {
+        case .go: .green
+        case .marginal: .yellow
+        case .noGo: .red
+        case nil: .gray
+        }
+    }
+    var windowText: String? { verdict?.bestWindow.map(fmt.window) }
+    var moonText: String { "Moon \(Int(((feed?.moonIllumination ?? 0) * 100).rounded()))%" }
+    var ageText: String? { verdict?.forecastFetchedAt.map { "Forecast " + NightFormatter.age(from: $0, to: entry.date) } }
+    var top: [WidgetFeed.FeedTarget] { rig?.top ?? [] }
+
+    func targetLine(_ t: WidgetFeed.FeedTarget) -> String {
+        t.filter.map { "\(t.name) with \($0)" } ?? t.name
+    }
+
+    /// Hour colour for the cloud strip: the verdict's class during the night, grey in daylight.
+    func color(forHour date: Date) -> Color {
+        guard let mark = verdict?.hours.first(where: { abs($0.start.timeIntervalSince(date)) < 1800 }) else {
+            return .gray
+        }
+        switch mark.hourClass {
+        case .good: return .green
+        case .fair: return .yellow
+        case .bad: return .red
+        }
+    }
+}
+
+struct TonightWidgetView: View {
     @Environment(\.widgetFamily) private var family
-    let entry: HeartbeatEntry
+    let entry: TonightEntry
 
     var body: some View {
-        switch family {
-        case .accessoryRectangular:
-            VStack(alignment: .leading) {
-                Text("Target Planner").font(.headline)
-                Text(line)
+        let s = WidgetState(entry)
+        Group {
+            switch family {
+            case .accessoryInline: InlineView(s: s)
+            case .accessoryCircular: CircularView(s: s)
+            case .accessoryRectangular: RectangularView(s: s)
+            case .systemMedium: MediumView(s: s)
+            case .systemLarge: LargeView(s: s)
+            default: SmallView(s: s)
             }
-        default:
-            VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: "scope").foregroundStyle(.yellow)
-                Text("Shared data").font(.caption).foregroundStyle(.secondary)
-                Text(line).font(.headline).foregroundStyle(.white)
+        }
+        .containerBackground(for: .widget) {
+            if family.isAccessory {
+                Color.clear
+            } else {
+                LinearGradient(colors: [s.problem == nil ? s.color.opacity(0.45) : .gray.opacity(0.3), .black],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
 
-    private var line: String {
-        guard entry.groupFound else { return "No shared keychain" }
-        guard let beat = entry.beat else { return "Open the app once" }
-        return "#\(beat.count) at \(beat.writtenAt.formatted(date: .omitted, time: .shortened))"
+extension WidgetFamily {
+    var isAccessory: Bool { [.accessoryInline, .accessoryCircular, .accessoryRectangular].contains(self) }
+}
+
+// MARK: Home Screen families
+
+struct VerdictBlock: View {
+    let s: WidgetState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(s.rig?.rigID ?? "Target Planner").font(.caption).foregroundStyle(.white.opacity(0.7))
+            Text(s.levelText)
+                .font(.title2.bold())
+                .foregroundStyle(s.color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if let w = s.verdict?.bestWindow {
+                Text(s.fmt.time(w.start)).font(.subheadline.bold())
+                Text("to \(s.fmt.time(w.end))").font(.subheadline)
+            }
+        }
+        .foregroundStyle(.white)
+    }
+}
+
+struct SmallView: View {
+    let s: WidgetState
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            if let problem = s.problem {
+                ProblemView(text: problem)
+            } else {
+                VerdictBlock(s: s)
+                Spacer(minLength: 0)
+                Label(s.moonText, systemImage: "moon.fill").font(.caption).foregroundStyle(.white)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+struct MediumView: View {
+    let s: WidgetState
+
+    var body: some View {
+        if let problem = s.problem {
+            ProblemView(text: problem).frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading) {
+                    VerdictBlock(s: s)
+                    Spacer(minLength: 0)
+                    Label(s.moonText, systemImage: "moon.fill").font(.caption)
+                }
+                .frame(width: 110, alignment: .leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    CloudStrip(s: s, hours: 12).frame(height: 44)
+                    WarningLines(s: s, compact: true)
+                    if let first = s.top.first {
+                        Label(s.targetLine(first), systemImage: "scope").font(.caption.bold()).lineLimit(1)
+                    }
+                }
+            }
+            .foregroundStyle(.white)
+        }
+    }
+}
+
+struct LargeView: View {
+    let s: WidgetState
+
+    var body: some View {
+        if let problem = s.problem {
+            ProblemView(text: problem).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top) {
+                    VerdictBlock(s: s)
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Label(s.moonText, systemImage: "moon.fill")
+                        if let age = s.ageText { Text(age) }
+                    }
+                    .font(.caption)
+                }
+                Text("Cloud, next 12 hours").font(.caption2).foregroundStyle(.white.opacity(0.7))
+                CloudStrip(s: s, hours: 12).frame(height: 50)
+                Text("Moon altitude through the dark hours").font(.caption2).foregroundStyle(.white.opacity(0.7))
+                MoonCurve(s: s).frame(height: 40)
+                WarningLines(s: s, compact: false)
+                Divider().overlay(.white.opacity(0.3))
+                ForEach(Array(s.top.prefix(3).enumerated()), id: \.offset) { i, t in
+                    HStack {
+                        Text("\(i + 1)").font(.caption.bold()).frame(width: 14)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(s.targetLine(t)).font(.caption.bold()).lineLimit(1)
+                            if let common = t.commonName {
+                                Text(common).font(.caption2).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                            }
+                        }
+                        Spacer()
+                        if let transit = t.transit {
+                            Text("highest \(s.fmt.time(transit))").font(.caption2)
+                        }
+                    }
+                }
+                if s.top.isEmpty {
+                    Text("Open the app to rank targets.").font(.caption).foregroundStyle(.white.opacity(0.7))
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.white)
+        }
+    }
+}
+
+struct ProblemView: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: "moon.stars").foregroundStyle(.yellow)
+            Text(text).font(.headline).foregroundStyle(.white)
+        }
+    }
+}
+
+/// Dew and wind lines with their times; "None" when the night is calm and dry.
+struct WarningLines: View {
+    let s: WidgetState
+    let compact: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let dew = s.verdict?.dew.first {
+                Label(compact ? "Dew from \(s.fmt.time(dew.from))" : VerdictText.dew(dew, time: s.fmt.time),
+                      systemImage: dew.level == .frost ? "snowflake" : "drop.fill")
+            }
+            if let wind = s.verdict?.wind {
+                Label(compact ? "\(wind.level == .noGo ? "Too windy" : "Windy") from \(s.fmt.time(wind.from))"
+                              : VerdictText.wind(wind, time: s.fmt.time),
+                      systemImage: "wind")
+            }
+        }
+        .font(.caption)
+        .lineLimit(compact ? 1 : 2)
+    }
+}
+
+/// Hourly cloud bars from the entry's hour, coloured by the night's hour class.
+struct CloudStrip: View {
+    let s: WidgetState
+    let hours: Int
+
+    var body: some View {
+        let points = s.feed?.cloudStrip(from: s.entry.date, hours: hours) ?? []
+        Chart(points, id: \.date) { p in
+            BarMark(x: .value("Hour", p.date, unit: .hour), y: .value("Cloud", max(p.value, 3)))
+                .foregroundStyle(s.color(forHour: p.date))
+        }
+        .chartYScale(domain: 0...100)
+        .chartYAxis(.hidden)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .hour, count: 3)) { _ in
+                AxisValueLabel(format: .dateTime.hour(), centered: false).foregroundStyle(.white.opacity(0.8))
+            }
+        }
+    }
+}
+
+struct MoonCurve: View {
+    let s: WidgetState
+
+    var body: some View {
+        Chart(s.feed?.moonCurve ?? [], id: \.date) { p in
+            AreaMark(x: .value("Time", p.date), y: .value("Moon altitude", max(p.value, 0)))
+                .foregroundStyle(.white.opacity(0.35))
+        }
+        .chartYScale(domain: 0...90)
+        .chartYAxis(.hidden)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .hour, count: 2)) { _ in
+                AxisValueLabel(format: .dateTime.hour(), centered: false).foregroundStyle(.white.opacity(0.8))
+            }
+        }
+    }
+}
+
+// MARK: Lock Screen families
+
+struct RectangularView: View {
+    let s: WidgetState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if let problem = s.problem {
+                Text("Target Planner").font(.headline)
+                Text(problem).font(.caption)
+            } else {
+                Text([s.levelText, s.windowText].compactMap { $0 }.joined(separator: " "))
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if !s.top.isEmpty {
+                    Text(s.top.prefix(2).map(\.name).joined(separator: " then ")).font(.caption).lineLimit(1)
+                }
+                if let dew = s.verdict?.dew.first {
+                    Text("Dew from \(s.fmt.time(dew.from))").font(.caption2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Good hours tonight, out of 8.
+struct CircularView: View {
+    let s: WidgetState
+
+    var body: some View {
+        if s.problem != nil || s.verdict?.level == nil {
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "moon.stars")
+            }
+        } else {
+            let good = s.verdict?.goodHours ?? 0
+            Gauge(value: min(good, 8), in: 0...8) {
+                Text("Good hours")
+            } currentValueLabel: {
+                Text("\(Int(good.rounded()))")
+            }
+            .gaugeStyle(.accessoryCircular)
+        }
+    }
+}
+
+struct InlineView: View {
+    let s: WidgetState
+
+    var body: some View {
+        if let problem = s.problem {
+            Text(problem)
+        } else {
+            let start = s.verdict?.bestWindow.map { " " + s.fmt.time($0.start) } ?? ""
+            let dew = s.verdict?.dew.first.map { " · dew \(s.fmt.time($0.from))" } ?? ""
+            Text(s.levelText + start + dew)
+        }
     }
 }

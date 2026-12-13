@@ -1,8 +1,9 @@
 import PlannerCore
 import SwiftUI
 
-/// Tonight: top targets, twilight times, Moon, forecast status. The verdict arrives in Phase 3.
-/// Regular width (inner display) splits on the hinge; compact width is one column.
+/// Tonight: verdict, conditions timeline, warnings, top targets, darkness and forecast status.
+/// Regular width (inner display) splits on the hinge: verdict and timeline first, top targets second
+/// (build plan, Phase 3). Compact width is one column.
 struct TonightView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontal
@@ -15,64 +16,94 @@ struct TonightView: View {
             if horizontal == .regular {
                 HingeSplit(full: full, insets: insets) {
                     NavigationStack {
-                        summary
-                            .navigationTitle("Tonight")
-                            .toolbar { ToolbarItem(placement: .topBarTrailing) { RigPicker() } }
+                        List {
+                            verdictSection
+                            darknessSection
+                            forecastSection
+                        }
+                        .refreshable { await model.manualRefresh() }
+                        .navigationTitle("Tonight")
+                        .toolbar { ToolbarItem(placement: .topBarTrailing) { RigPicker() } }
                     }
                 } second: {
-                    NavigationStack { HourlyConditionsList().navigationTitle("Hourly") }
+                    NavigationStack {
+                        List { topSection }
+                            .navigationTitle("Top targets")
+                            .toolbar {
+                                ToolbarItem(placement: .topBarTrailing) {
+                                    NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
+                                }
+                            }
+                    }
                 }
             } else {
                 NavigationStack {
-                    summary
-                        .navigationTitle("Tonight")
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) { RigPicker() }
-                            ToolbarItem(placement: .topBarTrailing) {
-                                NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
-                            }
+                    List {
+                        verdictSection
+                        topSection
+                        darknessSection
+                        forecastSection
+                    }
+                    .refreshable { await model.manualRefresh() }
+                    .navigationTitle("Tonight")
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) { RigPicker() }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
                         }
+                    }
                 }
             }
         }
     }
 
-    private var summary: some View {
-        List {
-            Section {
-                if model.topTargets(5).isEmpty {
-                    RankTimeReadout()
-                }
-                ForEach(model.topTargets(5)) { row in
-                    NavigationLink {
-                        TargetDetailView(id: row.target.id)
-                    } label: {
-                        TargetRow(row: row)
-                    }
-                }
-            } header: {
-                Text("Top targets on \(model.rig.id)")
+    private var verdictSection: some View {
+        Section {
+            VerdictCard()
+            ConditionsTimeline()
+        }
+    }
+
+    private var topSection: some View {
+        Section {
+            if model.topTargets(5).isEmpty {
+                RankTimeReadout()
             }
-            Section("Darkness") {
-                LabeledContent("Sunset", value: model.time(model.night?.sunset))
-                LabeledContent("Astronomical dusk", value: model.time(model.night?.astronomicalDusk))
-                LabeledContent("Astronomical dawn", value: model.time(model.night?.astronomicalDawn))
-                LabeledContent("Sunrise", value: model.time(model.night?.sunrise))
-                LabeledContent("Moon", value: model.moonIllumination.map { "\(Int(($0 * 100).rounded()))% lit" } ?? "—")
+            ForEach(model.topTargets(5)) { row in
+                NavigationLink {
+                    TargetDetailView(id: row.target.id)
+                } label: {
+                    TargetRow(row: row)
+                }
             }
-            Section("Forecast") {
-                LabeledContent("Age", value: model.forecastAge)
-                if let run = model.entry?.forecast.modelTime { LabeledContent("Forecast run", value: run) }
-                CreditMeter(ledger: model.ledger)
-                if !model.hasKey {
-                    Text("Add your Astrospheric API key in Settings.").foregroundStyle(.orange)
-                }
-                if let message = model.lastMessage {
-                    Text(message).font(.footnote).foregroundStyle(.secondary)
-                }
+        } header: {
+            Text(model.nightOffset == 0 ? "Top targets on \(model.rig.id)"
+                                        : "Top targets on \(model.rig.id), \(model.nightLabel(model.nightOffset))")
+        }
+    }
+
+    private var darknessSection: some View {
+        Section("Darkness") {
+            LabeledContent("Sunset", value: model.time(model.night?.sunset))
+            LabeledContent("Astronomical dusk", value: model.time(model.night?.astronomicalDusk))
+            LabeledContent("Astronomical dawn", value: model.time(model.night?.astronomicalDawn))
+            LabeledContent("Sunrise", value: model.time(model.night?.sunrise))
+            LabeledContent("Moon", value: model.moonIllumination.map { "\(Int(($0 * 100).rounded()))% lit" } ?? "—")
+        }
+    }
+
+    private var forecastSection: some View {
+        Section("Forecast") {
+            LabeledContent("Age", value: model.forecastAge)
+            if let run = model.entry?.forecast.modelTime { LabeledContent("Forecast run", value: run) }
+            CreditMeter(ledger: model.ledger)
+            if !model.hasKey {
+                Text("Add your Astrospheric API key in Settings.").foregroundStyle(.orange)
+            }
+            if let message = model.lastMessage {
+                Text(message).font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .refreshable { await model.manualRefresh() }
     }
 }
 

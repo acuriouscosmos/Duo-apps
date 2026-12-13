@@ -36,6 +36,8 @@ struct SettingsView: View {
 
                 SiteSection()
                 RigSection()
+                NotificationSection()
+                ThresholdsSection()
 
                 Section {
                     LabeledContent("Flagged targets", value: "\(model.settings.flags.count)")
@@ -227,5 +229,75 @@ struct RigSection: View {
                 }
             }
         }
+    }
+}
+
+/// The daily verdict notification and the change alert.
+struct NotificationSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Section {
+            Toggle("Verdict notifications", isOn: $model.settings.notificationsOn)
+            if model.settings.notificationsOn {
+                DatePicker("Daily at", selection: Binding(
+                    get: {
+                        var cal = Calendar(identifier: .gregorian)
+                        cal.timeZone = model.timeZone
+                        return cal.date(bySettingHour: model.settings.notifyHour, minute: model.settings.notifyMinute,
+                                        second: 0, of: .now) ?? .now
+                    },
+                    set: { date in
+                        var cal = Calendar(identifier: .gregorian)
+                        cal.timeZone = model.timeZone
+                        model.settings.notifyHour = cal.component(.hour, from: date)
+                        model.settings.notifyMinute = cal.component(.minute, from: date)
+                    }), displayedComponents: .hourAndMinute)
+                    .environment(\.timeZone, model.timeZone)
+            }
+        } header: {
+            Text("Notifications")
+        } footer: {
+            Text("One notification a day with the verdict, best window, top targets and dew. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), you get an alert straight away.")
+        }
+    }
+}
+
+/// Go or no-go thresholds (spec, Verdict). Defaults are the spec's values.
+struct ThresholdsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        let t = $model.settings.thresholds
+        Section {
+            Stepper("Good: cloud up to \(Int(t.wrappedValue.goodCloud))%", value: t.goodCloud, in: 0...t.wrappedValue.fairCloud, step: 5)
+            Stepper("Fair: cloud up to \(Int(t.wrappedValue.fairCloud))%", value: t.fairCloud, in: t.wrappedValue.goodCloud...90, step: 5)
+            Stepper("Good: transparency up to \(Int(t.wrappedValue.goodTransparency))", value: t.goodTransparency,
+                    in: 0...t.wrappedValue.fairTransparency)
+            Stepper("Fair: transparency up to \(Int(t.wrappedValue.fairTransparency))", value: t.fairTransparency,
+                    in: t.wrappedValue.goodTransparency...26)
+            Stepper("GO: \(Int(t.wrappedValue.goRunMinutes)) minutes of Good", value: t.goRunMinutes, in: 30...360, step: 15)
+            Stepper("MARGINAL: \(Int(t.wrappedValue.marginalRunMinutes)) minutes of Good or Fair", value: t.marginalRunMinutes,
+                    in: 15...240, step: 15)
+            Stepper("Dew possible within \(Int(t.wrappedValue.dewWatch)) degrees", value: t.dewWatch, in: t.wrappedValue.dewWarning...10)
+            Stepper("Dew likely within \(Int(t.wrappedValue.dewWarning)) degrees", value: t.dewWarning, in: 1...t.wrappedValue.dewWatch)
+            windRow("FRA400 windy from", value: t.wideWindCaution, upTo: t.wrappedValue.wideWindNoGo)
+            windRow("FRA400 too windy from", value: t.wideWindNoGo, from: t.wrappedValue.wideWindCaution)
+            windRow("RC6 windy from", value: t.longWindCaution, upTo: t.wrappedValue.longWindNoGo)
+            windRow("RC6 too windy from", value: t.longWindNoGo, from: t.wrappedValue.longWindCaution)
+            Button("Reset to defaults") { model.settings.thresholds = Thresholds() }
+                .disabled(model.settings.thresholds == Thresholds())
+        } header: {
+            Text("Go or no-go thresholds")
+        } footer: {
+            Text("Each hour takes the worst class its cloud, transparency and wind give. Transparency is Astrospheric's index: lower is better, 27 or more counts as cloud. Dew compares temperature with dew point. The RC6 limits apply to any rig finer than 1.5 arcseconds per pixel.")
+        }
+    }
+
+    /// Wind steps of about 1 mile per hour, shown in miles per hour; stored in metres per second.
+    private func windRow(_ title: String, value: Binding<Double>, from low: Double = 1, upTo high: Double = 20) -> some View {
+        Stepper("\(title) \(VerdictText.mph(value.wrappedValue)) miles per hour", value: value, in: low...high, step: 0.447)
     }
 }
