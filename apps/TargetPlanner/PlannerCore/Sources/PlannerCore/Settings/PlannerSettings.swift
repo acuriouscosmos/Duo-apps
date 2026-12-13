@@ -12,6 +12,11 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var flags: [String: TargetFlag] = [:]
     /// Halve C for targets whose brightness is a type default (Jake, 2026-12-13: a toggle, default on).
     public var rankGuessesLower = true
+    public var thresholds = Thresholds()
+    /// Daily verdict notification (spec default 4:00 PM local).
+    public var notificationsOn = true
+    public var notifyHour = 16
+    public var notifyMinute = 0
 
     public init() {}
 
@@ -20,7 +25,8 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var activeRig: Rig { rigs.first { $0.id == activeRigID } ?? rigs.first ?? .fra400 }
 
     enum CodingKeys: String, CodingKey {
-        case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower
+        case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower,
+             thresholds, notificationsOn, notifyHour, notifyMinute
     }
 
     public init(from decoder: Decoder) throws {
@@ -33,6 +39,10 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         minimumWindowMinutes = try c.decodeIfPresent(Double.self, forKey: .minimumWindowMinutes) ?? d.minimumWindowMinutes
         flags = try c.decodeIfPresent([String: TargetFlag].self, forKey: .flags) ?? d.flags
         rankGuessesLower = try c.decodeIfPresent(Bool.self, forKey: .rankGuessesLower) ?? d.rankGuessesLower
+        thresholds = try c.decodeIfPresent(Thresholds.self, forKey: .thresholds) ?? d.thresholds
+        notificationsOn = try c.decodeIfPresent(Bool.self, forKey: .notificationsOn) ?? d.notificationsOn
+        notifyHour = try c.decodeIfPresent(Int.self, forKey: .notifyHour) ?? d.notifyHour
+        notifyMinute = try c.decodeIfPresent(Int.self, forKey: .notifyMinute) ?? d.notifyMinute
     }
 
     /// Defaults when the file is missing or unreadable.
