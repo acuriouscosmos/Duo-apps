@@ -8,6 +8,19 @@ enum KindGroup: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The kind whose icon stands for the group.
+    var iconKind: TargetKind {
+        switch self {
+        case .emission: .emission
+        case .snr: .snr
+        case .pn: .pn
+        case .galaxy: .galaxy
+        case .reflection: .reflection
+        case .dark: .dark
+        case .clusters: .openCluster
+        }
+    }
+
     static func of(_ kind: TargetKind) -> KindGroup {
         switch kind {
         case .emission, .clusterNebula: .emission
@@ -128,8 +141,11 @@ struct TargetsView: View {
                 HStack(spacing: 6) {
                     ForEach(KindGroup.allCases) { group in
                         let on = kinds.contains(group)
-                        Button(group.rawValue) {
+                        Button {
                             if on { kinds.remove(group) } else { kinds.insert(group) }
+                        } label: {
+                            // The chip shows the same icon as the rows, so the chips double as the key.
+                            Label { Text(group.rawValue) } icon: { KindIcon(kind: group.iconKind) }
                         }
                         .buttonStyle(.bordered)
                         .tint(on ? .accentColor : .gray)
