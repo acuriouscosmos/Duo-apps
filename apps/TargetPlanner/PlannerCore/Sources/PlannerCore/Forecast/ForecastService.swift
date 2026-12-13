@@ -27,6 +27,14 @@ public actor ForecastService {
     }
 
     @discardableResult
+    /// A new key gets fresh call limits for today (earlier failures were likely the old key's).
+    /// Booked credits are kept, so the 80-credit ceiling still holds.
+    public func keyReplaced() {
+        var ledger = cache.ledger(at: clock())
+        ledger.calls = [:]
+        try? cache.saveLedger(ledger)
+    }
+
     public func refresh(_ trigger: RefreshTrigger, site: Observer) async throws(ForecastError) -> ForecastCache.Entry {
         let now = clock()
         var ledger = cache.ledger(at: now)
@@ -39,7 +47,21 @@ public actor ForecastService {
         ledger.creditsUsed += RefreshPolicy.creditsPerCall
         try? cache.saveLedger(ledger)
 
-        let raw = try await client.fetchRaw(observer: site, apiKey: key)
+        let raw: Data
+        do {
+            raw = try await client.fetchRaw(observer: site, apiKey: key)
+        } catch {
+            // A refused key or request (400/401/403) returns no forecast, so it doesn't use up a
+            // call: the user can fix the key and retry. Its credits stay booked, and the
+            // 80-credit ceiling still bounds retries.
+            switch error {
+            case .unauthorized, .badRequest:
+                ledger.calls[trigger, default: 1] -= 1
+                try? cache.saveLedger(ledger)
+            default: break
+            }
+            throw error
+        }
         do {
             let entry = try cache.store(raw: raw, fetchedAt: clock())
             if let reported = entry.forecast.creditsUsedToday {

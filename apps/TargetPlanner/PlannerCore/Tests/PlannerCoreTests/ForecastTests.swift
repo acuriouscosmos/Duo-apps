@@ -166,6 +166,41 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
         #expect(cache.load()?.forecast.value(.cloudCover, hour: 2) == 5)
     }
 
+    @Test func refusedKeyDoesNotUseUpACall() async throws {
+        let t = FakeTransport()
+        t.status = 403
+        let (service, cache) = make(t)
+        for _ in 0..<3 {
+            await #expect(throws: ForecastError.self) { try await service.refresh(.manual, site: site) }
+        }
+        #expect(t.requests.count == 3)                       // not blocked by the 2-call manual limit
+        let ledger = cache.ledger(at: now)
+        #expect(ledger.calls[.manual, default: 0] == 0)
+        #expect(ledger.creditsUsed == 15)                    // credits stay booked
+
+        t.status = 500                                       // other failures still count
+        await #expect(throws: ForecastError.self) { try await service.refresh(.manual, site: site) }
+        #expect(cache.ledger(at: now).calls[.manual, default: 0] == 1)
+    }
+
+    @Test func replacingTheKeyResetsCallsButNotCredits() async throws {
+        let t = FakeTransport()
+        t.status = 500
+        let (service, cache) = make(t)
+        for _ in 0..<2 {
+            await #expect(throws: ForecastError.self) { try await service.refresh(.manual, site: site) }
+        }
+        await #expect(throws: ForecastError.self) { try await service.refresh(.manual, site: site) }
+        #expect(t.requests.count == 2)                       // third was refused by the limit
+        await service.keyReplaced()
+        #expect(cache.ledger(at: now).calls.isEmpty)
+        #expect(cache.ledger(at: now).creditsUsed == 10)
+        t.body = try Fixture.data("forecast/wrapped-objects.json")
+        t.status = 200
+        _ = try await service.refresh(.manual, site: site)
+        #expect(t.requests.count == 3)
+    }
+
     @Test func undecodableBodyKeepsTheGoodCache() async throws {
         let t = FakeTransport()
         let (service, cache) = make(t)

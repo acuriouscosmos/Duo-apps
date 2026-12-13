@@ -48,6 +48,10 @@ final class AppModel {
         hasKey = keyStore.hasKey
         keyFingerprint = keyStore.fingerprint
         lastMessage = "Key saved."
+        Task {
+            await service.keyReplaced()
+            ledger = await service.ledger()
+        }
     }
 
     /// Foreground refresh: silent when the policy says no (cache fresh, budget).
