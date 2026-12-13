@@ -8,7 +8,7 @@ struct RootView: View {
                 TonightView()
             }
             Tab("Targets", systemImage: "scope") {
-                PlaceholderScreen(title: "Targets", note: "Ranked list arrives in Phase 2.")
+                TargetsView()
             }
             Tab("Plan", systemImage: "calendar.day.timeline.left") {
                 PlaceholderScreen(title: "Plan", note: "Plan my night arrives in Phase 4.")

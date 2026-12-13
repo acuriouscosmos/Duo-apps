@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var showKeyEntry = false
+    @State private var showClearFlags = false
 
     var body: some View {
         NavigationStack {
@@ -33,21 +34,30 @@ struct SettingsView: View {
                     Text("A fresh forecast costs about 130 credits; a repeat within the same model run costs 15. Manual refresh needs the forecast to be over 1 hour old, and the app stops at \(RefreshPolicy.dailyCreditCeiling.formatted()) credits a day (your allowance is 100,000 a month).")
                 }
 
+                SiteSection()
+                RigSection()
+
                 Section {
-                    LabeledContent("Site", value: "East Providence, RI")
-                    LabeledContent("Position", value: "41.81° N, 71.37° W")
+                    LabeledContent("Flagged targets", value: "\(model.settings.flags.count)")
+                    Button("Clear all flags", role: .destructive) { showClearFlags = true }
+                        .disabled(model.settings.flags.isEmpty)
                 } header: {
-                    Text("Site")
+                    Text("History")
                 } footer: {
-                    Text("Site, horizon and rig settings arrive in Phase 2.")
+                    Text("Mark a target in progress, done or skip on its page. Done and skip hide it from the list.")
                 }
 
                 Section("Debug") {
                     NavigationLink("Last raw forecast") { RawForecastView() }
+                    RankTimeReadout()
                 }
             }
             .navigationTitle("Settings")
             .sheet(isPresented: $showKeyEntry) { KeyEntrySheet() }
+            .confirmationDialog("Clear every in-progress, done and skip flag?", isPresented: $showClearFlags,
+                                titleVisibility: .visible) {
+                Button("Clear flags", role: .destructive) { model.settings.flags = [:] }
+            }
         }
     }
 }
@@ -141,6 +151,80 @@ struct RawForecastView: View {
             return url
         } catch {
             return nil
+        }
+    }
+}
+
+/// Site: position, sky brightness, horizon, darkness limit, minimum window (spec, Settings model).
+struct SiteSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Section {
+            TextField("Name", text: $model.settings.site.name)
+            LabeledContent("Latitude") {
+                TextField("Latitude", value: $model.settings.site.observer.latitude, format: .number.precision(.fractionLength(0...4)))
+                    .keyboardType(.numbersAndPunctuation)
+                    .multilineTextAlignment(.trailing)
+            }
+            LabeledContent("Longitude (east +)") {
+                TextField("Longitude", value: $model.settings.site.observer.longitude, format: .number.precision(.fractionLength(0...4)))
+                    .keyboardType(.numbersAndPunctuation)
+                    .multilineTextAlignment(.trailing)
+            }
+            Stepper("Bortle \(model.settings.site.bortle)", value: $model.settings.site.bortle, in: 1...9)
+            Toggle("Measured SQM", isOn: Binding(
+                get: { model.settings.site.sqm != nil },
+                set: { model.settings.site.sqm = $0 ? (model.settings.site.sqm ?? SkyBrightness.zenith(bortle: model.settings.site.bortle)) : nil }))
+            if model.settings.site.sqm != nil {
+                LabeledContent("SQM (mag/arcsec²)") {
+                    TextField("SQM", value: Binding(get: { model.settings.site.sqm ?? 18.7 },
+                                                    set: { model.settings.site.sqm = $0 }),
+                              format: .number.precision(.fractionLength(0...2)))
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+            LabeledContent("Zenith sky", value: String(format: "%.2f mag/arcsec²", model.settings.site.zenithSky))
+            NavigationLink {
+                HorizonEditorView()
+            } label: {
+                LabeledContent("Horizon", value: String(format: "lowest %.0f°", model.settings.site.horizon.minimum))
+            }
+            Picker("Darkness", selection: $model.settings.darknessLimit) {
+                Text("Astronomical").tag(DarknessLimit.astronomical)
+                Text("Nautical").tag(DarknessLimit.nautical)
+            }
+            Stepper("Minimum window \(Int(model.settings.minimumWindowMinutes)) min",
+                    value: $model.settings.minimumWindowMinutes, in: 15...240, step: 15)
+        } header: {
+            Text("Site")
+        } footer: {
+            Text("Nautical darkness suits narrowband. Targets above your horizon for less than the minimum window are hidden from the list.")
+        }
+    }
+}
+
+/// Rigs with their derived values; the active one ranks the list.
+struct RigSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Section("Rigs") {
+            Picker("Active rig", selection: $model.settings.activeRigID) {
+                ForEach(model.settings.rigs) { Text($0.name).tag($0.id) }
+            }
+            ForEach(model.settings.rigs) { rig in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(rig.name).font(.headline)
+                    Text(String(format: "%.0f mm, f/%.1f · %.2f″/px · %.2f° × %.2f°", rig.focalLengthMM,
+                                rig.focalLengthMM / rig.apertureMM, rig.pixelScale, rig.fovLongDeg, rig.fovShortDeg))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
     }
 }

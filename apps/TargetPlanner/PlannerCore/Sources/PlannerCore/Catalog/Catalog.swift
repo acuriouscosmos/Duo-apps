@@ -184,7 +184,7 @@ public struct Catalog: Sendable {
         return (list ?? targets).filter { t in t.searchNames.contains { Self.fold($0).contains(q) } }
     }
 
-    static func fold(_ s: String) -> String {
+    public static func fold(_ s: String) -> String {
         s.lowercased().filter { !$0.isWhitespace && $0 != "-" }
     }
 }

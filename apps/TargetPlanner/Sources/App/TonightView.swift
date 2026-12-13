@@ -1,7 +1,7 @@
 import PlannerCore
 import SwiftUI
 
-/// Phase 1 Tonight: twilight times, Moon, forecast status. Verdict and targets arrive later.
+/// Tonight: top targets, twilight times, Moon, forecast status. The verdict arrives in Phase 3.
 /// Regular width (inner display) splits on the hinge; compact width is one column.
 struct TonightView: View {
     @Environment(AppModel.self) private var model
@@ -14,7 +14,11 @@ struct TonightView: View {
                               height: proxy.size.height + insets.top + insets.bottom)
             if horizontal == .regular {
                 HingeSplit(full: full, insets: insets) {
-                    NavigationStack { summary.navigationTitle("Tonight") }
+                    NavigationStack {
+                        summary
+                            .navigationTitle("Tonight")
+                            .toolbar { ToolbarItem(placement: .topBarTrailing) { RigPicker() } }
+                    }
                 } second: {
                     NavigationStack { HourlyConditionsList().navigationTitle("Hourly") }
                 }
@@ -23,7 +27,10 @@ struct TonightView: View {
                     summary
                         .navigationTitle("Tonight")
                         .toolbar {
-                            NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
+                            ToolbarItem(placement: .topBarLeading) { RigPicker() }
+                            ToolbarItem(placement: .topBarTrailing) {
+                                NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
+                            }
                         }
                 }
             }
@@ -32,6 +39,20 @@ struct TonightView: View {
 
     private var summary: some View {
         List {
+            Section {
+                if model.topTargets(5).isEmpty {
+                    RankTimeReadout()
+                }
+                ForEach(model.topTargets(5)) { row in
+                    NavigationLink {
+                        TargetDetailView(id: row.target.id)
+                    } label: {
+                        TargetRow(row: row)
+                    }
+                }
+            } header: {
+                Text("Top targets on \(model.rig.id)")
+            }
             Section("Darkness") {
                 LabeledContent("Sunset", value: model.time(model.night?.sunset))
                 LabeledContent("Astronomical dusk", value: model.time(model.night?.astronomicalDusk))
