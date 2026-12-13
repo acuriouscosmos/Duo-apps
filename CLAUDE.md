@@ -113,6 +113,15 @@ A new app folder needs its own app record in App Store Connect (can't be created
   the body text (key redacted) to tell them apart.
   Status 2026-12-13: Phase 1 (PR 2) working on device, build 42.1: key entry, v2 forecast, credit guard,
   Tonight darkness times and hourly conditions.
+  Phase 2 (PR 3, 2026-12-13): catalog `Resources/targets.sqlite` (15,017 rows) built locally by
+  `tools/catalog/build_catalog.py` (needs astropy) from source tables the `catalog-sources` workflow commits
+  (OpenNGC via raw.githubusercontent.com, HEASARC via W3Browse batch). LBN/vdB entries merge into NGC objects by
+  catalog cross-reference first (big nebula centres differ by more than the match radius), then by position.
+  Ranking: `NightContext` (5-min dark grid) → `NightTracks` (rig-independent per-target summaries, ~0.5 s for
+  11,500 targets in a debug build on the Mac runner) → `Scorer` per rig (cheap, so a rig switch only re-scores).
+  Settings are JSON in Application Support (`PlannerSettings`). Jake's toggle "Rank guessed brightness lower"
+  (default on) halves C for targets whose brightness is a type default (confidence "default"); off = spec.
+  swift-testing: an `#expect` comment must be a literal or interpolation ("\(x)"), not a String variable.
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
