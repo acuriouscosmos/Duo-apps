@@ -95,12 +95,24 @@ A new app folder needs its own app record in App Store Connect (can't be created
   "Target Planner Astro"; started 2026-12-12) — deep-sky target planner: ranked targets for tonight, plan my
   night, go/no-go, dew/wind, integration-time estimate, widgets. Spec: Claude Doc
   https://claude.ai/artifact/8F8xkNYfwJAiDRgFuMMhoQ ; build plan https://claude.ai/artifact/DykLXFaehB1xQYw2q6SfVA .
-  Phone-only, talks only to Astrospheric GetForecastData_V1 (key in Keychain), catalogs bundled, RA/Dec copy
+  Phone-only, talks only to Astrospheric GetForecastData (API v2; key in Keychain), catalogs bundled, RA/Dec copy
   buttons for manual ASIAIR entry. All logic in `PlannerCore` (no UIKit). App and widget share data via a
   keychain access group (see Signing). One PR per phase; Jake merges.
   Status 2026-12-12: Phase 0 (shell, placeholder widget, shared-keychain round trip) build 32.1 verified on
   Jake's Duo: keychain found, read back matches, widget shows and follows the app's writes. HEASARC, USNO and Astrospheric hosts are blocked from the cloud sandbox, so the
   catalog build and USNO reference fetch run as GitHub Actions jobs.
+  **Astrospheric v1 is retired** (found 2026-12-13: astrosphericpublicaccess.azurewebsites.net answers 403
+  "Web App - Unavailable"). v2: POST https://v2-api-public.astrospheric.com/api/GetForecastData with
+  `Variables` (Cloud, Transparency, Seeing, Temperature, DewPoint, Wind, WindDirection); docs
+  https://www.astrospheric.com/DynamicContent/api_info_v2 . The live response is `HourlyForecast[]`
+  ({UTCForecastHour, HourOffset, <Var>: {ActualValue, ValueColor}}, 82 hourly steps) with
+  APICreditCostOfCall / APICreditsRemaining, which differs from the docs page (per-variable arrays); the decoder
+  takes both, and the real response is the fixture `forecast/v2-real-2026-12-13.json`. Credits: 130 per fresh
+  7-variable call, 15 cached repeat, 100,000/month. Seeing: higher is better (1–5), 0 = none under cloud
+  (checked against the Astrospheric app). A 403 with an HTML body is the host, not the key: the app shows
+  the body text (key redacted) to tell them apart.
+  Status 2026-12-13: Phase 1 (PR 2) working on device, build 42.1: key entry, v2 forecast, credit guard,
+  Tonight darkness times and hourly conditions.
 
 ## Signing
 Archive is ad-hoc signed (no registered devices needed); export re-signs for App Store via
