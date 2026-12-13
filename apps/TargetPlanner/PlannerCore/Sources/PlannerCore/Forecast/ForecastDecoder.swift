@@ -19,10 +19,10 @@ public enum ForecastDecodingError: Error, Equatable, CustomStringConvertible {
 }
 
 /// Decoder for the Astrospheric v2 GetForecastData response
-/// (https://www.astrospheric.com/DynamicContent/api_info_v2). The documented shape is one array per
-/// variable at the top level (null if not requested), each entry `{Value: {ActualValue, ValueColor},
-/// HourOffset, UTCForecastHour}`. A third-party client parses `HourlyForecast: [{UTCForecastHour,
-/// Cloud: {ActualValue}, …}]` instead, so both are accepted; the real response decides which stays.
+/// (https://www.astrospheric.com/DynamicContent/api_info_v2). The real response (2026-12-13, fixture
+/// v2-real-2026-12-13.json) is `HourlyForecast: [{UTCForecastHour, HourOffset, Cloud: {ActualValue,
+/// ValueColor}, …}]` with APICreditsRemaining. The docs page instead shows one array per variable with
+/// APICreditsRemainingToday; that layout is still accepted in case the API moves to it.
 public enum ForecastDecoder {
     public static func decode(_ data: Data) throws -> Forecast {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {

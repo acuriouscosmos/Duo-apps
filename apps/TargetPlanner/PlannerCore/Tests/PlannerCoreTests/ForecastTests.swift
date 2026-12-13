@@ -33,6 +33,22 @@ private let start = ISO8601DateFormatter().date(from: "2026-12-21T18:00:00Z")!
         #expect(f.hourCount == 3)
     }
 
+    /// Jake's first real v2 response (build 42.1, 2026-12-13): HourlyForecast layout, 82 hourly steps.
+    @Test func realResponseFromDevice() throws {
+        let f = try ForecastDecoder.decode(Fixture.data("forecast/v2-real-2026-12-13.json"))
+        #expect(f.utcStart == ISO8601DateFormatter().date(from: "2026-12-13T15:00:00Z")!)
+        #expect(f.modelTime == "2026121312")
+        #expect(f.creditCost == 130)
+        #expect(f.creditsRemaining == 99870)
+        #expect(f.hourCount == 82)
+        for field in ForecastField.allCases {
+            #expect(f.series[field.rawValue]?.compactMap { $0 }.count == 82, "\(field)")
+        }
+        #expect(f.value(.seeing, hour: 0) == 3.0)
+        #expect(f.color(.seeing, hour: 0) == "#62A2E2")
+        #expect(f.value(.temperature, hour: 0) == 275.15)
+    }
+
     @Test func hourLookupByDate() throws {
         let f = try ForecastDecoder.decode(Fixture.data("forecast/v2-arrays.json"))
         #expect(f.value(.cloudCover, at: start.addingTimeInterval(90 * 60)) == 40)
