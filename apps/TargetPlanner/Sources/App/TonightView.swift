@@ -85,7 +85,7 @@ struct HourlyConditionsList: View {
                         HourRow(forecast: f, hour: hour, time: model.time(f.date(ofHour: hour)))
                     }
                 } header: {
-                    Text("Cloud %, transparency, seeing (dot = Astrospheric colour), wind m/s")
+                    Text("Cloud %, transparency, seeing 1–5 (higher is better; dot = Astrospheric colour), wind m/s")
                 }
             }
         } else {
@@ -107,7 +107,7 @@ struct HourRow: View {
             Text(fmt(forecast.value(.transparency, hour: hour), "T %.0f")).frame(width: 48, alignment: .trailing)
             HStack(spacing: 4) {
                 Circle().fill(Color(hex: forecast.color(.seeing, hour: hour)) ?? .clear).frame(width: 8, height: 8)
-                Text(fmt(forecast.value(.seeing, hour: hour), "S %.1f"))
+                Text(fmt(forecast.seeing(hour: hour), "S %.0f"))
             }
             .frame(width: 64, alignment: .trailing)
             Text(fmt(forecast.value(.windSpeed, hour: hour), "%.1f")).frame(maxWidth: .infinity, alignment: .trailing)

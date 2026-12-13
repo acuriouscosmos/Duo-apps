@@ -5,7 +5,7 @@ import Foundation
 public enum ForecastField: String, CaseIterable, Sendable, Codable {
     case cloudCover = "Cloud"                  // % 0–100
     case transparency = "Transparency"         // ~0 best … >27 cloudy (includes smoke)
-    case seeing = "Seeing"                     // 0–5 (direction confirmed on device)
+    case seeing = "Seeing"                     // 1 poor … 5 excellent; 0 = none (cloud). Confirmed 2026-12-13
     case temperature = "Temperature"           // kelvin
     case dewPoint = "DewPoint"                 // kelvin
     case windSpeed = "Wind"                    // m/s
@@ -40,6 +40,12 @@ public struct Forecast: Sendable, Codable, Equatable {
     public func value(_ field: ForecastField, hour: Int) -> Double? {
         guard let values = series[field.rawValue], hour >= 0, hour < values.count else { return nil }
         return values[hour]
+    }
+
+    /// Seeing on Astrospheric's scale, higher = better (checked against its app, 2026-12-13).
+    /// 0 comes with heavy cloud and means "no seeing forecast", so it reads as nil.
+    public func seeing(hour: Int) -> Double? {
+        value(.seeing, hour: hour).flatMap { $0 > 0 ? $0 : nil }
     }
 
     public func color(_ field: ForecastField, hour: Int) -> String? {

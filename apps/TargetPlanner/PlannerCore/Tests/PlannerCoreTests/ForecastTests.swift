@@ -47,6 +47,11 @@ private let start = ISO8601DateFormatter().date(from: "2026-12-21T18:00:00Z")!
         #expect(f.value(.seeing, hour: 0) == 3.0)
         #expect(f.color(.seeing, hour: 0) == "#62A2E2")
         #expect(f.value(.temperature, hour: 0) == 275.15)
+        // Hour 23 (Mon 09:00 EST) is overcast with seeing 0: no seeing forecast.
+        #expect(f.value(.seeing, hour: 23) == 0)
+        #expect(f.seeing(hour: 23) == nil)
+        #expect(f.seeing(hour: 10) == 3.0)                   // 8 PM EST, blue; better than 9 PM's 2
+        #expect(f.seeing(hour: 11) == 2.0)
     }
 
     @Test func hourLookupByDate() throws {
