@@ -63,8 +63,8 @@ import Testing
     @Test func mosaicsOnScoreTheMosaic() throws {
         let t = Target(id: "Big", kind: .emission, raDeg: 314.7, decDeg: 44.3, majArcmin: 400, minArcmin: 250, paDeg: 90,
                        haR: 300, oiiiRatio: 0.15, siiRatio: 0.1)
-        let off = Scorer.score(t, track: ScorerTests.track(), rig: .fra400, flag: nil, moonIllumination: 0)
-        let on = Scorer.score(t, track: ScorerTests.track(), rig: .fra400, flag: nil, moonIllumination: 0,
+        let off = Scorer.score(t, track: ScorerFactorTests.track(), rig: .fra400, flag: nil, moonIllumination: 0)
+        let on = Scorer.score(t, track: ScorerFactorTests.track(), rig: .fra400, flag: nil, moonIllumination: 0,
                               options: EstimateOptions(mosaicRigIDs: ["FRA400"]))
         #expect(off.mosaic && abs(off.f - 0.35) < 1e-9 && off.mosaicSpec == nil)
         let spec = try #require(on.mosaicSpec)
@@ -72,7 +72,7 @@ import Testing
         let ratio = try #require(on.cleanByFilter[.d1]) / (try #require(off.cleanByFilter[.d1]))
         #expect(abs(ratio - Double(spec.panels)) < 1e-9)
         // Mosaics on for the other rig only: no change.
-        let other = Scorer.score(t, track: ScorerTests.track(), rig: .fra400, flag: nil, moonIllumination: 0,
+        let other = Scorer.score(t, track: ScorerFactorTests.track(), rig: .fra400, flag: nil, moonIllumination: 0,
                                  options: EstimateOptions(mosaicRigIDs: ["RC6"]))
         #expect(other.mosaicSpec == nil)
     }
