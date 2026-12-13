@@ -1,7 +1,7 @@
 import PlannerCore
 import SwiftUI
 
-/// Phase 1 Tonight: twilight times, Moon, forecast status. Verdict and targets arrive later.
+/// Tonight: top targets, twilight times, Moon, forecast status. The verdict arrives in Phase 3.
 /// Regular width (inner display) splits on the hinge; compact width is one column.
 struct TonightView: View {
     @Environment(AppModel.self) private var model
@@ -14,7 +14,11 @@ struct TonightView: View {
                               height: proxy.size.height + insets.top + insets.bottom)
             if horizontal == .regular {
                 HingeSplit(full: full, insets: insets) {
-                    NavigationStack { summary.navigationTitle("Tonight") }
+                    NavigationStack {
+                        summary
+                            .navigationTitle("Tonight")
+                            .toolbar { ToolbarItem(placement: .topBarTrailing) { RigPicker() } }
+                    }
                 } second: {
                     NavigationStack { HourlyConditionsList().navigationTitle("Hourly") }
                 }
@@ -23,7 +27,10 @@ struct TonightView: View {
                     summary
                         .navigationTitle("Tonight")
                         .toolbar {
-                            NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
+                            ToolbarItem(placement: .topBarLeading) { RigPicker() }
+                            ToolbarItem(placement: .topBarTrailing) {
+                                NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
+                            }
                         }
                 }
             }
@@ -32,6 +39,20 @@ struct TonightView: View {
 
     private var summary: some View {
         List {
+            Section {
+                if model.topTargets(5).isEmpty {
+                    RankTimeReadout()
+                }
+                ForEach(model.topTargets(5)) { row in
+                    NavigationLink {
+                        TargetDetailView(id: row.target.id)
+                    } label: {
+                        TargetRow(row: row)
+                    }
+                }
+            } header: {
+                Text("Top targets on \(model.rig.id)")
+            }
             Section("Darkness") {
                 LabeledContent("Sunset", value: model.time(model.night?.sunset))
                 LabeledContent("Astronomical dusk", value: model.time(model.night?.astronomicalDusk))
@@ -81,17 +102,40 @@ struct HourlyConditionsList: View {
         if let f = model.entry?.forecast {
             List {
                 Section {
+                    HourColumns()
                     ForEach(0..<min(f.hourCount, 81), id: \.self) { hour in
                         HourRow(forecast: f, hour: hour, time: model.time(f.date(ofHour: hour)))
                     }
                 } header: {
-                    Text("Cloud %, transparency, seeing 1–5 (higher is better; dot = Astrospheric colour), wind m/s")
+                    Text("Cloud in percent, transparency (lower is better), seeing 1 to 5 (higher is better; the dot is Astrospheric's colour), wind in metres per second")
                 }
             }
         } else {
             ContentUnavailableView("No forecast yet", systemImage: "cloud.moon",
                                    description: Text("Add your API key in Settings, then pull to refresh on Tonight."))
         }
+    }
+}
+
+/// Column titles for the hourly rows, in full words.
+struct HourColumns: View {
+    static let time: CGFloat = 70
+    static let cloud: CGFloat = 44
+    static let transparency: CGFloat = 80
+    static let seeing: CGFloat = 52
+
+    var body: some View {
+        HStack {
+            Text("Time").frame(width: Self.time, alignment: .leading)
+            Text("Cloud").frame(width: Self.cloud, alignment: .trailing)
+            Text("Transparency").frame(width: Self.transparency, alignment: .trailing)
+            Text("Seeing").frame(width: Self.seeing, alignment: .trailing)
+            Text("Wind").frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .font(.caption2.bold())
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 }
 
@@ -102,14 +146,14 @@ struct HourRow: View {
 
     var body: some View {
         HStack {
-            Text(time).monospacedDigit().frame(width: 72, alignment: .leading)
-            Text(fmt(forecast.value(.cloudCover, hour: hour), "%.0f%%")).frame(width: 48, alignment: .trailing)
-            Text(fmt(forecast.value(.transparency, hour: hour), "T %.0f")).frame(width: 48, alignment: .trailing)
+            Text(time).monospacedDigit().frame(width: HourColumns.time, alignment: .leading)
+            Text(fmt(forecast.value(.cloudCover, hour: hour), "%.0f%%")).frame(width: HourColumns.cloud, alignment: .trailing)
+            Text(fmt(forecast.value(.transparency, hour: hour), "%.0f")).frame(width: HourColumns.transparency, alignment: .trailing)
             HStack(spacing: 4) {
                 Circle().fill(Color(hex: forecast.color(.seeing, hour: hour)) ?? .clear).frame(width: 8, height: 8)
-                Text(fmt(forecast.seeing(hour: hour), "S %.0f"))
+                Text(fmt(forecast.seeing(hour: hour), "%.0f"))
             }
-            .frame(width: 64, alignment: .trailing)
+            .frame(width: HourColumns.seeing, alignment: .trailing)
             Text(fmt(forecast.value(.windSpeed, hour: hour), "%.1f")).frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.footnote.monospacedDigit())

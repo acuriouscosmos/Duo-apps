@@ -1,0 +1,11 @@
+Downloaded 2026-12-13T16:37Z by .github/workflows/catalog-sources.yml
+OpenNGC: https://github.com/mattiaverga/OpenNGC (CC BY-SA 4.0), database_files/NGC.csv, addendum.csv
+HEASARC: hiiregion, lbn, ldn, refnebulae, plnebulae via W3Browse batch (Equinox 2000)
+
+e91470280724e91e  317 lines  heasarc-hiiregion.txt
+b422a18152b19bb6  1129 lines  heasarc-lbn.txt
+f05253d8e567d6f8  1795 lines  heasarc-ldn.txt
+3672c006194636ea  1494 lines  heasarc-plnebulae.txt
+10a68ae1a6567b34  917 lines  heasarc-refnebulae.txt
+e78523ee0cf278d6  13971 lines  openngc-NGC.csv
+c93f983dda6780b7  65 lines  openngc-addendum.csv

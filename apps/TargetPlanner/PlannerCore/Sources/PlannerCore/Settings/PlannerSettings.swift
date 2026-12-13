@@ -1,0 +1,51 @@
+import Foundation
+
+/// Everything the user sets (spec, Settings model), stored as JSON in Application Support.
+/// Decoding tolerates missing keys so later versions can add fields.
+public struct PlannerSettings: Codable, Sendable, Equatable {
+    public var site: Site = .home
+    public var rigs: [Rig] = Rig.defaults
+    public var activeRigID: String = Rig.fra400.id
+    public var darknessLimit: DarknessLimit = .astronomical
+    public var minimumWindowMinutes: Double = 60
+    /// History flags by target id.
+    public var flags: [String: TargetFlag] = [:]
+    /// Halve C for targets whose brightness is a type default (Jake, 2026-12-13: a toggle, default on).
+    public var rankGuessesLower = true
+
+    public init() {}
+
+    public var estimatePenalty: Double { rankGuessesLower ? Scorer.estimatePenalty : 1 }
+
+    public var activeRig: Rig { rigs.first { $0.id == activeRigID } ?? rigs.first ?? .fra400 }
+
+    enum CodingKeys: String, CodingKey {
+        case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = PlannerSettings()
+        site = try c.decodeIfPresent(Site.self, forKey: .site) ?? d.site
+        rigs = try c.decodeIfPresent([Rig].self, forKey: .rigs) ?? d.rigs
+        activeRigID = try c.decodeIfPresent(String.self, forKey: .activeRigID) ?? d.activeRigID
+        darknessLimit = try c.decodeIfPresent(DarknessLimit.self, forKey: .darknessLimit) ?? d.darknessLimit
+        minimumWindowMinutes = try c.decodeIfPresent(Double.self, forKey: .minimumWindowMinutes) ?? d.minimumWindowMinutes
+        flags = try c.decodeIfPresent([String: TargetFlag].self, forKey: .flags) ?? d.flags
+        rankGuessesLower = try c.decodeIfPresent(Bool.self, forKey: .rankGuessesLower) ?? d.rankGuessesLower
+    }
+
+    /// Defaults when the file is missing or unreadable.
+    public static func load(from url: URL) -> PlannerSettings {
+        guard let data = try? Data(contentsOf: url),
+              let s = try? JSONDecoder().decode(PlannerSettings.self, from: data) else { return PlannerSettings() }
+        return s
+    }
+
+    public func save(to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(self).write(to: url, options: .atomic)
+    }
+}

@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+"""Build TargetPlanner's bundled catalog, targets.sqlite, from the pinned source tables.
+
+Sources (tools/catalog/sources, fetched by .github/workflows/catalog-sources.yml):
+  OpenNGC NGC.csv + addendum.csv (CC BY-SA 4.0, Mattia Verga), HEASARC hiiregion (Sharpless),
+  lbn, ldn, refnebulae (vdB rows), plnebulae (Abell rows). HEASARC coordinates come as J2000.
+
+Steps follow the spec's "Target catalogs" section: filter OpenNGC types, cross-match within
+max(2', 0.25 x the smaller size), primary designation Messier > NGC/IC > Sh2 > vdB > Abell > LBN > LDN,
+fill sizes, assign emission intensity, write SQLite. Prints a row-count report.
+
+Usage: python3 build_catalog.py [--out PATH] [--report PATH]   (needs astropy for constellations)
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import logging
+import math
+import re
+import sqlite3
+from dataclasses import dataclass, field
+from pathlib import Path
+
+log = logging.getLogger("catalog")
+HERE = Path(__file__).resolve().parent
+SRC = HERE / "sources"
+DEFAULT_OUT = HERE.parents[1] / "apps/TargetPlanner/Resources/targets.sqlite"
+
+# OpenNGC type -> kind. DrkN is kept (dark nebulae are in scope; the addendum has B33, the Horsehead).
+OPENNGC_KINDS = {
+    "G": "galaxy", "GPair": "galaxy", "GTrpl": "galaxy", "GGroup": "galaxy",
+    "OCl": "open_cluster", "GCl": "globular", "Cl+N": "cluster_neb", "PN": "pn",
+    "HII": "emission", "EmN": "emission", "Neb": "emission", "RfN": "reflection", "SNR": "snr",
+    "DrkN": "dark",
+}
+NEBULA_KINDS = {"emission", "reflection", "snr", "pn", "cluster_neb", "dark"}
+PRIORITY = {"M": 0, "NGC": 1, "IC": 1, "Sh2": 2, "vdB": 3, "Abell": 4, "LBN": 5, "LDN": 6, "other": 7}
+
+SHARPLESS_HA = {1: 40.0, 2: 120.0, 3: 300.0}
+LBN_HA = {1: 800.0, 2: 300.0, 3: 120.0, 4: 50.0, 5: 20.0, 6: 8.0}
+DEFAULT_HA = 60.0
+RATIOS = {  # kind -> (OIII/Ha, SII/Ha)
+    "emission": (0.15, 0.1), "cluster_neb": (0.15, 0.1), "snr": (1.0, 0.5), "pn": (2.0, 0.0),
+}
+V_BAND_NM = 88.0
+PHOTONS_V0 = 1.008e4
+RAYLEIGH = 1.87e-6
+
+
+@dataclass
+class Obj:
+    name: str                     # designation, e.g. "NGC6888", "Sh2-105", "LBN203"
+    family: str                   # key into PRIORITY
+    kind: str
+    ra: float                     # J2000 degrees
+    dec: float
+    maj: float | None = None      # arcmin
+    minor: float | None = None
+    pa: float | None = None
+    vmag: float | None = None
+    bmag: float | None = None
+    surfbr: float | None = None   # OpenNGC SurfBr (B mag/arcsec², galaxies)
+    common: list[str] = field(default_factory=list)
+    aliases: list[str] = field(default_factory=list)
+    constellation: str | None = None
+    sh2_bright: int | None = None
+    lbn_bright: int | None = None
+    lbn_color: int | None = None
+    ldn_opacity: int | None = None
+    messier: int | None = None
+
+    def sort_key(self):
+        n = re.sub(r"\D", "", self.name)
+        return (PRIORITY.get(self.family, 9), int(n) if n else 0)
+
+
+# ---------- parsing ----------
+
+def sexagesimal(text: str, hours: bool) -> float | None:
+    text = text.strip().replace(":", " ")
+    if not text:
+        return None
+    sign = -1.0 if text.startswith("-") else 1.0
+    parts = [float(p) for p in text.lstrip("+-").split()]
+    value = sum(p / 60 ** i for i, p in enumerate(parts))
+    return sign * value * (15.0 if hours else 1.0)
+
+
+def num(text: str | None) -> float | None:
+    try:
+        return float(text) if text not in (None, "") else None
+    except ValueError:
+        return None
+
+
+def read_heasarc(path: Path) -> list[dict[str, str]]:
+    rows, header = [], None
+    for line in path.read_text(errors="replace").splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None:
+            header = cells
+        else:
+            rows.append(dict(zip(header, cells)))
+    log.info("%s: %d rows", path.name, len(rows))
+    return rows
+
+
+def ngc_name(raw: str) -> tuple[str, str]:
+    m = re.match(r"^(NGC|IC)0*(\d+)(.*)$", raw)
+    if m:
+        return f"{m.group(1)}{m.group(2)}{m.group(3)}", m.group(1)
+    m = re.match(r"^([A-Za-z]+)0*(\d+)$", raw)          # addendum: B033 -> B33, Mel022 -> Mel22
+    return (f"{m.group(1)}{m.group(2)}" if m else raw), "other"
+
+
+def normalize_alias(a: str) -> str:
+    a = a.strip()
+    a = re.sub(r"^SH ?2-0*(\d+)", r"Sh2-\1", a, flags=re.I)
+    a = re.sub(r"^(LBN|LDN|NGC|IC|vdB|VDB|Abell|PGC|UGC|C|B|Mel|Cr|Cl) +0*(\d)", r"\1\2", a)
+    return a.replace("VDB", "vdB")
+
+
+def load_openngc() -> list[Obj]:
+    out = []
+    for fname in ("openngc-NGC.csv", "openngc-addendum.csv"):
+        with open(SRC / fname, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh, delimiter=";"):
+                typ, m = r["Type"], r["M"].strip()
+                messier = int(m) if m.isdigit() else None
+                if typ == "Dup" or (typ not in OPENNGC_KINDS and messier is None):
+                    continue
+                kind = OPENNGC_KINDS.get(typ, "open_cluster")   # a Messier star or asterism (M40)
+                ra, dec = sexagesimal(r["RA"], True), sexagesimal(r["Dec"], False)
+                if ra is None or dec is None:
+                    continue
+                name, family = ngc_name(r["Name"])
+                o = Obj(name, family, kind, ra, dec, num(r["MajAx"]), num(r["MinAx"]), num(r["PosAng"]),
+                        num(r["V-Mag"]), num(r["B-Mag"]), num(r["SurfBr"]), constellation=r["Const"] or None)
+                o.common = [c.strip() for c in r["Common names"].split(",") if c.strip()]
+                o.aliases = [normalize_alias(a) for a in r["Identifiers"].split(",") if a.strip()]
+                for col, prefix in (("NGC", "NGC"), ("IC", "IC")):
+                    for v in r.get(col, "").split(","):
+                        digits = re.sub(r"\D", "", v)
+                        if digits:
+                            o.aliases.append(prefix + str(int(digits)))
+                if messier:
+                    o.messier = messier
+                    if o.maj is None:            # M40 (a double star) has no size; the spec wants it listed
+                        o.maj = o.minor = 1.0
+                    o.aliases.append(o.name)
+                    o.name, o.family = f"M{messier}", "M"
+                out.append(o)
+    log.info("OpenNGC kept: %d", len(out))
+    return out
+
+
+def load_sharpless() -> list[Obj]:
+    out = []
+    for r in read_heasarc(SRC / "heasarc-hiiregion.txt"):
+        n = re.sub(r"\D", "", r["name"])
+        o = Obj(f"Sh2-{int(n)}", "Sh2", "emission", sexagesimal(r["ra"], True), sexagesimal(r["dec"], False),
+                maj=num(r["diameter"]))
+        o.minor = o.maj
+        o.sh2_bright = int(r["bright"]) if r["bright"].isdigit() else None
+        out.append(o)
+    return out
+
+
+def load_lbn() -> list[Obj]:
+    out = []
+    for r in read_heasarc(SRC / "heasarc-lbn.txt"):
+        n = re.sub(r"\D", "", r["name"])
+        color = int(r["color"]) if r["color"].isdigit() else None
+        kind = "reflection" if color in (1, 2) else "emission"
+        o = Obj(f"LBN{int(n)}", "LBN", kind, sexagesimal(r["ra"], True), sexagesimal(r["dec"], False),
+                maj=num(r["large_dimension"]), minor=num(r["small_dimension"]))
+        o.lbn_bright = int(r["brightness"]) if r["brightness"].isdigit() else None
+        o.lbn_color = color
+        if r.get("alt_name"):
+            o.aliases.append(normalize_alias(r["alt_name"]))
+        out.append(o)
+    return out
+
+
+def load_ldn() -> list[Obj]:
+    out = []
+    for r in read_heasarc(SRC / "heasarc-ldn.txt"):
+        n = re.sub(r"\D", "", r["name"])
+        if not n:            # "NN" rows have no LDN number
+            continue
+        area = num(r["cloud_area"])
+        size = 2 * math.sqrt(area / math.pi) * 60 if area else None
+        o = Obj(f"LDN{int(n)}", "LDN", "dark", sexagesimal(r["ra"], True), sexagesimal(r["dec"], False),
+                maj=size, minor=size)
+        o.ldn_opacity = int(r["opacity"]) if r["opacity"].isdigit() else None
+        for b in re.split(r"[,\s]+", r.get("barnard_ids", "")):   # space-separated, e.g. "7  10 211"
+            if re.search(r"\d", b):
+                o.aliases.append("B" + re.sub(r"\D", "", b))
+        out.append(o)
+    return out
+
+
+def load_vdb() -> list[Obj]:
+    out = []
+    for r in read_heasarc(SRC / "heasarc-refnebulae.txt"):
+        if not re.search(r"\d", r.get("vdb_name", "")):
+            continue
+        n = re.sub(r"\D", "", r["vdb_name"])
+        o = Obj(f"vdB{int(n)}", "vdB", "reflection", sexagesimal(r["ra"], True), sexagesimal(r["dec"], False))
+        for col in ("ngc_ic_names", "ced_name", "alt_names"):
+            for a in re.split(r"[;,]", r.get(col, "")):
+                if a.strip():
+                    o.aliases.append(normalize_alias(a))
+        out.append(o)
+    return out
+
+
+def load_abell() -> list[Obj]:
+    out = []
+    pat = re.compile(r"^A\s*(\d+)$")
+    for r in read_heasarc(SRC / "heasarc-plnebulae.txt"):
+        names = [r.get(k, "") for k in ("name", "alt_name_1", "alt_name_2", "alt_name_3", "alt_name_4")]
+        hit = next((pat.match(x.strip()) for x in names if pat.match(x.strip())), None)
+        if not hit:
+            continue
+        d = num(r.get("opt_diameter"))
+        size = d / 60 if d else None
+        o = Obj(f"Abell{int(hit.group(1))}", "Abell", "pn", sexagesimal(r["ra"], True), sexagesimal(r["dec"], False),
+                maj=size, minor=size)
+        o.aliases += [normalize_alias(x) for x in names if x.strip() and not pat.match(x.strip())]
+        if r.get("pn_name"):
+            o.aliases.append(r["pn_name"])
+        out.append(o)
+    return out
+
+
+# ---------- merge ----------
+
+def sep_arcmin(a: Obj, b: Obj) -> float:
+    ra1, d1, ra2, d2 = map(math.radians, (a.ra, a.dec, b.ra, b.dec))
+    c = math.sin(d1) * math.sin(d2) + math.cos(d1) * math.cos(d2) * math.cos(ra1 - ra2)
+    return math.degrees(math.acos(max(-1.0, min(1.0, c)))) * 60
+
+
+def compatible(a: Obj, b: Obj) -> bool:
+    if a.kind == "dark" or b.kind == "dark":
+        return a.kind == b.kind
+    return a.kind in NEBULA_KINDS and b.kind in NEBULA_KINDS
+
+
+def merge(sources: list[list[Obj]]) -> list[Obj]:
+    merged: list[Obj] = []
+    grid: dict[int, list[int]] = {}
+    names: dict[str, int] = {}                   # every name and alias already merged -> index
+    by_name = 0
+    for objs in sources:                         # in priority order
+        for o in sorted(objs, key=Obj.sort_key):
+            band = int(math.floor(o.dec))
+            best, best_d = None, None
+            # A catalog cross-reference (e.g. LBN 948's alt name NGC 2238) wins over position, since
+            # a big nebula's centre differs between catalogs by more than the match radius.
+            for n in [o.name] + o.aliases:
+                j = names.get(n)
+                if j is None or "galaxy" in (merged[j].kind, o.kind):
+                    continue
+                if sep_arcmin(merged[j], o) <= max(60.0, merged[j].maj or 0, o.maj or 0):
+                    best, best_d = j, -1.0
+                    break
+            if best is not None:
+                by_name += 1
+                absorb(merged[best], o)
+                for n in [o.name] + o.aliases:
+                    names.setdefault(n, best)
+                continue
+            for b in (band - 1, band, band + 1):
+                for i in grid.get(b, []):
+                    m = merged[i]
+                    if not compatible(m, o):
+                        continue
+                    smaller = min(x for x in (m.maj or 0, o.maj or 0)) if (m.maj and o.maj) else 0
+                    radius = max(2.0, 0.25 * smaller)
+                    d = sep_arcmin(m, o)
+                    if d <= radius and (best_d is None or d < best_d):
+                        best, best_d = i, d
+            if best is None:
+                best = len(merged)
+                grid.setdefault(band, []).append(best)
+                merged.append(o)
+            else:
+                absorb(merged[best], o)
+            for n in [o.name] + o.aliases:
+                names.setdefault(n, best)
+    log.info("merged by catalog cross-reference: %d", by_name)
+    return merged
+
+
+def absorb(m: Obj, o: Obj) -> None:
+    m.aliases += [o.name] + o.aliases
+    for attr in ("maj", "minor", "pa", "vmag", "bmag", "sh2_bright", "lbn_bright", "lbn_color", "ldn_opacity"):
+        if getattr(m, attr) is None and getattr(o, attr) is not None:
+            setattr(m, attr, getattr(o, attr))
+    if m.kind == "emission" and o.kind == "reflection" and o.family == "vdB" and m.family in ("NGC", "IC", "M"):
+        pass  # keep the NGC type
+    if not m.common and o.common:
+        m.common = o.common
+
+
+# ---------- derived values ----------
+
+def ellipse_mu(mag: float, maj: float, minor: float) -> float:
+    area = math.pi / 4 * (maj * 60) * (minor * 60)
+    return mag + 2.5 * math.log10(area)
+
+
+def finish(o: Obj) -> dict | None:
+    if not o.maj or o.maj <= 0:
+        return None
+    minor = o.minor if o.minor and o.minor > 0 else o.maj
+    row = dict(id=o.name, kind=o.kind, ra_deg=round(o.ra, 6), dec_deg=round(o.dec, 6),
+               maj_arcmin=round(o.maj, 3), min_arcmin=round(minor, 3), pa_deg=o.pa, vmag=o.vmag, bmag=o.bmag,
+               sb_v=None, ha_R=None, oiii_ratio=None, sii_ratio=None, bright_class=None, confidence=None,
+               constellation=o.constellation)
+    if o.kind == "galaxy":
+        if o.surfbr is not None:
+            row["sb_v"], row["confidence"] = o.surfbr - 0.8, "catalog"
+        elif o.vmag is not None or o.bmag is not None:
+            mag = o.vmag if o.vmag is not None else o.bmag - 0.8
+            row["sb_v"], row["confidence"] = ellipse_mu(mag, o.maj, minor), "derived"
+    elif o.kind in ("reflection", "open_cluster", "globular"):
+        mag = o.vmag if o.vmag is not None else (o.bmag - 0.5 if o.bmag is not None else None)
+        if mag is not None:
+            row["sb_v"], row["confidence"] = ellipse_mu(mag, o.maj, minor), "derived"
+        elif o.kind == "reflection":
+            b = o.lbn_bright or 4
+            row["sb_v"], row["confidence"] = 21.5 + 0.4 * (b - 1), "default"
+    elif o.kind == "dark":
+        op = o.ldn_opacity or 3
+        row["sb_v"], row["confidence"], row["bright_class"] = 22.5 + 0.3 * (6 - op), "default", o.ldn_opacity
+    else:  # emission, cluster_neb, snr, pn
+        oiii, sii = RATIOS.get(o.kind, (0.15, 0.1))
+        if o.kind == "pn" and o.vmag is not None:
+            area = math.pi / 4 * (o.maj * 60) * (minor * 60)
+            total_r = PHOTONS_V0 * 10 ** (-0.4 * o.vmag) * V_BAND_NM / area / RAYLEIGH
+            row["ha_R"], oiii, row["confidence"] = 0.3 * total_r, 0.7 / 0.3, "derived"
+        elif o.kind == "pn" and o.family == "Abell":
+            row["ha_R"], oiii, row["confidence"] = 30.0, 1.5, "default"
+        elif o.sh2_bright in SHARPLESS_HA:
+            row["ha_R"], row["confidence"], row["bright_class"] = SHARPLESS_HA[o.sh2_bright], "catalog", o.sh2_bright
+        elif o.lbn_bright in LBN_HA:
+            row["ha_R"], row["confidence"], row["bright_class"] = LBN_HA[o.lbn_bright], "catalog", o.lbn_bright
+        else:
+            row["ha_R"], row["confidence"] = DEFAULT_HA, "default"
+        row["oiii_ratio"], row["sii_ratio"] = oiii, sii
+    seen, aliases = {o.name}, []
+    for a in o.aliases:
+        if a and a not in seen:
+            seen.add(a)
+            aliases.append(a)
+    row["aliases"] = "|".join(aliases)
+    row["common_name"] = o.common[0] if o.common else None
+    row["other_names"] = "|".join(o.common[1:]) or None
+    return row
+
+
+def fill_constellations(rows: list[dict]) -> None:
+    missing = [r for r in rows if not r["constellation"]]
+    if not missing:
+        return
+    from astropy.coordinates import SkyCoord, get_constellation
+    import astropy.units as u
+    c = SkyCoord([r["ra_deg"] for r in missing] * u.deg, [r["dec_deg"] for r in missing] * u.deg, frame="icrs")
+    for r, abbr in zip(missing, get_constellation(c, short_name=True)):
+        r["constellation"] = str(abbr)
+
+
+SCHEMA = """
+CREATE TABLE target (
+  id TEXT PRIMARY KEY, aliases TEXT, common_name TEXT, other_names TEXT, kind TEXT NOT NULL,
+  ra_deg REAL NOT NULL, dec_deg REAL NOT NULL, maj_arcmin REAL NOT NULL, min_arcmin REAL NOT NULL, pa_deg REAL,
+  vmag REAL, bmag REAL, sb_v REAL, ha_R REAL, oiii_ratio REAL, sii_ratio REAL,
+  bright_class INTEGER, confidence TEXT, constellation TEXT
+);
+CREATE INDEX target_dec ON target(dec_deg);
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+"""
+COLUMNS = ["id", "aliases", "common_name", "other_names", "kind", "ra_deg", "dec_deg", "maj_arcmin", "min_arcmin",
+           "pa_deg", "vmag", "bmag", "sb_v", "ha_R", "oiii_ratio", "sii_ratio", "bright_class", "confidence",
+           "constellation"]
+
+
+def write_db(rows: list[dict], out: Path, manifest: str) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        out.unlink()
+    con = sqlite3.connect(out)
+    con.executescript(SCHEMA)
+    con.executemany(f"INSERT INTO target ({','.join(COLUMNS)}) VALUES ({','.join('?' * len(COLUMNS))})",
+                    [[r[c] for c in COLUMNS] for r in rows])
+    con.executemany("INSERT INTO meta VALUES (?, ?)", [
+        ("schema", "1"), ("sources", manifest),
+        ("attribution", "OpenNGC by Mattia Verga, CC BY-SA 4.0; HEASARC tables (U.S. Government works)"),
+    ])
+    con.commit()
+    con.execute("VACUUM")
+    con.close()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--report", type=Path, default=HERE / "REPORT.md")
+    args = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    openngc, sh2, vdb, abell, lbn, ldn = (load_openngc(), load_sharpless(), load_vdb(), load_abell(),
+                                          load_lbn(), load_ldn())
+    counts = {"OpenNGC kept": len(openngc), "Sharpless": len(sh2), "vdB": len(vdb), "Abell PN": len(abell),
+              "LBN": len(lbn), "LDN": len(ldn)}
+    merged = merge([openngc, sh2, vdb, abell, lbn, ldn])
+    rows, dropped = [], 0
+    for o in merged:
+        r = finish(o)
+        if r is None:
+            dropped += 1
+        else:
+            rows.append(r)
+    ids = [r["id"] for r in rows]
+    assert len(ids) == len(set(ids)), "duplicate ids"
+    fill_constellations(rows)
+    manifest = (SRC / "MANIFEST.txt").read_text().splitlines()[0]
+    write_db(rows, args.out, manifest)
+
+    by_kind: dict[str, int] = {}
+    by_family: dict[str, int] = {}
+    for o, r in ((o, finish(o)) for o in merged):
+        if r:
+            by_kind[r["kind"]] = by_kind.get(r["kind"], 0) + 1
+            by_family[o.family] = by_family.get(o.family, 0) + 1
+    lines = ["# targets.sqlite build report", "", manifest, "",
+             "| Source | Rows read |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in counts.items()] + [
+             "", f"Merged objects: {len(merged):,}; dropped without a size: {dropped:,}; written: {len(rows):,}",
+             f"File size: {args.out.stat().st_size / 1e6:.2f} MB", "",
+             "| Primary family | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_family.items())] + [
+             "", "| Kind | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_kind.items())]
+    args.report.write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

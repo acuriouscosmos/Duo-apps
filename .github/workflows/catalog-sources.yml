@@ -1,0 +1,62 @@
+name: Catalog sources
+
+# Downloads the source tables for TargetPlanner's bundled catalog (targets.sqlite) and commits them
+# under tools/catalog/sources, so the build script runs reproducibly from pinned files.
+# HEASARC is not reachable from Claude's sandbox, but it is from GitHub's runners.
+# Runs when this file is pushed (workflow_dispatch needs the file on main first) or by hand.
+on:
+  push:
+    paths: ['.github/workflows/catalog-sources.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      OUT: tools/catalog/sources
+    steps:
+      - uses: actions/checkout@v4
+      - name: OpenNGC
+        run: |
+          mkdir -p "$OUT"
+          for f in NGC.csv addendum.csv; do
+            curl -sS -L --max-time 120 -o "$OUT/openngc-$f" \
+              "https://raw.githubusercontent.com/mattiaverga/OpenNGC/master/database_files/$f"
+            echo "$f: $(wc -l < "$OUT/openngc-$f") lines"
+          done
+      - name: HEASARC tables
+        run: |
+          # W3Browse batch output (pipe-separated). Xamin TAP answered with an error page (run 1).
+          w3="https://heasarc.gsfc.nasa.gov/cgi-bin/W3Browse/w3query.pl"
+          for t in hiiregion lbn ldn refnebulae plnebulae; do
+            echo "== $t"
+            code=$(curl -sS -G -L --max-time 180 -o "$OUT/heasarc-$t.txt" -w '%{http_code}' "$w3" \
+              --data-urlencode "tablehead=name=heasarc_$t" --data-urlencode "Action=Query" \
+              --data-urlencode "ResultMax=0" --data-urlencode "displaymode=BatchDisplay" \
+              --data-urlencode "Fields=All" --data-urlencode "Coordinates=Equatorial" \
+              --data-urlencode "Equinox=2000" || echo fail)
+            echo "HTTP $code, $(wc -l < "$OUT/heasarc-$t.txt" 2>/dev/null || echo 0) lines"
+            head -c 1500 "$OUT/heasarc-$t.txt"; echo; echo
+          done
+      - name: Manifest
+        run: |
+          {
+            echo "Downloaded $(date -u +%Y-%m-%dT%H:%MZ) by .github/workflows/catalog-sources.yml"
+            echo "OpenNGC: https://github.com/mattiaverga/OpenNGC (CC BY-SA 4.0), database_files/NGC.csv, addendum.csv"
+            echo "HEASARC: hiiregion, lbn, ldn, refnebulae, plnebulae via W3Browse batch (Equinox 2000)"
+            echo
+            (cd "$OUT" && for f in *; do [ "$f" = MANIFEST.txt ] || echo "$(sha256sum "$f" | cut -c1-16)  $(wc -l < "$f") lines  $f"; done)
+          } > "$OUT/MANIFEST.txt"
+          cat "$OUT/MANIFEST.txt"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "TargetPlanner: catalog source tables [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
