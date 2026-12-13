@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Kind filter chips.
 enum KindGroup: String, CaseIterable, Identifiable {
-    case emission = "Emission", snr = "Supernova remnants", pn = "Planetary nebulae", galaxy = "Galaxies", reflection = "Reflection",
-         dark = "Dark", clusters = "Clusters"
+    case emission = "Emission", clusterNebula = "Clusters with nebula", snr = "Supernova remnants",
+         pn = "Planetary nebulae", galaxy = "Galaxies", reflection = "Reflection", dark = "Dark", clusters = "Clusters"
 
     var id: String { rawValue }
 
@@ -12,6 +12,7 @@ enum KindGroup: String, CaseIterable, Identifiable {
     var iconKind: TargetKind {
         switch self {
         case .emission: .emission
+        case .clusterNebula: .clusterNebula
         case .snr: .snr
         case .pn: .pn
         case .galaxy: .galaxy
@@ -23,7 +24,8 @@ enum KindGroup: String, CaseIterable, Identifiable {
 
     static func of(_ kind: TargetKind) -> KindGroup {
         switch kind {
-        case .emission, .clusterNebula: .emission
+        case .emission: .emission
+        case .clusterNebula: .clusterNebula
         case .snr: .snr
         case .pn: .pn
         case .galaxy: .galaxy
