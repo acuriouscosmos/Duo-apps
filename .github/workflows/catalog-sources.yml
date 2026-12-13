@@ -30,33 +30,26 @@ jobs:
           done
       - name: HEASARC tables
         run: |
-          tap="https://heasarc.gsfc.nasa.gov/xamin/vo/tap/sync"
+          # W3Browse batch output (pipe-separated). Xamin TAP answered with an error page (run 1).
           w3="https://heasarc.gsfc.nasa.gov/cgi-bin/W3Browse/w3query.pl"
           for t in hiiregion lbn ldn refnebulae plnebulae; do
-            echo "== $t (TAP)"
-            code=$(curl -sS -G -L --max-time 180 -o "$OUT/heasarc-$t.csv" -w '%{http_code}' "$tap" \
-              --data-urlencode "REQUEST=doQuery" --data-urlencode "LANG=ADQL" \
-              --data-urlencode "FORMAT=csv" --data-urlencode "MAXREC=100000" \
-              --data-urlencode "QUERY=SELECT * FROM $t" || echo fail)
-            echo "HTTP $code, $(wc -l < "$OUT/heasarc-$t.csv" 2>/dev/null || echo 0) lines"
-            head -c 800 "$OUT/heasarc-$t.csv"; echo
-            echo "== $t (W3Browse batch, fallback copy)"
-            code=$(curl -sS -G -L --max-time 180 -o "$OUT/heasarc-$t.w3.txt" -w '%{http_code}' "$w3" \
+            echo "== $t"
+            code=$(curl -sS -G -L --max-time 180 -o "$OUT/heasarc-$t.txt" -w '%{http_code}' "$w3" \
               --data-urlencode "tablehead=name=heasarc_$t" --data-urlencode "Action=Query" \
               --data-urlencode "ResultMax=0" --data-urlencode "displaymode=BatchDisplay" \
               --data-urlencode "Fields=All" --data-urlencode "Coordinates=Equatorial" \
               --data-urlencode "Equinox=2000" || echo fail)
-            echo "HTTP $code, $(wc -l < "$OUT/heasarc-$t.w3.txt" 2>/dev/null || echo 0) lines"
-            head -c 800 "$OUT/heasarc-$t.w3.txt"; echo; echo
+            echo "HTTP $code, $(wc -l < "$OUT/heasarc-$t.txt" 2>/dev/null || echo 0) lines"
+            head -c 1500 "$OUT/heasarc-$t.txt"; echo; echo
           done
       - name: Manifest
         run: |
           {
             echo "Downloaded $(date -u +%Y-%m-%dT%H:%MZ) by .github/workflows/catalog-sources.yml"
             echo "OpenNGC: https://github.com/mattiaverga/OpenNGC (CC BY-SA 4.0), database_files/NGC.csv, addendum.csv"
-            echo "HEASARC: hiiregion, lbn, ldn, refnebulae, plnebulae via Xamin TAP (CSV) and W3Browse batch"
+            echo "HEASARC: hiiregion, lbn, ldn, refnebulae, plnebulae via W3Browse batch (Equinox 2000)"
             echo
-            cd "$OUT" && for f in *; do [ "$f" = MANIFEST.txt ] || echo "$(sha256sum "$f" | cut -c1-16)  $(wc -l < "$f") lines  $f"; done
+            (cd "$OUT" && for f in *; do [ "$f" = MANIFEST.txt ] || echo "$(sha256sum "$f" | cut -c1-16)  $(wc -l < "$f") lines  $f"; done)
           } > "$OUT/MANIFEST.txt"
           cat "$OUT/MANIFEST.txt"
       - name: Commit
