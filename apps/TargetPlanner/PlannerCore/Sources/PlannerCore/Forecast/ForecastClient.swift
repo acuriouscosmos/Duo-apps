@@ -19,6 +19,7 @@ public enum ForecastError: Error, Equatable, CustomStringConvertible {
     case refused(RefreshDecision)
     case badRequest(String?)
     case unauthorized(String?)
+    case rateLimited
     case server(Int)
     case unexpectedStatus(Int)
     case decoding(String)
@@ -29,7 +30,8 @@ public enum ForecastError: Error, Equatable, CustomStringConvertible {
         case .noAPIKey: "No Astrospheric API key yet. Add it in Settings."
         case .refused(let d): "Not refreshed: \(d.explanation)."
         case .badRequest(let m): "Astrospheric rejected the request (400)\(m.map { ": \($0)" } ?? "")."
-        case .unauthorized(let m): "Astrospheric refused the key (403)\(m.map { ": \($0)" } ?? "")."
+        case .unauthorized(let m): "Astrospheric refused the call (403: wrong key or credits used up)\(m.map { ": \($0)" } ?? "")."
+        case .rateLimited: "Astrospheric is rate-limiting calls (429). Try again later."
         case .server(let c): "Astrospheric server error (\(c)). Try again later."
         case .unexpectedStatus(let c): "Unexpected HTTP status \(c)."
         case .decoding(let m): "Couldn't read the forecast: \(m)"
@@ -38,10 +40,11 @@ public enum ForecastError: Error, Equatable, CustomStringConvertible {
     }
 }
 
-/// POST GetForecastData_V1 — the only endpoint the app calls (spec, Access terms).
+/// POST GetForecastData (Astrospheric Data API v2) — the only endpoint the app calls. v1
+/// (astrosphericpublicaccess.azurewebsites.net/api/GetForecastData_V1) was retired in 2026.
 /// The key goes only into the request body; it is never logged, cached or returned.
 public struct ForecastClient: Sendable {
-    public static let endpoint = URL(string: "https://astrosphericpublicaccess.azurewebsites.net/api/GetForecastData_V1")!
+    public static let endpoint = URL(string: "https://v2-api-public.astrospheric.com/api/GetForecastData")!
 
     public let transport: any HTTPTransport
 
@@ -53,7 +56,8 @@ public struct ForecastClient: Sendable {
         var request = URLRequest(url: Self.endpoint, timeoutInterval: 60)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let body: [String: Any] = ["Latitude": observer.latitude, "Longitude": observer.longitude, "APIKey": apiKey]
+        let body: [String: Any] = ["Latitude": observer.latitude, "Longitude": observer.longitude, "APIKey": apiKey,
+                                   "Variables": ForecastField.allCases.map(\.rawValue)]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         return request
     }
@@ -71,6 +75,7 @@ public struct ForecastClient: Sendable {
         case 200: return data
         case 400: throw .badRequest(ForecastDecoder.errorDetail(data, redacting: apiKey))
         case 401, 403: throw .unauthorized(ForecastDecoder.errorDetail(data, redacting: apiKey))
+        case 429: throw .rateLimited
         case 500...599: throw .server(response.statusCode)
         default: throw .unexpectedStatus(response.statusCode)
         }

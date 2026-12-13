@@ -1,31 +1,35 @@
 import Foundation
 
-/// The Astrospheric fields the app uses (spec, "Response fields used").
+/// The Astrospheric v2 variables the app requests. The raw value is both the name sent in
+/// `Variables` and the key of that variable in each `HourlyForecast` entry.
 public enum ForecastField: String, CaseIterable, Sendable, Codable {
-    case cloudCover = "RDPS_CloudCover"                  // % 0–100
-    case transparency = "Astrospheric_Transparency"      // ~0 best … >27 cloudy
-    case seeing = "Astrospheric_Seeing"                  // 0–5 (direction confirmed in Phase 1)
-    case temperature = "RDPS_Temperature"                // kelvin
-    case dewPoint = "RDPS_DewPoint"                      // kelvin
-    case windSpeed = "RDPS_WindVelocity"                 // m/s
-    case windDirection = "RDPS_WindDirection"            // degrees, 0 = north
+    case cloudCover = "Cloud"                  // % 0–100
+    case transparency = "Transparency"         // ~0 best … >27 cloudy (includes smoke)
+    case seeing = "Seeing"                     // 0–5 (direction confirmed on device)
+    case temperature = "Temperature"           // kelvin
+    case dewPoint = "DewPoint"                 // kelvin
+    case windSpeed = "Wind"                    // m/s
+    case windDirection = "WindDirection"       // degrees, 0 = north
 }
 
 /// One decoded forecast. Hour n of every series is `utcStart + n hours`.
 public struct Forecast: Sendable, Codable, Equatable {
     public var utcStart: Date
     public var modelTime: String?
-    public var creditsUsedToday: Int?
+    /// Credits this call cost, and credits left, as the server reported them.
+    public var creditCost: Int?
+    public var creditsRemaining: Int?
     /// Values by field raw name; nil = no data for that hour.
     public var series: [String: [Double?]]
-    /// ValueColor strings by field raw name, kept for the seeing-direction check and display.
+    /// Colour strings by field raw name (if the API sends them), for the seeing check and display.
     public var colors: [String: [String?]]
 
-    public init(utcStart: Date, modelTime: String? = nil, creditsUsedToday: Int? = nil,
+    public init(utcStart: Date, modelTime: String? = nil, creditCost: Int? = nil, creditsRemaining: Int? = nil,
                 series: [String: [Double?]] = [:], colors: [String: [String?]] = [:]) {
         self.utcStart = utcStart
         self.modelTime = modelTime
-        self.creditsUsedToday = creditsUsedToday
+        self.creditCost = creditCost
+        self.creditsRemaining = creditsRemaining
         self.series = series
         self.colors = colors
     }

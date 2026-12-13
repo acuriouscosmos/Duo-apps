@@ -26,7 +26,6 @@ public actor ForecastService {
         return policy.decide(trigger, now: now, cacheFetchedAt: cache.load()?.fetchedAt, ledger: cache.ledger(at: now))
     }
 
-    @discardableResult
     /// A new key gets fresh call limits for today (earlier failures were likely the old key's).
     /// Booked credits are kept, so the 80-credit ceiling still holds.
     public func keyReplaced() {
@@ -35,6 +34,7 @@ public actor ForecastService {
         try? cache.saveLedger(ledger)
     }
 
+    @discardableResult
     public func refresh(_ trigger: RefreshTrigger, site: Observer) async throws(ForecastError) -> ForecastCache.Entry {
         let now = clock()
         var ledger = cache.ledger(at: now)
@@ -44,7 +44,7 @@ public actor ForecastService {
 
         // Count the call before it goes out: a failed call may still have cost credits.
         ledger.calls[trigger, default: 0] += 1
-        ledger.creditsUsed += RefreshPolicy.creditsPerCall
+        ledger.creditsUsed += RefreshPolicy.estimatedCreditsPerCall
         try? cache.saveLedger(ledger)
 
         let raw: Data
@@ -55,7 +55,7 @@ public actor ForecastService {
             // call: the user can fix the key and retry. Its credits stay booked, and the
             // 80-credit ceiling still bounds retries.
             switch error {
-            case .unauthorized, .badRequest:
+            case .unauthorized, .badRequest, .rateLimited:
                 ledger.calls[trigger, default: 1] -= 1
                 try? cache.saveLedger(ledger)
             default: break
@@ -64,10 +64,12 @@ public actor ForecastService {
         }
         do {
             let entry = try cache.store(raw: raw, fetchedAt: clock())
-            if let reported = entry.forecast.creditsUsedToday {
-                ledger.creditsUsed = reported      // the server's count wins
-                try? cache.saveLedger(ledger)
+            // The server's numbers replace the estimate.
+            if let cost = entry.forecast.creditCost {
+                ledger.creditsUsed += cost - RefreshPolicy.estimatedCreditsPerCall
             }
+            if let remaining = entry.forecast.creditsRemaining { ledger.creditsRemaining = remaining }
+            try? cache.saveLedger(ledger)
             return entry
         } catch {
             throw .decoding("\(error)")

@@ -4,16 +4,21 @@ public enum RefreshTrigger: String, Sendable, Codable, CaseIterable {
     case foreground, background, manual
 }
 
-/// Credits and calls used on one UTC day (Astrospheric resets credits at 00:00 UTC).
+/// Calls and credits on one UTC day, plus the server's latest "credits remaining".
 public struct CreditLedger: Sendable, Codable, Equatable {
     public var utcDay: String
+    /// Credits booked today: the estimate before each call, corrected to the server's cost after.
     public var creditsUsed: Int
     public var calls: [RefreshTrigger: Int]
+    /// APICreditsRemaining from today's last successful call. Kept for the day only: it is unclear
+    /// whether v2's allowance is daily or monthly, and a stale low value must not block forever.
+    public var creditsRemaining: Int?
 
-    public init(utcDay: String, creditsUsed: Int = 0, calls: [RefreshTrigger: Int] = [:]) {
+    public init(utcDay: String, creditsUsed: Int = 0, calls: [RefreshTrigger: Int] = [:], creditsRemaining: Int? = nil) {
         self.utcDay = utcDay
         self.creditsUsed = creditsUsed
         self.calls = calls
+        self.creditsRemaining = creditsRemaining
     }
 
     public static func utcDay(of date: Date) -> String {
@@ -35,6 +40,7 @@ public enum RefreshDecision: Sendable, Equatable {
     case cacheFresh(age: TimeInterval)
     case dailyCallLimit(RefreshTrigger, Int)
     case creditCeiling(used: Int)
+    case creditReserve(remaining: Int)
 
     public var isAllowed: Bool { self == .allowed }
 
@@ -43,15 +49,21 @@ public enum RefreshDecision: Sendable, Equatable {
         case .allowed: "Allowed"
         case .cacheFresh(let age): "Forecast is only \(Int(age / 60)) min old"
         case .dailyCallLimit(let trigger, let n): "Already \(n) \(trigger.rawValue) refreshes today (UTC)"
-        case .creditCeiling(let used): "\(used) of 100 credits used today; the app stops at 80"
+        case .creditCeiling(let used): "\(used) credits used today; the app stops at \(RefreshPolicy.dailyCreditCeiling)"
+        case .creditReserve(let remaining): "Astrospheric reports \(remaining) credits left; the app keeps \(RefreshPolicy.creditReserve) in reserve"
         }
     }
 }
 
-/// Spec, "Credit budget": 5 credits a call, at most 8 calls (40 credits) a day, never past 80.
+/// Astrospheric v2 credits (third-party notes, Dec 2026): about 130 for a fresh 7-variable forecast,
+/// 15 to repeat one within the same model run, 100,000 a month. The call limits (at most 8 a day)
+/// keep a month under about 32,000; the daily ceiling and the reserve guard against surprises.
 public struct RefreshPolicy: Sendable {
-    public static let creditsPerCall = 5
-    public static let creditCeiling = 80
+    /// Booked before each call; replaced by the server's APICreditCostOfCall afterwards.
+    public static let estimatedCreditsPerCall = 130
+    public static let dailyCreditCeiling = 1_300
+    /// Don't call when today's reported remaining credits fall below this (5 fresh calls).
+    public static let creditReserve = 650
 
     public var maxCalls: [RefreshTrigger: Int] = [.foreground: 4, .background: 2, .manual: 2]
     public var minCacheAge: [RefreshTrigger: TimeInterval] = [.foreground: 3 * 3600, .background: 3 * 3600, .manual: 3600]
@@ -60,8 +72,11 @@ public struct RefreshPolicy: Sendable {
 
     public func decide(_ trigger: RefreshTrigger, now: Date, cacheFetchedAt: Date?, ledger: CreditLedger) -> RefreshDecision {
         let today = ledger.current(at: now)
-        if today.creditsUsed + Self.creditsPerCall > Self.creditCeiling {
+        if today.creditsUsed + Self.estimatedCreditsPerCall > Self.dailyCreditCeiling {
             return .creditCeiling(used: today.creditsUsed)
+        }
+        if let remaining = today.creditsRemaining, remaining < Self.creditReserve {
+            return .creditReserve(remaining: remaining)
         }
         let made = today.calls[trigger, default: 0]
         if made >= maxCalls[trigger, default: 0] {

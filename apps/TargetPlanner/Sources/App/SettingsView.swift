@@ -14,7 +14,7 @@ struct SettingsView: View {
                         LabeledContent("Saved key", value: fingerprint)
                     }
                     Button(model.hasKey ? "Replace key" : "Enter key") { showKeyEntry = true }
-                    CreditMeter(used: model.ledger.creditsUsed)
+                    CreditMeter(ledger: model.ledger)
                     Button {
                         Task { await model.manualRefresh() }
                     } label: {
@@ -30,7 +30,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Astrospheric")
                 } footer: {
-                    Text("Manual refresh needs the forecast to be over 1 hour old. The app never goes past 80 credits a day.")
+                    Text("A fresh forecast costs about 130 credits; a repeat within the same model run costs 15. Manual refresh needs the forecast to be over 1 hour old, and the app stops at \(RefreshPolicy.dailyCreditCeiling.formatted()) credits a day (your allowance is 100,000 a month).")
                 }
 
                 Section {
@@ -100,9 +100,10 @@ struct RawForecastView: View {
             List {
                 Section("Response") {
                     LabeledContent("Fetched", value: entry.fetchedAt.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent("UTCStartTime", value: entry.forecast.utcStart.formatted(.iso8601))
+                    LabeledContent("First hour (UTC)", value: entry.forecast.utcStart.formatted(.iso8601))
                     LabeledContent("ModelTime", value: entry.forecast.modelTime ?? "—")
-                    LabeledContent("Credits used (server)", value: entry.forecast.creditsUsedToday.map(String.init) ?? "—")
+                    LabeledContent("Call cost", value: entry.forecast.creditCost.map(String.init) ?? "—")
+                    LabeledContent("Credits remaining", value: entry.forecast.creditsRemaining.map(String.init) ?? "—")
                     LabeledContent("Hours", value: "\(entry.forecast.hourCount)")
                     ForEach(ForecastField.allCases, id: \.self) { field in
                         LabeledContent(field.rawValue,

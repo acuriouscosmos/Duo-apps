@@ -42,7 +42,7 @@ struct TonightView: View {
             Section("Forecast") {
                 LabeledContent("Age", value: model.forecastAge)
                 if let run = model.entry?.forecast.modelTime { LabeledContent("Forecast run", value: run) }
-                CreditMeter(used: model.ledger.creditsUsed)
+                CreditMeter(ledger: model.ledger)
                 if !model.hasKey {
                     Text("Add your Astrospheric API key in Settings.").foregroundStyle(.orange)
                 }
@@ -55,14 +55,20 @@ struct TonightView: View {
     }
 }
 
+/// Today's credits against the app's own daily limit, plus Astrospheric's reported balance.
 struct CreditMeter: View {
-    let used: Int
+    let ledger: CreditLedger
 
     var body: some View {
+        let limit = RefreshPolicy.dailyCreditCeiling
         VStack(alignment: .leading, spacing: 4) {
-            LabeledContent("Credits today (UTC)", value: "\(used) / 100")
-            ProgressView(value: Double(min(used, 100)), total: 100)
-                .tint(used >= RefreshPolicy.creditCeiling ? .red : .accentColor)
+            LabeledContent("Credits today (UTC)", value: "\(ledger.creditsUsed) / \(limit.formatted())")
+            ProgressView(value: Double(min(ledger.creditsUsed, limit)), total: Double(limit))
+                .tint(ledger.creditsUsed + RefreshPolicy.estimatedCreditsPerCall > limit ? .red : .accentColor)
+            if let remaining = ledger.creditsRemaining {
+                LabeledContent("Astrospheric balance", value: remaining.formatted())
+                    .font(.footnote)
+            }
         }
     }
 }

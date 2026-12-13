@@ -1,0 +1,31 @@
+{
+  "TimeZone": "America/New_York",
+  "UTCMinuteOffset": -300,
+  "ModelTime": "2026122112",
+  "HourForecastTime": "2026-12-21T18:00:00Z",
+  "Latitude": 41.81,
+  "Longitude": -71.37,
+  "IsNBMAvailable": true,
+  "APICreditCostOfCall": 130,
+  "APICreditsRemainingToday": 99870,
+  "Cloud": [
+    {"Value": {"ValueColor": "#0b3d91", "ActualValue": 5}, "HourOffset": 2, "UTCForecastHour": "2026-12-21T20:00:00Z"},
+    {"Value": {"ValueColor": "#ffffff", "ActualValue": 80}, "HourOffset": 0, "UTCForecastHour": "2026-12-21T18:00:00Z"},
+    {"Value": {"ValueColor": "#7f7f7f", "ActualValue": 40}, "HourOffset": 1, "UTCForecastHour": "2026-12-21T19:00:00Z"}
+  ],
+  "Transparency": null,
+  "Seeing": [
+    {"Value": {"ValueColor": "#2a5caa", "ActualValue": 3.0}, "HourOffset": 0, "UTCForecastHour": "2026-12-21T18:00:00Z"},
+    {"Value": {"ValueColor": "#1f3f7f", "ActualValue": 4.0}, "HourOffset": 1, "UTCForecastHour": "2026-12-21T19:00:00Z"},
+    {"Value": {"ValueColor": "#1f3f7f", "ActualValue": 4.0}, "HourOffset": 2, "UTCForecastHour": "2026-12-21T20:00:00Z"}
+  ],
+  "Temperature": [
+    {"Value": {"ValueColor": "#3366ff", "ActualValue": 271.15}, "HourOffset": 0, "UTCForecastHour": "2026-12-21T18:00:00Z"},
+    {"Value": {"ValueColor": "#3366ff", "ActualValue": 270.5}, "HourOffset": 2, "UTCForecastHour": "2026-12-21T20:00:00Z"}
+  ],
+  "DewPoint": null,
+  "WindDirection": null,
+  "Wind": [
+    {"Value": 6.7, "HourOffset": 0, "UTCForecastHour": "2026-12-21T18:00:00Z"}
+  ]
+}
