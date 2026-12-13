@@ -12,6 +12,7 @@ final class AppModel {
     private(set) var entry: ForecastCache.Entry?
     private(set) var ledger: CreditLedger
     private(set) var hasKey: Bool
+    private(set) var keyFingerprint: String?
     private(set) var isRefreshing = false
     private(set) var lastMessage: String?
     private(set) var night: NightTimes?
@@ -28,6 +29,7 @@ final class AppModel {
         entry = cache.load()
         ledger = cache.ledger(at: .now)
         hasKey = keyStore.hasKey
+        keyFingerprint = keyStore.fingerprint
         recomputeAstronomy()
     }
 
@@ -44,6 +46,7 @@ final class AppModel {
     func saveKey(_ key: String) throws {
         try keyStore.save(key)
         hasKey = keyStore.hasKey
+        keyFingerprint = keyStore.fingerprint
         lastMessage = "Key saved."
     }
 

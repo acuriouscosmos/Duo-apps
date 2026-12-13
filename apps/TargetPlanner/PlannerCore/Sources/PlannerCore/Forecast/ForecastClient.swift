@@ -69,8 +69,8 @@ public struct ForecastClient: Sendable {
         let (data, response) = result
         switch response.statusCode {
         case 200: return data
-        case 400: throw .badRequest(ForecastDecoder.errorMessage(data))
-        case 401, 403: throw .unauthorized(ForecastDecoder.errorMessage(data))
+        case 400: throw .badRequest(ForecastDecoder.errorDetail(data, redacting: apiKey))
+        case 401, 403: throw .unauthorized(ForecastDecoder.errorDetail(data, redacting: apiKey))
         case 500...599: throw .server(response.statusCode)
         default: throw .unexpectedStatus(response.statusCode)
         }

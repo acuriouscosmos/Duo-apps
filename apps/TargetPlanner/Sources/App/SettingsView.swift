@@ -10,6 +10,9 @@ struct SettingsView: View {
             List {
                 Section {
                     LabeledContent("API key", value: model.hasKey ? "Saved in Keychain" : "Not set")
+                    if let fingerprint = model.keyFingerprint {
+                        LabeledContent("Saved key", value: fingerprint)
+                    }
                     Button(model.hasKey ? "Replace key" : "Enter key") { showKeyEntry = true }
                     CreditMeter(used: model.ledger.creditsUsed)
                     Button {

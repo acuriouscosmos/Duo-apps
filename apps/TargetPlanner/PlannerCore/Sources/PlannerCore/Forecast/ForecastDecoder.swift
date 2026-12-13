@@ -41,6 +41,21 @@ public enum ForecastDecoder {
     }
 
     /// Error message from a 400/403 ErrorInfo body, if it has one.
+    /// What to show for a refused call: the ErrorInfo message, else the start of the body as text
+    /// (the key redacted, in case the server echoes it), else a note that the body was empty.
+    public static func errorDetail(_ data: Data, redacting secret: String) -> String {
+        if let message = errorMessage(data) { return redact(message, secret) }
+        let text = String(decoding: data, as: UTF8.self)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !text.isEmpty else { return "empty response body" }
+        let clipped = text.count > 200 ? String(text.prefix(200)) + "\u{2026}" : text
+        return "body: " + redact(clipped, secret)
+    }
+
+    static func redact(_ text: String, _ secret: String) -> String {
+        secret.count >= 4 ? text.replacingOccurrences(of: secret, with: "[key]") : text
+    }
+
     public static func errorMessage(_ data: Data) -> String? {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         let info = (lookup(obj, "ErrorInfo") as? [String: Any]) ?? obj

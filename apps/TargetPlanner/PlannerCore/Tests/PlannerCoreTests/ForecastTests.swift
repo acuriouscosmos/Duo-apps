@@ -195,4 +195,38 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
         #expect(throws: KeychainError.self) { try store.save("   ") }
         #expect(store.key() == "abc123")
     }
+
+    @Test func normalizesPasteDebris() throws {
+        #expect(APIKeyStore.normalize("\u{201C}ab cd\u{200B}ef\u{FEFF}\u{201D}\n") == "abcdef")
+        #expect(APIKeyStore.normalize("'abc'") == "abc")
+        #expect(APIKeyStore.normalize("a\tb\r\nc") == "abc")
+        // A key stored by an older build with debris reads back clean.
+        let backend = MemoryBackend()
+        try backend.write(Data("abc\u{200B}def ".utf8), key: "astrospheric-api-key")
+        #expect(APIKeyStore(backend: backend).key() == "abcdef")
+    }
+
+    @Test func fingerprintShowsLengthAndTail() {
+        #expect(APIKeyStore.fingerprint("0123456789abcdef") == "16 characters, ends \u{2026}cdef")
+        #expect(APIKeyStore.fingerprint("short") == "5 characters")
+        #expect(APIKeyStore.fingerprint("0123456789abcdé") == "15 characters, ends \u{2026}bcdé, has non-ASCII characters")
+    }
+}
+
+@Suite struct ErrorDetailTests {
+    @Test func prefersErrorInfo() {
+        let d = Data(#"{"ErrorInfo": {"ErrorMessage": "Bad key SECRETKEY"}}"#.utf8)
+        #expect(ForecastDecoder.errorDetail(d, redacting: "SECRETKEY") == "Bad key [key]")
+    }
+
+    @Test func fallsBackToBodyTextAndRedacts() {
+        let d = Data("<html>\n  Forbidden for SECRETKEY\n</html>".utf8)
+        #expect(ForecastDecoder.errorDetail(d, redacting: "SECRETKEY") == "body: <html> Forbidden for [key] </html>")
+        #expect(ForecastDecoder.errorDetail(Data(), redacting: "SECRETKEY") == "empty response body")
+    }
+
+    @Test func clipsLongBodies() {
+        let d = Data(String(repeating: "x", count: 500).utf8)
+        #expect(ForecastDecoder.errorDetail(d, redacting: "k").count == "body: ".count + 201)
+    }
 }
