@@ -14,7 +14,7 @@ struct RigPicker: View {
                 }
             }
         } label: {
-            Label(model.rig.id, systemImage: "camera.aperture")
+            Label(model.rig.id, systemImage: "telescope")
                 .labelStyle(.titleAndIcon)
         }
     }
