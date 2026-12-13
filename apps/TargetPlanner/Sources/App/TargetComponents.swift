@@ -83,30 +83,45 @@ struct KindIcon: View {
     }
 }
 
-/// T, F, C, S as four small bars.
+/// The four score factors as small labelled bars (time, framing, brightness, seeing). Labels are full
+/// words (Jake, 2026-12-13); on a narrow screen the strip wraps to two lines.
 struct FactorStrip: View {
     let row: ScoredTarget
 
     var body: some View {
-        HStack(spacing: 8) {
-            bar("T", row.t)
-            bar("F", row.f)
-            bar("C", row.c)
-            bar("S", row.s)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                bar("Time", row.t)
+                bar("Framing", row.f)
+                bar("Brightness", row.c)
+                bar("Seeing", row.s)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 10) {
+                    bar("Time", row.t)
+                    bar("Framing", row.f)
+                }
+                HStack(spacing: 10) {
+                    bar("Brightness", row.c)
+                    bar("Seeing", row.s)
+                }
+            }
         }
-        .font(.caption2.monospaced())
+        .font(.caption2)
     }
 
     private func bar(_ label: String, _ value: Double) -> some View {
         HStack(spacing: 3) {
-            Text(label).foregroundStyle(.secondary)
+            Text(label).foregroundStyle(.secondary).fixedSize()
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.gray.opacity(0.3))
                 Capsule().fill(value >= 0.7 ? Color.green : value >= 0.4 ? Color.yellow : Color.red)
-                    .frame(width: 26 * max(0, min(value, 1)))
+                    .frame(width: 24 * max(0, min(value, 1)))
             }
-            .frame(width: 26, height: 5)
+            .frame(width: 24, height: 5)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label) \(Int((value * 100).rounded())) percent")
     }
 }
 
@@ -134,7 +149,7 @@ struct TargetRow: View {
                 }
                 HStack(spacing: 10) {
                     if let filter = row.filter { Text(filter.rawValue).bold() }
-                    Text(String(format: "%.1f h", row.usableHours))
+                    Text(String(format: "%.1f hours", row.usableHours))
                     Text("Transit \(model.time(row.track.transit))")
                     Text(String(format: "%.0f%% fill", row.fill * 100))
                     if row.mosaic { Text("Mosaic").foregroundStyle(.orange) }

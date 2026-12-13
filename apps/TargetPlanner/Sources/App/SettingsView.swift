@@ -174,12 +174,12 @@ struct SiteSection: View {
                     .multilineTextAlignment(.trailing)
             }
             Stepper("Bortle \(model.settings.site.bortle)", value: $model.settings.site.bortle, in: 1...9)
-            Toggle("Measured SQM", isOn: Binding(
+            Toggle("Measured sky brightness", isOn: Binding(
                 get: { model.settings.site.sqm != nil },
                 set: { model.settings.site.sqm = $0 ? (model.settings.site.sqm ?? SkyBrightness.zenith(bortle: model.settings.site.bortle)) : nil }))
             if model.settings.site.sqm != nil {
-                LabeledContent("SQM (mag/arcsec²)") {
-                    TextField("SQM", value: Binding(get: { model.settings.site.sqm ?? 18.7 },
+                LabeledContent("Sky meter reading (mag/arcsec²)") {
+                    TextField("Reading", value: Binding(get: { model.settings.site.sqm ?? 18.7 },
                                                     set: { model.settings.site.sqm = $0 }),
                               format: .number.precision(.fractionLength(0...2)))
                         .keyboardType(.decimalPad)

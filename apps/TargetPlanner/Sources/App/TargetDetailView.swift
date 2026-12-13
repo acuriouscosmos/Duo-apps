@@ -27,8 +27,8 @@ struct TargetDetailView: View {
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
-                    coordinateLine("RA", ra)
-                    coordinateLine("Dec", dec)
+                    coordinateLine("Right ascension", ra)
+                    coordinateLine("Declination", dec)
                     Picker("Epoch", selection: $jnow) {
                         Text("J2000").tag(false)
                         Text("JNow").tag(true)
@@ -37,7 +37,7 @@ struct TargetDetailView: View {
                     Button {
                         copy("RA \(ra)  Dec \(dec)", label: "both")
                     } label: {
-                        Label(copied == "both" ? "Copied" : "Copy RA and Dec", systemImage: "doc.on.doc")
+                        Label(copied == "both" ? "Copied" : "Copy both", systemImage: "doc.on.doc")
                     }
                 }
                 .padding(.vertical, 4)
@@ -49,7 +49,7 @@ struct TargetDetailView: View {
                 LabeledContent("Score", value: String(format: "%.0f", row.score))
                 FactorStrip(row: row)
                 Text(row.reason).font(.callout).foregroundStyle(row.hidden == nil ? Color.secondary : Color.orange)
-                LabeledContent("Usable", value: String(format: "%.1f h of %.1f h up", row.usableHours, row.track.upMinutes / 60))
+                LabeledContent("Usable", value: String(format: "%.1f of %.1f hours up", row.usableHours, row.track.upMinutes / 60))
                 LabeledContent("Transit", value: model.time(row.track.transit))
                 LabeledContent("Highest", value: String(format: "%.0f°", row.track.maxAltitude))
                 if let filter = row.filter {
@@ -84,10 +84,10 @@ struct TargetDetailView: View {
                 LabeledContent("Type", value: t.kind.label)
                 if let c = t.constellation { LabeledContent("Constellation", value: c) }
                 LabeledContent("Size", value: String(format: "%.1f′ × %.1f′", t.majArcmin, t.minArcmin))
-                if let v = t.vmag { LabeledContent("V mag", value: String(format: "%.1f", v)) }
-                if let b = t.bmag { LabeledContent("B mag", value: String(format: "%.1f", b)) }
+                if let v = t.vmag { LabeledContent("V magnitude", value: String(format: "%.1f", v)) }
+                if let b = t.bmag { LabeledContent("B magnitude", value: String(format: "%.1f", b)) }
                 if let sb = t.sbV { LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", sb)) }
-                if let ha = t.haR { LabeledContent("Hα", value: String(format: "%.0f R", ha)) }
+                if let ha = t.haR { LabeledContent("Hα", value: String(format: "%.0f rayleighs", ha)) }
                 if t.isBrightnessEstimate {
                     Text("Brightness is a type default, not a catalog value.").font(.footnote).foregroundStyle(.orange)
                 }
@@ -119,9 +119,11 @@ struct TargetDetailView: View {
     }
 
     private func coordinateLine(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(.headline).foregroundStyle(.secondary).frame(width: 44, alignment: .leading)
-            Text(value).font(.title2.monospacedDigit().weight(.semibold)).textSelection(.enabled)
+        HStack(alignment: .lastTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(.caption).foregroundStyle(.secondary)
+                Text(value).font(.title2.monospacedDigit().weight(.semibold)).textSelection(.enabled)
+            }
             Spacer()
             Button {
                 copy(value, label: label)

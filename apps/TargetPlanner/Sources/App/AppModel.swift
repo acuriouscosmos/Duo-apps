@@ -240,6 +240,6 @@ final class AppModel {
     var forecastAge: String {
         guard let entry else { return "No forecast yet" }
         let minutes = Int(Date.now.timeIntervalSince(entry.fetchedAt) / 60)
-        return minutes < 60 ? "\(minutes) min old" : String(format: "%.1f h old", Double(minutes) / 60)
+        return minutes < 60 ? "\(minutes) minutes old" : String(format: "%.1f hours old", Double(minutes) / 60)
     }
 }

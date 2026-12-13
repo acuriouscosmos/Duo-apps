@@ -85,10 +85,10 @@ import Testing
         #expect(row.reason == "Moon 88% at 34° away", "\(row.reason)")
         let short = Scorer.score(faint, track: Self.track(usable: 30), rig: .rc6, flag: nil, moonIllumination: 0,
                                  minimumWindowMinutes: 0)
-        #expect(short.reason.hasPrefix("Above your horizon for only 0.5 h"), "\(short.reason)")
+        #expect(short.reason.hasPrefix("Above your horizon for only 0.5 hours"), "\(short.reason)")
         let cluster = Target(id: "M45", kind: .openCluster, raDeg: 56.75, decDeg: 24.1, majArcmin: 150, vmag: 1.6)
         let good = Scorer.score(cluster, track: Self.track(), rig: .fra400, flag: nil, moonIllumination: 0)
-        #expect(good.reason.hasPrefix("Up 5.0 h"), "\(good.reason)")
+        #expect(good.reason.hasPrefix("Up 5.0 hours"), "\(good.reason)")
     }
 
     @Test func guessedBrightnessRanksLower() {

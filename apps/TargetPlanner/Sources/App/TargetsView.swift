@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Kind filter chips.
 enum KindGroup: String, CaseIterable, Identifiable {
-    case emission = "Emission", snr = "SNR", pn = "PN", galaxy = "Galaxies", reflection = "Reflection",
+    case emission = "Emission", snr = "Supernova remnants", pn = "Planetary nebulae", galaxy = "Galaxies", reflection = "Reflection",
          dark = "Dark", clusters = "Clusters"
 
     var id: String { rawValue }

@@ -45,7 +45,7 @@ struct HorizonEditorView: View {
     }
 
     static func label(_ i: Int) -> String {
-        let names = [0: "N", 9: "E", 18: "S", 27: "W"]
+        let names = [0: "North", 9: "East", 18: "South", 27: "West"]
         let az = "\(i * 10)°"
         return names[i].map { "\($0) \(az)" } ?? az
     }
@@ -56,7 +56,7 @@ struct HorizonPlot: View {
 
     var body: some View {
         GeometryReader { geo in
-            let r = min(geo.size.width, geo.size.height) / 2 - 18
+            let r = min(geo.size.width, geo.size.height) / 2 - 34
             let c = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let current = profile
             Canvas { ctx, _ in
@@ -83,8 +83,8 @@ struct HorizonPlot: View {
                     let p = Self.point(i, current[i], c, r)
                     ctx.fill(Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)), with: .color(.yellow))
                 }
-                for (i, name) in [(0, "N"), (9, "E"), (18, "S"), (27, "W")] {
-                    ctx.draw(Text(name).font(.caption.bold()), at: Self.point(i, -12, c, r))
+                for (i, name) in [(0, "North"), (9, "East"), (18, "South"), (27, "West")] {
+                    ctx.draw(Text(name).font(.caption2.bold()), at: Self.point(i, -16, c, r))
                 }
             }
             .contentShape(Rectangle())

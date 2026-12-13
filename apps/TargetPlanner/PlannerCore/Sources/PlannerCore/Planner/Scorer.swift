@@ -180,7 +180,7 @@ public enum Scorer {
                            fill: Double, estimatePenalty: Double, mosaic: Bool, filter: ImagingFilter?, cleanHours: Double?,
                            moonIllumination: Double, hidden: HiddenReason?) -> String {
         if let hidden { return hidden.label }
-        let hours = String(format: "%.1f h", track.usableMinutes / 60)
+        let hours = String(format: "%.1f hours", track.usableMinutes / 60)
         let moonUp = track.moonSeparation != nil
         let moonMatters = moonUp && (track.skyMuNoMoon ?? 0) - (track.skyMu ?? 0) > 0.25
         let moon = moonMatters
@@ -221,15 +221,15 @@ public enum Scorer {
         }
     }
 
-    /// "about 2.9 h", "under 0.5 h", "over 150 h".
+    /// "about 2.9 hours", "under half an hour", "over 150 hours".
     static func approx(_ h: Double) -> String {
         h < 0.5 || h > 150 ? formatHours(h) : "about " + formatHours(h)
     }
 
     public static func formatHours(_ h: Double) -> String {
-        if h < 0.5 { return "under 0.5 h" }
-        if h > 150 { return "over 150 h" }
-        return h < 10 ? String(format: "%.1f h", h) : String(format: "%.0f h", h)
+        if h < 0.5 { return "under half an hour" }
+        if h > 150 { return "over 150 hours" }
+        return h < 10 ? String(format: "%.1f hours", h) : String(format: "%.0f hours", h)
     }
 }
 
