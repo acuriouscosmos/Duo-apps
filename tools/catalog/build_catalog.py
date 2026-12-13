@@ -196,8 +196,8 @@ def load_ldn() -> list[Obj]:
         o = Obj(f"LDN{int(n)}", "LDN", "dark", sexagesimal(r["ra"], True), sexagesimal(r["dec"], False),
                 maj=size, minor=size)
         o.ldn_opacity = int(r["opacity"]) if r["opacity"].isdigit() else None
-        for b in r.get("barnard_ids", "").split(","):
-            if b.strip():
+        for b in re.split(r"[,\s]+", r.get("barnard_ids", "")):   # space-separated, e.g. "7  10 211"
+            if re.search(r"\d", b):
                 o.aliases.append("B" + re.sub(r"\D", "", b))
         out.append(o)
     return out
@@ -254,10 +254,27 @@ def compatible(a: Obj, b: Obj) -> bool:
 def merge(sources: list[list[Obj]]) -> list[Obj]:
     merged: list[Obj] = []
     grid: dict[int, list[int]] = {}
+    names: dict[str, int] = {}                   # every name and alias already merged -> index
+    by_name = 0
     for objs in sources:                         # in priority order
         for o in sorted(objs, key=Obj.sort_key):
             band = int(math.floor(o.dec))
             best, best_d = None, None
+            # A catalog cross-reference (e.g. LBN 948's alt name NGC 2238) wins over position, since
+            # a big nebula's centre differs between catalogs by more than the match radius.
+            for n in [o.name] + o.aliases:
+                j = names.get(n)
+                if j is None or "galaxy" in (merged[j].kind, o.kind):
+                    continue
+                if sep_arcmin(merged[j], o) <= max(60.0, merged[j].maj or 0, o.maj or 0):
+                    best, best_d = j, -1.0
+                    break
+            if best is not None:
+                by_name += 1
+                absorb(merged[best], o)
+                for n in [o.name] + o.aliases:
+                    names.setdefault(n, best)
+                continue
             for b in (band - 1, band, band + 1):
                 for i in grid.get(b, []):
                     m = merged[i]
@@ -269,10 +286,14 @@ def merge(sources: list[list[Obj]]) -> list[Obj]:
                     if d <= radius and (best_d is None or d < best_d):
                         best, best_d = i, d
             if best is None:
-                grid.setdefault(band, []).append(len(merged))
+                best = len(merged)
+                grid.setdefault(band, []).append(best)
                 merged.append(o)
             else:
                 absorb(merged[best], o)
+            for n in [o.name] + o.aliases:
+                names.setdefault(n, best)
+    log.info("merged by catalog cross-reference: %d", by_name)
     return merged
 
 

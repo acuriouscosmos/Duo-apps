@@ -1,0 +1,144 @@
+import Foundation
+
+/// The imaging filters (spec, Filters). There is no unfiltered option.
+public enum ImagingFilter: String, Codable, Sendable, CaseIterable, Identifiable {
+    case lQuad = "L-Quad"
+    case d1 = "D1"
+    case d2 = "D2"
+
+    public var id: String { rawValue }
+    public var isNarrowband: Bool { self != .lQuad }
+}
+
+/// Result levels: SNR on one resolution element at a fraction of the mean surface brightness.
+public enum ResultLevel: String, Codable, Sendable, CaseIterable {
+    case usable, clean, deep
+
+    public var snr: Double { self == .clean ? 10 : 5 }
+    public var brightnessFraction: Double {
+        switch self {
+        case .usable: 1
+        case .clean: 0.4
+        case .deep: 0.1
+        }
+    }
+}
+
+/// What a target emits, as the model needs it. Emission targets give line intensities (rayleighs);
+/// continuum targets give a mean V surface brightness.
+public struct TargetSignal: Sendable, Equatable {
+    public var haR: Double?
+    public var oiiiRatio: Double
+    public var siiRatio: Double
+    public var muV: Double?
+
+    public init(haR: Double? = nil, oiiiRatio: Double = 0, siiRatio: Double = 0, muV: Double? = nil) {
+        self.haR = haR
+        self.oiiiRatio = oiiiRatio
+        self.siiRatio = siiRatio
+        self.muV = muV
+    }
+
+    public var isEmission: Bool { haR != nil }
+}
+
+/// Stacked-SNR integration-time model (spec, Integration-time estimator). Reproduces the spec's
+/// reference table within 0.3% (tests). Hβ, which only the L-Quad passes, is taken as Hα / 2.86
+/// (case B); the spec gives no ratio for it.
+public enum SNRModel {
+    static let photonsV0 = 1.008e4          // photons s⁻¹ cm⁻² nm⁻¹ at V = 0
+    static let rayleigh = 1.87e-6           // photons s⁻¹ cm⁻² arcsec⁻² per rayleigh
+    static let tau = 0.90                   // optics
+    static let overhead = 0.85 * 0.90       // dither/download, rejected subs
+
+    enum Line { case ha, oiii, sii, hb }
+    static func eta(_ line: Line) -> Double {
+        switch line {
+        case .ha: 0.167
+        case .oiii: 0.436
+        case .sii: 0.151
+        case .hb: 0.360
+        }
+    }
+
+    /// (line, bandwidth nm, filter transmission) for the narrowband filters.
+    static func bands(_ filter: ImagingFilter) -> [(Line, Double, Double)] {
+        switch filter {
+        case .d1: [(.ha, 8.5, 0.85), (.oiii, 6.5, 0.85)]
+        case .d2: [(.sii, 8.5, 0.85), (.oiii, 6.5, 0.85)]
+        case .lQuad: []
+        }
+    }
+
+    static let lQuadBandwidth = 170.0
+    static let lQuadContinuumEta = 0.23
+    static let lQuadLineT = 0.92
+
+    /// Side of the resolution element in arc-seconds.
+    public static func elementArcsec(majorArcmin: Double, rig: Rig) -> Double {
+        min(max(majorArcmin * 60 / 200, 4 * rig.pixelScale), 30)
+    }
+
+    /// Hours to reach `level`, or nil when the filter passes none of the target's light.
+    /// `signalTransmission` (≤ 1) applies extra extinction to the target only (transparency).
+    public static func hours(level: ResultLevel, rig: Rig, filter: ImagingFilter, majorArcmin: Double,
+                             signal: TargetSignal, skyMu: Double, signalTransmission: Double = 1,
+                             kCal: Double = 1) -> Double? {
+        let e = elementArcsec(majorArcmin: majorArcmin, rig: rig)
+        let omega = e * e
+        let area = rig.areaCm2
+        let nPx = pow(e / rig.pixelScale, 2)
+        let common = omega * area * tau
+        let skyPerNm = photonsV0 * pow(10, -0.4 * skyMu)
+
+        var sky = 0.0
+        var s0 = 0.0
+        if filter == .lQuad {
+            sky = skyPerNm * common * lQuadBandwidth * lQuadContinuumEta
+            if let mu = signal.muV {
+                s0 += photonsV0 * pow(10, -0.4 * mu) * common * lQuadBandwidth * lQuadContinuumEta
+            }
+            if let ha = signal.haR {
+                let lines: [(Line, Double)] = [(.ha, ha), (.oiii, ha * signal.oiiiRatio),
+                                               (.sii, ha * signal.siiRatio), (.hb, ha / 2.86)]
+                for (line, r) in lines where r > 0 {
+                    s0 += r * rayleigh * common * lQuadLineT * eta(line)
+                }
+            }
+        } else {
+            for (line, bw, t) in bands(filter) {
+                sky += skyPerNm * common * bw * t * eta(line)
+                guard let ha = signal.haR else { continue }
+                let r: Double = switch line {
+                case .ha: ha
+                case .oiii: ha * signal.oiiiRatio
+                case .sii: ha * signal.siiRatio
+                case .hb: 0
+                }
+                if r > 0 { s0 += r * rayleigh * common * t * eta(line) }
+            }
+        }
+        let s = s0 * level.brightnessFraction * signalTransmission
+        guard s > 0 else { return nil }
+        let noise = s + sky + nPx * rig.darkCurrent + nPx * rig.readNoise * rig.readNoise / rig.subSeconds
+        let seconds = level.snr * level.snr * noise / (s * s) / overhead * kCal
+        return seconds / 3600
+    }
+
+    /// Filters the model tries for a target (spec, Scoring: filter choice).
+    public static func candidateFilters(emission: Bool) -> [ImagingFilter] {
+        emission ? [.d1, .d2, .lQuad] : [.lQuad]
+    }
+
+    /// The filter with the fewest hours to `level`, and those hours.
+    public static func bestFilter(level: ResultLevel, rig: Rig, majorArcmin: Double, signal: TargetSignal,
+                                  skyMu: Double, signalTransmission: Double = 1) -> (filter: ImagingFilter, hours: Double)? {
+        var best: (ImagingFilter, Double)?
+        for f in candidateFilters(emission: signal.isEmission) {
+            guard let h = hours(level: level, rig: rig, filter: f, majorArcmin: majorArcmin, signal: signal,
+                                skyMu: skyMu, signalTransmission: signalTransmission) else { continue }
+            if best == nil || h < best!.1 { best = (f, h) }
+        }
+        return best.map { (filter: $0.0, hours: $0.1) }
+    }
+}

@@ -1,0 +1,60 @@
+import Foundation
+import Testing
+@testable import PlannerCore
+
+/// The app's bundled catalog, read from the repo (apps/TargetPlanner/Resources/targets.sqlite).
+enum BundledCatalog {
+    static let url = URL(filePath: #filePath)
+        .deletingLastPathComponent()      // PlannerCoreTests
+        .deletingLastPathComponent()      // Tests
+        .deletingLastPathComponent()      // PlannerCore
+        .deletingLastPathComponent()      // TargetPlanner
+        .appending(path: "Resources/targets.sqlite")
+
+    /// Home site's declination cut (spec: latitude − 90° + 30°).
+    static let minDec = Site.home.observer.latitude - 90 + Site.home.horizon.minimum
+
+    static func load(minDec: Double = -90) throws -> Catalog { try Catalog(url: url, minDec: minDec) }
+}
+
+@Suite struct CatalogTests {
+    @Test func loadsWithAttribution() throws {
+        let all = try BundledCatalog.load()
+        #expect(all.targets.count > 14_000 && all.targets.count < 16_000, "rows \(all.targets.count)")
+        #expect(all.attribution?.contains("OpenNGC by Mattia Verga") == true)
+        #expect(Set(all.targets.map(\.id)).count == all.targets.count, "ids are unique")
+    }
+
+    @Test func declinationCut() throws {
+        let cut = try BundledCatalog.load(minDec: BundledCatalog.minDec)
+        #expect(cut.targets.allSatisfy { $0.decDeg >= BundledCatalog.minDec })
+        #expect(cut.targets.count > 11_000 && cut.targets.count < 12_000, "rows \(cut.targets.count)")
+    }
+
+    @Test func crossMatches() throws {
+        let c = try BundledCatalog.load()
+        let crescent = try #require(c.target(id: "NGC6888"))
+        #expect(crescent.aliases.contains("Sh2-105"))
+        #expect(crescent.kind == .emission)
+        #expect(crescent.haR == 300)                       // Sharpless Bright 3
+        let m45 = try #require(c.target(id: "M45"))
+        #expect(m45.aliases.contains("Mel22"))
+        #expect(m45.commonName == "Pleiades")
+        #expect(c.target(id: "M40") != nil)
+        let veil = try #require(c.target(id: "NGC7000"))
+        #expect(veil.aliases.contains("LBN373"))             // merged by catalog cross-reference
+        let taurus = try #require(c.target(id: "LDN1495"))
+        #expect(taurus.aliases.contains("B7") && taurus.aliases.contains("B211"))
+        #expect(c.target(id: "B33")?.kind == .dark)
+        #expect(c.targets.filter { $0.id.hasPrefix("M") && $0.id.dropFirst().allSatisfy(\.isNumber) }.count == 109)
+    }
+
+    @Test func searchFindsAliasesAndCommonNames() throws {
+        let c = try BundledCatalog.load()
+        #expect(c.search("sh2 105").contains { $0.id == "NGC6888" })
+        #expect(c.search("california").contains { $0.id == "NGC1499" })
+        #expect(c.search("NGC 7000").first?.id == "NGC7000")
+        #expect(Target.display("NGC6888") == "NGC 6888")
+        #expect(Target.display("Sh2-105") == "Sh2-105")
+    }
+}

@@ -1,0 +1,433 @@
+import Foundation
+
+/// Manual per-target history (spec, Settings model: History).
+public enum TargetFlag: String, Codable, Sendable, CaseIterable {
+    case inProgress, done, skip
+
+    public var label: String {
+        switch self {
+        case .inProgress: "In progress"
+        case .done: "Done"
+        case .skip: "Skip"
+        }
+    }
+}
+
+/// Why a target is left out of the ranked list ("show hidden" brings these back).
+public enum HiddenReason: String, Sendable {
+    case notUp, shortWindow, tooSmall, tooLarge, done, skip
+
+    public var label: String {
+        switch self {
+        case .notUp: "Not above your horizon tonight"
+        case .shortWindow: "Shorter than your minimum window"
+        case .tooSmall: "Too small for this rig"
+        case .tooLarge: "Too large for this rig, even as a mosaic"
+        case .done: "Marked done"
+        case .skip: "Marked skip"
+        }
+    }
+}
+
+/// What one target does over one night, independent of the rig. Built once per (site, night) and
+/// reused for every rig, so switching rigs re-ranks without redoing the positions.
+public struct TrackSummary: Sendable {
+    public let targetIndex: Int
+    /// U: Σ 5 min × altitude weight × cloud weight.
+    public let usableMinutes: Double
+    /// The same without clouds (time above the profile).
+    public let upMinutes: Double
+    /// Weighted mean sky at the target along the usable track (flux mean), V mag/arcsec².
+    public let skyMu: Double?
+    /// The same without the moon.
+    public let skyMuNoMoon: Double?
+    /// Weighted mean of the transparency extinction on the target signal (1 = none).
+    public let transmission: Double
+    /// Weighted mean Astrospheric seeing (1–5) where the forecast gives one.
+    public let seeing: Double?
+    /// Weighted mean Moon–target separation while the Moon is up, degrees.
+    public let moonSeparation: Double?
+    /// Highest apparent altitude in the dark window.
+    public let maxAltitude: Double
+    /// Meridian transit nearest the middle of the night.
+    public let transit: Date?
+}
+
+/// One row of the ranked list for the active rig.
+public struct ScoredTarget: Sendable, Identifiable {
+    public var id: String { target.id }
+    public let target: Target
+    public let track: TrackSummary
+    public let score: Double
+    public let t: Double
+    public let f: Double
+    public let c: Double
+    public let s: Double
+    public let h: Double
+    public let fill: Double
+    public let mosaic: Bool
+    public let filter: ImagingFilter?
+    /// Hours to "Clean" with `filter` under tonight's mean sky.
+    public let cleanHours: Double?
+    public let hidden: HiddenReason?
+    public let reason: String
+
+    public var usableHours: Double { track.usableMinutes / 60 }
+}
+
+/// Spec, Scoring for the ranked list: Score = 100 · T^0.35 · F^0.25 · C^0.30 · S^0.10 · (1 + H).
+public enum Scorer {
+    public static let cloudTransparency = 27.0
+    /// C is scaled by this when the target's brightness is a type default rather than a catalog value
+    /// (most dark nebulae, faint LBN, Abell PNe), so guesses don't crowd out measured targets.
+    public static let estimatePenalty = 0.5
+    static let weights = (t: 0.35, f: 0.25, c: 0.30, s: 0.10)
+
+    /// Cloud weight from cloud cover %: 1 at ≤ 10, 0 at ≥ 60, linear between.
+    public static func cloudWeight(_ cc: Double) -> Double {
+        min(max((60 - cc) / 50, 0), 1)
+    }
+
+    /// Altitude weight: 0 at or below the profile, 1 from 10° above it.
+    public static func altitudeWeight(altitude: Double, limit: Double) -> Double {
+        min(max((altitude - limit) / 10, 0), 1)
+    }
+
+    public static func timeFactor(usableMinutes: Double) -> Double { min(usableMinutes / 240, 1) }
+
+    /// F and the mosaic tag; nil when the target is hidden for size.
+    public static func framing(fill: Double, longSideFill: Double) -> (f: Double, mosaic: Bool)? {
+        if fill < 0.04 { return nil }
+        if fill <= 0.30 { return (pow(fill / 0.30, 0.6), false) }
+        if fill <= 0.85 { return (1, false) }
+        if longSideFill <= 1 { return (0.8, false) }
+        if longSideFill <= 2 { return (0.35, true) }
+        return nil
+    }
+
+    /// C from hours to Clean: 1 at ≤ 2 h, 0 at ≥ 150 h, linear in log10(h).
+    public static func brightnessFactor(cleanHours h: Double) -> Double {
+        if h <= 2 { return 1 }
+        if h >= 150 { return 0 }
+        return 1 - (log10(h) - log10(2.0)) / (log10(150.0) - log10(2.0))
+    }
+
+    /// S from mean seeing (0 → 0.4, 5 → 1).
+    public static func seeingFactor(_ seeing: Double) -> Double { 0.4 + 0.12 * min(max(seeing, 0), 5) }
+
+    /// Rigs where seeing limits small targets. The spec names the RC6 (0.83″/px); any rig finer than
+    /// 1.5″/px counts, so an edited or added long-focus rig behaves the same.
+    public static func isSeeingLimited(_ rig: Rig) -> Bool { rig.pixelScale < 1.5 }
+
+    public static func score(t: Double, f: Double, c: Double, s: Double, h: Double) -> Double {
+        min(100, 100 * pow(t, weights.t) * pow(f, weights.f) * pow(c, weights.c) * pow(s, weights.s) * (1 + h))
+    }
+
+    /// Scores one target for a rig.
+    public static func score(_ target: Target, track: TrackSummary, rig: Rig, flag: TargetFlag?,
+                             moonIllumination: Double, minimumWindowMinutes: Double = 60) -> ScoredTarget {
+        let shortSide = rig.fovShortDeg * 60
+        let longSide = rig.fovLongDeg * 60
+        let fill = target.majArcmin / shortSide
+        let framed = framing(fill: fill, longSideFill: target.majArcmin / longSide)
+
+        let t = timeFactor(usableMinutes: track.usableMinutes)
+        let f = framed?.f ?? 0
+
+        var filter: ImagingFilter?
+        var clean: Double?
+        if let sky = track.skyMu,
+           let best = SNRModel.bestFilter(level: .clean, rig: rig, majorArcmin: target.majArcmin,
+                                          signal: target.signal, skyMu: sky,
+                                          signalTransmission: track.transmission) {
+            filter = best.filter
+            clean = best.hours
+        }
+        var c: Double
+        if target.kind.isCluster {
+            c = 0.9
+        } else if let clean {
+            c = brightnessFactor(cleanHours: clean)
+        } else {
+            c = 0
+        }
+        if target.isBrightnessEstimate { c *= estimatePenalty }
+        let s: Double = (isSeeingLimited(rig) && target.majArcmin < 10 && track.seeing != nil)
+            ? seeingFactor(track.seeing!) : 1
+        let h = flag == .inProgress ? 0.15 : 0
+
+        var hidden: HiddenReason?
+        if flag == .done { hidden = .done }
+        else if flag == .skip { hidden = .skip }
+        else if track.upMinutes <= 0 { hidden = .notUp }
+        else if framed == nil { hidden = fill < 0.04 ? .tooSmall : .tooLarge }
+        else if track.upMinutes < minimumWindowMinutes { hidden = .shortWindow }
+
+        let value = score(t: t, f: f, c: c, s: s, h: h)
+        let reason = reasonLine(target: target, track: track, t: t, f: f, c: c, s: s, fill: fill,
+                                mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean,
+                                moonIllumination: moonIllumination, hidden: hidden)
+        return ScoredTarget(target: target, track: track, score: value, t: t, f: f, c: c, s: s, h: h, fill: fill,
+                            mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean, hidden: hidden,
+                            reason: reason)
+    }
+
+    /// One line from the weakest factor (spec, Row display).
+    static func reasonLine(target: Target, track: TrackSummary, t: Double, f: Double, c: Double, s: Double,
+                           fill: Double, mosaic: Bool, filter: ImagingFilter?, cleanHours: Double?,
+                           moonIllumination: Double, hidden: HiddenReason?) -> String {
+        if let hidden { return hidden.label }
+        let hours = String(format: "%.1f h", track.usableMinutes / 60)
+        let moonUp = track.moonSeparation != nil
+        let moonMatters = moonUp && (track.skyMuNoMoon ?? 0) - (track.skyMu ?? 0) > 0.25
+        let moon = moonMatters
+            ? String(format: "Moon %.0f%% at %.0f° away", moonIllumination * 100, track.moonSeparation ?? 0) : nil
+
+        let parts: [(String, Double)] = [("T", pow(t, weights.t)), ("F", pow(f, weights.f)),
+                                         // Clusters have a fixed C; it never explains their rank.
+                                         ("C", target.kind.isCluster ? 1 : pow(c, weights.c)),
+                                         ("S", pow(s, weights.s))]
+        let weakest = parts.min { $0.1 < $1.1 }!
+        if weakest.1 >= 0.97 {
+            if let cleanHours, let filter, !target.kind.isCluster {
+                return "Up \(hours), about \(formatHours(cleanHours)) to Clean with \(filter.rawValue)"
+            }
+            return "Up \(hours) in a good window"
+        }
+        switch weakest.0 {
+        case "T":
+            if track.usableMinutes < track.upMinutes * 0.6 { return "Clouds cut it to \(hours) usable" }
+            return "Above your horizon for only \(hours)"
+        case "F":
+            if mosaic { return "Larger than the field; mosaic" }
+            if fill > 0.85 { return "Tight fit in the field" }
+            return String(format: "Small in this field (%.0f%% fill)", fill * 100)
+        case "C":
+            if let moon {
+                return filter?.isNarrowband == true ? "\(moon); narrowband only" : moon
+            }
+            if target.isBrightnessEstimate {
+                return "Brightness is a type default, not measured; ranked lower"
+            }
+            if let cleanHours, let filter {
+                return "Faint here: about \(formatHours(cleanHours)) to Clean with \(filter.rawValue)"
+            }
+            return "Too faint for this sky"
+        default:
+            return String(format: "Seeing %.1f of 5 for a small target", track.seeing ?? 0)
+        }
+    }
+
+    public static func formatHours(_ h: Double) -> String {
+        if h < 0.5 { return "under 0.5 h" }
+        if h > 150 { return "over 150 h" }
+        return h < 10 ? String(format: "%.1f h", h) : String(format: "%.0f h", h)
+    }
+}
+
+/// The rig-independent part of the ranking for one (site, night): a TrackSummary per target.
+public struct NightTracks: Sendable {
+    public let context: NightContext
+    public let targets: [Target]
+    public let summaries: [TrackSummary]
+
+    public init(context: NightContext, targets: [Target]) {
+        self.context = context
+        self.targets = targets
+        let prep = StepPrep(context)
+        summaries = targets.indices.map { prep.summary(for: targets[$0], index: $0) }
+    }
+
+    /// Ranked rows for a rig; hidden rows are left out unless `includeHidden`.
+    public func ranked(rig: Rig, flags: [String: TargetFlag] = [:], minimumWindowMinutes: Double = 60,
+                       includeHidden: Bool = false) -> [ScoredTarget] {
+        var rows: [ScoredTarget] = []
+        rows.reserveCapacity(includeHidden ? targets.count : 2_000)
+        for (i, target) in targets.enumerated() {
+            let flag = flags[target.id]
+            let track = summaries[i]
+            if !includeHidden && (track.upMinutes <= 0 || flag == .done || flag == .skip) { continue }
+            let row = Scorer.score(target, track: track, rig: rig, flag: flag,
+                                   moonIllumination: context.moonIllumination,
+                                   minimumWindowMinutes: minimumWindowMinutes)
+            if row.hidden == nil || includeHidden { rows.append(row) }
+        }
+        // Many targets reach 100 on a wide field; among equal scores, fewer hours to Clean first.
+        rows.sort { a, b in
+            let sa = (a.score * 10).rounded(), sb = (b.score * 10).rounded()
+            if sa != sb { return sa > sb }
+            return (a.cleanHours ?? .infinity) < (b.cleanHours ?? .infinity)
+        }
+        return rows
+    }
+
+    public func scored(_ target: Target, rig: Rig, flag: TargetFlag?, minimumWindowMinutes: Double = 60) -> ScoredTarget? {
+        guard let i = targets.firstIndex(where: { $0.id == target.id }) else { return nil }
+        return Scorer.score(target, track: summaries[i], rig: rig, flag: flag,
+                            moonIllumination: context.moonIllumination, minimumWindowMinutes: minimumWindowMinutes)
+    }
+}
+
+/// A point on a target's altitude curve (target detail).
+public struct CurvePoint: Sendable {
+    public let date: Date
+    public let altitude: Double
+    public let azimuth: Double
+    public let horizon: Double
+    public let moonAltitude: Double
+    public let moonSeparation: Double
+}
+
+extension NightTracks {
+    /// Altitude, azimuth, horizon limit and Moon for every dark step.
+    public static func curve(for target: Target, in context: NightContext) -> [CurvePoint] {
+        let prep = StepPrep(context)
+        let p = prep.apparentPlace(target)
+        let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
+        return context.steps.indices.map { i in
+            let hz = prep.horizontal(sd: sd, cd: cd, ra: p.ra, step: i)
+            let alt = hz.alt + HorizonMath.refraction(trueAltitude: hz.alt)
+            let sep = AstroMath.acosd(sd * prep.sinMoonDec[i] + cd * prep.cosMoonDec[i]
+                                      * AstroMath.cosd(p.ra - context.moonRA[i]))
+            return CurvePoint(date: context.steps[i], altitude: alt, azimuth: hz.az,
+                              horizon: context.site.horizon.altitude(atAzimuth: hz.az),
+                              moonAltitude: context.moonAlt[i], moonSeparation: sep)
+        }
+    }
+}
+
+/// Per-step values shared by every target, worked out once per night.
+struct StepPrep {
+    let context: NightContext
+    let sinLat: Double
+    let cosLat: Double
+    let sinMoonDec: [Double]
+    let cosMoonDec: [Double]
+    /// Moon illuminance × extinction toward the Moon (Krisciunas–Schaefer), 0 when the Moon is down.
+    let moonFactor: [Double]
+    /// Extinction coefficient per step: 0.20 plus the transparency adjustment.
+    let k: [Double]
+    let zenithFlux: Double
+    let midTime: AstroTime
+    let midLST: Double
+    let midDate: Date
+
+    init(_ c: NightContext) {
+        context = c
+        let lat = c.site.observer.latitude
+        sinLat = AstroMath.sind(lat)
+        cosLat = AstroMath.cosd(lat)
+        sinMoonDec = c.moonDec.map { AstroMath.sind($0) }
+        cosMoonDec = c.moonDec.map { AstroMath.cosd($0) }
+        let a = abs(c.moonPhaseAngle)
+        let illuminance = pow(10, -0.4 * (3.84 + 0.026 * a + 4e-9 * pow(a, 4)))
+        var k: [Double] = []
+        var factor: [Double] = []
+        for i in c.steps.indices {
+            let ki = 0.20 + 0.01 * max(c.transparency[i] ?? 0, 0)
+            k.append(ki)
+            let moonAlt = c.moonAlt[i]
+            factor.append(moonAlt > 0
+                          ? illuminance * pow(10, -0.4 * ki * Self.ksAirmass(altitude: moonAlt)) : 0)
+        }
+        self.k = k
+        moonFactor = factor
+        zenithFlux = pow(10, -0.4 * c.site.zenithSky)
+        midDate = c.steps.isEmpty ? c.times.sunset ?? Date() : c.steps[c.steps.count / 2]
+        midTime = AstroTime(midDate)
+        midLST = AstroMath.norm360(midTime.gmst + c.site.observer.longitude)
+    }
+
+    /// Krisciunas–Schaefer airmass, X(Z) = (1 − 0.96 sin²Z)^−0.5 with Z = 90° − altitude.
+    static func ksAirmass(altitude: Double) -> Double {
+        let c = AstroMath.cosd(altitude)
+        return 1 / (1 - 0.96 * c * c).squareRoot()
+    }
+
+    /// Moonlight at the target as a flux (10^(−0.4 μ)), same as SkyBrightness.moonlight.
+    func moonFlux(step i: Int, separation rho: Double, targetAltitude: Double) -> Double {
+        let f = moonFactor[i]
+        guard f > 0, targetAltitude > 0 else { return 0 }
+        let r = max(rho, 0.1)
+        let cr = AstroMath.cosd(r)
+        let scattering = pow(10, 5.36) * (1.06 + cr * cr) + pow(10, 6.15 - r / 40)
+        let nL = scattering * f * (1 - pow(10, -0.4 * k[i] * Self.ksAirmass(altitude: targetAltitude)))
+        guard nL > 0 else { return 0 }
+        let mu = (20.7233 - log(nL / 34.08)) / 0.92104
+        return pow(10, -0.4 * mu)
+    }
+
+    func apparentPlace(_ t: Target) -> Equatorial {
+        Precession.fromJ2000(Equatorial(ra: t.raDeg, dec: t.decDeg), to: midTime)
+    }
+
+    /// Geometric altitude and azimuth at a step (no refraction).
+    func horizontal(sd: Double, cd: Double, ra: Double, step i: Int) -> Horizontal {
+        let h = context.lst[i] - ra
+        let ch = AstroMath.cosd(h), sh = AstroMath.sind(h)
+        let alt = AstroMath.asind(sinLat * sd + cosLat * cd * ch)
+        let az = AstroMath.norm360(AstroMath.atan2d(sh * cd, ch * sinLat * cd - sd * cosLat) + 180)
+        return Horizontal(alt: alt, az: az)
+    }
+
+    func summary(for target: Target, index: Int) -> TrackSummary {
+        let c = context
+        let p = apparentPlace(target)
+        let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
+        let horizon = c.site.horizon
+        let floor = horizon.minimum - 1      // refraction never adds a full degree above the horizon
+
+        var up = 0.0, usable = 0.0
+        var sumW = 0.0, sumSky = 0.0, sumSkyNoMoon = 0.0, sumTrans = 0.0
+        var sumSeeW = 0.0, sumSee = 0.0, sumSepW = 0.0, sumSep = 0.0
+        var maxAlt = -90.0
+        for i in c.steps.indices {
+            let h = c.lst[i] - p.ra
+            let ch = AstroMath.cosd(h)
+            let trueAlt = AstroMath.asind(sinLat * sd + cosLat * cd * ch)
+            if trueAlt > maxAlt { maxAlt = trueAlt }
+            guard trueAlt > floor else { continue }
+            let alt = trueAlt + HorizonMath.refraction(trueAltitude: trueAlt)
+            let sh = AstroMath.sind(h)
+            let az = AstroMath.norm360(AstroMath.atan2d(sh * cd, ch * sinLat * cd - sd * cosLat) + 180)
+            let wAlt = Scorer.altitudeWeight(altitude: alt, limit: horizon.altitude(atAzimuth: az))
+            guard wAlt > 0 else { continue }
+            up += NightContext.stepMinutes * wAlt
+            let w = wAlt * c.cloudWeight[i]
+            guard w > 0 else { continue }
+            usable += NightContext.stepMinutes * w
+
+            let x = HorizonMath.airmass(apparentAltitude: alt)
+            let lp = zenithFlux * x.squareRoot()          // zenith − 1.25 log10 X
+            var moon = 0.0
+            if moonFactor[i] > 0 {
+                let sep = AstroMath.acosd(sd * sinMoonDec[i] + cd * cosMoonDec[i] * AstroMath.cosd(p.ra - c.moonRA[i]))
+                moon = moonFlux(step: i, separation: sep, targetAltitude: alt)
+                sumSep += w * sep
+                sumSepW += w
+            }
+            sumW += w
+            sumSky += w * (lp + moon)
+            sumSkyNoMoon += w * lp
+            let transparency = max(c.transparency[i] ?? 0, 0)
+            sumTrans += w * pow(10, -0.4 * 0.01 * transparency * x)
+            if let s = c.seeing[i] {
+                sumSee += w * s
+                sumSeeW += w
+            }
+        }
+
+        let maxApparent = maxAlt + HorizonMath.refraction(trueAltitude: maxAlt)
+        // Transit nearest mid-night: hour angle 0, sidereal rate 360.9856°/day.
+        let dh = (p.ra - midLST + 540).truncatingRemainder(dividingBy: 360) - 180
+        let transit = c.steps.isEmpty ? nil : midDate.addingTimeInterval(dh / 360.98564736629 * 86_400)
+        return TrackSummary(
+            targetIndex: index, usableMinutes: usable, upMinutes: up,
+            skyMu: sumW > 0 ? -2.5 * log10(sumSky / sumW) : nil,
+            skyMuNoMoon: sumW > 0 ? -2.5 * log10(sumSkyNoMoon / sumW) : nil,
+            transmission: sumW > 0 ? sumTrans / sumW : 1,
+            seeing: sumSeeW > 0 ? sumSee / sumSeeW : nil,
+            moonSeparation: sumSepW > 0 ? sumSep / sumSepW : nil,
+            maxAltitude: maxApparent, transit: transit)
+    }
+}
