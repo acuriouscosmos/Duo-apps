@@ -75,6 +75,8 @@ final class AppModel {
     var nightOffset = 0 {
         didSet { if nightOffset != oldValue { rebuildTracks(debounce: false) } }
     }
+    /// The night the current tracks were built for, to notice when "tonight" has moved on (sunrise).
+    @ObservationIgnored private var tracksDay: Date?
     private var trackTask: Task<Void, Never>?
     private var scoreTask: Task<Void, Never>?
     private var catalogTask: Task<Void, Never>?
@@ -128,15 +130,42 @@ final class AppModel {
         moonIllumination = Moon.illumination(AstroTime(.now)).fraction
     }
 
-    /// A time on the local date whose evening starts night `offset`. Before local noon, "tonight" is
-    /// the night that started yesterday evening.
+    /// Noon on the local date whose evening starts night `offset`. "Tonight" moves on to the coming night
+    /// at sunrise (Jake, 2026-12-15): there's no point ranking a night the Sun has already ended.
     func nightDay(_ offset: Int) -> Date {
         let now = Date.now
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
+        let todayNoon = cal.date(bySettingHour: 12, minute: 0, second: 0, of: now) ?? now
+        var base = todayNoon
+        if now < todayNoon, let yesterdayNoon = cal.date(byAdding: .day, value: -1, to: todayNoon),
+           now < sunrise(endingNightOf: yesterdayNoon) {
+            base = yesterdayNoon
+        }
+        return cal.date(byAdding: .day, value: offset, to: base) ?? base
+    }
+
+    /// The night that hours logged now belong to. Before local noon it is still the night that started
+    /// yesterday evening, so a morning log goes to last night.
+    func logNight() -> Date {
+        let now = Date.now
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
         let base = cal.component(.hour, from: now) < 12 ? now.addingTimeInterval(-86_400) : now
-        let noon = cal.date(bySettingHour: 12, minute: 0, second: 0, of: base) ?? base
-        return cal.date(byAdding: .day, value: offset, to: noon) ?? noon
+        return cal.date(bySettingHour: 12, minute: 0, second: 0, of: base) ?? base
+    }
+
+    /// "Last night" between sunrise and noon (when logging still goes to last night), else "Tonight".
+    var logNightLabel: String { logNight() < nightDay(0) ? "Last night" : "Tonight" }
+
+    @ObservationIgnored private var sunriseCache: (day: Date, site: Site, sunrise: Date)?
+
+    /// Sunrise ending the night that starts on `day`'s evening (6 AM local if the Sun doesn't rise).
+    private func sunrise(endingNightOf day: Date) -> Date {
+        if let c = sunriseCache, c.day == day, c.site == settings.site { return c.sunrise }
+        let s = Twilight.night(of: day, observer: site, timeZone: timeZone).sunrise ?? day.addingTimeInterval(18 * 3600)
+        sunriseCache = (day, settings.site, s)
+        return s
     }
 
     /// Night label for the picker: "Tonight", "Sun 14 Dec".
@@ -183,6 +212,7 @@ final class AppModel {
         guard let catalog else { return }
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(nightOffset)
         let forecast = entry?.forecast
+        tracksDay = day
         // Spec: only targets that can clear the horizon (dec above latitude − 90° + lowest horizon point).
         let cut = site.observer.latitude - 90 + site.horizon.minimum - 1
         let targets = catalog.targets.filter { $0.decDeg > cut }
@@ -392,7 +422,15 @@ final class AppModel {
         recomputeAstronomy()
         if settings.notificationsOn { await Notifier.requestAuthorization() }
         scheduleBackgroundRefresh()
-        await refresh(.foreground, quietWhenRefused: true)
+        let fetched = await refresh(.foreground, quietWhenRefused: true)
+        if !fetched { rebuildIfNightMovedOn() }
+    }
+
+    /// Rebuilds the tracks when "tonight" has moved on since they were built (the app stayed open, or
+    /// came back, across sunrise).
+    private func rebuildIfNightMovedOn() {
+        guard catalog != nil, let built = tracksDay, built != nightDay(nightOffset) else { return }
+        rebuildTracks(debounce: false)
     }
 
     /// Background app refresh: fetch if the policy allows, then recompute and publish before returning,
@@ -402,7 +440,10 @@ final class AppModel {
         recomputeAstronomy()
         await catalogTask?.value
         let fetched = await refresh(.background, quietWhenRefused: true)
-        if !fetched { rescore() }      // still republish: the feed's age and tonight's times move on
+        if !fetched {
+            // Still republish: the feed's age and tonight's times move on.
+            if let built = tracksDay, built != nightDay(nightOffset) { rebuildTracks(debounce: false) } else { rescore() }
+        }
         await trackTask?.value
         await scoreTask?.value
     }

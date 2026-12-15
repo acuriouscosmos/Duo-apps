@@ -172,10 +172,10 @@ struct MosaicPanelsList: View {
                     VStack(alignment: .leading, spacing: 4) {
                         PanelCoordinateRow(number: i + 1, panel: p,
                                            trailing: schedule[p.index].map { "\(model.time($0.0)) to \(model.time($0.1))" })
-                        Stepper(value: Binding(get: { entry.hours(on: model.nightDay(0), panel: p.index) },
+                        Stepper(value: Binding(get: { entry.hours(on: model.logNight(), panel: p.index) },
                                                set: { model.logHours($0, plan: plan.id, entry: entry.id, panel: p.index) }),
                                 in: 0...14, step: 0.25) {
-                            Text("Tonight \(entry.hours(on: model.nightDay(0), panel: p.index), specifier: "%.2f") · total \(entry.loggedHours(panel: p.index), specifier: "%.2f") hours")
+                            Text("\(model.logNightLabel) \(entry.hours(on: model.logNight(), panel: p.index), specifier: "%.2f") · total \(entry.loggedHours(panel: p.index), specifier: "%.2f") hours")
                                 .font(.caption.monospacedDigit())
                         }
                     }

@@ -116,7 +116,7 @@ extension AppModel {
     }
 
     func logHours(_ hours: Double, plan: UUID, entry: UUID, panel: Int? = nil) {
-        let night = nightDay(0)
+        let night = logNight()
         updatePlan(plan) { p in
             guard let i = p.entries.firstIndex(where: { $0.id == entry }) else { return }
             p.entries[i].setHours(hours, on: night, panel: panel)

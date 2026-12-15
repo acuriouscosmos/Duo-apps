@@ -227,14 +227,14 @@ struct PlanEntryRow: View {
             }
             ProgressLine(logged: logged, goal: goal, level: entry.goal)
             if entry.mosaic != nil {
-                Text("Tonight: \(entry.hours(on: model.nightDay(0)), specifier: "%.2f") hours captured over all panels")
+                Text("\(model.logNightLabel): \(entry.hours(on: model.logNight()), specifier: "%.2f") hours captured over all panels")
                     .font(.callout.monospacedDigit())
                 MosaicPanelsList(plan: plan, entry: entry, timing: timing)
             } else {
-                Stepper(value: Binding(get: { entry.hours(on: model.nightDay(0)) },
+                Stepper(value: Binding(get: { entry.hours(on: model.logNight()) },
                                        set: { model.logHours($0, plan: plan.id, entry: entry.id) }),
                         in: 0...14, step: 0.25) {
-                    Text("Tonight: \(entry.hours(on: model.nightDay(0)), specifier: "%.2f") hours captured")
+                    Text("\(model.logNightLabel): \(entry.hours(on: model.logNight()), specifier: "%.2f") hours captured")
                         .font(.callout.monospacedDigit())
                 }
             }
