@@ -154,7 +154,7 @@ A new app folder needs its own app record in App Store Connect (can't be created
   over and every widget showed "Open Target Planner for tonight". `WidgetFeed.nextNights` now carries up to 2
   following nights the forecast reaches (verdict, top 3 per rig ranked from the best 300 candidates of tonight,
   plan timings); the widget uses `feed.night(at: entry.date)`, and the timeline runs to the last night's sunrise
-  (30-min entries, capped at 36 h). Build 79.1.
+  (30-min entries, capped at 36 h). Build 79.2.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
