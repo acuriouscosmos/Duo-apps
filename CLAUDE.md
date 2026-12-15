@@ -160,6 +160,10 @@ A new app folder needs its own app record in App Store Connect (can't be created
   (Plan tab says "Last night" between sunrise and noon). Before this, morning rankings were for the night just
   ended, which the forecast no longer covers, so clouds were ignored (cloud weight 1 where there's no forecast).
   The app rebuilds tracks on foreground/background refresh when the night has moved on (`tracksDay`).
+  Mosaic reach (2026-12-15, build 86.1): the mosaic tag means major > the rig's long side (FRA400 4.8°: only 44
+  catalog targets, mostly faint LBN/Sh2; RC6 1.4°: 430). With mosaics on for the active rig, every target page shows
+  "Plan as mosaic" (fitting targets start at 1 × 2; over nine panels at 3 × 3); Targets filter menu has
+  "Mosaic targets only".
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
