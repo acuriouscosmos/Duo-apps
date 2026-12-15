@@ -67,7 +67,9 @@ struct TargetDetailView: View {
                                + (row.mosaicSpec.map { " as a \($0.label) mosaic" } ?? (row.mosaic ? " (mosaic)" : "")))
             }
 
-            if row.mosaic || row.mosaicSpec != nil || t.majArcmin / 60 > model.rig.fovLongDeg {
+            // Mosaics on for this rig: every target can be planned as one; otherwise only targets wider than the frame.
+            if row.mosaic || row.mosaicSpec != nil || t.majArcmin / 60 > model.rig.fovLongDeg
+                || model.settings.mosaicRigIDs.contains(model.rig.id) {
                 Section {
                     if let m = row.mosaicSpec {
                         let per = row.filter.flatMap { model.estimate(t, rig: model.rig, level: .clean)[$0] }

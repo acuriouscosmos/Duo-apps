@@ -15,8 +15,12 @@ struct MosaicEditorSheet: View {
     init(target: Target, filter: ImagingFilter?, rig: Rig, start: MosaicSpec? = nil) {
         self.target = target
         self.filter = filter
-        _spec = State(initialValue: start ?? Mosaic.suggest(for: target, rig: rig)
-                      ?? MosaicSpec(rows: 2, columns: 2, angle: target.paDeg ?? 90))
+        // A target that fits one frame starts at two panels side by side; one too big for nine panels at 3 × 3.
+        let angle = target.paDeg ?? 90
+        let suggested = Mosaic.suggest(for: target, rig: rig)
+            .map { $0.panels > 1 ? $0 : MosaicSpec(rows: 1, columns: 2, angle: angle) }
+            ?? MosaicSpec(rows: 3, columns: 3, angle: angle)
+        _spec = State(initialValue: start ?? suggested)
     }
 
     var body: some View {
