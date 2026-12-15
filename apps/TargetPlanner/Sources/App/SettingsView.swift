@@ -227,6 +227,12 @@ struct RigSection: View {
                                 rig.focalLengthMM / rig.apertureMM, rig.pixelScale, rig.fovLongDeg, rig.fovShortDeg))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
+                    Toggle("Plan mosaics on \(rig.id)", isOn: Binding(
+                        get: { model.settings.mosaicRigIDs.contains(rig.id) },
+                        set: { on in
+                            if on { model.settings.mosaicRigIDs.insert(rig.id) } else { model.settings.mosaicRigIDs.remove(rig.id) }
+                        }))
+                        .font(.callout)
                 }
             }
         }

@@ -90,6 +90,16 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
     /// The active plan re-timed for tonight (nil when there is none).
     public var planName: String?
     public var plan: [FeedBlock]?
+    /// The following nights the forecast reaches, in order, so the widget can move on to the coming night
+    /// after sunrise without the app running (nil in feeds written before this existed).
+    public var nextNights: [WidgetFeed]?
+
+    /// The night to show at `date`: the first one whose sunrise is still ahead, or the last one written
+    /// (whose night is then over).
+    public func night(at date: Date) -> WidgetFeed {
+        let all = [self] + (nextNights ?? [])
+        return all.first { $0.sunrise.map { date < $0 } ?? true } ?? all[all.count - 1]
+    }
 
     /// Plan entries with a block tonight, in order.
     public var planBlocks: [FeedBlock] { (plan ?? []).filter { $0.start != nil && $0.end != nil } }
@@ -134,12 +144,13 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
         return Array(cloud.filter { $0.date > start }.prefix(hours))
     }
 
-    /// Widget timeline dates: now, then every 30 minutes until sunrise (at least one entry).
+    /// Widget timeline dates: now, then every 30 minutes until the last written night's sunrise
+    /// (at least one entry, at most 36 hours).
     public func entryDates(from now: Date) -> [Date] {
         var dates = [now]
-        guard let end = sunrise, end > now else { return dates }
+        guard let end = (nextNights?.last ?? self).sunrise ?? sunrise, end > now else { return dates }
         var t = now.addingTimeInterval(1800)
-        while t < end, dates.count < 48 {
+        while t < end, dates.count < 72 {
             dates.append(t)
             t = t.addingTimeInterval(1800)
         }
@@ -147,15 +158,16 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
     }
 
     /// Builds the feed from tonight's context and the per-rig results.
+    /// `cloudFrom` is where the hourly cloud strip starts (default `now`).
     public static func make(context c: NightContext, forecast: Forecast?, now: Date, activeRigID: String,
-                            rigs: [RigFeed]) -> WidgetFeed {
+                            rigs: [RigFeed], cloudFrom: Date? = nil) -> WidgetFeed {
         var moon: [Point] = []
         for i in stride(from: 0, to: c.steps.count, by: 6) {
             moon.append(Point(date: c.steps[i], value: c.moonAlt[i]))
         }
         var cloud: [Point] = []
         if let f = forecast {
-            let first = f.hourIndex(for: now) ?? 0
+            let first = f.hourIndex(for: cloudFrom ?? now) ?? 0
             for h in first..<min(first + 24, f.hourCount) {
                 if let v = f.value(.cloudCover, hour: h) { cloud.append(Point(date: f.date(ofHour: h), value: v)) }
             }

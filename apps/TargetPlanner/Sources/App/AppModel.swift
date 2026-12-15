@@ -54,7 +54,7 @@ final class AppModel {
     /// Overhead, measured SII ratios and calibration, as the estimates use them.
     var estimateOptions: EstimateOptions {
         EstimateOptions(framesKept: settings.framesKept, measuredSII: settings.measuredSII,
-                        calibration: Calibration.factors(userLog.calibration))
+                        calibration: Calibration.factors(userLog.calibration), mosaicRigIDs: settings.mosaicRigIDs)
     }
 
     // Ranking
@@ -75,6 +75,8 @@ final class AppModel {
     var nightOffset = 0 {
         didSet { if nightOffset != oldValue { rebuildTracks(debounce: false) } }
     }
+    /// The night the current tracks were built for, to notice when "tonight" has moved on (sunrise).
+    @ObservationIgnored private var tracksDay: Date?
     private var trackTask: Task<Void, Never>?
     private var scoreTask: Task<Void, Never>?
     private var catalogTask: Task<Void, Never>?
@@ -128,15 +130,42 @@ final class AppModel {
         moonIllumination = Moon.illumination(AstroTime(.now)).fraction
     }
 
-    /// A time on the local date whose evening starts night `offset`. Before local noon, "tonight" is
-    /// the night that started yesterday evening.
+    /// Noon on the local date whose evening starts night `offset`. "Tonight" moves on to the coming night
+    /// at sunrise (Jake, 2026-12-15): there's no point ranking a night the Sun has already ended.
     func nightDay(_ offset: Int) -> Date {
         let now = Date.now
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
+        let todayNoon = cal.date(bySettingHour: 12, minute: 0, second: 0, of: now) ?? now
+        var base = todayNoon
+        if now < todayNoon, let yesterdayNoon = cal.date(byAdding: .day, value: -1, to: todayNoon),
+           now < sunrise(endingNightOf: yesterdayNoon) {
+            base = yesterdayNoon
+        }
+        return cal.date(byAdding: .day, value: offset, to: base) ?? base
+    }
+
+    /// The night that hours logged now belong to. Before local noon it is still the night that started
+    /// yesterday evening, so a morning log goes to last night.
+    func logNight() -> Date {
+        let now = Date.now
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
         let base = cal.component(.hour, from: now) < 12 ? now.addingTimeInterval(-86_400) : now
-        let noon = cal.date(bySettingHour: 12, minute: 0, second: 0, of: base) ?? base
-        return cal.date(byAdding: .day, value: offset, to: noon) ?? noon
+        return cal.date(bySettingHour: 12, minute: 0, second: 0, of: base) ?? base
+    }
+
+    /// "Last night" between sunrise and noon (when logging still goes to last night), else "Tonight".
+    var logNightLabel: String { logNight() < nightDay(0) ? "Last night" : "Tonight" }
+
+    @ObservationIgnored private var sunriseCache: (day: Date, site: Site, sunrise: Date)?
+
+    /// Sunrise ending the night that starts on `day`'s evening (6 AM local if the Sun doesn't rise).
+    private func sunrise(endingNightOf day: Date) -> Date {
+        if let c = sunriseCache, c.day == day, c.site == settings.site { return c.sunrise }
+        let s = Twilight.night(of: day, observer: site, timeZone: timeZone).sunrise ?? day.addingTimeInterval(18 * 3600)
+        sunriseCache = (day, settings.site, s)
+        return s
     }
 
     /// Night label for the picker: "Tonight", "Sun 14 Dec".
@@ -183,6 +212,7 @@ final class AppModel {
         guard let catalog else { return }
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(nightOffset)
         let forecast = entry?.forecast
+        tracksDay = day
         // Spec: only targets that can clear the horizon (dec above latitude − 90° + lowest horizon point).
         let cut = site.observer.latitude - 90 + site.horizon.minimum - 1
         let targets = catalog.targets.filter { $0.decDeg > cut }
@@ -230,10 +260,14 @@ final class AppModel {
         let planTargets = plan?.entries.compactMap { catalogIndex[$0.targetID] } ?? []
         let tonightTracks = nightOffset == 0 ? tracks : nil
         let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
+        // Candidates for the following nights' top targets: the best 300 of the list on screen.
+        let activePool = Array(rows.lazy.filter { $0.hidden == nil }.prefix(300).map(\.target))
         let previous = feed
         let now = Date.now
-        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?) in
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?)]) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast)
+            var candidates = activePool
+            var seen = Set(candidates.map(\.id))
             let rigs = settings.rigs.map { rig in
                 let v = Verdict.evaluate(context: c, forecast: forecast, rig: rig, thresholds: settings.thresholds,
                                          fetchedAt: fetched)
@@ -241,35 +275,63 @@ final class AppModel {
                 if rig.id == settings.activeRigID, let activeTop {
                     top = activeTop
                 } else if let tonightTracks {
-                    top = tonightTracks.ranked(rig: rig, flags: settings.flags,
-                                               minimumWindowMinutes: settings.minimumWindowMinutes,
-                                               estimatePenalty: settings.estimatePenalty, options: options)
-                        .prefix(3).map(WidgetFeed.FeedTarget.init)
+                    let list = tonightTracks.ranked(rig: rig, flags: settings.flags,
+                                                    minimumWindowMinutes: settings.minimumWindowMinutes,
+                                                    estimatePenalty: settings.estimatePenalty, options: options)
+                    top = list.prefix(3).map(WidgetFeed.FeedTarget.init)
+                    for r in list.prefix(300) where seen.insert(r.target.id).inserted { candidates.append(r.target) }
                 } else {
                     top = previous?.rigs.first { $0.rigID == rig.id }?.top ?? []
                 }
                 return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
             }
+            let config = PlannerConfig(meridianFlip: settings.meridianFlipLoss)
             var tonight: TonightPlan?
             if let plan {
                 let tracks = NightTracks.planTracks(for: planTargets, in: c)
-                let timings = plan.timings(tracks: tracks, steps: c.steps,
-                                           config: PlannerConfig(meridianFlip: settings.meridianFlipLoss))
+                let timings = plan.timings(tracks: tracks, steps: c.steps, config: config)
                 tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: tracks, timings: timings)
             }
+            // The following nights the forecast reaches, so the widget moves on after sunrise by itself.
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = settings.site.timeZone
+            var following: [(WidgetFeed, [EntryTiming]?)] = []
+            for k in 1...2 {
+                guard let nextDay = cal.date(byAdding: .day, value: k, to: day) else { break }
+                let nc = NightContext(site: settings.site, day: nextDay, limit: settings.darknessLimit, forecast: forecast)
+                guard nc.hasForecast else { break }
+                let nt = NightTracks(context: nc, targets: candidates)
+                let nrigs = settings.rigs.map { rig in
+                    let v = Verdict.evaluate(context: nc, forecast: forecast, rig: rig, thresholds: settings.thresholds,
+                                             fetchedAt: fetched)
+                    let top = nt.ranked(rig: rig, flags: settings.flags, minimumWindowMinutes: settings.minimumWindowMinutes,
+                                        estimatePenalty: settings.estimatePenalty, options: options)
+                        .prefix(3).map(WidgetFeed.FeedTarget.init)
+                    return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
+                }
+                let cloudFrom = max(now, (nc.times.sunset ?? nextDay).addingTimeInterval(-6 * 3600))
+                let feed = WidgetFeed.make(context: nc, forecast: forecast, now: now, activeRigID: settings.activeRigID,
+                                           rigs: nrigs, cloudFrom: cloudFrom)
+                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, in: nc),
+                                                    steps: nc.steps, config: config) }
+                following.append((feed, timings))
+            }
             return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
-                    tonight)
+                    tonight, following)
         }.value
         var made = result.0
         tonightPlan = result.1
         if let plan, let tonight = result.1 {
             made.planName = plan.name
-            made.plan = plan.entries.map { e in
-                let t = tonight.timing(e.id)
-                return WidgetFeed.FeedBlock(name: Target.display(e.targetID), filter: e.filter.rawValue, start: t?.start,
-                                            end: t?.end, loggedHours: userLog.loggedHours(for: e.targetID),
-                                            goalHours: goalHours(e, rigID: plan.rigID), dropped: t?.dropped?.label)
+            made.plan = feedBlocks(plan, timings: tonight.timings)
+        }
+        made.nextNights = result.2.map { feed, timings in
+            var f = feed
+            if let plan, let timings {
+                f.planName = plan.name
+                f.plan = feedBlocks(plan, timings: timings)
             }
+            return f
         }
 
         let changed = checkForChange
@@ -292,6 +354,16 @@ final class AppModel {
                                                                                           plan: made.plan ?? []))
         }
         await scheduleDailyNotifications()
+    }
+
+    /// The plan's entries as widget blocks for one night's timings.
+    private func feedBlocks(_ plan: Plan, timings: [EntryTiming]) -> [WidgetFeed.FeedBlock] {
+        plan.entries.map { e in
+            let t = timings.first { $0.entryID == e.id }
+            return WidgetFeed.FeedBlock(name: e.displayName, filter: e.filter.rawValue, start: t?.start,
+                                        end: t?.end, loggedHours: userLog.loggedHours(for: e.targetID),
+                                        goalHours: goalHours(e, rigID: plan.rigID), dropped: t?.dropped?.label)
+        }
     }
 
     /// The verdict notification at the chosen time for each of the next three nights the forecast reaches,
@@ -350,7 +422,15 @@ final class AppModel {
         recomputeAstronomy()
         if settings.notificationsOn { await Notifier.requestAuthorization() }
         scheduleBackgroundRefresh()
-        await refresh(.foreground, quietWhenRefused: true)
+        let fetched = await refresh(.foreground, quietWhenRefused: true)
+        if !fetched { rebuildIfNightMovedOn() }
+    }
+
+    /// Rebuilds the tracks when "tonight" has moved on since they were built (the app stayed open, or
+    /// came back, across sunrise).
+    private func rebuildIfNightMovedOn() {
+        guard catalog != nil, let built = tracksDay, built != nightDay(nightOffset) else { return }
+        rebuildTracks(debounce: false)
     }
 
     /// Background app refresh: fetch if the policy allows, then recompute and publish before returning,
@@ -360,7 +440,10 @@ final class AppModel {
         recomputeAstronomy()
         await catalogTask?.value
         let fetched = await refresh(.background, quietWhenRefused: true)
-        if !fetched { rescore() }      // still republish: the feed's age and tonight's times move on
+        if !fetched {
+            // Still republish: the feed's age and tonight's times move on.
+            if let built = tracksDay, built != nightDay(nightOffset) { rebuildTracks(debounce: false) } else { rescore() }
+        }
         await trackTask?.value
         await scoreTask?.value
     }

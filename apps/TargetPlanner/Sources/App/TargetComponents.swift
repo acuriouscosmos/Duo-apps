@@ -152,7 +152,11 @@ struct TargetRow: View {
                     Text(String(format: "%.1f hours", row.usableHours))
                     Text("Transit \(model.time(row.track.transit))")
                     Text(String(format: "%.0f%% fill", row.fill * 100))
-                    if row.mosaic { Text("Mosaic").foregroundStyle(.orange) }
+                    if let m = row.mosaicSpec {
+                        Text("Mosaic \(m.label)").foregroundStyle(.teal)
+                    } else if row.mosaic {
+                        Text("Mosaic").foregroundStyle(.orange)
+                    }
                 }
                 .font(.caption.monospacedDigit())
                 FactorStrip(row: row)

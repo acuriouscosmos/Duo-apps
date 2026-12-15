@@ -140,6 +140,30 @@ A new app folder needs its own app record in App Store Connect (can't be created
   re-timing), meridian-flip loss; `build` = beam search over orders → best + 2 alternatives with different first
   targets. Plans, calibration and manual hours live in `UserLog` JSON (Settings/userlog.json), not SwiftData.
   The feed carries the re-timed plan (`plan: [FeedBlock]`) for widgets and the notification.
+  Phase 5 (PR 6, 2026-12-13): `Mosaic` (Imaging/Mosaic.swift): `MosaicSpec` rows × columns (columns along the
+  long side), overlap (default 15%), angle = position angle of the long side (N through E). Panel offsets on the
+  tangent plane at the mosaic centre, inverse gnomonic to RA/Dec (matches astropy TAN within 1″). `suggest` =
+  smallest grid up to 9 panels, long side along or across the major axis. Mosaics are per rig
+  (`settings.mosaicRigIDs`, default off): oversized targets on those rigs score on the mosaic fill and their hours
+  are panels × the single-frame estimate. A mosaic is one `PlanEntry` (`mosaic`); panels share its block equally,
+  western (smallest RA offset) first; `HourLog.panel` logs hours per panel. App: Settings, Rigs toggle; target page
+  "Plan as mosaic" sheet (`MosaicViews.swift`); Plan tab `MosaicPanelsList`. PlannerCore helpers used by the app
+  must be public (`AstroMath` is internal).
+  Widget fix (2026-12-15, Jake on iOS 27.3): before local noon the app's "tonight" (`nightDay(0)`) is the night
+  that just ended (kept so morning hour logging goes to last night), so a feed written in the morning was already
+  over and every widget showed "Open Target Planner for tonight". `WidgetFeed.nextNights` now carries up to 2
+  following nights the forecast reaches (verdict, top 3 per rig ranked from the best 300 candidates of tonight,
+  plan timings); the widget uses `feed.night(at: entry.date)`, and the timeline runs to the last night's sunrise
+  (30-min entries, capped at 36 h). Build 79.2.
+  "Tonight" moves on at sunrise (Jake, 2026-12-15; build 83.1): `nightDay(0)` = the coming night once the Sun is up
+  (sunrise of the night from yesterday's noon, cached per site); `logNight()` keeps the noon cutoff for hour logging
+  (Plan tab says "Last night" between sunrise and noon). Before this, morning rankings were for the night just
+  ended, which the forecast no longer covers, so clouds were ignored (cloud weight 1 where there's no forecast).
+  The app rebuilds tracks on foreground/background refresh when the night has moved on (`tracksDay`).
+  Mosaic reach (2026-12-15, build 86.1): the mosaic tag means major > the rig's long side (FRA400 4.8°: only 44
+  catalog targets, mostly faint LBN/Sh2; RC6 1.4°: 430). With mosaics on for the active rig, every target page shows
+  "Plan as mosaic" (fitting targets start at 1 × 2; over nine panels at 3 × 3); Targets filter menu has
+  "Mosaic targets only".
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

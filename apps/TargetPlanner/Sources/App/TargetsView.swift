@@ -51,6 +51,7 @@ struct TargetsView: View {
     @State private var sort = TargetSort.score
     @State private var showHidden = false
     @State private var minSize = 0.0
+    @State private var mosaicsOnly = false
     @State private var selection: String?
 
     var body: some View {
@@ -85,6 +86,7 @@ struct TargetsView: View {
             (showHidden || row.hidden == nil)
                 && kinds.contains(KindGroup.of(row.target.kind))
                 && row.target.majArcmin >= minSize
+                && (!mosaicsOnly || row.mosaic || row.mosaicSpec != nil)
         }
         if !query.isEmpty {
             let q = Catalog.fold(query)
@@ -176,6 +178,7 @@ struct TargetsView: View {
                 Text("30′ or more").tag(30.0)
             }
             Toggle("Show hidden", isOn: $showHidden)
+            Toggle("Mosaic targets only", isOn: $mosaicsOnly)
         } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
         }

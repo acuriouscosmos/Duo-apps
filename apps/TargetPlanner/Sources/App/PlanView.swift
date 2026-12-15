@@ -196,7 +196,7 @@ struct PlanEntryRow: View {
             HStack {
                 Circle().fill(PlanTimeline.color(for: plan.entries.firstIndex(of: entry) ?? 0)).frame(width: 10, height: 10)
                 NavigationLink(value: entry.targetID) {
-                    Text(entry.targetName).font(.headline)
+                    Text(entry.displayName).font(.headline)
                 }
                 Text("with \(entry.filter.rawValue)").foregroundStyle(.secondary)
             }
@@ -226,11 +226,17 @@ struct PlanEntryRow: View {
                 .buttonStyle(.borderless)
             }
             ProgressLine(logged: logged, goal: goal, level: entry.goal)
-            Stepper(value: Binding(get: { entry.hours(on: model.nightDay(0)) },
-                                   set: { model.logHours($0, plan: plan.id, entry: entry.id) }),
-                    in: 0...14, step: 0.25) {
-                Text("Tonight: \(entry.hours(on: model.nightDay(0)), specifier: "%.2f") hours captured")
+            if entry.mosaic != nil {
+                Text("\(model.logNightLabel): \(entry.hours(on: model.logNight()), specifier: "%.2f") hours captured over all panels")
                     .font(.callout.monospacedDigit())
+                MosaicPanelsList(plan: plan, entry: entry, timing: timing)
+            } else {
+                Stepper(value: Binding(get: { entry.hours(on: model.logNight()) },
+                                       set: { model.logHours($0, plan: plan.id, entry: entry.id) }),
+                        in: 0...14, step: 0.25) {
+                    Text("\(model.logNightLabel): \(entry.hours(on: model.logNight()), specifier: "%.2f") hours captured")
+                        .font(.callout.monospacedDigit())
+                }
             }
         }
         .opacity(dropped == nil ? 1 : 0.55)

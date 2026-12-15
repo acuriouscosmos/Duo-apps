@@ -5,10 +5,13 @@ public struct HourLog: Codable, Sendable, Equatable {
     /// Noon (local) of the date whose evening started the night.
     public var night: Date
     public var hours: Double
+    /// Mosaic panel index, for a mosaic entry.
+    public var panel: Int?
 
-    public init(night: Date, hours: Double) {
+    public init(night: Date, hours: Double, panel: Int? = nil) {
         self.night = night
         self.hours = hours
+        self.panel = panel
     }
 }
 
@@ -20,27 +23,38 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
     /// The level this entry is shot to (spec: "When an entry reaches its chosen level").
     public var goal: ResultLevel
     public var logs: [HourLog]
+    /// Set when the entry is a mosaic (spec, Phase 5: a mosaic is one plan entry).
+    public var mosaic: MosaicSpec?
 
     public init(id: UUID = UUID(), targetID: String, targetName: String, filter: ImagingFilter,
-                goal: ResultLevel = .clean, logs: [HourLog] = []) {
+                goal: ResultLevel = .clean, logs: [HourLog] = [], mosaic: MosaicSpec? = nil) {
         self.id = id
         self.targetID = targetID
         self.targetName = targetName
         self.filter = filter
         self.goal = goal
         self.logs = logs
+        self.mosaic = mosaic
     }
+
+    /// "NGC 7000" or "NGC 7000, 2 × 2 mosaic".
+    public var displayName: String { mosaic.map { "\(targetName), \($0.label) mosaic" } ?? targetName }
 
     public var loggedHours: Double { logs.reduce(0) { $0 + $1.hours } }
 
-    public func hours(on night: Date) -> Double {
-        logs.first { abs($0.night.timeIntervalSince(night)) < 3600 }?.hours ?? 0
+    public func loggedHours(panel: Int) -> Double { logs.filter { $0.panel == panel }.reduce(0) { $0 + $1.hours } }
+
+    private static func sameNight(_ a: Date, _ b: Date) -> Bool { abs(a.timeIntervalSince(b)) < 3600 }
+
+    /// Hours on one night (all panels together when `panel` is nil).
+    public func hours(on night: Date, panel: Int? = nil) -> Double {
+        logs.filter { Self.sameNight($0.night, night) && (panel == nil || $0.panel == panel) }.reduce(0) { $0 + $1.hours }
     }
 
-    /// Sets the hours for one night (0 removes the entry).
-    public mutating func setHours(_ hours: Double, on night: Date) {
-        logs.removeAll { abs($0.night.timeIntervalSince(night)) < 3600 }
-        if hours > 0 { logs.append(HourLog(night: night, hours: hours)); logs.sort { $0.night < $1.night } }
+    /// Sets the hours for one night (and panel, for a mosaic); 0 removes the log.
+    public mutating func setHours(_ hours: Double, on night: Date, panel: Int? = nil) {
+        logs.removeAll { Self.sameNight($0.night, night) && $0.panel == panel }
+        if hours > 0 { logs.append(HourLog(night: night, hours: hours, panel: panel)); logs.sort { $0.night < $1.night } }
     }
 }
 
