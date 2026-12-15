@@ -149,6 +149,12 @@ A new app folder needs its own app record in App Store Connect (can't be created
   western (smallest RA offset) first; `HourLog.panel` logs hours per panel. App: Settings, Rigs toggle; target page
   "Plan as mosaic" sheet (`MosaicViews.swift`); Plan tab `MosaicPanelsList`. PlannerCore helpers used by the app
   must be public (`AstroMath` is internal).
+  Widget fix (2026-12-15, Jake on iOS 27.3): before local noon the app's "tonight" (`nightDay(0)`) is the night
+  that just ended (kept so morning hour logging goes to last night), so a feed written in the morning was already
+  over and every widget showed "Open Target Planner for tonight". `WidgetFeed.nextNights` now carries up to 2
+  following nights the forecast reaches (verdict, top 3 per rig ranked from the best 300 candidates of tonight,
+  plan timings); the widget uses `feed.night(at: entry.date)`, and the timeline runs to the last night's sunrise
+  (30-min entries, capped at 36 h). Build 79.1.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
