@@ -155,6 +155,11 @@ A new app folder needs its own app record in App Store Connect (can't be created
   following nights the forecast reaches (verdict, top 3 per rig ranked from the best 300 candidates of tonight,
   plan timings); the widget uses `feed.night(at: entry.date)`, and the timeline runs to the last night's sunrise
   (30-min entries, capped at 36 h). Build 79.2.
+  "Tonight" moves on at sunrise (Jake, 2026-12-15; build 83.1): `nightDay(0)` = the coming night once the Sun is up
+  (sunrise of the night from yesterday's noon, cached per site); `logNight()` keeps the noon cutoff for hour logging
+  (Plan tab says "Last night" between sunrise and noon). Before this, morning rankings were for the night just
+  ended, which the forecast no longer covers, so clouds were ignored (cloud weight 1 where there's no forecast).
+  The app rebuilds tracks on foreground/background refresh when the night has moved on (`tracksDay`).
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
