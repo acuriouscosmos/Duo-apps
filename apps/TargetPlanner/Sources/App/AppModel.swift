@@ -230,10 +230,14 @@ final class AppModel {
         let planTargets = plan?.entries.compactMap { catalogIndex[$0.targetID] } ?? []
         let tonightTracks = nightOffset == 0 ? tracks : nil
         let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
+        // Candidates for the following nights' top targets: the best 300 of the list on screen.
+        let activePool = Array(rows.lazy.filter { $0.hidden == nil }.prefix(300).map(\.target))
         let previous = feed
         let now = Date.now
-        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?) in
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?)]) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast)
+            var candidates = activePool
+            var seen = Set(candidates.map(\.id))
             let rigs = settings.rigs.map { rig in
                 let v = Verdict.evaluate(context: c, forecast: forecast, rig: rig, thresholds: settings.thresholds,
                                          fetchedAt: fetched)
@@ -241,35 +245,63 @@ final class AppModel {
                 if rig.id == settings.activeRigID, let activeTop {
                     top = activeTop
                 } else if let tonightTracks {
-                    top = tonightTracks.ranked(rig: rig, flags: settings.flags,
-                                               minimumWindowMinutes: settings.minimumWindowMinutes,
-                                               estimatePenalty: settings.estimatePenalty, options: options)
-                        .prefix(3).map(WidgetFeed.FeedTarget.init)
+                    let list = tonightTracks.ranked(rig: rig, flags: settings.flags,
+                                                    minimumWindowMinutes: settings.minimumWindowMinutes,
+                                                    estimatePenalty: settings.estimatePenalty, options: options)
+                    top = list.prefix(3).map(WidgetFeed.FeedTarget.init)
+                    for r in list.prefix(300) where seen.insert(r.target.id).inserted { candidates.append(r.target) }
                 } else {
                     top = previous?.rigs.first { $0.rigID == rig.id }?.top ?? []
                 }
                 return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
             }
+            let config = PlannerConfig(meridianFlip: settings.meridianFlipLoss)
             var tonight: TonightPlan?
             if let plan {
                 let tracks = NightTracks.planTracks(for: planTargets, in: c)
-                let timings = plan.timings(tracks: tracks, steps: c.steps,
-                                           config: PlannerConfig(meridianFlip: settings.meridianFlipLoss))
+                let timings = plan.timings(tracks: tracks, steps: c.steps, config: config)
                 tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: tracks, timings: timings)
             }
+            // The following nights the forecast reaches, so the widget moves on after sunrise by itself.
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = settings.site.timeZone
+            var following: [(WidgetFeed, [EntryTiming]?)] = []
+            for k in 1...2 {
+                guard let nextDay = cal.date(byAdding: .day, value: k, to: day) else { break }
+                let nc = NightContext(site: settings.site, day: nextDay, limit: settings.darknessLimit, forecast: forecast)
+                guard nc.hasForecast else { break }
+                let nt = NightTracks(context: nc, targets: candidates)
+                let nrigs = settings.rigs.map { rig in
+                    let v = Verdict.evaluate(context: nc, forecast: forecast, rig: rig, thresholds: settings.thresholds,
+                                             fetchedAt: fetched)
+                    let top = nt.ranked(rig: rig, flags: settings.flags, minimumWindowMinutes: settings.minimumWindowMinutes,
+                                        estimatePenalty: settings.estimatePenalty, options: options)
+                        .prefix(3).map(WidgetFeed.FeedTarget.init)
+                    return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
+                }
+                let cloudFrom = max(now, (nc.times.sunset ?? nextDay).addingTimeInterval(-6 * 3600))
+                let feed = WidgetFeed.make(context: nc, forecast: forecast, now: now, activeRigID: settings.activeRigID,
+                                           rigs: nrigs, cloudFrom: cloudFrom)
+                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, in: nc),
+                                                    steps: nc.steps, config: config) }
+                following.append((feed, timings))
+            }
             return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
-                    tonight)
+                    tonight, following)
         }.value
         var made = result.0
         tonightPlan = result.1
         if let plan, let tonight = result.1 {
             made.planName = plan.name
-            made.plan = plan.entries.map { e in
-                let t = tonight.timing(e.id)
-                return WidgetFeed.FeedBlock(name: e.displayName, filter: e.filter.rawValue, start: t?.start,
-                                            end: t?.end, loggedHours: userLog.loggedHours(for: e.targetID),
-                                            goalHours: goalHours(e, rigID: plan.rigID), dropped: t?.dropped?.label)
+            made.plan = feedBlocks(plan, timings: tonight.timings)
+        }
+        made.nextNights = result.2.map { feed, timings in
+            var f = feed
+            if let plan, let timings {
+                f.planName = plan.name
+                f.plan = feedBlocks(plan, timings: timings)
             }
+            return f
         }
 
         let changed = checkForChange
@@ -292,6 +324,16 @@ final class AppModel {
                                                                                           plan: made.plan ?? []))
         }
         await scheduleDailyNotifications()
+    }
+
+    /// The plan's entries as widget blocks for one night's timings.
+    private func feedBlocks(_ plan: Plan, timings: [EntryTiming]) -> [WidgetFeed.FeedBlock] {
+        plan.entries.map { e in
+            let t = timings.first { $0.entryID == e.id }
+            return WidgetFeed.FeedBlock(name: e.displayName, filter: e.filter.rawValue, start: t?.start,
+                                        end: t?.end, loggedHours: userLog.loggedHours(for: e.targetID),
+                                        goalHours: goalHours(e, rigID: plan.rigID), dropped: t?.dropped?.label)
+        }
     }
 
     /// The verdict notification at the chosen time for each of the next three nights the forecast reaches,

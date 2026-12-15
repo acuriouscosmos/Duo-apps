@@ -26,6 +26,37 @@ import Testing
         #expect(feed.cloudStrip(from: now).count == 12)
     }
 
+    /// After sunrise the widget moves on to the next night the app wrote, without the app running
+    /// (Jake, 2026-12-15: widgets stuck on "Open Target Planner for tonight" in the morning).
+    @Test func movesOnToTheNextNightAfterSunrise() throws {
+        let now = Date(timeIntervalSince1970: 1_797_000_000)
+        var feed = WidgetFeed.sample(now: now)
+        let day = 86_400.0
+        var second = WidgetFeed.sample(now: now.addingTimeInterval(day))
+        second.moonIllumination = 0.4
+        var third = WidgetFeed.sample(now: now.addingTimeInterval(2 * day))
+        third.moonIllumination = 0.5
+        feed.nextNights = [second, third]
+        let sunrise = try #require(feed.sunrise)
+        #expect(feed.night(at: now) == feed)
+        #expect(feed.night(at: sunrise.addingTimeInterval(60)).moonIllumination == 0.4)
+        #expect(feed.night(at: sunrise.addingTimeInterval(day + 60)).moonIllumination == 0.5)
+        // Past the last night: the last one, whose night is over (the widget then asks for the app).
+        #expect(feed.night(at: sunrise.addingTimeInterval(3 * day)).moonIllumination == 0.5)
+        // Old feeds without following nights still work.
+        var old = feed
+        old.nextNights = nil
+        #expect(old.night(at: sunrise.addingTimeInterval(60)) == old)
+        // The timeline runs past the first sunrise, every half hour, capped at 36 hours.
+        let dates = feed.entryDates(from: now)
+        #expect(dates.last! > sunrise)
+        #expect(dates.count == 72)
+        // Three nights still fit comfortably in one keychain item, and decode back.
+        let data = try JSONEncoder().encode(feed)
+        #expect(data.count < 64_000, "feed is \(data.count) bytes")
+        #expect(try JSONDecoder().decode(WidgetFeed.self, from: data) == feed)
+    }
+
     @Test func notificationReadsLikeTheSpec() {
         let tz = TimeZone(identifier: "America/New_York")!
         var cal = Calendar(identifier: .gregorian)

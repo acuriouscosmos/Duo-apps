@@ -57,14 +57,17 @@ struct TonightProvider: AppIntentTimelineProvider {
         if context.isPreview && feed == nil {
             return TonightEntry(date: .now, feed: .sample(), rigID: nil, storeFound: true)
         }
-        return TonightEntry(date: .now, feed: feed, rigID: configuration.rig.rigID, storeFound: found)
+        let now = Date.now
+        return TonightEntry(date: now, feed: feed?.night(at: now), rigID: configuration.rig.rigID, storeFound: found)
     }
 
     func timeline(for configuration: RigIntent, in context: Context) async -> Timeline<TonightEntry> {
         let (feed, found) = Self.read()
         let now = Date.now
         let dates = feed?.entryDates(from: now) ?? [now]
-        let entries = dates.map { TonightEntry(date: $0, feed: feed, rigID: configuration.rig.rigID, storeFound: found) }
+        // After sunrise each entry moves on to the next night the app wrote (feed.nextNights).
+        let entries = dates.map { TonightEntry(date: $0, feed: feed?.night(at: $0), rigID: configuration.rig.rigID,
+                                               storeFound: found) }
         return Timeline(entries: entries, policy: .atEnd)
     }
 
