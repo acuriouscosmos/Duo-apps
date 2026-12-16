@@ -186,7 +186,7 @@ A new app folder needs its own app record in App Store Connect (can't be created
   he always runs heaters). Widgets show the active plan with hours per filter (`FeedBlock.filterHours`,
   `PlanEntry.hoursByFilter`) instead of the top targets; nothing there without a plan. New filters `uvIRCut`
   ("UV/IR cut", broadband 300 nm at the L-Quad's efficiency, uncalibrated) and `irPass` ("IR pass", 807–1000 nm,
-  no hour model: plans and logging only, pending Jake's answer on ranking it). `PlannerSettings.filtersInWheel`
+  no hour model: plans and logging only, Jake's choice 2026-12-16). `PlannerSettings.filtersInWheel`
   (default D1, D2, UV/IR cut, IR pass; L-Quad out) → `EstimateOptions.filters`: estimates and ranking use only
   those. `isNarrowband` = D1/D2 only; display order D1, D2, UV/IR cut, IR pass, L-Quad.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
