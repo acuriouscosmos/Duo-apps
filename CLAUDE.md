@@ -164,6 +164,24 @@ A new app folder needs its own app record in App Store Connect (can't be created
   catalog targets, mostly faint LBN/Sh2; RC6 1.4°: 430). With mosaics on for the active rig, every target page shows
   "Plan as mosaic" (fitting targets start at 1 × 2; over nine panels at 3 × 3); Targets filter menu has
   "Mosaic targets only".
+  PR 7 (2026-12-16), three additions in one build:
+  Clear-sky wording: `Verdict.clearSpells` (step clear when cloud ≤ goodCloud and transparency < 27; gaps ≤ 15 min
+  bridged, spells < 30 min dropped; past the forecast = not clear) → `VerdictText.clear` ("Clear from 11 PM",
+  "Clear all night", "No clear spells after dark"); shown on the verdict card, every widget family and the notification.
+  Rain warning (Jake chose the National Weather Service, 2026-12-16): **api.weather.gov is the second allowed network
+  host** (besides Astrospheric; US only, no key; User-Agent names the app). Astrospheric v2 has no precipitation
+  variable. `NWSClient`/`NWSDecoder` (Forecast/Precipitation.swift): /points/lat,lon → forecastGridData →
+  probabilityOfPrecipitation, quantitativePrecipitation, weather (ISO 8601 interval layers spread to hours).
+  `Rain.alert`: first run of hours ≥ 30% between sunset and sunrise; "likely" at a peak ≥ 60%. Fetched at most hourly
+  (AppModel `PrecipCache`, Forecast/nws.json; 404 = outside coverage). Fixtures from the `nws-sample` workflow
+  (runs on pushes of that file to non-main branches, since the sandbox can't reach api.weather.gov).
+  Plans kept until hours are reached (Jake, 2026-12-16): `Plan.keepUntilGoals` (new plans default on; older plans
+  decode as nights), `PlanEntry.hourGoals` (filter raw value → hours wanted, mosaic = total over panels), `HourLog.filter`
+  (nil = the entry's filter). Goals start at the model's hours to the entry's level for its filter, rounded up to 0.5
+  (5 when unknown). Met entries drop from the night's timings (`DropReason.goalMet`, "Hours reached"); the plan is over
+  when every entry is met. `filterTonight`: goal with the largest share left; Moon > 50% lit → narrowband first. Plan
+  tab: "Keep until" picker, per-filter progress and steppers, "Filters and hours" sheet; mosaics log panels with a
+  chosen filter.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

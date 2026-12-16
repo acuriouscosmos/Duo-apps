@@ -10,7 +10,7 @@ import Testing
     @Test func durationsAndIntervals() throws {
         #expect(NWSDecoder.duration("PT1H") == 3600)
         #expect(NWSDecoder.duration("PT30M") == 1800)
-        #expect(NWSDecoder.duration("P6DT17H") == 6 * 86_400 + 17 * 3600)
+        #expect(NWSDecoder.duration("P6DT17H") == 579_600.0)                         // 6 days 17 hours
         #expect(NWSDecoder.duration("P1D") == 86_400)
         #expect(NWSDecoder.duration("1H") == nil)
         let iv = try #require(NWSDecoder.interval("2026-12-16T21:00:00+00:00/PT2H"))
