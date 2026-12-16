@@ -281,7 +281,8 @@ final class AppModel {
         let previous = feed
         let now = Date.now
         let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?)]) in
-            let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast)
+            let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast,
+                                 precipitation: precipitation)
             var candidates = activePool
             var seen = Set(candidates.map(\.id))
             let rigs = settings.rigs.map { rig in
@@ -314,7 +315,8 @@ final class AppModel {
             var following: [(WidgetFeed, [EntryTiming]?)] = []
             for k in 1...2 {
                 guard let nextDay = cal.date(byAdding: .day, value: k, to: day) else { break }
-                let nc = NightContext(site: settings.site, day: nextDay, limit: settings.darknessLimit, forecast: forecast)
+                let nc = NightContext(site: settings.site, day: nextDay, limit: settings.darknessLimit, forecast: forecast,
+                                      precipitation: precipitation)
                 guard nc.hasForecast else { break }
                 let nt = NightTracks(context: nc, targets: candidates)
                 let nrigs = settings.rigs.map { rig in

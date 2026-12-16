@@ -84,10 +84,11 @@ extension AppModel {
             if let t = target(id), let f = row(for: id)?.filter { candidates.append((t, f)) }
         }
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = entry?.forecast
+        let precipitation = precip?.forecast
         let config = plannerConfig
         let list = candidates
         return await Task.detached(priority: .userInitiated) {
-            let c = NightContext(site: site, day: day, limit: limit, forecast: forecast)
+            let c = NightContext(site: site, day: day, limit: limit, forecast: forecast, precipitation: precipitation)
             let tracks = NightTracks.planTracks(for: list.map(\.0), in: c)
             let step = NightContext.stepMinutes * 60
             return Planner.build(tracks: tracks, config: config).map { o in
@@ -103,9 +104,10 @@ extension AppModel {
         let plan = Plan(name: "", rigID: rig.id, entries: entries, firstNight: nightDay(0))
         let targets = entries.compactMap { target($0.targetID) }
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = entry?.forecast
+        let precipitation = precip?.forecast
         let config = plannerConfig
         return await Task.detached(priority: .userInitiated) {
-            let c = NightContext(site: site, day: day, limit: limit, forecast: forecast)
+            let c = NightContext(site: site, day: day, limit: limit, forecast: forecast, precipitation: precipitation)
             return plan.timings(tracks: NightTracks.planTracks(for: targets, in: c), steps: c.steps, config: config)
         }.value
     }

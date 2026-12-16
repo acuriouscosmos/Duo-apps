@@ -57,3 +57,39 @@ import Testing
         #expect(Rain.alert(nil, from: start, to: start) == nil)
     }
 }
+
+/// Jake, 2026-12-16: tonight's best plan put a target in a rainy hour. Rain hours count as clouded out for
+/// planning, and shown blocks start and end on usable steps.
+@Suite struct PlanAroundRainTests {
+    @Test func rainyStepsAreCloudedOut() throws {
+        let p = try NWSDecoder.forecast(fromGrid: Fixture.data("nws/grid.json"), fetchedAt: .now)
+        let noon = PrecipitationTests.utc("2026-12-16T17:00:00Z")
+        let dry = NightContext(site: .home, day: noon, limit: .nautical)
+        let wet = NightContext(site: .home, day: noon, limit: .nautical, precipitation: p)
+        #expect(dry.steps == wet.steps && !wet.steps.isEmpty)
+        let rainEnds = PrecipitationTests.utc("2026-12-16T23:00:00Z")     // 46% until 23:00Z, then 19%
+        #expect(wet.steps.first! < rainEnds)
+        for (i, step) in wet.steps.enumerated() {
+            #expect(dry.cloudWeight[i] == 1)
+            #expect(wet.cloudWeight[i] == (step < rainEnds ? 0 : 1))
+        }
+    }
+
+    @Test func blocksStartWhenTheSkyClears() throws {
+        // Clouded out for the first 40 steps; A is up all night, B from step 60.
+        let cloud = (0..<120).map { $0 < 40 ? 0.0 : 1.0 }
+        let a = PlanTrack(targetID: "A", value: cloud, usable: cloud)
+        let bUp = (0..<120).map { $0 >= 60 ? 1.0 : 0.0 }
+        let b = PlanTrack(targetID: "B", value: bUp, usable: bUp)
+        let config = PlannerConfig(meridianFlip: false)
+        let built = try #require(Planner.build(tracks: [a, b], config: config).first)
+        #expect(built.blocks.allSatisfy { $0.start >= 40 })
+        #expect(built.blocks.first?.start == 40)
+        let kept = try #require(Planner.retime(order: [0, 1], tracks: [a, b], config: config).option)
+        #expect(kept.blocks[0].start == 40 && kept.blocks[0].end <= kept.blocks[1].start)
+        #expect(kept.blocks[1].end == 120)
+        // A block with no usable step at all is left alone.
+        let none = PlanOption(order: [0], blocks: [PlanBlock(track: 0, start: 0, end: 20, value: 0)], value: 0)
+        #expect(Planner.trimmed(none, tracks: [a]).blocks[0].start == 0)
+    }
+}

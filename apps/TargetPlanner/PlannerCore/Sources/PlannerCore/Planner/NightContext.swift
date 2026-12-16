@@ -25,8 +25,10 @@ public struct NightContext: Sendable {
     /// Fraction of dark steps the forecast covers (0 = astronomy only).
     public let forecastCoverage: Double
 
-    /// `day` is any time on the local date whose evening starts the night.
-    public init(site: Site, day: Date, limit: DarknessLimit = .astronomical, forecast: Forecast? = nil) {
+    /// `day` is any time on the local date whose evening starts the night. With `precipitation` (the National
+    /// Weather Service hours), a step whose chance of rain or snow is 30% or more counts as clouded out.
+    public init(site: Site, day: Date, limit: DarknessLimit = .astronomical, forecast: Forecast? = nil,
+                precipitation: PrecipForecast? = nil) {
         self.site = site
         self.limit = limit
         let observer = site.observer
@@ -71,6 +73,11 @@ public struct NightContext: Sendable {
                 cloud.append(1)
                 transp.append(nil)
                 seeing.append(nil)
+            }
+        }
+        if let precipitation {
+            for (i, date) in steps.enumerated() where (precipitation.hour(at: date)?.chance ?? 0) >= Rain.possibleChance {
+                cloud[i] = 0
             }
         }
         self.lst = lst
