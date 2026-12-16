@@ -307,7 +307,7 @@ struct LargeView: View {
                             } else {
                                 Text("Not tonight").font(.caption2).foregroundStyle(.white.opacity(0.6))
                             }
-                            Text(b.goalHours.map { String(format: "%.1f of %.0f hours", b.loggedHours, $0) }
+                            Text(b.goalHours.map { String(format: "%.1f of %.1f hours", b.loggedHours, $0) }
                                  ?? String(format: "%.1f hours", b.loggedHours))
                                 .font(.caption2.monospacedDigit()).foregroundStyle(.white.opacity(0.8))
                         }

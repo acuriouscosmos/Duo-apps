@@ -375,9 +375,9 @@ final class AppModel {
     private func feedBlocks(_ plan: Plan, timings: [EntryTiming]) -> [WidgetFeed.FeedBlock] {
         plan.entries.map { e in
             let t = timings.first { $0.entryID == e.id }
-            return WidgetFeed.FeedBlock(name: e.displayName, filter: e.filter.rawValue, start: t?.start,
-                                        end: t?.end, loggedHours: userLog.loggedHours(for: e.targetID),
-                                        goalHours: goalHours(e, rigID: plan.rigID), dropped: t?.dropped?.label)
+            let p = progress(e, rigID: plan.rigID)
+            return WidgetFeed.FeedBlock(name: e.displayName, filter: filterTonight(e).rawValue, start: t?.start,
+                                        end: t?.end, loggedHours: p.logged, goalHours: p.goal, dropped: t?.dropped?.label)
         }
     }
 

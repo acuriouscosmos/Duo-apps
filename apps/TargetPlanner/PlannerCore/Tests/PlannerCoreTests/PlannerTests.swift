@@ -193,3 +193,97 @@ import Testing
         #expect(best.order.first == 1 || best.order == [0])
     }
 }
+
+/// Plans kept until hour goals are met (Jake, 2026-12-16): the project's filters and the hours wanted for each.
+@Suite struct PlanGoalTests {
+    static let tz = TimeZone(identifier: "America/New_York")!
+    static let night = Date(timeIntervalSince1970: 1_797_440_400)      // 2026-12-16 17:00 UTC (noon local)
+
+    @Test func goalsByFilter() {
+        var e = PlanEntry(targetID: "NGC6888", targetName: "NGC 6888", filter: .d1)
+        #expect(e.goals.isEmpty && !e.goalsMet)
+        e.setGoal(4, for: .lQuad)
+        e.setGoal(6, for: .d1)
+        e.setGoal(0.1, for: .d2)                                         // at least half an hour
+        #expect(e.goals.map { $0.filter } == [.d1, .d2, .lQuad])             // display order
+        #expect(e.hourGoals?["D2"] == 0.5)
+        e.setGoal(nil, for: .d2)
+        #expect(e.goals.map { $0.filter } == [.d1, .lQuad])
+        // One night with both filters, another with D1; a log without a filter counts as the entry's filter.
+        e.setHours(2, on: Self.night, filter: .d1)
+        e.setHours(1.5, on: Self.night, filter: .lQuad)
+        e.logs.append(HourLog(night: Self.night.addingTimeInterval(86_400), hours: 3))
+        #expect(e.hours(on: Self.night) == 3.5)
+        #expect(e.hours(on: Self.night, filter: .d1) == 2)
+        #expect(e.loggedHours(filter: .d1) == 5 && e.loggedHours(filter: .lQuad) == 1.5)
+        #expect(e.remaining(.d1) == 1 && e.remaining(.lQuad) == 2.5)
+        // Setting one filter's hours leaves the other filter's log that night alone.
+        e.setHours(2.5, on: Self.night, filter: .d1)
+        #expect(e.hours(on: Self.night, filter: .lQuad) == 1.5 && e.loggedHours(filter: .d1) == 5.5)
+        #expect(!e.goalsMet)
+        let p = e.goalProgress
+        #expect(p.logged == 7 && p.goal == 10)
+        e.setHours(1, on: Self.night.addingTimeInterval(2 * 86_400), filter: .d1)   // D1 over its goal: capped
+        e.setHours(3, on: Self.night.addingTimeInterval(2 * 86_400), filter: .lQuad)
+        #expect(e.goalsMet)
+        #expect(e.goalProgress.logged == 10)
+    }
+
+    @Test func filterTonightFollowsTheGoalsAndTheMoon() {
+        var e = PlanEntry(targetID: "IC1805", targetName: "IC 1805", filter: .d2)
+        #expect(e.filterTonight(moonIllumination: 0) == .d2)             // no goals: the entry's filter
+        e.setGoal(10, for: .d1)
+        e.setGoal(4, for: .lQuad)
+        e.setHours(6, on: Self.night, filter: .d1)                       // D1 40% left, L-Quad 100% left
+        #expect(e.filterTonight(moonIllumination: 0.2) == .lQuad)
+        #expect(e.filterTonight(moonIllumination: 0.8) == .d1)           // bright Moon: narrowband first
+        e.setHours(4, on: Self.night.addingTimeInterval(86_400), filter: .d1)
+        #expect(e.filterTonight(moonIllumination: 0.8) == .lQuad)        // only broadband left
+        e.setHours(4, on: Self.night, filter: .lQuad)
+        #expect(e.goalsMet && e.filterTonight(moonIllumination: 0) == .d1)
+    }
+
+    @Test func keptUntilHoursDropsFinishedEntries() throws {
+        var a = PlanEntry(targetID: "A", targetName: "A", filter: .d1)
+        var b = PlanEntry(targetID: "B", targetName: "B", filter: .lQuad)
+        a.setGoal(2, for: .d1)
+        b.setGoal(3, for: .lQuad)
+        a.setHours(2, on: Self.night, filter: .d1)
+        var plan = Plan(name: "Goals", rigID: "FRA400", entries: [a, b], firstNight: Self.night, nights: 1,
+                        keepUntilGoals: true)
+        let later = Self.night.addingTimeInterval(20 * 86_400)
+        #expect(!plan.isOver(at: later, timeZone: Self.tz))              // nights don't end it
+        let tracks = [PlannerTests.track("A", 0, 120), PlannerTests.track("B", 0, 120)]
+        let steps = (0..<120).map { Self.night.addingTimeInterval(5 * 3600 + Double($0) * 300) }
+        let t = plan.timings(tracks: tracks, steps: steps, config: PlannerTests.config)
+        #expect(t[0].dropped == .goalMet && t[1].dropped == nil)
+        #expect(try #require(t[1].start) == steps[0])                    // B gets the whole night
+        #expect(DropReason.goalMet.label == "Hours reached")
+        plan.entries[1].setHours(3, on: Self.night, filter: .lQuad)
+        #expect(plan.isOver(at: Self.night, timeZone: Self.tz))
+        // The same plan kept for nights ignores the goals.
+        plan.keepUntilGoals = false
+        #expect(plan.isShooting(plan.entries[0]))
+        #expect(!plan.isOver(at: Self.night, timeZone: Self.tz))
+        #expect(plan.isOver(at: later, timeZone: Self.tz))
+    }
+
+    @Test func olderPlansDecode() throws {
+        let night = try JSONEncoder().encode(Self.night)
+        let json = """
+        {"id":"\(UUID().uuidString)","name":"Old","rigID":"FRA400","created":\(String(decoding: night, as: UTF8.self)),
+         "firstNight":\(String(decoding: night, as: UTF8.self)),"nights":5,"status":"active",
+         "entries":[{"id":"\(UUID().uuidString)","targetID":"A","targetName":"A","filter":"D1","goal":"clean",
+                     "logs":[{"night":\(String(decoding: night, as: UTF8.self)),"hours":2}]}]}
+        """
+        let plan = try JSONDecoder().decode(Plan.self, from: Data(json.utf8))
+        #expect(!plan.untilGoals && plan.keepUntilGoals == nil)
+        #expect(plan.entries[0].hourGoals == nil && plan.entries[0].logs[0].filter == nil)
+        #expect(plan.entries[0].loggedHours(filter: .d1) == 2)
+        var withGoals = plan
+        withGoals.keepUntilGoals = true
+        withGoals.entries[0].setGoal(5, for: .d1)
+        let round = try JSONDecoder().decode(Plan.self, from: JSONEncoder().encode(withGoals))
+        #expect(round == withGoals)
+    }
+}

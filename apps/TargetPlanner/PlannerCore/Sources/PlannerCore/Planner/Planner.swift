@@ -65,12 +65,13 @@ public struct PlanOption: Sendable, Equatable {
 
 /// Why an entry has no block tonight.
 public enum DropReason: String, Sendable, Equatable, Codable {
-    case notUp, tooShort
+    case notUp, tooShort, goalMet
 
     public var label: String {
         switch self {
         case .notUp: "Not usable tonight"
         case .tooShort: "Under 30 usable minutes tonight"
+        case .goalMet: "Hours reached"
         }
     }
 }

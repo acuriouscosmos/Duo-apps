@@ -160,9 +160,14 @@ struct MosaicPanelsList: View {
     let plan: Plan
     let entry: PlanEntry
     let timing: EntryTiming?
+    /// Filter the panel hours are logged with, for an entry with hour goals (default: tonight's filter).
+    @State private var chosenFilter: ImagingFilter?
 
     var body: some View {
         if let spec = entry.mosaic, let t = model.target(entry.targetID) {
+            let goalFilters = entry.goals.map { $0.filter }
+            let logFilter: ImagingFilter? = goalFilters.isEmpty ? nil
+                : (chosenFilter.flatMap { goalFilters.contains($0) ? $0 : nil } ?? model.filterTonight(entry))
             let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
             let panels = Mosaic.panels(spec, rig: model.rigNamed(plan.rigID), center: center)
             let order = Mosaic.shootingOrder(panels, center: center)
@@ -172,14 +177,19 @@ struct MosaicPanelsList: View {
                     .map { ($0.panel.index, ($0.start, $0.end)) })
             }()
             DisclosureGroup("\(spec.panels) panels, western first") {
+                if goalFilters.count > 1, let logFilter {
+                    Picker("Logging hours with", selection: Binding(get: { logFilter }, set: { chosenFilter = $0 })) {
+                        ForEach(goalFilters) { Text($0.rawValue).tag($0) }
+                    }
+                }
                 ForEach(Array(order.enumerated()), id: \.element.id) { i, p in
                     VStack(alignment: .leading, spacing: 4) {
                         PanelCoordinateRow(number: i + 1, panel: p,
                                            trailing: schedule[p.index].map { "\(model.time($0.0)) to \(model.time($0.1))" })
-                        Stepper(value: Binding(get: { entry.hours(on: model.logNight(), panel: p.index) },
-                                               set: { model.logHours($0, plan: plan.id, entry: entry.id, panel: p.index) }),
+                        Stepper(value: Binding(get: { entry.hours(on: model.logNight(), panel: p.index, filter: logFilter) },
+                                               set: { model.logHours($0, plan: plan.id, entry: entry.id, panel: p.index, filter: logFilter) }),
                                 in: 0...14, step: 0.25) {
-                            Text("\(model.logNightLabel) \(entry.hours(on: model.logNight(), panel: p.index), specifier: "%.2f") · total \(entry.loggedHours(panel: p.index), specifier: "%.2f") hours")
+                            Text("\(model.logNightLabel)\(logFilter.map { " with \($0.rawValue)" } ?? "") \(entry.hours(on: model.logNight(), panel: p.index, filter: logFilter), specifier: "%.2f") · total \(entry.loggedHours(panel: p.index), specifier: "%.2f") hours")
                                 .font(.caption.monospacedDigit())
                         }
                     }

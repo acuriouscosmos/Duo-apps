@@ -17,11 +17,42 @@ extension AppModel {
 
     var plannerConfig: PlannerConfig { PlannerConfig(meridianFlip: settings.meridianFlipLoss) }
 
-    /// Hours to an entry's goal level with its filter, under tonight's mean sky for the target.
+    /// Hours wanted for an entry: the sum of its hour goals, or (without goals) the model's hours to its goal level
+    /// with its filter, under tonight's mean sky for the target.
     func goalHours(_ e: PlanEntry, rigID: String) -> Double? {
+        if !e.goals.isEmpty { return e.goalProgress.goal }
         guard let t = target(e.targetID) else { return nil }
         return estimate(t, rig: rigNamed(rigID), level: e.goal)[e.filter].map { $0 * Double(e.mosaic?.panels ?? 1) }
     }
+
+    /// Hours logged and wanted for an entry: toward its hour goals when it has them, else all hours on the target.
+    func progress(_ e: PlanEntry, rigID: String) -> (logged: Double, goal: Double?) {
+        if !e.goals.isEmpty { let p = e.goalProgress; return (p.logged, p.goal) }
+        return (userLog.loggedHours(for: e.targetID), goalHours(e, rigID: rigID))
+    }
+
+    /// Starting hour goal for one filter: the model's hours to the entry's level (all panels), rounded up to
+    /// half an hour; 5 hours when the model has none.
+    func suggestedGoal(_ e: PlanEntry, filter: ImagingFilter, rigID: String) -> Double {
+        let h = target(e.targetID).flatMap { estimate($0, rig: rigNamed(rigID), level: e.goal)[filter] }
+            .map { $0 * Double(e.mosaic?.panels ?? 1) }
+        guard let h, h.isFinite, h > 0 else { return 5 }
+        return min(max((h * 2).rounded(.up) / 2, 0.5), 300)
+    }
+
+    /// The entry with a goal for its own filter when it has none yet.
+    func withGoals(_ e: PlanEntry, rigID: String) -> PlanEntry {
+        guard e.goals.isEmpty else { return e }
+        var e = e
+        e.setGoal(suggestedGoal(e, filter: e.filter, rigID: rigID), for: e.filter)
+        return e
+    }
+
+    /// Moon illumination for the night on screen (now, before tracks exist).
+    var nightMoonIllumination: Double { tracks?.context.moonIllumination ?? moonIllumination ?? 0 }
+
+    /// The filter an entry shoots tonight (its goal furthest from done; narrowband first under a bright Moon).
+    func filterTonight(_ e: PlanEntry) -> ImagingFilter { e.filterTonight(moonIllumination: nightMoonIllumination) }
 
     /// Hours per filter at one level, for tonight's sky at the target (site zenith when it's not up).
     func estimate(_ t: Target, rig: Rig, level: ResultLevel) -> [ImagingFilter: Double] {
@@ -76,9 +107,12 @@ extension AppModel {
     }
 
     /// Saves a plan and makes it the active one.
-    func savePlan(name: String, entries: [PlanEntry], nights: Int) {
-        let plan = Plan(name: name.isEmpty ? defaultPlanName() : name, rigID: rig.id, entries: entries,
-                        firstNight: nightDay(0), nights: nights)
+    /// Kept until hours are reached (the default): each entry starts with a goal for its filter from the model.
+    func savePlan(name: String, entries: [PlanEntry], nights: Int, untilGoals: Bool = true) {
+        let rigID = rig.id
+        let plan = Plan(name: name.isEmpty ? defaultPlanName() : name, rigID: rigID,
+                        entries: untilGoals ? entries.map { withGoals($0, rigID: rigID) } : entries,
+                        firstNight: nightDay(0), nights: nights, keepUntilGoals: untilGoals)
         userLog.plans.append(plan)
         userLog.activate(plan.id)
     }
@@ -104,23 +138,38 @@ extension AppModel {
         if let plan = userLog.activePlan {
             if let i = plan.entries.firstIndex(where: { $0.targetID == t.id }) {
                 guard plan.entries[i].mosaic != mosaic || plan.entries[i].filter != filter else { return "Already in \(plan.name)." }
-                updatePlan(plan.id) { $0.entries[i].mosaic = mosaic; $0.entries[i].filter = filter }
+                let goal = plan.untilGoals && !plan.entries[i].goals.isEmpty
+                    && plan.entries[i].hourGoals?[filter.rawValue] == nil
+                    ? suggestedGoal(plan.entries[i], filter: filter, rigID: plan.rigID) : nil
+                updatePlan(plan.id) {
+                    $0.entries[i].mosaic = mosaic
+                    $0.entries[i].filter = filter
+                    if let goal { $0.entries[i].setGoal(goal, for: filter) }
+                }
                 return "Updated in \(plan.name)."
             }
             guard plan.entries.count < Plan.maxEntries else { return "\(plan.name) already has four targets." }
-            updatePlan(plan.id) { $0.entries.append(entry) }
+            let added = plan.untilGoals ? withGoals(entry, rigID: plan.rigID) : entry
+            updatePlan(plan.id) { $0.entries.append(added) }
             return "Added to \(plan.name)."
         }
         savePlan(name: "", entries: [entry], nights: 5)
         return "Started a new plan."
     }
 
-    func logHours(_ hours: Double, plan: UUID, entry: UUID, panel: Int? = nil) {
+    func logHours(_ hours: Double, plan: UUID, entry: UUID, panel: Int? = nil, filter: ImagingFilter? = nil) {
         let night = logNight()
         updatePlan(plan) { p in
             guard let i = p.entries.firstIndex(where: { $0.id == entry }) else { return }
-            p.entries[i].setHours(hours, on: night, panel: panel)
+            p.entries[i].setHours(hours, on: night, panel: panel, filter: filter)
         }
+    }
+
+    /// Switches a plan between "kept until hours are reached" and "kept for a number of nights".
+    func setKeepUntilGoals(_ on: Bool, plan id: UUID) {
+        guard let plan = userLog.plans.first(where: { $0.id == id }) else { return }
+        let entries = on ? plan.entries.map { withGoals($0, rigID: plan.rigID) } : plan.entries
+        updatePlan(id) { $0.keepUntilGoals = on; $0.entries = entries }
     }
 
     // MARK: Calibration
