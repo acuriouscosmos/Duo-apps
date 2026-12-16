@@ -103,6 +103,8 @@ public struct NightVerdict: Codable, Sendable, Equatable {
     public var hours: [HourMark]
     /// Clear spells in the dark window, in order; nil without a forecast (and in feeds written before this).
     public var clear: [ClearSpell]?
+    /// Rain (or snow) between sunset and sunrise from the National Weather Service; nil when none is likely.
+    public var rain: RainAlert?
 
     public struct HourMark: Codable, Sendable, Equatable {
         public var start: Date
@@ -117,8 +119,9 @@ public struct NightVerdict: Codable, Sendable, Equatable {
     }
 
     public init(level: VerdictLevel?, bestWindow: TimeWindow?, goodHours: Double, dew: [DewAlert], wind: WindAlert?,
-                forecastFetchedAt: Date?, hours: [HourMark], clear: [ClearSpell]? = nil) {
+                forecastFetchedAt: Date?, hours: [HourMark], clear: [ClearSpell]? = nil, rain: RainAlert? = nil) {
         self.clear = clear
+        self.rain = rain
         self.level = level
         self.bestWindow = bestWindow
         self.goodHours = goodHours
@@ -271,8 +274,18 @@ public enum Verdict {
     }
 
     /// The whole verdict for a night and rig.
+    /// `precipitation` (National Weather Service) adds the rain warning; it doesn't change the level.
     public static func evaluate(context c: NightContext, forecast: Forecast?, rig: Rig, thresholds t: Thresholds,
-                                fetchedAt: Date? = nil) -> NightVerdict {
+                                fetchedAt: Date? = nil, precipitation: PrecipForecast? = nil) -> NightVerdict {
+        var v = evaluateSky(context: c, forecast: forecast, rig: rig, thresholds: t, fetchedAt: fetchedAt)
+        let nightStart = c.times.sunset ?? c.darkStart ?? c.steps.first ?? Date()
+        let nightEnd = c.times.sunrise ?? c.darkEnd ?? c.steps.last ?? Date()
+        v.rain = Rain.alert(precipitation, from: nightStart, to: nightEnd)
+        return v
+    }
+
+    static func evaluateSky(context c: NightContext, forecast: Forecast?, rig: Rig, thresholds t: Thresholds,
+                            fetchedAt: Date?) -> NightVerdict {
         let step = NightContext.stepMinutes
         let nightStart = c.times.sunset ?? c.darkStart ?? c.steps.first ?? Date()
         let nightEnd = c.times.sunrise ?? c.darkEnd ?? c.steps.last ?? Date()
@@ -357,6 +370,16 @@ public enum VerdictText {
         var parts = spells.prefix(2).map(phrase)
         if spells.count > 2 { parts.append("more later") }
         return "Clear " + parts.joined(separator: ", then ")
+    }
+
+    /// "Rain likely from 11:00 PM to 3:00 AM (70% chance)", "Chance of snow from 2:00 AM (40%)".
+    public static func rain(_ alert: RainAlert, time: (Date) -> String) -> String {
+        let kind = alert.kind ?? "precipitation"
+        let span = "from \(time(alert.from))" + (alert.until.map { " to \(time($0))" } ?? "")
+        switch alert.level {
+        case .likely: return "\(kind.prefix(1).uppercased() + kind.dropFirst()) likely \(span) (\(alert.chance)% chance)"
+        case .possible: return "Chance of \(kind) \(span) (\(alert.chance)%)"
+        }
     }
 
     public static func wind(_ alert: WindAlert, time: (Date) -> String) -> String {

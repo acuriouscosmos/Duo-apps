@@ -104,6 +104,19 @@ final class AppModel {
     private let keyStore = APIKeyStore()
     private let service: ForecastService
 
+    /// National Weather Service precipitation (rain warning), cached with the site's grid URL.
+    nonisolated struct PrecipCache: Codable, Sendable {
+        var latitude: Double
+        var longitude: Double
+        var gridURL: URL?
+        var forecast: PrecipForecast?
+        var outsideCoverage = false
+    }
+    private(set) var precip: PrecipCache?
+    static let precipURL = URL.applicationSupportDirectory.appending(path: "Forecast/nws.json")
+    /// Minutes between National Weather Service fetches (it updates about hourly; the service is free).
+    static let precipMaxAgeMinutes = 60.0
+
     init() {
         settings = PlannerSettings.load(from: Self.settingsURL)
         userLog = UserLog.load(from: Self.userLogURL)
@@ -112,6 +125,7 @@ final class AppModel {
         let keyStore = APIKeyStore()
         service = ForecastService(client: ForecastClient(), cache: cache, keyProvider: { keyStore.key() })
         entry = cache.load()
+        precip = (try? Data(contentsOf: Self.precipURL)).flatMap { try? JSONDecoder().decode(PrecipCache.self, from: $0) }
         ledger = cache.ledger(at: .now)
         hasKey = keyStore.hasKey
         keyFingerprint = keyStore.fingerprint
@@ -255,6 +269,7 @@ final class AppModel {
     /// Runs after every re-score; when another night is on screen, tonight's top targets carry over.
     func publishTonight() async {
         let settings = settings, forecast = entry?.forecast, fetched = entry?.fetchedAt, day = nightDay(0)
+        let precipitation = precip?.forecast
         let options = estimateOptions
         let plan = userLog.activePlan
         let planTargets = plan?.entries.compactMap { catalogIndex[$0.targetID] } ?? []
@@ -270,7 +285,7 @@ final class AppModel {
             var seen = Set(candidates.map(\.id))
             let rigs = settings.rigs.map { rig in
                 let v = Verdict.evaluate(context: c, forecast: forecast, rig: rig, thresholds: settings.thresholds,
-                                         fetchedAt: fetched)
+                                         fetchedAt: fetched, precipitation: precipitation)
                 let top: [WidgetFeed.FeedTarget]
                 if rig.id == settings.activeRigID, let activeTop {
                     top = activeTop
@@ -303,7 +318,7 @@ final class AppModel {
                 let nt = NightTracks(context: nc, targets: candidates)
                 let nrigs = settings.rigs.map { rig in
                     let v = Verdict.evaluate(context: nc, forecast: forecast, rig: rig, thresholds: settings.thresholds,
-                                             fetchedAt: fetched)
+                                             fetchedAt: fetched, precipitation: precipitation)
                     let top = nt.ranked(rig: rig, flags: settings.flags, minimumWindowMinutes: settings.minimumWindowMinutes,
                                         estimatePenalty: settings.estimatePenalty, options: options)
                         .prefix(3).map(WidgetFeed.FeedTarget.init)
@@ -372,6 +387,7 @@ final class AppModel {
         await Notifier.cancelDaily()
         guard settings.notificationsOn, let forecast = entry?.forecast else { return }
         let settings = settings, fetched = entry?.fetchedAt, tz = timeZone, now = Date.now
+        let precipitation = precip?.forecast
         let fires = Notifier.fireDates(hour: settings.notifyHour, minute: settings.notifyMinute, after: now, timeZone: tz)
         let tonight = nightDay(0), feed = feed
         let messages = await Task.detached(priority: .utility) { () -> [(Int, Date, String, String)] in
@@ -381,7 +397,8 @@ final class AppModel {
                 let c = NightContext(site: settings.site, day: fire, limit: settings.darknessLimit, forecast: forecast)
                 guard c.hasForecast else { continue }
                 let v = Verdict.evaluate(context: c, forecast: forecast, rig: settings.activeRig,
-                                         thresholds: settings.thresholds, fetchedAt: fetched)
+                                         thresholds: settings.thresholds, fetchedAt: fetched,
+                                         precipitation: precipitation)
                 let sameNight = Notifier.sameLocalDate(fire, tonight, timeZone: tz)
                 let top = sameNight ? (feed?.rig(settings.activeRigID)?.top ?? []) : []
                 let plan = sameNight ? (feed?.plan ?? []) : []
@@ -422,8 +439,52 @@ final class AppModel {
         recomputeAstronomy()
         if settings.notificationsOn { await Notifier.requestAuthorization() }
         scheduleBackgroundRefresh()
+        let rain = await refreshPrecipitation(force: false)
         let fetched = await refresh(.foreground, quietWhenRefused: true)
-        if !fetched { rebuildIfNightMovedOn() }
+        if !fetched { republishAfterQuietRefresh(rainChanged: rain) }
+    }
+
+    /// With no new Astrospheric forecast: rebuild if the night moved on, else re-score if the rain forecast changed.
+    private func republishAfterQuietRefresh(rainChanged: Bool) {
+        if catalog != nil, let built = tracksDay, built != nightDay(nightOffset) {
+            rebuildTracks(debounce: false)
+        } else if rainChanged {
+            rescore()
+        }
+    }
+
+    /// Fetches the National Weather Service precipitation forecast when the cached one is over an hour old
+    /// (or `force`). True when a new forecast arrived. Quiet on failure: the rain line just stays as it was.
+    @discardableResult
+    func refreshPrecipitation(force: Bool) async -> Bool {
+        let o = site
+        var cache = precip
+        if cache.map({ abs($0.latitude - o.latitude) > 1e-4 || abs($0.longitude - o.longitude) > 1e-4 }) ?? true {
+            cache = PrecipCache(latitude: o.latitude, longitude: o.longitude)
+        }
+        guard var c = cache, !c.outsideCoverage || force else { return false }
+        if !force, let f = c.forecast, Date.now.timeIntervalSince(f.fetchedAt) < Self.precipMaxAgeMinutes * 60 { return false }
+        let client = NWSClient()
+        do {
+            let grid: URL
+            if let g = c.gridURL { grid = g } else { grid = try await client.gridURL(for: o); c.gridURL = grid }
+            c.forecast = try await client.forecast(grid: grid)
+            c.outsideCoverage = false
+        } catch {
+            if case .outsideCoverage = error { c.outsideCoverage = true; c.forecast = nil }
+            precip = c
+            savePrecip()
+            return false
+        }
+        precip = c
+        savePrecip()
+        return true
+    }
+
+    private func savePrecip() {
+        guard let precip, let data = try? JSONEncoder().encode(precip) else { return }
+        try? FileManager.default.createDirectory(at: Self.precipURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: Self.precipURL, options: .atomic)
     }
 
     /// Rebuilds the tracks when "tonight" has moved on since they were built (the app stayed open, or
@@ -439,6 +500,7 @@ final class AppModel {
         scheduleBackgroundRefresh()
         recomputeAstronomy()
         await catalogTask?.value
+        await refreshPrecipitation(force: false)
         let fetched = await refresh(.background, quietWhenRefused: true)
         if !fetched {
             // Still republish: the feed's age and tonight's times move on.
@@ -463,7 +525,9 @@ final class AppModel {
     }
 
     func manualRefresh() async {
-        await refresh(.manual, quietWhenRefused: false)
+        let rain = await refreshPrecipitation(force: true)
+        let fetched = await refresh(.manual, quietWhenRefused: false)
+        if !fetched { republishAfterQuietRefresh(rainChanged: rain) }
     }
 
     /// True when a new forecast arrived (tracks are then rebuilding).

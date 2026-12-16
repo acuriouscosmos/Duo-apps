@@ -362,6 +362,11 @@ struct WarningLines: View {
                     .foregroundStyle(s.hasClearSpell ? Color.green : .white.opacity(0.7))
                     .minimumScaleFactor(0.8)
             }
+            if let rain = s.verdict?.rain {
+                Label(compact ? "\(rain.level == .likely ? "Rain likely" : "Chance of rain") from \(s.fmt.time(rain.from))"
+                              : VerdictText.rain(rain, time: s.fmt.time),
+                      systemImage: rain.kind?.contains("snow") == true ? "cloud.snow.fill" : "cloud.rain.fill")
+            }
             if let dew = s.verdict?.dew.first {
                 Label(compact ? "Dew from \(s.fmt.time(dew.from))" : VerdictText.dew(dew, time: s.fmt.time),
                       systemImage: dew.level == .frost ? "snowflake" : "drop.fill")
@@ -434,7 +439,9 @@ struct RectangularView: View {
                 if let clear = s.clearText {
                     Text(clear).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 }
-                if let dew = s.verdict?.dew.first {
+                if let rain = s.verdict?.rain {
+                    Text("\(rain.level == .likely ? "Rain likely" : "Chance of rain") from \(s.fmt.time(rain.from))").font(.caption2)
+                } else if let dew = s.verdict?.dew.first {
                     Text("Dew from \(s.fmt.time(dew.from))").font(.caption2)
                 } else if !s.lineup.isEmpty {
                     Text(s.lineup.joined(separator: " then ")).font(.caption2).lineLimit(1)

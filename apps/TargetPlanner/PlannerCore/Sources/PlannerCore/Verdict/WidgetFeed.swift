@@ -231,6 +231,7 @@ public struct NightFormatter: Sendable {
             parts.append("Top: " + top.prefix(2).map { t in t.filter.map { "\(t.name) with \($0)" } ?? t.name }
                 .joined(separator: " then ") + ".")
         }
+        if let rain = v.rain { parts.append(VerdictText.rain(rain, time: time) + ".") }
         if let dew = v.dew.first { parts.append("Dew from \(time(dew.from)).") }
         if let wind = v.wind { parts.append(VerdictText.wind(wind, time: time) + ".") }
         if let fetched = v.forecastFetchedAt { parts.append("Forecast \(Self.age(from: fetched, to: fireDate)).") }

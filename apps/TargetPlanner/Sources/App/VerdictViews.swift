@@ -54,6 +54,10 @@ struct VerdictCard: View {
                     Text("No forecast for tonight yet; times are from astronomy only.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                if let rain = v.rain {
+                    Label(VerdictText.rain(rain, time: fmt.time), systemImage: rain.kind?.contains("snow") == true ? "cloud.snow" : "cloud.rain")
+                        .foregroundStyle(rain.level == .likely ? Color.red : .orange)
+                }
                 ForEach(Array(v.dew.enumerated()), id: \.offset) { _, alert in
                     Label(VerdictText.dew(alert, time: fmt.time), systemImage: alert.level == .frost ? "snowflake" : "drop")
                         .foregroundStyle(alert.level == .watch ? Color.primary : .orange)
