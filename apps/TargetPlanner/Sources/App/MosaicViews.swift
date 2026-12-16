@@ -58,7 +58,7 @@ struct MosaicEditorSheet: View {
                     }
                 }
                 Section {
-                    let f = filter ?? (target.haR != nil ? ImagingFilter.d1 : .lQuad)
+                    let f = filter ?? model.defaultFilter(for: target)
                     if let per = model.estimate(target, rig: rig, level: .clean)[f] {
                         LabeledContent("Each panel to Clean with \(f.rawValue)", value: Scorer.formatHours(per))
                         LabeledContent("Whole mosaic", value: Scorer.formatHours(per * Double(spec.panels)))
@@ -71,7 +71,7 @@ struct MosaicEditorSheet: View {
                 }
                 Section {
                     Button("Add to plan as a mosaic", systemImage: "calendar.badge.plus") {
-                        message = model.addToPlan(target, filter: filter ?? (target.haR != nil ? .d1 : .lQuad), mosaic: spec)
+                        message = model.addToPlan(target, filter: filter ?? model.defaultFilter(for: target), mosaic: spec)
                     }
                     if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
                 }

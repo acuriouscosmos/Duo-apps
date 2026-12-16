@@ -112,7 +112,7 @@ struct AddCalibrationSheet: View {
                         ForEach(model.searchCatalog(search, limit: 12), id: \.id) { t in
                             Button {
                                 target = t
-                                filter = model.row(for: t.id)?.filter ?? (t.haR != nil ? .d1 : .lQuad)
+                                filter = model.defaultFilter(for: t)
                             } label: {
                                 HStack {
                                     KindIcon(kind: t.kind)
@@ -128,7 +128,7 @@ struct AddCalibrationSheet: View {
                         ForEach(model.settings.rigs) { Text($0.name).tag($0.id) }
                     }
                     Picker("Filter", selection: $filter) {
-                        ForEach(SNRModel.displayOrder) { Text($0.rawValue).tag($0) }
+                        ForEach(SNRModel.displayOrder.filter(\.hasModel)) { Text($0.rawValue).tag($0) }
                     }
                     Stepper("Hours integrated: \(hours, specifier: "%.2f")", value: $hours, in: 0.25...300, step: 0.25)
                     Picker("Level reached", selection: $level) {

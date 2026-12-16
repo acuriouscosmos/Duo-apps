@@ -185,12 +185,12 @@ struct HandPlanSheet: View {
     }
 
     private func filters(for id: String) -> [ImagingFilter] {
-        guard let t = model.target(id) else { return [.lQuad] }
-        return SNRModel.candidateFilters(emission: t.haR != nil)
+        guard let t = model.target(id) else { return [.uvIRCut] }
+        return model.planFilters(for: t)
     }
 
     private func add(_ t: Target) {
-        let f = model.row(for: t.id)?.filter ?? filters(for: t.id).first ?? .lQuad
+        let f = model.defaultFilter(for: t)
         entries.append(PlanEntry(targetID: t.id, targetName: t.displayName, filter: f))
     }
 

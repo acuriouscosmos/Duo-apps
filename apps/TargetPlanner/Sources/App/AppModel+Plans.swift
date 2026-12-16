@@ -48,6 +48,18 @@ extension AppModel {
         return e
     }
 
+    /// Filters a plan entry for this target can use: those in the wheel that pass its light, plus the IR pass
+    /// when it's in the wheel (logged only). Never empty.
+    func planFilters(for t: Target) -> [ImagingFilter] {
+        let wheel = settings.filtersInWheel
+        var out = SNRModel.candidateFilters(emission: t.haR != nil, available: wheel)
+        if wheel.contains(.irPass) { out.append(.irPass) }
+        return out.isEmpty ? [.uvIRCut] : out
+    }
+
+    /// The ranked filter for a target, else the first filter in the wheel that passes its light.
+    func defaultFilter(for t: Target) -> ImagingFilter { row(for: t.id)?.filter ?? planFilters(for: t)[0] }
+
     /// Moon illumination for the night on screen (now, before tracks exist).
     var nightMoonIllumination: Double { tracks?.context.moonIllumination ?? moonIllumination ?? 0 }
 

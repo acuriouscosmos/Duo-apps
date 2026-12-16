@@ -36,6 +36,7 @@ struct SettingsView: View {
 
                 SiteSection()
                 RigSection()
+                FilterWheelSection()
                 NotificationSection()
                 ThresholdsSection()
                 EstimateSection()
@@ -239,6 +240,28 @@ struct RigSection: View {
     }
 }
 
+/// Filters in the wheel: the ranking and estimates use only these (Jake, 2026-12-16).
+struct FilterWheelSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Section {
+            ForEach(SNRModel.displayOrder) { f in
+                Toggle(f.rawValue, isOn: Binding(
+                    get: { model.settings.filtersInWheel.contains(f) },
+                    set: { on in
+                        if on { model.settings.filtersInWheel.insert(f) } else { model.settings.filtersInWheel.remove(f) }
+                    }))
+            }
+        } header: {
+            Text("Filters in the wheel")
+        } footer: {
+            Text("Rankings and hour estimates use only these filters. The IR pass is for plans and logging; the app has no hour estimate for it. The UV/IR cut estimate is uncalibrated until you log finished projects with it.")
+        }
+    }
+}
+
 /// The daily verdict notification and the change alert.
 struct NotificationSection: View {
     @Environment(AppModel.self) private var model
@@ -266,7 +289,7 @@ struct NotificationSection: View {
         } header: {
             Text("Notifications")
         } footer: {
-            Text("One notification a day with the verdict, best window, top targets and dew. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), you get an alert straight away.")
+            Text("One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), you get an alert straight away.")
         }
     }
 }
@@ -288,8 +311,11 @@ struct ThresholdsSection: View {
             Stepper("GO: \(Int(t.wrappedValue.goRunMinutes)) minutes of Good", value: t.goRunMinutes, in: 30...360, step: 15)
             Stepper("MARGINAL: \(Int(t.wrappedValue.marginalRunMinutes)) minutes of Good or Fair", value: t.marginalRunMinutes,
                     in: 15...240, step: 15)
-            Stepper("Dew possible within \(Int(t.wrappedValue.dewWatch)) degrees", value: t.dewWatch, in: t.wrappedValue.dewWarning...10)
-            Stepper("Dew likely within \(Int(t.wrappedValue.dewWarning)) degrees", value: t.dewWarning, in: 1...t.wrappedValue.dewWatch)
+            Toggle("Dew warnings", isOn: t.dewWarnings)
+            if t.wrappedValue.dewWarnings {
+                Stepper("Dew possible within \(Int(t.wrappedValue.dewWatch)) degrees", value: t.dewWatch, in: t.wrappedValue.dewWarning...10)
+                Stepper("Dew likely within \(Int(t.wrappedValue.dewWarning)) degrees", value: t.dewWarning, in: 1...t.wrappedValue.dewWatch)
+            }
             windRow("FRA400 windy from", value: t.wideWindCaution, upTo: t.wrappedValue.wideWindNoGo)
             windRow("FRA400 too windy from", value: t.wideWindNoGo, from: t.wrappedValue.wideWindCaution)
             windRow("RC6 windy from", value: t.longWindCaution, upTo: t.wrappedValue.longWindNoGo)

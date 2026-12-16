@@ -50,6 +50,30 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
         }
     }
 
+    /// Hours captured with one filter for a plan entry.
+    public struct FilterHours: Codable, Sendable, Equatable {
+        public var filter: String
+        public var logged: Double
+        public var goal: Double?
+
+        public init(filter: String, logged: Double, goal: Double?) {
+            self.filter = filter
+            self.logged = logged
+            self.goal = goal
+        }
+
+        /// "D1 3.5 of 6 hours" or "L-Quad 2.25 hours".
+        public var text: String {
+            let l = FilterHours.hours(logged)
+            return goal.map { "\(filter) \(l) of \(FilterHours.hours($0)) hours" } ?? "\(filter) \(l) hours"
+        }
+
+        static func hours(_ h: Double) -> String {
+            let r = (h * 100).rounded() / 100
+            return r == r.rounded() ? String(Int(r)) : String(format: r * 10 == (r * 10).rounded() ? "%.1f" : "%.2f", r)
+        }
+    }
+
     /// One entry of the active plan tonight (spec, Widgets: plan blocks and logged hours).
     public struct FeedBlock: Codable, Sendable, Equatable {
         public var name: String
@@ -61,9 +85,13 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
         public var goalHours: Double?
         /// Why the entry has no block tonight.
         public var dropped: String?
+        /// Hours captured per filter, with the hours wanted when the entry has goals (Jake, 2026-12-16).
+        /// nil in feeds written before this.
+        public var filterHours: [FilterHours]?
 
         public init(name: String, filter: String, start: Date?, end: Date?, loggedHours: Double, goalHours: Double?,
-                    dropped: String?) {
+                    dropped: String?, filterHours: [FilterHours]? = nil) {
+            self.filterHours = filterHours
             self.name = name
             self.filter = filter
             self.start = start

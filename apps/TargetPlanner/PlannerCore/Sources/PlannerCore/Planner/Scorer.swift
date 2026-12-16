@@ -156,8 +156,8 @@ public enum Scorer {
             byFilter = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
                                               signalTransmission: track.transmission, options: options)
             if let mosaicSpec { byFilter = byFilter.mapValues { $0 * Double(mosaicSpec.panels) } }
-            // Fewest hours wins; ties keep the spec's order (D1, D2, L-Quad).
-            for f in SNRModel.candidateFilters(emission: target.haR != nil) {
+            // Fewest hours wins; ties keep the order D1, D2, UV/IR cut, L-Quad. Only filters in the wheel.
+            for f in SNRModel.candidateFilters(emission: target.haR != nil, available: options.filters) {
                 if let h = byFilter[f], clean == nil || h < clean! { filter = f; clean = h }
             }
         }

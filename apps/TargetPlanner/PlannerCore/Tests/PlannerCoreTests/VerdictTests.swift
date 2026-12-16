@@ -149,6 +149,25 @@ import Testing
         #expect(v.dew.map(\.level) == v.dew.map(\.level).sorted())
     }
 
+    /// Jake, 2026-12-16: dew warnings off by default (heaters always on); the Settings toggle brings them back.
+    @Test func dewWarningsOffByDefault() throws {
+        let f = try ForecastDecoder.decode(Fixture.data("forecast/v2-real-2026-12-13.json"))
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = Self.est
+        let ctx = NightContext(site: .home, day: cal.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 12))!,
+                               forecast: f)
+        #expect(!Thresholds().dewWarnings)
+        #expect(Verdict.evaluate(context: ctx, forecast: f, rig: .fra400, thresholds: Self.t).dew.isEmpty)
+        var on = Thresholds()
+        on.dewWarnings = true
+        let night = Verdict.evaluate(context: ctx, forecast: f, rig: .fra400, thresholds: on)
+        let direct = Verdict.dew(forecast: f, from: try #require(ctx.times.sunset), to: try #require(ctx.times.sunrise), thresholds: on)
+        #expect(night.dew == direct)
+        let saved = try JSONEncoder().encode(on)
+        #expect(try JSONDecoder().decode(Thresholds.self, from: saved).dewWarnings)
+        #expect(try !JSONDecoder().decode(Thresholds.self, from: Data("{}".utf8)).dewWarnings)
+    }
+
     /// Jake, 2026-12-16: say in words when the sky is clear (app and widgets).
     @Test func clearSpellsInWords() throws {
         let a = Self.firstFull

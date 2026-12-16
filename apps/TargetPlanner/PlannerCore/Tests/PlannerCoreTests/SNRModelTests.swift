@@ -52,10 +52,10 @@ import Testing
         // Hα-dominant HII: D1 wins. SII-rich, OIII-poor object: D2 can't beat D1 without OIII, still D1.
         let hii = TargetSignal(haR: 120, oiiiRatio: 0.15, siiRatio: 0.1)
         #expect(try #require(SNRModel.bestFilter(level: .clean, rig: .fra400, majorArcmin: 30, signal: hii, skyMu: 18.7)).filter == .d1)
-        // A galaxy only has the L-Quad.
+        // A galaxy only has the broadband filters; the wider UV/IR cut wins.
         let galaxy = TargetSignal(muV: 22.1)
-        #expect(SNRModel.candidateFilters(emission: false) == [.lQuad])
-        #expect(try #require(SNRModel.bestFilter(level: .clean, rig: .rc6, majorArcmin: 13.7, signal: galaxy, skyMu: 18.7)).filter == .lQuad)
+        #expect(SNRModel.candidateFilters(emission: false) == [.uvIRCut, .lQuad])
+        #expect(try #require(SNRModel.bestFilter(level: .clean, rig: .rc6, majorArcmin: 13.7, signal: galaxy, skyMu: 18.7)).filter == .uvIRCut)
         // No light in the band: nil rather than infinity.
         #expect(SNRModel.hours(level: .clean, rig: .rc6, filter: .d1, majorArcmin: 10, signal: galaxy, skyMu: 18.7) == nil)
     }
@@ -67,5 +67,50 @@ import Testing
                                                signalTransmission: 0.8))
         let moon = try #require(SNRModel.hours(level: .clean, rig: .fra400, filter: .d1, majorArcmin: 20, signal: sig, skyMu: 18.1))
         #expect(hazy > clear && moon > clear)
+    }
+}
+
+/// Jake, 2026-12-16: UV/IR cut and IR pass in the wheel, L-Quad out for a while.
+@Suite struct FilterWheelTests {
+    @Test func newFilters() throws {
+        let galaxy = TargetSignal(muV: 22.1)
+        let lq = try #require(SNRModel.hours(level: .clean, rig: .fra400, filter: .lQuad, majorArcmin: 13.7, signal: galaxy, skyMu: 18.7))
+        let uv = try #require(SNRModel.hours(level: .clean, rig: .fra400, filter: .uvIRCut, majorArcmin: 13.7, signal: galaxy, skyMu: 18.7))
+        // Signal and sky both grow with the band (300 against 170 nm): fewer hours, by about that ratio.
+        #expect(uv < lq && uv > lq * 170 / 300 * 0.95)
+        // The IR pass has no estimate, for any target; it isn't narrowband and never a candidate.
+        let hii = TargetSignal(haR: 120, oiiiRatio: 0.15, siiRatio: 0.1)
+        #expect(SNRModel.hours(level: .clean, rig: .fra400, filter: .irPass, majorArcmin: 30, signal: hii, skyMu: 18.7) == nil)
+        #expect(SNRModel.hours(level: .clean, rig: .fra400, filter: .irPass, majorArcmin: 30, signal: galaxy, skyMu: 18.7) == nil)
+        #expect(!ImagingFilter.irPass.isNarrowband && !ImagingFilter.uvIRCut.isNarrowband && ImagingFilter.d2.isNarrowband)
+        #expect(!ImagingFilter.irPass.hasModel)
+        #expect(SNRModel.candidateFilters(emission: true) == [.d1, .d2, .uvIRCut, .lQuad])
+        // Only what's in the wheel.
+        let wheel = PlannerSettings.defaultFilters
+        #expect(!wheel.contains(.lQuad) && wheel.contains(.irPass) && wheel.contains(.uvIRCut))
+        #expect(SNRModel.candidateFilters(emission: true, available: wheel) == [.d1, .d2, .uvIRCut])
+        #expect(SNRModel.candidateFilters(emission: false, available: wheel) == [.uvIRCut])
+        #expect(SNRModel.candidateFilters(emission: false, available: [.d1]) == [])
+    }
+
+    @Test func wheelLimitsEstimatesAndRanking() throws {
+        let m33 = Target(id: "M33", kind: .galaxy, raDeg: 23.5, decDeg: 30.7, majArcmin: 60, sbV: 23)
+        let options = EstimateOptions(filters: PlannerSettings.defaultFilters)
+        let byFilter = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: m33, skyMu: 18.7, options: options)
+        #expect(Set(byFilter.keys) == [.uvIRCut])
+        let all = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: m33, skyMu: 18.7, options: EstimateOptions())
+        #expect(Set(all.keys) == [.uvIRCut, .lQuad])
+    }
+
+    @Test func settingsKeepTheWheel() throws {
+        #expect(PlannerSettings().filtersInWheel == [.d1, .d2, .uvIRCut, .irPass])
+        var s = PlannerSettings()
+        s.filtersInWheel = [.d1, .lQuad]
+        let round = try JSONDecoder().decode(PlannerSettings.self, from: JSONEncoder().encode(s))
+        #expect(round.filtersInWheel == [.d1, .lQuad])
+        // Older files get the default; unknown names are skipped.
+        #expect(try JSONDecoder().decode(PlannerSettings.self, from: Data("{}".utf8)).filtersInWheel == PlannerSettings.defaultFilters)
+        let odd = try JSONDecoder().decode(PlannerSettings.self, from: Data(#"{"filtersInWheel":["D1","Hydrogen beta"]}"#.utf8))
+        #expect(odd.filtersInWheel == [.d1])
     }
 }

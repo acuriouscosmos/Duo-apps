@@ -122,9 +122,13 @@ public struct EstimateOptions: Sendable, Equatable {
     /// Rigs with mosaics turned on (spec, Rigs: Mosaics off by default). Their oversized targets are
     /// scored on the suggested mosaic's fill, with hours for every panel.
     public var mosaicRigIDs: Set<String>
+    /// Filters in the wheel; estimates and the ranking use only these (nil: all).
+    public var filters: Set<ImagingFilter>?
 
     public init(framesKept: Double = SNRModel.defaultFramesKept, measuredSII: [String: Double] = [:],
-                calibration: [CalibrationFamily: Double] = [:], mosaicRigIDs: Set<String> = []) {
+                calibration: [CalibrationFamily: Double] = [:], mosaicRigIDs: Set<String> = [],
+                filters: Set<ImagingFilter>? = nil) {
+        self.filters = filters
         self.framesKept = framesKept
         self.measuredSII = measuredSII
         self.calibration = calibration
@@ -157,7 +161,7 @@ extension SNRModel {
                                      signalTransmission: Double = 1, options: EstimateOptions) -> [ImagingFilter: Double] {
         let signal = target.signal(options: options)
         var out: [ImagingFilter: Double] = [:]
-        for f in candidateFilters(emission: signal.isEmission) {
+        for f in candidateFilters(emission: signal.isEmission, available: options.filters) {
             if let h = hours(level: level, rig: rig, filter: f, majorArcmin: target.majArcmin, signal: signal,
                              skyMu: skyMu, signalTransmission: signalTransmission,
                              kCal: options.kCal(rigID: rig.id, filter: f), framesKept: options.framesKept) {
@@ -167,6 +171,6 @@ extension SNRModel {
         return out
     }
 
-    /// Display order: D1, D2, L-Quad.
-    public static let displayOrder: [ImagingFilter] = [.d1, .d2, .lQuad]
+    /// Display order: D1, D2, UV/IR cut, IR pass, L-Quad.
+    public static let displayOrder: [ImagingFilter] = [.d1, .d2, .uvIRCut, .irPass, .lQuad]
 }

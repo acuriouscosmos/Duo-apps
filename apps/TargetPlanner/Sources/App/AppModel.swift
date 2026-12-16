@@ -54,7 +54,8 @@ final class AppModel {
     /// Overhead, measured SII ratios and calibration, as the estimates use them.
     var estimateOptions: EstimateOptions {
         EstimateOptions(framesKept: settings.framesKept, measuredSII: settings.measuredSII,
-                        calibration: Calibration.factors(userLog.calibration), mosaicRigIDs: settings.mosaicRigIDs)
+                        calibration: Calibration.factors(userLog.calibration), mosaicRigIDs: settings.mosaicRigIDs,
+                        filters: settings.filtersInWheel)
     }
 
     // Ranking
@@ -377,7 +378,10 @@ final class AppModel {
             let t = timings.first { $0.entryID == e.id }
             let p = progress(e, rigID: plan.rigID)
             return WidgetFeed.FeedBlock(name: e.displayName, filter: filterTonight(e).rawValue, start: t?.start,
-                                        end: t?.end, loggedHours: p.logged, goalHours: p.goal, dropped: t?.dropped?.label)
+                                        end: t?.end, loggedHours: p.logged, goalHours: p.goal, dropped: t?.dropped?.label,
+                                        filterHours: e.hoursByFilter.map {
+                                            WidgetFeed.FilterHours(filter: $0.filter.rawValue, logged: $0.logged, goal: $0.goal)
+                                        })
         }
     }
 

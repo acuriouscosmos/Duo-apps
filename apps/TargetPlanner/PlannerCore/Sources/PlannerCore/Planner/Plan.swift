@@ -86,6 +86,15 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
         return pool.max { remaining($0.filter) / $0.hours < remaining($1.filter) / $1.hours }!.filter
     }
 
+    /// Hours per filter for display: each goal with its hours captured; without goals, every filter logged
+    /// (the entry's filter first, shown even at 0).
+    public var hoursByFilter: [(filter: ImagingFilter, logged: Double, goal: Double?)] {
+        if !goals.isEmpty { return goals.map { ($0.filter, loggedHours(filter: $0.filter), $0.hours) } }
+        let used = Set(logs.map { $0.filter ?? filter })
+        let order = [filter] + SNRModel.displayOrder.filter { $0 != filter && used.contains($0) }
+        return order.map { ($0, loggedHours(filter: $0), nil) }
+    }
+
     public func loggedHours(panel: Int) -> Double { logs.filter { $0.panel == panel }.reduce(0) { $0 + $1.hours } }
 
     private static func sameNight(_ a: Date, _ b: Date) -> Bool { abs(a.timeIntervalSince(b)) < 3600 }

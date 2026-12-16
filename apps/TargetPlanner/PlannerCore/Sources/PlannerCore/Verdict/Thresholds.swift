@@ -10,6 +10,8 @@ public struct Thresholds: Codable, Sendable, Equatable {
     public var marginalRunMinutes = 60.0   // Good-or-Fair run for MARGINAL
     public var dewWatch = 5.0              // dew-point depression, °C, at or below
     public var dewWarning = 3.0
+    /// Dew warnings on the card, widgets and notifications. Off by default (Jake, 2026-12-16: heaters always on).
+    public var dewWarnings = false
     /// Wind, m/s (sustained): wide-field rigs and long-focus rigs (finer than 1.5″/px).
     public var wideWindCaution = 6.7
     public var wideWindNoGo = 9.0
@@ -20,7 +22,7 @@ public struct Thresholds: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case goodCloud, fairCloud, goodTransparency, fairTransparency, goRunMinutes, marginalRunMinutes,
-             dewWatch, dewWarning, wideWindCaution, wideWindNoGo, longWindCaution, longWindNoGo
+             dewWatch, dewWarning, dewWarnings, wideWindCaution, wideWindNoGo, longWindCaution, longWindNoGo
     }
 
     public init(from decoder: Decoder) throws {
@@ -37,6 +39,7 @@ public struct Thresholds: Codable, Sendable, Equatable {
         try v(.marginalRunMinutes, \.marginalRunMinutes)
         try v(.dewWatch, \.dewWatch)
         try v(.dewWarning, \.dewWarning)
+        if let x = try c.decodeIfPresent(Bool.self, forKey: .dewWarnings) { t.dewWarnings = x }
         try v(.wideWindCaution, \.wideWindCaution)
         try v(.wideWindNoGo, \.wideWindNoGo)
         try v(.longWindCaution, \.longWindCaution)

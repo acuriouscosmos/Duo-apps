@@ -326,7 +326,7 @@ public enum Verdict {
 
         return NightVerdict(level: level(classes, stepMinutes: step, thresholds: t), bestWindow: window,
                             goodHours: good,
-                            dew: dew(forecast: f, from: nightStart, to: nightEnd, thresholds: t),
+                            dew: t.dewWarnings ? dew(forecast: f, from: nightStart, to: nightEnd, thresholds: t) : [],
                             wind: wind(forecast: f, from: c.darkStart ?? nightStart, to: c.darkEnd ?? nightEnd,
                                        rig: rig, thresholds: t),
                             forecastFetchedAt: fetchedAt, hours: marks,

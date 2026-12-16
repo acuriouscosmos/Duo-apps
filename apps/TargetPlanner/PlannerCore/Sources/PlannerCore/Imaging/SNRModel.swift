@@ -5,9 +5,15 @@ public enum ImagingFilter: String, Codable, Sendable, CaseIterable, Identifiable
     case lQuad = "L-Quad"
     case d1 = "D1"
     case d2 = "D2"
+    /// True broadband (Jake, 2026-12-16: replaces the L-Quad in the wheel).
+    case uvIRCut = "UV/IR cut"
+    /// 807 to 1000 nm. Plans and logging only: the hour model has no estimate for it.
+    case irPass = "IR pass"
 
     public var id: String { rawValue }
-    public var isNarrowband: Bool { self != .lQuad }
+    public var isNarrowband: Bool { self == .d1 || self == .d2 }
+    /// The hour model covers it (everything but the IR pass).
+    public var hasModel: Bool { self != .irPass }
 }
 
 /// Result levels: SNR on one resolution element at a fraction of the mean surface brightness.
@@ -68,13 +74,23 @@ public enum SNRModel {
         switch filter {
         case .d1: [(.ha, 8.5, 0.85), (.oiii, 6.5, 0.85)]
         case .d2: [(.sii, 8.5, 0.85), (.oiii, 6.5, 0.85)]
-        case .lQuad: []
+        case .lQuad, .uvIRCut, .irPass: []
         }
     }
 
     static let lQuadBandwidth = 170.0
     static let lQuadContinuumEta = 0.23
     static let lQuadLineT = 0.92
+
+    /// Broadband filters: (bandwidth nm, continuum efficiency, line transmission). The UV/IR cut passes
+    /// 400 to 700 nm with the L-Quad's mean efficiency (uncalibrated until logged projects say otherwise).
+    static func broadband(_ filter: ImagingFilter) -> (bandwidth: Double, eta: Double, lineT: Double)? {
+        switch filter {
+        case .lQuad: (lQuadBandwidth, lQuadContinuumEta, lQuadLineT)
+        case .uvIRCut: (300, lQuadContinuumEta, 0.95)
+        default: nil
+        }
+    }
 
     /// Side of the resolution element in arc-seconds.
     public static func elementArcsec(majorArcmin: Double, rig: Rig) -> Double {
@@ -95,16 +111,16 @@ public enum SNRModel {
 
         var sky = 0.0
         var s0 = 0.0
-        if filter == .lQuad {
-            sky = skyPerNm * common * lQuadBandwidth * lQuadContinuumEta
+        if let b = broadband(filter) {
+            sky = skyPerNm * common * b.bandwidth * b.eta
             if let mu = signal.muV {
-                s0 += photonsV0 * pow(10, -0.4 * mu) * common * lQuadBandwidth * lQuadContinuumEta
+                s0 += photonsV0 * pow(10, -0.4 * mu) * common * b.bandwidth * b.eta
             }
             if let ha = signal.haR {
                 let lines: [(Line, Double)] = [(.ha, ha), (.oiii, ha * signal.oiiiRatio),
                                                (.sii, ha * signal.siiRatio), (.hb, ha / 2.86)]
                 for (line, r) in lines where r > 0 {
-                    s0 += r * rayleigh * common * lQuadLineT * eta(line)
+                    s0 += r * rayleigh * common * b.lineT * eta(line)
                 }
             }
         } else {
@@ -128,8 +144,10 @@ public enum SNRModel {
     }
 
     /// Filters the model tries for a target (spec, Scoring: filter choice).
-    public static func candidateFilters(emission: Bool) -> [ImagingFilter] {
-        emission ? [.d1, .d2, .lQuad] : [.lQuad]
+    /// Ties keep this order. `available`: the filters in the wheel (nil: all).
+    public static func candidateFilters(emission: Bool, available: Set<ImagingFilter>? = nil) -> [ImagingFilter] {
+        let all: [ImagingFilter] = emission ? [.d1, .d2, .uvIRCut, .lQuad] : [.uvIRCut, .lQuad]
+        return available.map { a in all.filter { a.contains($0) } } ?? all
     }
 
     /// The filter with the fewest hours to `level`, and those hours.

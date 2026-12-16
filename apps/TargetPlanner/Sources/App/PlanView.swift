@@ -325,7 +325,10 @@ struct FilterGoalsSheet: View {
                 if let plan = model.userLog.plans.first(where: { $0.id == planID }),
                    let entry = plan.entries.first(where: { $0.id == entryID }) {
                     Section {
-                        ForEach(SNRModel.displayOrder) { f in
+                        ForEach(SNRModel.displayOrder.filter { f in
+                            model.settings.filtersInWheel.contains(f) || entry.hourGoals?[f.rawValue] != nil
+                                || entry.loggedHours(filter: f) > 0
+                        }) { f in
                             let goal = entry.hourGoals?[f.rawValue]
                             let isOnlyGoal = goal != nil && entry.goals.count == 1
                             Toggle(isOn: Binding(get: { goal != nil }, set: { on in

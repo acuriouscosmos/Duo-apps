@@ -32,7 +32,7 @@ import Testing
         let b = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: snr, skyMu: 18.7, options: rich)
         #expect(try #require(b[.d2]) < (try #require(a[.d2])))
         #expect(b[.d1] == a[.d1])
-        #expect(Set(a.keys) == [.d1, .d2, .lQuad])
+        #expect(Set(a.keys) == [.d1, .d2, .uvIRCut, .lQuad])
     }
 
     @Test func framesKeptScalesHours() throws {
