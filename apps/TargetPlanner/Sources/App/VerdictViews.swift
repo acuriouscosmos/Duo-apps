@@ -37,6 +37,11 @@ struct VerdictCard: View {
                     Spacer()
                     Text(model.rig.id).font(.subheadline).foregroundStyle(.secondary)
                 }
+                if let clear = VerdictText.clear(v.clear, time: fmt.time) {
+                    Label(clear, systemImage: v.clear?.isEmpty == false ? "moon.stars" : "cloud.fill")
+                        .font(.headline)
+                        .foregroundStyle(v.clear?.isEmpty == false ? Color.green : .secondary)
+                }
                 if let w = v.bestWindow {
                     LabeledContent(v.level == nil ? "Moon down" : "Best window", value: fmt.window(w))
                 }

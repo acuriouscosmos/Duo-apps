@@ -127,6 +127,9 @@ struct WidgetState {
         }
     }
     var windowText: String? { verdict?.bestWindow.map(fmt.window) }
+    /// "Clear from 11:00 PM" and the like (VerdictText.clear); nil without a forecast.
+    var clearText: String? { VerdictText.clear(verdict?.clear, time: fmt.time) }
+    var hasClearSpell: Bool { verdict?.clear?.isEmpty == false }
     var moonText: String { "Moon \(Int(((feed?.moonIllumination ?? 0) * 100).rounded()))%" }
     var ageText: String? { verdict?.forecastFetchedAt.map { "Forecast " + NightFormatter.age(from: $0, to: entry.date) } }
     var top: [WidgetFeed.FeedTarget] { rig?.top ?? [] }
@@ -225,6 +228,13 @@ struct SmallView: View {
                 ProblemView(text: problem)
             } else {
                 VerdictBlock(s: s)
+                if let clear = s.clearText {
+                    Text(clear)
+                        .font(.caption.bold())
+                        .foregroundStyle(s.hasClearSpell ? Color.green : .white.opacity(0.7))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                }
                 Spacer(minLength: 0)
                 Label(s.moonText, systemImage: "moon.fill").font(.caption).foregroundStyle(.white)
             }
@@ -347,6 +357,11 @@ struct WarningLines: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
+            if let clear = s.clearText {
+                Label(clear, systemImage: s.hasClearSpell ? "moon.stars.fill" : "cloud.fill")
+                    .foregroundStyle(s.hasClearSpell ? Color.green : .white.opacity(0.7))
+                    .minimumScaleFactor(0.8)
+            }
             if let dew = s.verdict?.dew.first {
                 Label(compact ? "Dew from \(s.fmt.time(dew.from))" : VerdictText.dew(dew, time: s.fmt.time),
                       systemImage: dew.level == .frost ? "snowflake" : "drop.fill")
@@ -416,11 +431,13 @@ struct RectangularView: View {
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                if !s.lineup.isEmpty {
-                    Text(s.lineup.joined(separator: " then ")).font(.caption).lineLimit(1)
+                if let clear = s.clearText {
+                    Text(clear).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 if let dew = s.verdict?.dew.first {
                     Text("Dew from \(s.fmt.time(dew.from))").font(.caption2)
+                } else if !s.lineup.isEmpty {
+                    Text(s.lineup.joined(separator: " then ")).font(.caption2).lineLimit(1)
                 }
             }
         }
@@ -457,9 +474,13 @@ struct InlineView: View {
         if let problem = s.problem {
             Text(problem)
         } else {
-            let start = s.verdict?.bestWindow.map { " " + s.fmt.time($0.start) } ?? ""
-            let dew = s.verdict?.dew.first.map { " · dew \(s.fmt.time($0.from))" } ?? ""
-            Text(s.levelText + start + dew)
+            if let clear = s.clearText {
+                Text(s.levelText + " · " + clear)
+            } else {
+                let start = s.verdict?.bestWindow.map { " " + s.fmt.time($0.start) } ?? ""
+                let dew = s.verdict?.dew.first.map { " · dew \(s.fmt.time($0.from))" } ?? ""
+                Text(s.levelText + start + dew)
+            }
         }
     }
 }

@@ -221,6 +221,7 @@ public struct NightFormatter: Sendable {
         var parts: [String] = []
         let level = v.level?.rawValue ?? "No forecast"
         if let w = v.bestWindow { parts.append("\(level), \(window(w)).") } else { parts.append("\(level).") }
+        if let clear = VerdictText.clear(v.clear, time: time) { parts.append(clear + ".") }
         let blocks = plan.filter { $0.start != nil }
         if !blocks.isEmpty {
             parts.append("Plan: " + blocks.map { b in
@@ -250,7 +251,9 @@ extension WidgetFeed {
                                                         hourClass: $0 < 7 ? .good : .fair, cloud: $0 < 7 ? 5 : 30) }
         let verdict = NightVerdict(level: .go, bestWindow: TimeWindow(start: dusk, end: dusk.addingTimeInterval(7 * 3600)),
                                    goodHours: 7, dew: [DewAlert(level: .watch, from: dusk.addingTimeInterval(4 * 3600))],
-                                   wind: nil, forecastFetchedAt: now.addingTimeInterval(-3600), hours: hours)
+                                   wind: nil, forecastFetchedAt: now.addingTimeInterval(-3600), hours: hours,
+                                   clear: [ClearSpell(window: TimeWindow(start: dusk, end: dusk.addingTimeInterval(7 * 3600)),
+                                                      fromDark: true, untilDawn: false)])
         let top = [FeedTarget(id: "NGC6888", name: "NGC 6888", commonName: "Crescent Nebula", filter: "D1", score: 92,
                               transit: dusk, usableHours: 3.5),
                    FeedTarget(id: "Sh2-129", name: "Sh2-129", commonName: nil, filter: "D1", score: 88,

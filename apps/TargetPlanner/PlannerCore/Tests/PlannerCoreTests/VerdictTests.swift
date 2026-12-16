@@ -149,6 +149,54 @@ import Testing
         #expect(v.dew.map(\.level) == v.dew.map(\.level).sorted())
     }
 
+    /// Jake, 2026-12-16: say in words when the sky is clear (app and widgets).
+    @Test func clearSpellsInWords() throws {
+        let a = Self.firstFull
+        let fmt = NightFormatter(timeZone: Self.est)
+        // Clear all night.
+        let clear = Self.forecast()
+        let all = Verdict.evaluate(context: Self.context(clear), forecast: clear, rig: .fra400, thresholds: Self.t)
+        let spells = try #require(all.clear)
+        #expect(spells.count == 1 && spells[0].fromDark && spells[0].untilDawn)
+        #expect(VerdictText.clear(all.clear, time: fmt.time) == "Clear all night")
+
+        // Two clear hours in a cloudy night: "Clear <hour a> to <hour a + 2>".
+        let two = Self.forecast(cloud: { $0 == a || $0 == a + 1 ? 5 : 80 })
+        let v2 = Verdict.evaluate(context: Self.context(two), forecast: two, rig: .fra400, thresholds: Self.t)
+        let s2 = try #require(v2.clear)
+        #expect(s2.count == 1 && !s2[0].fromDark && !s2[0].untilDawn)
+        #expect(abs(s2[0].window.start.timeIntervalSince(two.date(ofHour: a))) < 300)
+        #expect(abs(s2[0].window.end.timeIntervalSince(two.date(ofHour: a + 2))) < 300)
+        #expect(VerdictText.clear(v2.clear, time: fmt.time)
+                == "Clear \(fmt.time(s2[0].window.start)) to \(fmt.time(s2[0].window.end))")
+
+        // Cloudy from hour a + 2 on: "Clear until …". Clearing at hour a + 4: "… then from …".
+        let breaks = Self.forecast(cloud: { $0 == a + 2 || $0 == a + 3 ? 90 : 0 })
+        let v3 = Verdict.evaluate(context: Self.context(breaks), forecast: breaks, rig: .fra400, thresholds: Self.t)
+        let s3 = try #require(v3.clear)
+        #expect(s3.count == 2 && s3[0].fromDark && s3[1].untilDawn)
+        #expect(VerdictText.clear(v3.clear, time: fmt.time)
+                == "Clear until \(fmt.time(s3[0].window.end)), then from \(fmt.time(s3[1].window.start))")
+
+        // Thin cloud (Fair, 30%) is not clear; cloud-level transparency is not clear either.
+        let thin = Self.forecast(cloud: { _ in 30 })
+        let opaque = Self.forecast(transparency: { _ in 27 })
+        for f in [thin, opaque] {
+            let v = Verdict.evaluate(context: Self.context(f), forecast: f, rig: .fra400, thresholds: Self.t)
+            #expect(v.clear == [])
+            #expect(VerdictText.clear(v.clear, time: fmt.time) == "No clear spells after dark")
+        }
+
+        // Without a forecast there's nothing to say.
+        let none = Verdict.evaluate(context: Self.night, forecast: nil, rig: .fra400, thresholds: Self.t)
+        #expect(none.clear == nil && VerdictText.clear(none.clear, time: fmt.time) == nil)
+        // Old feeds without the field still decode.
+        var old = all
+        old.clear = nil
+        let data = try JSONEncoder().encode(old)
+        #expect(try JSONDecoder().decode(NightVerdict.self, from: data).clear == nil)
+    }
+
     @Test func wordsNotAbbreviations() {
         #expect(VerdictText.compass(0) == "north")
         #expect(VerdictText.compass(292.5) == "west-northwest")

@@ -74,6 +74,21 @@ public struct WindAlert: Codable, Sendable, Equatable {
     }
 }
 
+/// A clear spell in the dark window (Jake, 2026-12-16: say in words when the sky is clear).
+public struct ClearSpell: Codable, Sendable, Equatable {
+    public var window: TimeWindow
+    /// Starts when darkness does.
+    public var fromDark: Bool
+    /// Lasts until darkness ends.
+    public var untilDawn: Bool
+
+    public init(window: TimeWindow, fromDark: Bool, untilDawn: Bool) {
+        self.window = window
+        self.fromDark = fromDark
+        self.untilDawn = untilDawn
+    }
+}
+
 /// One night's verdict for a rig (spec, Go/no-go, best window, dew and wind).
 public struct NightVerdict: Codable, Sendable, Equatable {
     /// nil when no forecast covers the night (astronomy only).
@@ -86,6 +101,8 @@ public struct NightVerdict: Codable, Sendable, Equatable {
     public var forecastFetchedAt: Date?
     /// Class per hour of the dark window (hour start, class), for the conditions strip.
     public var hours: [HourMark]
+    /// Clear spells in the dark window, in order; nil without a forecast (and in feeds written before this).
+    public var clear: [ClearSpell]?
 
     public struct HourMark: Codable, Sendable, Equatable {
         public var start: Date
@@ -100,7 +117,8 @@ public struct NightVerdict: Codable, Sendable, Equatable {
     }
 
     public init(level: VerdictLevel?, bestWindow: TimeWindow?, goodHours: Double, dew: [DewAlert], wind: WindAlert?,
-                forecastFetchedAt: Date?, hours: [HourMark]) {
+                forecastFetchedAt: Date?, hours: [HourMark], clear: [ClearSpell]? = nil) {
+        self.clear = clear
         self.level = level
         self.bestWindow = bestWindow
         self.goodHours = goodHours
@@ -175,6 +193,39 @@ public enum Verdict {
             i = j
         }
         return best
+    }
+
+    /// Shortest clear spell worth naming, and the longest cloudy gap bridged inside one (in 5-minute steps).
+    static let clearMinimumSteps = 6, clearGapSteps = 3
+
+    /// Clear spells over the dark grid: cloud at or below the Good limit and no cloud-level transparency
+    /// (Scorer.cloudTransparency). Steps past the forecast are not clear. Gaps of 15 minutes or less are
+    /// bridged; spells under 30 minutes are dropped.
+    public static func clearSpells(context c: NightContext, forecast f: Forecast, thresholds t: Thresholds) -> [ClearSpell] {
+        let step = NightContext.stepMinutes * 60
+        let flags: [Bool] = c.steps.map { date in
+            guard f.hourIndex(for: date) != nil, let cloud = f.value(.cloudCover, at: date) else { return false }
+            let tr = f.value(.transparency, at: date)
+            return cloud <= t.goodCloud && (tr ?? 0) < Scorer.cloudTransparency
+        }
+        var runs: [Range<Int>] = []
+        var i = 0
+        while i < flags.count {
+            guard flags[i] else { i += 1; continue }
+            var j = i
+            while j < flags.count, flags[j] { j += 1 }
+            if let last = runs.last, i - last.upperBound <= clearGapSteps {
+                runs[runs.count - 1] = last.lowerBound..<j
+            } else {
+                runs.append(i..<j)
+            }
+            i = j
+        }
+        return runs.filter { $0.count >= clearMinimumSteps }.map { r in
+            ClearSpell(window: TimeWindow(start: c.steps[r.lowerBound],
+                                          end: c.steps[r.upperBound - 1].addingTimeInterval(step)),
+                       fromDark: r.lowerBound == 0, untilDawn: r.upperBound == c.steps.count)
+        }
     }
 
     /// The forecast hour containing `date`, or hour 0 when the forecast starts later.
@@ -265,7 +316,8 @@ public enum Verdict {
                             dew: dew(forecast: f, from: nightStart, to: nightEnd, thresholds: t),
                             wind: wind(forecast: f, from: c.darkStart ?? nightStart, to: c.darkEnd ?? nightEnd,
                                        rig: rig, thresholds: t),
-                            forecastFetchedAt: fetchedAt, hours: marks)
+                            forecastFetchedAt: fetchedAt, hours: marks,
+                            clear: clearSpells(context: c, forecast: f, thresholds: t))
     }
 }
 
@@ -287,6 +339,24 @@ public enum VerdictText {
         case .warning: "Dew likely from \(time(alert.from)); heaters high"
         case .frost: "Frost risk from \(time(alert.from))"
         }
+    }
+
+    /// "Clear all night", "Clear from 11:00 PM", "Clear until 1:30 AM", "Clear 11:00 PM to 3:00 AM",
+    /// "Clear until 10:30 PM, then from 2:00 AM", "No clear spells after dark"; nil without a forecast.
+    public static func clear(_ spells: [ClearSpell]?, time: (Date) -> String) -> String? {
+        guard let spells else { return nil }
+        if spells.isEmpty { return "No clear spells after dark" }
+        func phrase(_ s: ClearSpell) -> String {
+            switch (s.fromDark, s.untilDawn) {
+            case (true, true): "all night"
+            case (true, false): "until \(time(s.window.end))"
+            case (false, true): "from \(time(s.window.start))"
+            case (false, false): "\(time(s.window.start)) to \(time(s.window.end))"
+            }
+        }
+        var parts = spells.prefix(2).map(phrase)
+        if spells.count > 2 { parts.append("more later") }
+        return "Clear " + parts.joined(separator: ", then ")
     }
 
     public static func wind(_ alert: WindAlert, time: (Date) -> String) -> String {
