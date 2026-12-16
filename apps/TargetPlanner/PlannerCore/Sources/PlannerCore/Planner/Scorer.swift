@@ -85,6 +85,9 @@ public enum Scorer {
     /// C is scaled by this when the target's brightness is a type default rather than a catalog value
     /// (most dark nebulae, faint LBN, Abell PNe), so guesses don't crowd out measured targets.
     public static let estimatePenalty = 0.5
+    /// Share of the Moon's added sky brightness that counts against a D1 or D2 block when planning (Jake,
+    /// 2026-12-16: the dual-band filters cut moonglow well). Adjustable in Settings.
+    public static let narrowbandMoonlight = 0.25
     static let weights = (t: 0.35, f: 0.25, c: 0.30, s: 0.10)
 
     /// Cloud weight from cloud cover %: 1 at ≤ 10, 0 at ≥ 60, linear between.
@@ -466,14 +469,20 @@ struct StepPrep {
 extension NightTracks {
     /// Planner inputs for some targets on this night (spec, Plan my night): per step, the altitude
     /// weight × cloud weight, and that × the sky factor (moonless zenith flux / flux at the target, ≤ 1).
-    public static func planTracks(for targets: [Target], in c: NightContext) -> [PlanTrack] {
+    /// `filters` (same order as `targets`, may be shorter): a D1 or D2 entry counts only `narrowbandMoonlight`
+    /// of the moonlight; other filters (or none) count all of it.
+    public static func planTracks(for targets: [Target], filters: [ImagingFilter?] = [], in c: NightContext,
+                                  narrowbandMoonlight: Double = Scorer.narrowbandMoonlight) -> [PlanTrack] {
         let prep = StepPrep(c)
-        return targets.map { prep.planTrack(for: $0) }
+        return targets.enumerated().map { i, t in
+            let narrow = i < filters.count && filters[i]?.isNarrowband == true
+            return prep.planTrack(for: t, moonScale: narrow ? min(max(narrowbandMoonlight, 0), 1) : 1)
+        }
     }
 }
 
 extension StepPrep {
-    func planTrack(for target: Target) -> PlanTrack {
+    func planTrack(for target: Target, moonScale: Double = 1) -> PlanTrack {
         let c = context
         let p = apparentPlace(target)
         let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
@@ -490,7 +499,8 @@ extension StepPrep {
             usable.append(w)
             guard w > 0 else { value.append(0); continue }
             let x = HorizonMath.airmass(apparentAltitude: alt)
-            let sky = zenithFlux * x.squareRoot() + (sep.map { moonFlux(step: i, separation: $0, targetAltitude: alt) } ?? 0)
+            let moon = sep.map { moonFlux(step: i, separation: $0, targetAltitude: alt) } ?? 0
+            let sky = zenithFlux * x.squareRoot() + moonScale * moon
             value.append(w * min(1, zenithFlux / sky))
         }
         // Transit: hour angle 0 inside the night.

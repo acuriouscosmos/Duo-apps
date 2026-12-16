@@ -274,6 +274,10 @@ final class AppModel {
         let options = estimateOptions
         let plan = userLog.activePlan
         let planTargets = plan?.entries.compactMap { catalogIndex[$0.targetID] } ?? []
+        let planFilters: [ImagingFilter?] = plan?.entries.compactMap { e in
+            catalogIndex[e.targetID].map { _ in filterTonight(e) }
+        } ?? []
+        let moonlight = settings.narrowbandMoonlight
         let tonightTracks = nightOffset == 0 ? tracks : nil
         let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
         // Candidates for the following nights' top targets: the best 300 of the list on screen.
@@ -305,7 +309,7 @@ final class AppModel {
             let config = PlannerConfig(meridianFlip: settings.meridianFlipLoss)
             var tonight: TonightPlan?
             if let plan {
-                let tracks = NightTracks.planTracks(for: planTargets, in: c)
+                let tracks = NightTracks.planTracks(for: planTargets, filters: planFilters, in: c, narrowbandMoonlight: moonlight)
                 let timings = plan.timings(tracks: tracks, steps: c.steps, config: config)
                 tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: tracks, timings: timings)
             }
@@ -330,7 +334,8 @@ final class AppModel {
                 let cloudFrom = max(now, (nc.times.sunset ?? nextDay).addingTimeInterval(-6 * 3600))
                 let feed = WidgetFeed.make(context: nc, forecast: forecast, now: now, activeRigID: settings.activeRigID,
                                            rigs: nrigs, cloudFrom: cloudFrom)
-                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, in: nc),
+                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, filters: planFilters, in: nc,
+                                                                               narrowbandMoonlight: moonlight),
                                                     steps: nc.steps, config: config) }
                 following.append((feed, timings))
             }

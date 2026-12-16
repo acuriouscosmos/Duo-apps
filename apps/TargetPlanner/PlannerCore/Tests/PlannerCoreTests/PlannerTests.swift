@@ -287,3 +287,31 @@ import Testing
         #expect(round == withGoals)
     }
 }
+
+/// Jake, 2026-12-16: plans count less moonlight against D1 and D2 blocks.
+@Suite struct NarrowbandMoonTests {
+    @Test func dualBandBlocksSufferLessFromTheMoon() throws {
+        // Near full Moon (2026-12-24), M42 a few tens of degrees from it.
+        let tz = TimeZone(identifier: "America/New_York")!
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let c = NightContext(site: .home, day: cal.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 12))!)
+        let m42 = Target(id: "M42", kind: .emission, raDeg: 83.82, decDeg: -5.39, majArcmin: 65, haR: 1000)
+        let t = NightTracks.planTracks(for: [m42, m42, m42, m42], filters: [.uvIRCut, .d1, nil, .d1], in: c,
+                                       narrowbandMoonlight: 0.25)
+        let sums = t.map { $0.value.reduce(0, +) }
+        #expect(sums[1] > sums[0] * 1.2)                 // D1 scores clearly higher under the Moon
+        #expect(sums[2] == sums[0])                      // no filter = broadband
+        #expect(t[1].usable == t[0].usable)              // usable time itself doesn't change
+        let full = NightTracks.planTracks(for: [m42], filters: [.d1], in: c, narrowbandMoonlight: 1)
+        #expect(full[0].value == t[0].value)             // 100% treats D1 like broadband
+        let dark = NightTracks.planTracks(for: [m42], filters: [.d1], in: c, narrowbandMoonlight: 0)
+        #expect(dark[0].value.reduce(0, +) >= sums[1])
+    }
+
+    @Test func settingDecodes() throws {
+        #expect(PlannerSettings().narrowbandMoonlight == 0.25)
+        let s = try JSONDecoder().decode(PlannerSettings.self, from: Data(#"{"narrowbandMoonlight":0.4}"#.utf8))
+        #expect(s.narrowbandMoonlight == 0.4)
+    }
+}
