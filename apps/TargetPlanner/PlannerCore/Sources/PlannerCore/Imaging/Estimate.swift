@@ -2,18 +2,20 @@ import Foundation
 
 /// Where a target's SII/Hα ratio came from (spec, Target brightness inputs: first match wins).
 public enum RatioSource: String, Codable, Sendable {
-    case measured, literature, typeDefault
+    case measured, survey, literature, typeDefault
 
     public var label: String {
         switch self {
         case .measured: "your measurement"
+        case .survey: "the Northern Sky Narrowband Survey"
         case .literature: "published value"
         case .typeDefault: "estimate for this type"
         }
     }
 }
 
-/// SII/Hα ratios: the user's own measurement, then a published value, then a value by class.
+/// SII/Hα ratios: the user's own measurement, then the survey measurement (when both lines are measured
+/// well enough), then a published value, then a value by class (Jake, 2026-12-17: survey before literature).
 public enum SIIRatio {
     /// Wolf-Rayet shells (class default 0.3).
     static let wolfRayetShells: Set<String> = ["NGC6888", "NGC2359", "Sh2-308", "NGC3199", "NGC6164"]
@@ -32,6 +34,7 @@ public enum SIIRatio {
     /// The ratio and its source. `measured` holds the user's values by target id.
     public static func resolve(_ t: Target, measured: [String: Double] = [:]) -> (ratio: Double, source: RatioSource) {
         if let m = measured[t.id] { return (m, .measured) }
+        if let s = t.survey?.siiRatio { return (s, .survey) }
         if let lit = SIILiterature.value(for: t) { return (lit.ratio, .literature) }
         return (typeDefault(t), .typeDefault)
     }

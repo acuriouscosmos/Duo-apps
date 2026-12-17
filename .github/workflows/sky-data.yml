@@ -57,26 +57,28 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p "$SRC"
-          viz="https://vizier.cds.unistra.fr/viz-bin/asu-tsv"
-          curl -sS -L --max-time 180 -A "$UA" -o "$SRC/vizier-green-VII-297.tsv" \
-            "$viz?-source=VII/297/gcat&-out.max=unlimited&-out.all=1"
-          curl -sS -L --max-time 180 -A "$UA" -o "$SRC/vizier-dobashi-J-PASJ-57-S1.tsv" \
-            "$viz?-source=J/PASJ/57/S1&-out.max=unlimited&-out.all=1"
-          # Green's catalogue home page (2024 version): keep the page and its summary listing.
+          # VizieR's asu-tsv answered "Page unavailable" (run 50059379268); the CDS FTP mirror serves the raw files.
+          rm -f "$SRC"/vizier-*.tsv
+          cds="https://cdsarc.cds.unistra.fr/ftp"
+          mkdir -p "$SRC/green" "$SRC/dobashi"
+          for f in ReadMe gcat.dat; do curl -sS -L --fail --max-time 120 -A "$UA" -o "$SRC/green/$f" "$cds/VII/297/$f" || true; done
+          curl -sS -L --fail --max-time 120 -A "$UA" -o "$SRC/dobashi/ReadMe" "$cds/J/PASJ/57/S1/ReadMe" || true
+          # Data files named in the ReadMe's file table (lines like "table8.dat  ...").
+          grep -oE '^[a-z0-9_]+\.dat' "$SRC/dobashi/ReadMe" 2>/dev/null | sort -u | while read -r f; do
+            curl -sS -L --fail --max-time 300 -A "$UA" -o "$SRC/dobashi/$f" "$cds/J/PASJ/57/S1/$f" || \
+            curl -sS -L --fail --max-time 300 -A "$UA" -o "$SRC/dobashi/$f.gz" "$cds/J/PASJ/57/S1/$f.gz" || true
+          done
+          # Green's catalogue home page (2024 version, 310 SNRs): keep the page's link list for the next step.
           base="https://www.mrao.cam.ac.uk/projects/surveys/snrs/"
-          curl -sS -L --max-time 120 -A "$UA" -o /tmp/green-index.html "$base"
-          grep -o 'href="[^"]*"' /tmp/green-index.html | sed 's/href="//; s/"$//' | sort -u | tee /tmp/green-links.txt
-          link=$(grep -i 'list' /tmp/green-links.txt | grep -vi 'possible' | head -1)
-          if [ -n "$link" ]; then
-            case "$link" in http*) url="$link" ;; *) url="$base$link" ;; esac
-            curl -sS -L --max-time 120 -A "$UA" -o "$SRC/green-2024-summary.html" "$url"
-          fi
+          curl -sS -L --max-time 120 -A "$UA" -o /tmp/green-index.html "$base" || true
+          grep -oiE 'href="?[^" >]+' /tmp/green-index.html | sed -E 's/^href="?//I' | sort -u > tools/skydata/out/green-links.txt || true
+          cat tools/skydata/out/green-links.txt
           # NSNS uncatalogued objects (github.com/stzie/simg.de-discoveries, directory new2).
           mkdir -p "$SRC/nsns-discoveries"
           curl -sS -A "$UA" "https://api.github.com/repos/stzie/simg.de-discoveries/contents/new2" \
             | python -c "import json,sys; [print(f['download_url']) for f in json.load(sys.stdin) if f.get('download_url')]" \
             | while read -r u; do curl -sS -L --max-time 60 -o "$SRC/nsns-discoveries/$(basename "$u")" "$u"; done
-          for f in "$SRC"/vizier-*.tsv "$SRC"/green-2024-summary.html "$SRC"/nsns-discoveries/*; do
+          for f in "$SRC"/green/* "$SRC"/dobashi/* "$SRC"/nsns-discoveries/*; do
             [ -f "$f" ] && echo "$(wc -l < "$f") lines  $f"
           done
       - name: Commit

@@ -45,12 +45,14 @@ public struct Target: Sendable, Identifiable, Hashable {
     public let brightClass: Int?
     public let confidence: String?
     public let constellation: String?
+    /// Measured line brightness from an all-sky survey, when the catalog build had one.
+    public let survey: SurveyEmission?
 
     public init(id: String, aliases: [String] = [], commonName: String? = nil, otherNames: [String] = [],
                 kind: TargetKind, raDeg: Double, decDeg: Double, majArcmin: Double, minArcmin: Double? = nil,
                 paDeg: Double? = nil, vmag: Double? = nil, bmag: Double? = nil, sbV: Double? = nil, haR: Double? = nil,
                 oiiiRatio: Double? = nil, siiRatio: Double? = nil, brightClass: Int? = nil, confidence: String? = nil,
-                constellation: String? = nil) {
+                constellation: String? = nil, survey: SurveyEmission? = nil) {
         self.id = id
         self.aliases = aliases
         self.commonName = commonName
@@ -70,6 +72,7 @@ public struct Target: Sendable, Identifiable, Hashable {
         self.brightClass = brightClass
         self.confidence = confidence
         self.constellation = constellation
+        self.survey = survey
     }
 
     /// "NGC6888" → "NGC 6888"; Messier, Sh2 and short prefixes stay as they are.
@@ -94,6 +97,9 @@ public struct Target: Sendable, Identifiable, Hashable {
 
     /// The brightness is a type default, not a catalog value.
     public var isBrightnessEstimate: Bool { confidence == "default" }
+
+    /// Hα comes from the survey measurement (confidence "measured", set by the catalog build).
+    public var isSurveyMeasured: Bool { confidence == "measured" }
 
     /// All names, for search.
     public var searchNames: [String] {
@@ -130,9 +136,13 @@ public struct Catalog: Sendable {
             throw CatalogError.open(url.lastPathComponent)
         }
         defer { sqlite3_close(db) }
+        let surveyColumns = ["survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R", "survey_ha_snr",
+                             "survey_oiii_snr", "survey_sii_snr", "survey_ha_fill", "catalog_ha_R"]
+        let hasSurvey = Self.columns(db, table: "target").contains("survey_source")
         let sql = """
         SELECT id, aliases, common_name, other_names, kind, ra_deg, dec_deg, maj_arcmin, min_arcmin, pa_deg,
-               vmag, bmag, sb_v, ha_R, oiii_ratio, sii_ratio, bright_class, confidence, constellation
+               vmag, bmag, sb_v, ha_R, oiii_ratio, sii_ratio, bright_class, confidence, constellation\
+        \(hasSurvey ? ", " + surveyColumns.joined(separator: ", ") : "")
         FROM target WHERE dec_deg >= ?
         """
         var stmt: OpaquePointer?
@@ -153,6 +163,12 @@ public struct Catalog: Sendable {
             (text(i) ?? "").split(separator: "|").map(String.init)
         }
 
+        func survey() -> SurveyEmission? {
+            guard let source = text(19).flatMap(SurveyEmission.Source.init(rawValue:)) else { return nil }
+            return SurveyEmission(source: source, haR: real(20), oiiiR: real(21), siiR: real(22), haSNR: real(23),
+                                  oiiiSNR: real(24), siiSNR: real(25), haFill: real(26), catalogHaR: real(27))
+        }
+
         var rows: [Target] = []
         rows.reserveCapacity(16_000)
         while sqlite3_step(stmt) == SQLITE_ROW {
@@ -162,7 +178,7 @@ public struct Catalog: Sendable {
                                raDeg: ra, decDeg: dec, majArcmin: maj, minArcmin: real(8), paDeg: real(9),
                                vmag: real(10), bmag: real(11), sbV: real(12), haR: real(13), oiiiRatio: real(14),
                                siiRatio: real(15), brightClass: real(16).map { Int($0) }, confidence: text(17),
-                               constellation: text(18)))
+                               constellation: text(18), survey: hasSurvey ? survey() : nil))
         }
 
         var attribution: String?
@@ -176,6 +192,18 @@ public struct Catalog: Sendable {
     }
 
     public func target(id: String) -> Target? { targets.first { $0.id == id } }
+
+    /// Column names of a table, so older catalog files without the survey columns still load.
+    static func columns(_ db: OpaquePointer, table: String) -> Set<String> {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "PRAGMA table_info(\(table))", -1, &stmt, nil) == SQLITE_OK, let stmt else { return [] }
+        defer { sqlite3_finalize(stmt) }
+        var out: Set<String> = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            if let c = sqlite3_column_text(stmt, 1) { out.insert(String(cString: c)) }
+        }
+        return out
+    }
 
     /// Case- and space-insensitive match on every name.
     public func search(_ query: String, in list: [Target]? = nil) -> [Target] {

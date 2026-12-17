@@ -24,6 +24,29 @@ import Testing
         #expect(SIIRatio.typeDefault(Self.target("NGC2359", kind: .emission, ha: 300)) == 0.3)
     }
 
+    @Test func surveySIIComesBeforeLiterature() {
+        func crescent(sii: Double, siiSNR: Double, haSNR: Double = 40) -> Target {
+            Target(id: "NGC6888", kind: .emission, raDeg: 303, decDeg: 38.4, majArcmin: 20, haR: 150,
+                   oiiiRatio: 0.3, confidence: "measured",
+                   survey: SurveyEmission(source: .nsns, haR: 150, oiiiR: 40, siiR: sii, haSNR: haSNR,
+                                          oiiiSNR: 12, siiSNR: siiSNR))
+        }
+        // Survey well measured: it wins over the published 0.15 (Jake, 2026-12-17).
+        let measured = SIIRatio.resolve(crescent(sii: 30, siiSNR: 10))
+        #expect(measured.source == .survey)
+        #expect(abs(measured.ratio - 0.2 * SurveyEmission.siiCalibration) < 1e-9)
+        // Weak [SII] or weak Hα: back to the published value.
+        #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 2)).source == .literature)
+        #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 10, haSNR: 4)).source == .literature)
+        // The user's own measurement still overrides the survey.
+        #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 10), measured: ["NGC6888": 0.5]).source == .measured)
+        // Finkbeiner has no [SII].
+        let south = Target(id: "G9", kind: .snr, raDeg: 120, decDeg: -40, majArcmin: 60, haR: 20,
+                           survey: SurveyEmission(source: .finkbeiner, haR: 20))
+        #expect(SIIRatio.resolve(south).source == .typeDefault)
+        #expect(south.survey?.oiiiRatio == nil)
+    }
+
     @Test func siiRichTargetsFavourD2More() throws {
         let snr = Self.target("G2", kind: .snr, ha: 120)
         let plain = EstimateOptions()

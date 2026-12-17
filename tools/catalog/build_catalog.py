@@ -35,7 +35,7 @@ OPENNGC_KINDS = {
     "DrkN": "dark",
 }
 NEBULA_KINDS = {"emission", "reflection", "snr", "pn", "cluster_neb", "dark"}
-PRIORITY = {"M": 0, "NGC": 1, "IC": 1, "Sh2": 2, "vdB": 3, "Abell": 4, "LBN": 5, "LDN": 6, "other": 7}
+PRIORITY = {"M": 0, "NGC": 1, "IC": 1, "Sh2": 2, "vdB": 3, "Abell": 4, "LBN": 5, "LDN": 6, "other": 7, "NSNS": 8}
 
 SHARPLESS_HA = {1: 40.0, 2: 120.0, 3: 300.0}
 LBN_HA = {1: 800.0, 2: 300.0, 3: 120.0, 4: 50.0, 5: 20.0, 6: 8.0}
@@ -237,6 +237,38 @@ def load_abell() -> list[Obj]:
     return out
 
 
+def load_nsns_discoveries() -> list[Obj]:
+    """Uncatalogued Hα and [OIII] regions found in the Northern Sky Narrowband Survey
+    (github.com/stzie/simg.de-discoveries, new2/h.md and o.md; www.simg.de/catalog). Rows in
+    parentheses are possible ionising stars, not nebulae. Bubbles (b.md) wait for the discovery phase."""
+    out = []
+    for fname, prefix in (("h.md", "H"), ("o.md", "O")):
+        path = SRC / "nsns-discoveries" / fname
+        if not path.exists():
+            continue
+        lines = [[c.strip() for c in line.split("|")] for line in path.read_text(errors="replace").splitlines()]
+        lines = [c for c in lines if len(c) >= 8 and c[0].startswith(prefix)]
+        seen: dict[str, int] = {}
+        for c in lines:
+            seen[c[0]] = seen.get(c[0], 0) + 1
+        for cells in lines:
+            name, ra, dec, maj, minor, pa = cells[0], cells[1], cells[2], num(cells[5]), num(cells[6]), num(cells[7])
+            if seen[name] > 1 and "+" not in name[1:] and "-" not in name[1:]:   # same name twice (O190.7)
+                b = num(cells[4])
+                name = f"{name}{b:+.1f}" if b is not None else name
+            if not maj:
+                continue
+            o = Obj(f"NSNS-{name}", "NSNS", "emission", sexagesimal(ra, True), sexagesimal(dec, False),
+                    maj=maj, minor=minor or maj, pa=pa)
+            comment = cells[10] if len(cells) > 10 else ""
+            o.common = [f"Uncatalogued {'oxygen III' if prefix == 'O' else 'hydrogen-alpha'} region"]
+            if comment:
+                o.common.append(comment)
+            out.append(o)
+    log.info("NSNS discoveries: %d", len(out))
+    return out
+
+
 # ---------- merge ----------
 
 def sep_arcmin(a: Obj, b: Obj) -> float:
@@ -376,19 +408,110 @@ def fill_constellations(rows: list[dict]) -> None:
         r["constellation"] = str(abbr)
 
 
+SURVEY_COLUMNS = ["survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R", "survey_ha_snr", "survey_oiii_snr",
+                  "survey_sii_snr", "survey_ha_fill", "catalog_ha_R"]
+MEASURED = SRC / "emission-measured.csv"   # written by tools/skydata/measure.py in .github/workflows/sky-data.yml
+LINE_KINDS = ("emission", "snr", "pn", "cluster_neb")
+MIN_SNR, MIN_HA_SNR_RATIO = 3.0, 5.0       # same thresholds as SurveyEmission.swift
+# The survey's variance maps are photon noise only; over a large outline that falls to hundredths of a
+# rayleigh, far below background-subtraction and calibration residuals. Each line's noise gets this floor
+# (rayleighs) before any signal-to-noise test, and the stored S/N is the floored one.
+NOISE_FLOOR_R = {"halpha": 1.0, "oiii": 0.5, "sii": 0.5}
+FINKBEINER_MIN_ARCMIN = 10.0               # its 6' beam dilutes anything smaller
+
+
+def _num(s: str) -> float | None:
+    try:
+        v = float(s)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _floored(m: dict, line: str) -> tuple[float | None, float | None]:
+    """Mean and signal-to-noise with the noise floor added in quadrature."""
+    mean, snr = _num(m[f"{line}_mean"]), _num(m[f"{line}_snr"])
+    if mean is None or snr is None:
+        return mean, None
+    sigma = abs(mean / snr) if snr else 0.0
+    sigma = math.hypot(sigma, NOISE_FLOOR_R[line])
+    return mean, round(mean / sigma, 2)
+
+
+def apply_survey(rows: list[dict]) -> dict[str, int]:
+    """Replace class or default Hα with the survey measurement (sky map plan, Phase 1).
+
+    NSNS: a detected target (Hα S/N >= 3) takes its measured mean; an undetected one takes 3 sigma as an
+    upper limit, since the survey shows it is that faint. Planetary nebulae under 1' keep their derived
+    value (NSNS star removal can eat compact objects). Finkbeiner (south of NSNS) only for targets of 10'
+    or more. [OIII]/Hα becomes the survey ratio when both lines are measured, or is capped at the 3 sigma
+    limit when [OIII] is not detected. [SII] stays raw: the app ranks it after the user's own measurement
+    and before literature (Jake, 2026-12-17).
+    """
+    counts = {"nsns detected": 0, "nsns upper limit": 0, "finkbeiner": 0, "kept catalog value": 0}
+    for r in rows:
+        for c in SURVEY_COLUMNS:
+            r.setdefault(c, None)
+    if not MEASURED.exists():
+        log.warning("no %s; survey columns left empty", MEASURED.name)
+        return counts
+    with MEASURED.open() as f:
+        measured = {m["id"]: m for m in csv.DictReader(f)}
+    for r in rows:
+        m = measured.get(r["id"])
+        if m is None or r["kind"] not in LINE_KINDS or m["source"] not in ("nsns", "finkbeiner"):
+            continue
+        ha, ha_snr = _floored(m, "halpha")
+        oiii, oiii_snr = _floored(m, "oiii")
+        sii, sii_snr = _floored(m, "sii")
+        r["catalog_ha_R"] = r["ha_R"]
+        if m["source"] == "finkbeiner":
+            fk = _num(m["finkbeiner_mean"])
+            if fk is None or fk <= 0 or r["maj_arcmin"] < FINKBEINER_MIN_ARCMIN:
+                counts["kept catalog value"] += 1
+                continue
+            r.update(survey_source="finkbeiner", survey_ha_R=round(fk, 2), ha_R=round(fk, 2), confidence="measured")
+            counts["finkbeiner"] += 1
+            continue
+        r.update(survey_source="nsns", survey_ha_R=ha, survey_oiii_R=oiii, survey_sii_R=sii, survey_ha_snr=ha_snr,
+                 survey_oiii_snr=oiii_snr, survey_sii_snr=sii_snr, survey_ha_fill=_num(m["halpha_fill5"]))
+        if ha is None or ha_snr is None or (r["kind"] == "pn" and r["maj_arcmin"] < 1.0):
+            counts["kept catalog value"] += 1
+            continue
+        if ha_snr >= MIN_SNR and ha > 0:
+            r["ha_R"], r["confidence"] = round(ha, 2), "measured"
+            counts["nsns detected"] += 1
+        else:
+            sigma = abs(ha / ha_snr) if ha_snr else None
+            if not sigma:
+                counts["kept catalog value"] += 1
+                continue
+            r["ha_R"], r["confidence"] = round(max(1.0, 3 * sigma), 2), "measured"
+            counts["nsns upper limit"] += 1
+        if ha_snr >= MIN_HA_SNR_RATIO and ha > 0 and oiii is not None and oiii_snr is not None:
+            if oiii_snr >= MIN_SNR and oiii > 0:
+                r["oiii_ratio"] = round(min(max(oiii / ha, 0.01), 5.0), 3)
+            elif oiii_snr:
+                limit = 3 * abs(oiii / oiii_snr) / ha
+                r["oiii_ratio"] = round(min(r["oiii_ratio"] or limit, limit), 3)
+    return counts
+
+
 SCHEMA = """
 CREATE TABLE target (
   id TEXT PRIMARY KEY, aliases TEXT, common_name TEXT, other_names TEXT, kind TEXT NOT NULL,
   ra_deg REAL NOT NULL, dec_deg REAL NOT NULL, maj_arcmin REAL NOT NULL, min_arcmin REAL NOT NULL, pa_deg REAL,
   vmag REAL, bmag REAL, sb_v REAL, ha_R REAL, oiii_ratio REAL, sii_ratio REAL,
-  bright_class INTEGER, confidence TEXT, constellation TEXT
+  bright_class INTEGER, confidence TEXT, constellation TEXT,
+  survey_source TEXT, survey_ha_R REAL, survey_oiii_R REAL, survey_sii_R REAL, survey_ha_snr REAL,
+  survey_oiii_snr REAL, survey_sii_snr REAL, survey_ha_fill REAL, catalog_ha_R REAL
 );
 CREATE INDEX target_dec ON target(dec_deg);
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 """
 COLUMNS = ["id", "aliases", "common_name", "other_names", "kind", "ra_deg", "dec_deg", "maj_arcmin", "min_arcmin",
            "pa_deg", "vmag", "bmag", "sb_v", "ha_R", "oiii_ratio", "sii_ratio", "bright_class", "confidence",
-           "constellation"]
+           "constellation"] + SURVEY_COLUMNS
 
 
 def write_db(rows: list[dict], out: Path, manifest: str) -> None:
@@ -401,7 +524,9 @@ def write_db(rows: list[dict], out: Path, manifest: str) -> None:
                     [[r[c] for c in COLUMNS] for r in rows])
     con.executemany("INSERT INTO meta VALUES (?, ?)", [
         ("schema", "1"), ("sources", manifest),
-        ("attribution", "OpenNGC by Mattia Verga, CC BY-SA 4.0; HEASARC tables (U.S. Government works)"),
+        ("attribution", "OpenNGC by Mattia Verga, CC BY-SA 4.0; HEASARC tables (U.S. Government works); "
+                        "Northern Sky Narrowband Survey DR0.2 by Stefan Ziegenbalg, CC BY-NC-SA 4.0; "
+                        "Finkbeiner (2003) H-alpha map"),
     ])
     con.commit()
     con.execute("VACUUM")
@@ -417,9 +542,10 @@ def main() -> None:
 
     openngc, sh2, vdb, abell, lbn, ldn = (load_openngc(), load_sharpless(), load_vdb(), load_abell(),
                                           load_lbn(), load_ldn())
+    nsns = load_nsns_discoveries()
     counts = {"OpenNGC kept": len(openngc), "Sharpless": len(sh2), "vdB": len(vdb), "Abell PN": len(abell),
-              "LBN": len(lbn), "LDN": len(ldn)}
-    merged = merge([openngc, sh2, vdb, abell, lbn, ldn])
+              "LBN": len(lbn), "LDN": len(ldn), "NSNS discoveries": len(nsns)}
+    merged = merge([openngc, sh2, vdb, abell, lbn, ldn, nsns])
     rows, dropped = [], 0
     for o in merged:
         r = finish(o)
@@ -430,6 +556,7 @@ def main() -> None:
     ids = [r["id"] for r in rows]
     assert len(ids) == len(set(ids)), "duplicate ids"
     fill_constellations(rows)
+    survey_counts = apply_survey(rows)
     manifest = (SRC / "MANIFEST.txt").read_text().splitlines()[0]
     write_db(rows, args.out, manifest)
 
@@ -444,7 +571,8 @@ def main() -> None:
              "", f"Merged objects: {len(merged):,}; dropped without a size: {dropped:,}; written: {len(rows):,}",
              f"File size: {args.out.stat().st_size / 1e6:.2f} MB", "",
              "| Primary family | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_family.items())] + [
-             "", "| Kind | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_kind.items())]
+             "", "| Kind | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_kind.items())] + [
+             "", "| Survey Hα (emission kinds) | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in survey_counts.items()]
     args.report.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

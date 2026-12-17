@@ -92,6 +92,7 @@ def main() -> None:
     ap.add_argument("--db", type=Path, default=DEFAULT_DB)
     ap.add_argument("--out", type=Path, default=DEFAULT_CSV)
     ap.add_argument("--limit", type=int, default=0, help="measure only the first N targets (testing)")
+    ap.add_argument("--all", action="store_true", help="re-measure targets already in the CSV")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
@@ -109,7 +110,13 @@ def main() -> None:
     rows = con.execute(
         f"select id, kind, ra_deg, dec_deg, maj_arcmin, min_arcmin, pa_deg, bright_class from target "
         f"where kind in ({','.join('?' * len(KINDS))}) or ha_R is not null order by id", KINDS).fetchall()
-    targets = [Target(r) for r in rows][: args.limit or None]
+    all_targets = [Target(r) for r in rows]
+    previous: dict[str, dict] = {}
+    if args.out.exists() and not args.all:
+        with args.out.open() as f:
+            previous = {r["id"]: r for r in csv.DictReader(f)}
+    targets = [t for t in all_targets if t.id not in previous][: args.limit or None]
+    log.info("%d already measured; measuring %d", len(previous), len(targets))
     log.info("%d targets, max order %d, orientation %s", len(targets), max_order, orient)
 
     # Work out every tile first, then download them in parallel (politely: 6 at a time).
@@ -181,19 +188,25 @@ def main() -> None:
             log.info("measured %d / %d", i, len(plan))
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    merged = dict(previous)
+    for r in results:
+        merged[r["id"]] = {k: (f"{v:.4g}" if isinstance(v, float) and math.isfinite(v) else ("" if isinstance(v, float) else v))
+                           for k, v in r.items()}
     with args.out.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
-        for r in results:
-            w.writerow({k: (f"{v:.4g}" if isinstance(v, float) and math.isfinite(v) else ("" if isinstance(v, float) else v))
-                        for k, v in r.items()})
-    write_report(results, targets, len(needed), time.time() - t0)
+        for key in sorted(merged):
+            w.writerow(merged[key])
+    full = [{k: (v if k in ("id", "source") else (float(v) if v not in ("", None) else math.nan)) for k, v in r.items()}
+            for r in merged.values()]
+    write_report(full, all_targets, len(needed), time.time() - t0, new=len(results))
 
 
-def write_report(results, targets, ntiles, seconds) -> None:
+def write_report(results, targets, ntiles, seconds, new: int) -> None:
     by_id = {t.id: t for t in targets}
+    results = [r for r in results if r["id"] in by_id]
     lines = ["# Emission measurements (Phase 1)", "",
-             f"{len(results)} targets measured from {ntiles} tiles in {seconds / 60:.1f} min.", ""]
+             f"{len(results)} targets in the CSV; this run measured {new} from {ntiles} tiles in {seconds / 60:.1f} min.", ""]
     src = {}
     for r in results:
         src[r["source"]] = src.get(r["source"], 0) + 1

@@ -101,6 +101,10 @@ struct TargetDetailView: View {
                 FramingPreview(rig: model.rig, target: t)
             }
 
+            if let survey = t.survey {
+                SurveySection(target: t, survey: survey)
+            }
+
             Section("About") {
                 LabeledContent("Type", value: t.kind.label)
                 if let c = t.constellation { LabeledContent("Constellation", value: c) }
@@ -108,7 +112,7 @@ struct TargetDetailView: View {
                 if let v = t.vmag { LabeledContent("V magnitude", value: String(format: "%.1f", v)) }
                 if let b = t.bmag { LabeledContent("B magnitude", value: String(format: "%.1f", b)) }
                 if let sb = t.sbV { LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", sb)) }
-                if let ha = t.haR { LabeledContent("Hα", value: String(format: "%.0f rayleighs", ha)) }
+                if let ha = t.haR, t.survey == nil { LabeledContent("Hα", value: String(format: "%.0f rayleighs", ha)) }
                 if t.isBrightnessEstimate {
                     Text("Brightness is a type default, not a catalog value.").font(.footnote).foregroundStyle(.orange)
                 }
@@ -230,6 +234,57 @@ struct FramingPreview: View {
             Text(String(format: "Camera angle %.0f° · field %.2f° × %.2f°", angle, rig.fovLongDeg, rig.fovShortDeg))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Line brightness measured inside the target's outline from an all-sky survey (sky map plan, Phase 1).
+struct SurveySection: View {
+    let target: Target
+    let survey: SurveyEmission
+
+    var body: some View {
+        Section {
+            line("Hydrogen-alpha", survey.haR, survey.haSNR)
+            if survey.source == .nsns {
+                line("Oxygen III", survey.oiiiR, survey.oiiiSNR)
+                line("Sulfur II", survey.siiR, survey.siiSNR)
+                if let fill = survey.haFill {
+                    LabeledContent("Outline above 5 rayleighs in hydrogen-alpha",
+                                   value: fill.formatted(.percent.precision(.fractionLength(0))))
+                }
+            }
+            if let catalog = survey.catalogHaR, target.isSurveyMeasured {
+                LabeledContent("Catalog estimate it replaces", value: String(format: "%.0f rayleighs", catalog))
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Survey brightness")
+        } footer: {
+            Text(footer)
+        }
+    }
+
+    private var footer: String {
+        switch survey.source {
+        case .nsns:
+            "Mean inside the outline from the \(survey.source.label) (DR0.2, about 10″). Oxygen and sulfur are calibrated to about ±30%. \(target.isSurveyMeasured ? "Ranking and hours use these values." : "This target keeps its catalog value: it is too small for the survey.")"
+        case .finkbeiner:
+            "Mean inside the outline from the \(survey.source.label) (6′), south of the narrowband survey. Hydrogen-alpha only."
+        }
+    }
+
+    @ViewBuilder
+    private func line(_ name: String, _ value: Double?, _ snr: Double?) -> some View {
+        if let value {
+            let detected = (snr ?? .infinity) >= SurveyEmission.minLineSNR && value > 0
+            if detected {
+                LabeledContent(name, value: String(format: "%.1f rayleighs", value))
+            } else if let snr, snr != 0, value != 0 {
+                LabeledContent(name, value: String(format: "under %.1f rayleighs", 3 * abs(value / snr)))
+            } else {
+                LabeledContent(name, value: "not detected")
+            }
         }
     }
 }
