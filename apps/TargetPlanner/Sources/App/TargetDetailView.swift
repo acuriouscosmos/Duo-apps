@@ -230,7 +230,6 @@ struct FramingPreview: View {
     }
 }
 
-/// Line brightness measured inside the target's outline from an all-sky survey (sky map plan, Phase 1).
 /// Relative intensity at a glance (Jake, 2026-12-17: no hour estimates; relative intensities are enough):
 /// Hα, OIII and SII in rayleighs with their sources, where the target sits among comparable ones, and the
 /// survey's details (lines it didn't detect, outline coverage). One section (no "catalog estimate it
