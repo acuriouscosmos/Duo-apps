@@ -266,7 +266,10 @@ struct SurveySection: View {
     }
 
     private var footer: String {
-        switch survey.source {
+        if target.isRadioRemnant {
+            return "Brightness above a ring around the outline, from the \(survey.source.label): most remnants in Green's catalogue are found in radio and sit on the Milky Way's diffuse hydrogen-alpha. \(target.isSurveyMeasured ? "Ranking and hours use these values." : "Not separable from that glow, so ranking uses a guess of 10 rayleighs.")"
+        }
+        return switch survey.source {
         case .nsns:
             "Mean inside the outline from the \(survey.source.label) (DR0.2, about 10″). Oxygen and sulfur are calibrated to about ±30%. \(target.isSurveyMeasured ? "Ranking and hours use these values." : "This target keeps its catalog value: it is too small for the survey.")"
         case .finkbeiner:

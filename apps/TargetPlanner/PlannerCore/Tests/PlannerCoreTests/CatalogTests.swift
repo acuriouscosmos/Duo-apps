@@ -69,6 +69,22 @@ enum BundledCatalog {
         #expect(c.attribution?.contains("Northern Sky Narrowband Survey") == true)
     }
 
+    @Test func greenRemnants() throws {
+        let c = try BundledCatalog.load()
+        // Green's remnants merge into their optical entries and turn those into remnants.
+        #expect(c.target(id: "IC443")?.kind == .snr)
+        #expect(c.target(id: "Sh2-240")?.kind == .snr)
+        #expect(c.search("cygnus loop").contains { $0.id == "Sh2-103" })
+        // A radio-only remnant on the plane's glow keeps the guess instead of the plane's brightness.
+        let radio = try #require(c.target(id: "G83.0-0.3"))
+        #expect(radio.isRadioRemnant && !radio.isSurveyMeasured && (radio.haR ?? 0) <= 10)
+        // One with its own light (the Monoceros Loop) is measured above its surroundings.
+        let mono = try #require(c.target(id: "G205.5+0.5"))
+        #expect(mono.isRadioRemnant && mono.isSurveyMeasured && (mono.haR ?? 0) > 20)
+        #expect(c.targets.filter(\.isRadioRemnant).count > 250)
+        #expect(c.attribution?.contains("Green") == true)
+    }
+
     @Test func searchFindsAliasesAndCommonNames() throws {
         let c = try BundledCatalog.load()
         #expect(c.search("sh2 105").contains { $0.id == "NGC6888" })

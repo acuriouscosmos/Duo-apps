@@ -479,6 +479,25 @@ def _floored(m: dict, line: str) -> tuple[float | None, float | None]:
     return mean, round(mean / sigma, 2)
 
 
+GREEN_ONLY = re.compile(r"^G\d+\.\d[+-]\d+\.\d$")   # a Green SNR with no optical catalog entry
+BG_STRUCTURE = 0.2                                    # ring-background structure, as a share of the background
+
+
+def _excess(m: dict) -> dict:
+    """A remnant's own light: the mean over the ring background, with the background's structure counted
+    as noise. Most of Green's remnants are radio-only and sit on the Galactic plane's diffuse Hα, so the
+    plain mean would rank the plane's glow as the remnant (G83.0-0.3: mean 239 R, ring 260 R)."""
+    out = dict(m)
+    for line in ("halpha", "oiii", "sii"):
+        mean, snr, bg = _num(m[f"{line}_mean"]), _num(m[f"{line}_snr"]), _num(m[f"{line}_bg"])
+        if mean is None or snr is None or bg is None:
+            continue
+        sigma = math.hypot(abs(mean / snr) if snr else 0.0, BG_STRUCTURE * abs(bg))
+        out[f"{line}_mean"] = mean - bg
+        out[f"{line}_snr"] = (mean - bg) / sigma if sigma else 0.0
+    return out
+
+
 def apply_survey(rows: list[dict]) -> dict[str, int]:
     """Replace class or default Hα with the survey measurement (sky map plan, Phase 1).
 
@@ -487,9 +506,11 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
     value (NSNS star removal can eat compact objects). Finkbeiner (south of NSNS) only for targets of 10'
     or more. [OIII]/Hα becomes the survey ratio when both lines are measured, or is capped at the 3 sigma
     limit when [OIII] is not detected. [SII] stays raw: the app ranks it after the user's own measurement
-    and before literature (Jake, 2026-12-17).
+    and before literature (Jake, 2026-12-17). Green-only remnants use their excess over the ring background
+    and keep the default when that excess is not detected; Finkbeiner's 6' map can't separate them at all.
     """
-    counts = {"nsns detected": 0, "nsns upper limit": 0, "finkbeiner": 0, "kept catalog value": 0}
+    counts = {"nsns detected": 0, "nsns upper limit": 0, "finkbeiner": 0, "kept catalog value": 0,
+              "remnant not separable (default kept)": 0}
     for r in rows:
         for c in SURVEY_COLUMNS:
             r.setdefault(c, None)
@@ -502,13 +523,16 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
         m = measured.get(r["id"])
         if m is None or r["kind"] not in LINE_KINDS or m["source"] not in ("nsns", "finkbeiner"):
             continue
+        green_only = bool(GREEN_ONLY.match(r["id"]))
+        if green_only:
+            m = _excess(m)
         ha, ha_snr = _floored(m, "halpha")
         oiii, oiii_snr = _floored(m, "oiii")
         sii, sii_snr = _floored(m, "sii")
         r["catalog_ha_R"] = r["ha_R"]
         if m["source"] == "finkbeiner":
             fk = _num(m["finkbeiner_mean"])
-            if fk is None or fk <= 0 or r["maj_arcmin"] < FINKBEINER_MIN_ARCMIN:
+            if fk is None or fk <= 0 or r["maj_arcmin"] < FINKBEINER_MIN_ARCMIN or green_only:
                 counts["kept catalog value"] += 1
                 continue
             r.update(survey_source="finkbeiner", survey_ha_R=round(fk, 2), ha_R=round(fk, 2), confidence="measured")
@@ -522,6 +546,9 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
         if ha_snr >= MIN_SNR and ha > 0:
             r["ha_R"], r["confidence"] = round(ha, 2), "measured"
             counts["nsns detected"] += 1
+        elif green_only:
+            counts["remnant not separable (default kept)"] += 1
+            continue
         else:
             sigma = abs(ha / ha_snr) if ha_snr else None
             if not sigma:
@@ -567,7 +594,7 @@ def write_db(rows: list[dict], out: Path, manifest: str) -> None:
         ("schema", "1"), ("sources", manifest),
         ("attribution", "OpenNGC by Mattia Verga, CC BY-SA 4.0; HEASARC tables (U.S. Government works); "
                         "Northern Sky Narrowband Survey DR0.2 by Stefan Ziegenbalg, CC BY-NC-SA 4.0; "
-                        "Finkbeiner (2003) H-alpha map"),
+                        "Finkbeiner (2003) H-alpha map; Green (2024) catalogue of Galactic supernova remnants"),
     ])
     con.commit()
     con.execute("VACUUM")

@@ -100,6 +100,11 @@ public struct Target: Sendable, Identifiable, Hashable {
 
     /// Hα comes from the survey measurement (confidence "measured", set by the catalog build).
     public var isSurveyMeasured: Bool { confidence == "measured" }
+    /// A remnant from Green's catalogue with no optical catalog entry (id like "G73.9+0.9"). Its survey values
+    /// are the excess over a ring around the outline, not the plain mean.
+    public var isRadioRemnant: Bool {
+        kind == .snr && id.wholeMatch(of: /G\d+\.\d[+-]\d+\.\d/) != nil
+    }
 
     /// All names, for search.
     public var searchNames: [String] {

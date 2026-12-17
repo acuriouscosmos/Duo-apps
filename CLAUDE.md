@@ -201,6 +201,25 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Build 105.2 (2026-12-17): plans can be deleted (`AppModel.deletePlan`): active plan via the Delete button beside
   Rename/Pause/Finish, others by swipe or long-press in "Other plans"; a confirmation dialog says the plan's logged
   hours go with it. (105.1 failed at export with an Apple "request timed out"; rerunning the job fixed it.)
+  **Sky map** (planning doc https://claude.ai/artifact/8pbUypKQDpbdzNFUY9PWnU ; Jake's 8 decisions 2026-12-17 are in
+  its Decisions table). Card 1: the app may fetch sky tiles on demand from survey servers (CDS, simg.de/GAVO) and cache
+  them, so the network hosts are now Astrospheric, api.weather.gov and HiPS survey servers. Phases: 1 measured emission +
+  SII (PR 8), then the Metal map, layers, framing images, mosaics on the map, dust.
+  Phase 0/1 (PR 8, 2026-12-17): `tools/skydata` + `sky-data` workflow (pushes to non-main touching it, or manual).
+  Sky data comes from NSNS DR0.2 (Northern Sky Narrowband Survey, Ziegenbalg; CC BY-NC-SA 4.0, personal use; mirror
+  https://dc.g-vo.org/nsns/q/{halpha,oiii,sii,sn_*}/hips; FITS in rayleighs to order 6, noise maps to order 5,
+  equatorial, covers dec ≳ −16°) and Finkbeiner 2003 Hα (LAMBDA copy; faun.rc.fas.harvard.edu fails TLS in CI).
+  HiPS tile pixel order measured against Finkbeiner: swap x/y, flip y (`out/orientation.json`); NSNS/Finkbeiner median
+  0.96. The sandbox can't reach the survey hosts; measurement runs in CI (`measure.py`, only ids missing from
+  `tools/catalog/sources/emission-measured.csv`; `--all` re-measures). Per target: mean/median/p90 over the ellipse,
+  ring background, S/N with noise floors (Hα 1 R, OIII/SII 0.5 R in quadrature). `build_catalog.py` `apply_survey`:
+  NSNS S/N ≥ 3 → ha_R = mean, else 3σ upper limit (confidence "measured"); Finkbeiner only for targets ≥ 10′; PNe < 1′
+  keep catalog values; OIII ratio from the survey only when Hα S/N ≥ 5 and OIII S/N ≥ 3. Survey columns
+  (`survey_*`, `catalog_ha_R`) → `SurveyEmission`; SII order: user measurement → survey (`.survey`) → literature →
+  class default. New sources: 112 uncatalogued NSNS Hα/OIII regions (`NSNS-<name>`, from
+  github.com/stzie/simg.de-discoveries new2) and Green's 2024 SNR catalogue (310; MRAO snrs.data.html; CDS FTP
+  and VizieR both failed from CI). Green-only remnants (id like G73.9+0.9, `Target.isRadioRemnant`) use their excess over the ring background, with 20% of the background counted as noise, since most sit on the plane's diffuse Hα; not separable = keep the 10 R guess (123 of them). Dobashi dark clouds
+  deferred to the dust phase. App: target page "Survey brightness" section.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

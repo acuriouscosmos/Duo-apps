@@ -44,7 +44,8 @@ File size: 3.15 MB
 
 | Survey Hα (emission kinds) | Rows |
 |---|---|
-| nsns detected | 997 |
+| nsns detected | 1,006 |
 | nsns upper limit | 78 |
 | finkbeiner | 126 |
-| kept catalog value | 244 |
+| kept catalog value | 417 |
+| remnant not separable (default kept) | 123 |
