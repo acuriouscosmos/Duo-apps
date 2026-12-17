@@ -220,6 +220,10 @@ A new app folder needs its own app record in App Store Connect (can't be created
   github.com/stzie/simg.de-discoveries new2) and Green's 2024 SNR catalogue (310; MRAO snrs.data.html; CDS FTP
   and VizieR both failed from CI). Green-only remnants (id like G73.9+0.9, `Target.isRadioRemnant`) use their excess over the ring background, with 20% of the background counted as noise, since most sit on the plane's diffuse Hα; not separable = keep the 10 R guess (123 of them). Dobashi dark clouds
   deferred to the dust phase. App: target page "Survey brightness" section.
+  Calibration removed (Jake, 2026-12-17, after 112.1): no calibration log, no per-target measured SII; hour
+  estimates come from the survey-measured brightness only (`EstimateOptions` = frames kept, mosaics, filters;
+  `SIIRatio.resolve` = survey → literature → class). Older settings/userlog files still decode; those keys are dropped.
+  Hour logging for plans and manual hours stay.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

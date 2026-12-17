@@ -83,7 +83,7 @@ public enum SNRModel {
     static let lQuadLineT = 0.92
 
     /// Broadband filters: (bandwidth nm, continuum efficiency, line transmission). The UV/IR cut passes
-    /// 400 to 700 nm with the L-Quad's mean efficiency (uncalibrated until logged projects say otherwise).
+    /// 400 to 700 nm with the L-Quad's mean efficiency.
     static func broadband(_ filter: ImagingFilter) -> (bandwidth: Double, eta: Double, lineT: Double)? {
         switch filter {
         case .lQuad: (lQuadBandwidth, lQuadContinuumEta, lQuadLineT)
@@ -101,7 +101,7 @@ public enum SNRModel {
     /// `signalTransmission` (≤ 1) applies extra extinction to the target only (transparency).
     public static func hours(level: ResultLevel, rig: Rig, filter: ImagingFilter, majorArcmin: Double,
                              signal: TargetSignal, skyMu: Double, signalTransmission: Double = 1,
-                             kCal: Double = 1, framesKept: Double = defaultFramesKept) -> Double? {
+                             framesKept: Double = defaultFramesKept) -> Double? {
         let e = elementArcsec(majorArcmin: majorArcmin, rig: rig)
         let omega = e * e
         let area = rig.areaCm2
@@ -139,7 +139,7 @@ public enum SNRModel {
         let s = s0 * level.brightnessFraction * signalTransmission
         guard s > 0 else { return nil }
         let noise = s + sky + nPx * rig.darkCurrent + nPx * rig.readNoise * rig.readNoise / rig.subSeconds
-        let seconds = level.snr * level.snr * noise / (s * s) / max(framesKept, 0.05) * kCal
+        let seconds = level.snr * level.snr * noise / (s * s) / max(framesKept, 0.05)
         return seconds / 3600
     }
 

@@ -9,7 +9,7 @@ nonisolated struct PlanChoice: Sendable, Identifiable {
     let value: Double
 }
 
-/// Plans, logged hours, calibration and integration estimates (spec, Plan my night and Integration-time).
+/// Plans, logged hours and integration estimates (spec, Plan my night and Integration-time).
 extension AppModel {
     func target(_ id: String) -> Target? { catalogIndex[id] }
 
@@ -198,21 +198,6 @@ extension AppModel {
         updatePlan(id) { $0.keepUntilGoals = on; $0.entries = entries }
     }
 
-    // MARK: Calibration
-
-    /// Logs a finished project; the model's hours are worked out now under the reference sky.
-    func addCalibration(target t: Target, rigID: String, filter: ImagingFilter, hours: Double, level: ResultLevel) -> Bool {
-        var options = estimateOptions
-        options.calibration = [:]
-        let signal = t.signal(options: options)
-        guard let model = SNRModel.hours(level: level, rig: rigNamed(rigID), filter: filter, majorArcmin: t.majArcmin,
-                                         signal: signal, skyMu: settings.site.zenithSky, framesKept: options.framesKept)
-        else { return false }
-        userLog.calibration.append(CalibrationEntry(date: .now, targetID: t.id, targetName: t.displayName, rigID: rigID,
-                                                    filter: filter, hours: hours, level: level, modelHours: model))
-        return true
-    }
-
     // MARK: Nights needed
 
     /// Mean hours a night the target is up (clear sky assumed) over the next 30 nights, sampled every third night.
@@ -227,7 +212,7 @@ extension AppModel {
         }.value
     }
 
-    /// Target search across the whole catalog (calibration entry, hand-built plans).
+    /// Target search across the whole catalog (hand-built plans).
     func searchCatalog(_ query: String, limit: Int = 30) -> [Target] {
         let q = Catalog.fold(query.trimmingCharacters(in: .whitespaces))
         guard q.count >= 2, let catalog else { return [] }

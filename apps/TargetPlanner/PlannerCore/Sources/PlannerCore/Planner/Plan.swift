@@ -176,23 +176,21 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable {
     public func isShooting(_ e: PlanEntry) -> Bool { !(untilGoals && e.goalsMet) }
 }
 
-/// The user's own records, stored as JSON beside the settings: plans, calibration entries and hours
-/// captured outside plans. (The spec says SwiftData; JSON keeps it in PlannerCore and testable, and the
-/// widgets get what they need from the feed.)
+/// The user's own records, stored as JSON beside the settings: plans and hours captured outside plans.
+/// Calibration entries from older versions are ignored (Jake removed calibration, 2026-12-17). The spec says
+/// SwiftData; JSON keeps it in PlannerCore and testable, and the widgets get what they need from the feed.
 public struct UserLog: Codable, Sendable, Equatable {
     public var plans: [Plan] = []
-    public var calibration: [CalibrationEntry] = []
     /// Hours captured outside any plan, entered on the target page, by target id.
     public var manualHours: [String: Double] = [:]
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case plans, calibration, manualHours }
+    enum CodingKeys: String, CodingKey { case plans, manualHours }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         plans = try c.decodeIfPresent([Plan].self, forKey: .plans) ?? []
-        calibration = try c.decodeIfPresent([CalibrationEntry].self, forKey: .calibration) ?? []
         manualHours = try c.decodeIfPresent([String: Double].self, forKey: .manualHours) ?? [:]
     }
 

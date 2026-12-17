@@ -9,11 +9,9 @@ import Testing
 
     @Test func siiFirstMatchWins() {
         let crescent = Self.target("NGC6888", kind: .emission, ha: 300)
-        // Published value first, then the user's measurement overrides it.
+        // Without survey data, the published value.
         #expect(SIIRatio.resolve(crescent).source == .literature)
         #expect(abs(SIIRatio.resolve(crescent).ratio - 0.15) < 1e-9)
-        let mine = SIIRatio.resolve(crescent, measured: ["NGC6888": 0.42])
-        #expect(mine.source == .measured && mine.ratio == 0.42)
         // An alias finds the published value (Simeis 147 is Sh2-240).
         #expect(SIIRatio.resolve(Self.target("X1", kind: .emission, ha: 120, aliases: ["Sh2-240"])).source == .literature)
         // Class defaults.
@@ -38,8 +36,6 @@ import Testing
         // Weak [SII] or weak Hα: back to the published value.
         #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 2)).source == .literature)
         #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 10, haSNR: 4)).source == .literature)
-        // The user's own measurement still overrides the survey.
-        #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 10), measured: ["NGC6888": 0.5]).source == .measured)
         // Finkbeiner has no [SII].
         let south = Target(id: "G9", kind: .snr, raDeg: 120, decDeg: -40, majArcmin: 60, haR: 20,
                            survey: SurveyEmission(source: .finkbeiner, haR: 20))
@@ -49,10 +45,10 @@ import Testing
 
     @Test func siiRichTargetsFavourD2More() throws {
         let snr = Self.target("G2", kind: .snr, ha: 120)
-        let plain = EstimateOptions()
-        let rich = EstimateOptions(measuredSII: ["G2": 1.5])
-        let a = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: snr, skyMu: 18.7, options: plain)
-        let b = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: snr, skyMu: 18.7, options: rich)
+        let rich = Target(id: "G2", kind: .snr, raDeg: 0, decDeg: 40, majArcmin: 20, haR: 120, oiiiRatio: 0.3,
+                          survey: SurveyEmission(source: .nsns, haR: 120, siiR: 180, haSNR: 40, siiSNR: 20))   // SII/Hα 1.5
+        let a = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: snr, skyMu: 18.7, options: EstimateOptions())
+        let b = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: rich, skyMu: 18.7, options: EstimateOptions())
         #expect(try #require(b[.d2]) < (try #require(a[.d2])))
         #expect(b[.d1] == a[.d1])
         #expect(Set(a.keys) == [.d1, .d2, .uvIRCut, .lQuad])
@@ -67,32 +63,14 @@ import Testing
         #expect(abs(spec - 2.90783) < 0.01)          // the default is still the spec's reference row
     }
 
-    /// Spec, Phase 4: three calibration entries for one rig and filter family change that family's
-    /// estimates and remove the "uncalibrated" label.
-    @Test func threeEntriesCalibrate() throws {
-        func entry(_ hours: Double, _ model: Double, filter: ImagingFilter = .d1) -> CalibrationEntry {
-            CalibrationEntry(date: .now, targetID: "T", targetName: "T", rigID: "FRA400", filter: filter, hours: hours,
-                             level: .clean, modelHours: model)
-        }
-        let nb = CalibrationFamily(rigID: "FRA400", narrowband: true)
-        var log = [entry(4, 2), entry(8, 4)]
-        #expect(Calibration.factors(log).isEmpty)
-        #expect(try #require(Calibration.fit(log, family: nb)).isCalibrated == false)
-        log.append(entry(2, 1))
-        log.append(entry(1, 1, filter: .lQuad))      // broadband: its own family
-        let fit = try #require(Calibration.fit(log, family: nb))
-        #expect(fit.isCalibrated && fit.count == 3)
-        #expect(abs(fit.k - 2) < 1e-9 && abs(fit.spread - 1) < 1e-9)
-        let options = EstimateOptions(calibration: Calibration.factors(log))
-        #expect(options.isCalibrated(rigID: "FRA400", filter: .d2))
-        #expect(!options.isCalibrated(rigID: "FRA400", filter: .lQuad))
-        #expect(!options.isCalibrated(rigID: "RC6", filter: .d1))
-
-        let t = Self.target("Sh2-9", kind: .emission, ha: 300)
-        let before = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: t, skyMu: 18.7, options: EstimateOptions())
-        let after = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: t, skyMu: 18.7, options: options)
-        #expect(abs(try #require(after[.d1]) / (try #require(before[.d1])) - 2) < 1e-9)
-        #expect(after[.lQuad] == before[.lQuad])
+    /// Calibration and own SII measurements were removed (Jake, 2026-12-17): files saved by older builds
+    /// still load, and their entries are dropped.
+    @Test func olderFilesStillLoad() throws {
+        let log = #"{"plans":[],"calibration":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"targetID":"T","targetName":"T","rigID":"FRA400","filter":"D1","hours":4,"level":"clean","modelHours":2}],"manualHours":{"NGC7000":2.5}}"#
+        let decoded = try JSONDecoder().decode(UserLog.self, from: Data(log.utf8))
+        #expect(decoded.manualHours["NGC7000"] == 2.5)
+        let settings = #"{"framesKept":0.9,"measuredSII":{"NGC6888":0.4}}"#
+        #expect(try JSONDecoder().decode(PlannerSettings.self, from: Data(settings.utf8)).framesKept == 0.9)
     }
 }
 

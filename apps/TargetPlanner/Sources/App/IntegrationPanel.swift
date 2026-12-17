@@ -2,7 +2,7 @@ import PlannerCore
 import SwiftUI
 
 /// Spec, Integration-time estimator, Display: hours for each filter and level on the active rig, nights
-/// needed, progress from logged hours, the "uncalibrated" label, and the SII ratio behind the D2 hours.
+/// needed, progress from logged hours, and the SII ratio behind the D2 hours.
 struct IntegrationPanel: View {
     @Environment(AppModel.self) private var model
     let row: ScoredTarget
@@ -48,7 +48,6 @@ struct IntegrationPanel: View {
                     }
                     ProgressLine(logged: logged, goal: clean, level: .clean)
                 }
-                calibrationNote(filters)
             }
             SIIRow(target: t)
             ManualHoursRow(targetID: t.id)
@@ -66,45 +65,21 @@ struct IntegrationPanel: View {
         if h > 150 { return "over 150" }
         return h < 10 ? String(format: "%.1f", h) : String(format: "%.0f", h)
     }
-
-    @ViewBuilder private func calibrationNote(_ filters: [ImagingFilter]) -> some View {
-        let options = model.estimateOptions
-        let families = Set(filters.map(\.isNarrowband))
-        let uncalibrated = families.filter { !options.isCalibrated(rigID: model.rig.id, filter: $0 ? .d1 : .lQuad) }
-        if !uncalibrated.isEmpty {
-            Text("Uncalibrated: hours are the model's until you log three finished projects for this rig and "
-                 + (uncalibrated.count == 2 ? "each filter family" : (uncalibrated.first! ? "narrowband" : "broadband"))
-                 + " (Settings, Calibration log).")
-                .font(.caption).foregroundStyle(.orange)
-        }
-    }
 }
 
-/// The SII/Hα ratio behind the D2 estimate, with the user's own measurement as an override.
+/// The SII/Hα ratio behind the D2 estimate and where it came from.
 struct SIIRow: View {
-    @Environment(AppModel.self) private var model
     let target: Target
-    @State private var showSource = false
 
     var body: some View {
         if target.haR != nil {
-            let r = SIIRatio.resolve(target, measured: model.settings.measuredSII)
+            let r = SIIRatio.resolve(target)
             VStack(alignment: .leading, spacing: 4) {
                 LabeledContent("Sulfur to hydrogen-alpha ratio", value: String(format: "%.2f", r.ratio))
                 Text("From \(r.source.label)").font(.caption).foregroundStyle(.secondary)
                 if r.source == .literature, let e = SIILiterature.value(for: target) {
                     Text(e.source).font(.caption2).foregroundStyle(.secondary)
                 }
-                LabeledContent("Your measured ratio") {
-                    TextField("None", value: Binding(
-                        get: { model.settings.measuredSII[target.id] },
-                        set: { model.settings.measuredSII[target.id] = $0.map { min(max($0, 0), 5) } }),
-                              format: .number.precision(.fractionLength(0...2)))
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                }
-                Text("Measure it from your D2 and D1 stacks: background-subtracted red-channel flux of D2 divided by D1 over the same region.")
-                    .font(.caption2).foregroundStyle(.secondary)
             }
         }
     }
