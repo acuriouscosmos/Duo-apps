@@ -219,7 +219,7 @@ A new app folder needs its own app record in App Store Connect (can't be created
   class default. New sources: 112 uncatalogued NSNS Hα/OIII regions (`NSNS-<name>`, from
   github.com/stzie/simg.de-discoveries new2) and Green's 2024 SNR catalogue (310; MRAO snrs.data.html; CDS FTP
   and VizieR both failed from CI). Green-only remnants (id like G73.9+0.9, `Target.isRadioRemnant`) use their excess over the ring background, with 20% of the background counted as noise, since most sit on the plane's diffuse Hα; not separable = keep the 10 R guess (123 of them). Dobashi dark clouds
-  deferred to the dust phase. App: target page "Survey brightness" section.
+  deferred to the dust phase. App: target page "Brightness" section (survey details folded in; Jake, 2026-12-17).
   Calibration removed (Jake, 2026-12-17, after 112.1): no calibration log, no per-target measured SII; hour
   estimates come from the survey-measured brightness only (`EstimateOptions` = frames kept, mosaics, filters;
   `SIIRatio.resolve` = survey → literature → class). Older settings/userlog files still decode; those keys are dropped.

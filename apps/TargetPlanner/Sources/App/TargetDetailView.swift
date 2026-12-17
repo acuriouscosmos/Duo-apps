@@ -98,10 +98,6 @@ struct TargetDetailView: View {
 
             BrightnessSection(target: t)
 
-            if let survey = t.survey {
-                SurveySection(target: t, survey: survey)
-            }
-
             Section("About") {
                 LabeledContent("Type", value: t.kind.label)
                 if let c = t.constellation { LabeledContent("Constellation", value: c) }
@@ -236,18 +232,24 @@ struct FramingPreview: View {
 
 /// Line brightness measured inside the target's outline from an all-sky survey (sky map plan, Phase 1).
 /// Relative intensity at a glance (Jake, 2026-12-17: no hour estimates; relative intensities are enough):
-/// Hα, OIII and SII in rayleighs with their sources, and where the target sits among comparable ones.
+/// Hα, OIII and SII in rayleighs with their sources, where the target sits among comparable ones, and the
+/// survey's details (lines it didn't detect, outline coverage). One section (no "catalog estimate it
+/// replaces" row either): a separate survey section repeated the same numbers (Jake, 2026-12-17).
 struct BrightnessSection: View {
     @Environment(AppModel.self) private var model
     let target: Target
+
+    private var survey: SurveyEmission? { target.survey }
 
     var body: some View {
         if target.lineIntensities != nil || target.sbV != nil {
             Section {
                 if let l = target.lineIntensities {
-                    line("Hydrogen-alpha", l.haR, l.haSource)
-                    line("Oxygen III", l.oiiiR, l.oiiiSource)
-                    line("Sulfur II", l.siiR, l.siiSource)
+                    line("Hydrogen-alpha", l.haR, l.haSource, surveyValue: survey?.haR, snr: survey?.haSNR)
+                    line("Oxygen III", l.oiiiR, l.oiiiSource,
+                         surveyValue: survey?.source == .nsns ? survey?.oiiiR : nil, snr: survey?.oiiiSNR)
+                    line("Sulfur II", l.siiR, l.siiSource,
+                         surveyValue: survey?.source == .nsns ? survey?.siiR : nil, snr: survey?.siiSNR)
                 } else if let mu = target.sbV {
                     LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", mu)
                                    + (target.isBrightnessEstimate ? " (estimate)" : ""))
@@ -255,20 +257,59 @@ struct BrightnessSection: View {
                 if let p = model.catalog?.brightnessPercentile(of: target) {
                     Text(percentileText(p)).font(.callout)
                 }
+                if let survey, survey.source == .nsns, let fill = survey.haFill {
+                    LabeledContent("Outline above 5 rayleighs in hydrogen-alpha",
+                                   value: fill.formatted(.percent.precision(.fractionLength(0))))
+                }
             } header: {
                 Text("Brightness")
             } footer: {
-                Text(target.lineIntensities != nil
-                     ? "Mean over the outline in rayleighs. Survey values are measured; published values come from papers; estimates are by object type."
-                     : "Mean surface brightness over the outline (V magnitudes per square arc-second; smaller is brighter).")
+                Text(footer)
             }
         }
     }
 
-    private func line(_ name: String, _ r: Double, _ source: RatioSource) -> some View {
-        LabeledContent(name, value: (r >= 10 ? String(format: "%.0f", r) : String(format: "%.1f", r))
-                       + " rayleighs (\(source.shortLabel))")
-            .monospacedDigit()
+    private var footer: String {
+        guard target.lineIntensities != nil else {
+            return "Mean surface brightness over the outline (V magnitudes per square arc-second; smaller is brighter)."
+        }
+        let sources = "Mean over the outline in rayleighs. Survey values are measured; published values come from papers; estimates are by object type."
+        guard let survey else { return sources }
+        if target.isRadioRemnant {
+            return sources + " Survey values here are the brightness above a ring around the outline, from the \(survey.source.label): most remnants in Green's catalogue are found in radio and sit on the Milky Way's diffuse hydrogen-alpha."
+                + (target.isSurveyMeasured ? "" : " Not separable from that glow, so ranking uses a guess of 10 rayleighs.")
+        }
+        return switch survey.source {
+        case .nsns:
+            sources + " Survey: \(survey.source.label) (DR0.2, about 10″); oxygen and sulfur are calibrated to about ±30%."
+                + (target.isSurveyMeasured ? "" : " This target keeps its catalog value: it is too small for the survey.")
+        case .finkbeiner:
+            sources + " Survey: \(survey.source.label) (6′), south of the narrowband survey; hydrogen-alpha only."
+        }
+    }
+
+    /// One line's intensity and source. Where the survey looked but didn't detect the line, say so: as the
+    /// value when the survey's limit is what the catalog uses, else after the fallback value.
+    private func line(_ name: String, _ r: Double, _ source: RatioSource,
+                      surveyValue: Double?, snr: Double?) -> some View {
+        var text = rayleighs(r) + " rayleighs (\(source.shortLabel))"
+        if let limit = Self.surveyLimit(surveyValue, snr) {
+            text = source == .survey
+                ? "under " + rayleighs(r) + " rayleighs (survey)"
+                : rayleighs(r) + " rayleighs (\(source.shortLabel); survey under " + rayleighs(limit) + ")"
+        }
+        return LabeledContent(name, value: text).monospacedDigit()
+    }
+
+    /// The survey's 3σ upper limit for a line it measured but didn't detect; nil when detected or not measured.
+    private static func surveyLimit(_ value: Double?, _ snr: Double?) -> Double? {
+        guard let value, let snr, snr != 0, value != 0 else { return nil }
+        guard snr < SurveyEmission.minLineSNR || value <= 0 else { return nil }
+        return 3 * abs(value / snr)
+    }
+
+    private func rayleighs(_ r: Double) -> String {
+        r >= 10 ? String(format: "%.0f", r) : String(format: "%.1f", r)
     }
 
     private func percentileText(_ p: Double) -> String {
@@ -276,58 +317,5 @@ struct BrightnessSection: View {
         return target.lineIntensities != nil
             ? "Brighter in hydrogen-alpha than \(pct)% of the catalog's nebulae"
             : "Brighter than \(pct)% of the catalog's \(target.kind.label.lowercased())s"
-    }
-}
-
-struct SurveySection: View {
-    let target: Target
-    let survey: SurveyEmission
-
-    var body: some View {
-        Section {
-            line("Hydrogen-alpha", survey.haR, survey.haSNR)
-            if survey.source == .nsns {
-                line("Oxygen III", survey.oiiiR, survey.oiiiSNR)
-                line("Sulfur II", survey.siiR, survey.siiSNR)
-                if let fill = survey.haFill {
-                    LabeledContent("Outline above 5 rayleighs in hydrogen-alpha",
-                                   value: fill.formatted(.percent.precision(.fractionLength(0))))
-                }
-            }
-            if let catalog = survey.catalogHaR, target.isSurveyMeasured {
-                LabeledContent("Catalog estimate it replaces", value: String(format: "%.0f rayleighs", catalog))
-                    .foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("Survey brightness")
-        } footer: {
-            Text(footer)
-        }
-    }
-
-    private var footer: String {
-        if target.isRadioRemnant {
-            return "Brightness above a ring around the outline, from the \(survey.source.label): most remnants in Green's catalogue are found in radio and sit on the Milky Way's diffuse hydrogen-alpha. \(target.isSurveyMeasured ? "Ranking and hours use these values." : "Not separable from that glow, so ranking uses a guess of 10 rayleighs.")"
-        }
-        return switch survey.source {
-        case .nsns:
-            "Mean inside the outline from the \(survey.source.label) (DR0.2, about 10″). Oxygen and sulfur are calibrated to about ±30%. \(target.isSurveyMeasured ? "Ranking and hours use these values." : "This target keeps its catalog value: it is too small for the survey.")"
-        case .finkbeiner:
-            "Mean inside the outline from the \(survey.source.label) (6′), south of the narrowband survey. Hydrogen-alpha only."
-        }
-    }
-
-    @ViewBuilder
-    private func line(_ name: String, _ value: Double?, _ snr: Double?) -> some View {
-        if let value {
-            let detected = (snr ?? .infinity) >= SurveyEmission.minLineSNR && value > 0
-            if detected {
-                LabeledContent(name, value: String(format: "%.1f rayleighs", value))
-            } else if let snr, snr != 0, value != 0 {
-                LabeledContent(name, value: String(format: "under %.1f rayleighs", 3 * abs(value / snr)))
-            } else {
-                LabeledContent(name, value: "not detected")
-            }
-        }
     }
 }
