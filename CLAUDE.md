@@ -198,6 +198,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Build 103.1 (2026-12-17): plans use only steps the verdict calls clear: `planTracks(clearCloud:)` =
   `thresholds.goodCloud` zeroes steps whose forecast cloud (`NightContext.cloudCover`) is above it, so a plan never
   starts before "Clear from …" (102.1 still allowed up to ~35% cloud).
+  Build 105.2 (2026-12-17): plans can be deleted (`AppModel.deletePlan`): active plan via the Delete button beside
+  Rename/Pause/Finish, others by swipe or long-press in "Other plans"; a confirmation dialog says the plan's logged
+  hours go with it. (105.1 failed at export with an Apple "request timed out"; rerunning the job fixed it.)
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
