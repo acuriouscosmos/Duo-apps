@@ -11,13 +11,15 @@ Downloaded 2026-12-13T16:37Z by .github/workflows/catalog-sources.yml
 | LBN | 1,125 |
 | LDN | 1,787 |
 | NSNS discoveries | 112 |
+| Green SNRs | 310 |
 
-Merged objects: 15,301; dropped without a size: 172; written: 15,129
-File size: 3.10 MB
+Merged objects: 15,606; dropped without a size: 172; written: 15,434
+File size: 3.15 MB
 
 | Primary family | Rows |
 |---|---|
 | Abell | 69 |
+| Green | 305 |
 | IC | 4,336 |
 | LBN | 903 |
 | LDN | 1,744 |
@@ -32,13 +34,13 @@ File size: 3.10 MB
 |---|---|
 | cluster_neb | 61 |
 | dark | 1,745 |
-| emission | 1,175 |
+| emission | 1,172 |
 | galaxy | 10,792 |
 | globular | 208 |
 | open_cluster | 637 |
 | pn | 199 |
 | reflection | 302 |
-| snr | 10 |
+| snr | 318 |
 
 | Survey Hα (emission kinds) | Rows |
 |---|---|

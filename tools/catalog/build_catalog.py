@@ -35,11 +35,12 @@ OPENNGC_KINDS = {
     "DrkN": "dark",
 }
 NEBULA_KINDS = {"emission", "reflection", "snr", "pn", "cluster_neb", "dark"}
-PRIORITY = {"M": 0, "NGC": 1, "IC": 1, "Sh2": 2, "vdB": 3, "Abell": 4, "LBN": 5, "LDN": 6, "other": 7, "NSNS": 8}
+PRIORITY = {"M": 0, "NGC": 1, "IC": 1, "Sh2": 2, "vdB": 3, "Abell": 4, "LBN": 5, "LDN": 6, "other": 7, "Green": 8, "NSNS": 9}
 
 SHARPLESS_HA = {1: 40.0, 2: 120.0, 3: 300.0}
 LBN_HA = {1: 800.0, 2: 300.0, 3: 120.0, 4: 50.0, 5: 20.0, 6: 8.0}
 DEFAULT_HA = 60.0
+GREEN_HA = 10.0       # most of Green's SNRs are radio-only; the survey measurement replaces this
 RATIOS = {  # kind -> (OIII/Ha, SII/Ha)
     "emission": (0.15, 0.1), "cluster_neb": (0.15, 0.1), "snr": (1.0, 0.5), "pn": (2.0, 0.0),
 }
@@ -237,6 +238,40 @@ def load_abell() -> list[Obj]:
     return out
 
 
+def load_green() -> list[Obj]:
+    """Green's catalogue of Galactic supernova remnants, 2024 October version (310 SNRs;
+    www.mrao.cam.ac.uk/surveys/snrs/snrs.data.html). Sizes are arcmin, "AxB" or one value;
+    names with lowercase letters (Cygnus Loop, Crab Nebula) are common names, the rest are aliases;
+    names in parentheses are uncertain identifications and are left out."""
+    path = SRC / "green-2024-data.html"
+    if not path.exists():
+        return []
+    row_re = re.compile(r"^\s*(\d+\.\d)\s+([+-]\d+\.\d)\s+(\d\d \d\d \d\d)\s+([+-]\d\d \d\d)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s*(.*)$")
+    out = []
+    for line in path.read_text(errors="replace").splitlines():
+        m = row_re.match(re.sub(r"<[^>]+>", "", line))
+        if not m:
+            continue
+        l, b, ra, dec, size, _type, _flux, _index, names = m.groups()
+        dims = [num(x.rstrip("?")) for x in size.split("x")]
+        if not dims or dims[0] is None:
+            continue
+        o = Obj(f"G{l}{b}", "Green", "snr", sexagesimal(ra, True), sexagesimal(dec.replace(" ", ":"), False),
+                maj=max(d for d in dims if d), minor=min(d for d in dims if d))
+        for n in (x.strip() for x in names.split(",")):
+            if not n or n.startswith("("):
+                continue
+            if re.search(r"[a-z]", n):
+                o.common.append(n)
+            else:
+                o.aliases.append(normalize_alias(n))
+        if "S147" in o.aliases:
+            o.common.insert(0, "Simeis 147")
+        out.append(o)
+    log.info("Green SNRs: %d", len(out))
+    return out
+
+
 def load_nsns_discoveries() -> list[Obj]:
     """Uncatalogued Hα and [OIII] regions found in the Northern Sky Narrowband Survey
     (github.com/stzie/simg.de-discoveries, new2/h.md and o.md; www.simg.de/catalog). Rows in
@@ -338,6 +373,9 @@ def absorb(m: Obj, o: Obj) -> None:
         pass  # keep the NGC type
     if not m.common and o.common:
         m.common = o.common
+    # A Green SNR that lands on a nebula of about its size is that remnant (M1, IC443, Sh2-240).
+    if o.family == "Green" and m.kind in ("emission", "cluster_neb") and m.maj and o.maj and 1 / 3 <= m.maj / o.maj <= 3:
+        m.kind = "snr"
 
 
 # ---------- derived values ----------
@@ -381,6 +419,8 @@ def finish(o: Obj) -> dict | None:
             row["ha_R"], oiii, row["confidence"] = 30.0, 1.5, "default"
         elif o.sh2_bright in SHARPLESS_HA:
             row["ha_R"], row["confidence"], row["bright_class"] = SHARPLESS_HA[o.sh2_bright], "catalog", o.sh2_bright
+        elif o.family == "Green":
+            row["ha_R"], row["confidence"] = GREEN_HA, "default"
         elif o.lbn_bright in LBN_HA:
             row["ha_R"], row["confidence"], row["bright_class"] = LBN_HA[o.lbn_bright], "catalog", o.lbn_bright
         else:
@@ -392,8 +432,9 @@ def finish(o: Obj) -> dict | None:
             seen.add(a)
             aliases.append(a)
     row["aliases"] = "|".join(aliases)
-    row["common_name"] = o.common[0] if o.common else None
-    row["other_names"] = "|".join(o.common[1:]) or None
+    common = o.common or (["Supernova remnant"] if o.family == "Green" else [])
+    row["common_name"] = common[0] if common else None
+    row["other_names"] = "|".join(common[1:]) or None
     return row
 
 
@@ -542,10 +583,10 @@ def main() -> None:
 
     openngc, sh2, vdb, abell, lbn, ldn = (load_openngc(), load_sharpless(), load_vdb(), load_abell(),
                                           load_lbn(), load_ldn())
-    nsns = load_nsns_discoveries()
+    nsns, green = load_nsns_discoveries(), load_green()
     counts = {"OpenNGC kept": len(openngc), "Sharpless": len(sh2), "vdB": len(vdb), "Abell PN": len(abell),
-              "LBN": len(lbn), "LDN": len(ldn), "NSNS discoveries": len(nsns)}
-    merged = merge([openngc, sh2, vdb, abell, lbn, ldn, nsns])
+              "LBN": len(lbn), "LDN": len(ldn), "NSNS discoveries": len(nsns), "Green SNRs": len(green)}
+    merged = merge([openngc, sh2, vdb, abell, lbn, ldn, green, nsns])
     rows, dropped = [], 0
     for o in merged:
         r = finish(o)
