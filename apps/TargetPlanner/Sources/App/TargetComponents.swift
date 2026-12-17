@@ -160,8 +160,12 @@ struct TargetRow: View {
                 }
                 .font(.caption.monospacedDigit())
                 FactorStrip(row: row)
-                if row.target.showsFilterHours && !row.cleanByFilter.isEmpty {
-                    FilterHoursLine(hours: row.cleanByFilter)
+                if let line = IntensityLine.text(row.target) {
+                    Text(line)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 Text(row.reason)
                     .font(.caption)
@@ -191,22 +195,18 @@ struct RankTimeReadout: View {
     }
 }
 
-/// Hours to Clean for each filter (spec, Row display): "D1 1.1 hours · D2 4.3 hours · L-Quad 6.0 hours".
-struct FilterHoursLine: View {
-    let hours: [ImagingFilter: Double]
-
-    var body: some View {
-        Text(SNRModel.displayOrder.compactMap { f in hours[f].map { "\(f.rawValue) \(Self.short($0))" } }
-            .joined(separator: " · ") + " to Clean")
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+/// Line intensities on a row: "Hydrogen-alpha 650 · oxygen 45 · sulfur 60 rayleighs (survey)".
+enum IntensityLine {
+    static func text(_ t: Target) -> String? {
+        if let l = t.lineIntensities {
+            let tag = l.haSource == .survey ? "survey" : l.haSource.shortLabel
+            return "Hydrogen-alpha \(fmt(l.haR)) · oxygen \(fmt(l.oiiiR)) · sulfur \(fmt(l.siiR)) rayleighs (\(tag))"
+        }
+        if let mu = t.sbV, !t.kind.isCluster {
+            return String(format: "Surface brightness %.1f", mu) + (t.isBrightnessEstimate ? " (estimate)" : "")
+        }
+        return nil
     }
 
-    static func short(_ h: Double) -> String {
-        if h < 0.5 { return "under half an hour" }
-        if h > 150 { return "over 150 hours" }
-        return h < 10 ? String(format: "%.1f hours", h) : String(format: "%.0f hours", h)
-    }
+    static func fmt(_ r: Double) -> String { r >= 10 ? String(format: "%.0f", r) : String(format: "%.1f", r) }
 }

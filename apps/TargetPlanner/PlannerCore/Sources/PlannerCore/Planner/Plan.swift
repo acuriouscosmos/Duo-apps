@@ -183,15 +183,35 @@ public struct UserLog: Codable, Sendable, Equatable {
     public var plans: [Plan] = []
     /// Hours captured outside any plan, entered on the target page, by target id.
     public var manualHours: [String: Double] = [:]
+    /// Measured results of finished integrations (record only; nothing reads them for estimates).
+    public var results: [IntegrationResult] = []
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case plans, manualHours }
+    enum CodingKeys: String, CodingKey { case plans, manualHours, results }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         plans = try c.decodeIfPresent([Plan].self, forKey: .plans) ?? []
         manualHours = try c.decodeIfPresent([String: Double].self, forKey: .manualHours) ?? [:]
+        results = try c.decodeIfPresent([IntegrationResult].self, forKey: .results) ?? []
+    }
+
+    /// Hours logged in plans for a target with one filter (manual hours carry no filter).
+    public func loggedHours(for targetID: String, filter: ImagingFilter) -> Double {
+        plans.flatMap(\.entries).filter { $0.targetID == targetID }.reduce(0) { $0 + $1.loggedHours(filter: filter) }
+    }
+
+    /// Results as CSV, oldest first, for keeping or analysing elsewhere.
+    public var resultsCSV: String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withFullDate]
+        func esc(_ s: String) -> String { s.contains(",") || s.contains("\"") ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s }
+        let rows = results.sorted { $0.date < $1.date }.map { r in
+            [f.string(from: r.date), r.targetID, esc(r.targetName), r.rigID, r.filter.rawValue,
+             String(format: "%.2f", r.snrDB), String(format: "%.2f", r.hours), esc(r.note)].joined(separator: ",")
+        }
+        return (["date,target,name,rig,filter,snr_db,hours,note"] + rows).joined(separator: "\n") + "\n"
     }
 
     public var activePlan: Plan? { plans.first { $0.status == .active } }
@@ -263,5 +283,33 @@ extension Plan {
             let reason = result.dropped.first { $0.track == ti }?.reason ?? .tooShort
             return EntryTiming(entryID: entry.id, dropped: reason)
         }
+    }
+}
+
+/// One finished, fully calibrated integration and the signal-to-noise PixInsight measured for it, in decibels
+/// (Jake, 2026-12-17). Kept with the target, rig, filter and hours so it can be compared with integration
+/// time later. Record only: nothing in the app uses it for estimates or ranking.
+public struct IntegrationResult: Codable, Sendable, Equatable, Identifiable {
+    public var id: UUID
+    public var date: Date
+    public var targetID: String
+    public var targetName: String
+    public var rigID: String
+    public var filter: ImagingFilter
+    public var snrDB: Double
+    public var hours: Double
+    public var note: String
+
+    public init(id: UUID = UUID(), date: Date, targetID: String, targetName: String, rigID: String,
+                filter: ImagingFilter, snrDB: Double, hours: Double, note: String = "") {
+        self.id = id
+        self.date = date
+        self.targetID = targetID
+        self.targetName = targetName
+        self.rigID = rigID
+        self.filter = filter
+        self.snrDB = snrDB
+        self.hours = hours
+        self.note = note
     }
 }

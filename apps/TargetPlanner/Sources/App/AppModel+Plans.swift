@@ -17,28 +17,20 @@ extension AppModel {
 
     var plannerConfig: PlannerConfig { PlannerConfig(meridianFlip: settings.meridianFlipLoss) }
 
-    /// Hours wanted for an entry: the sum of its hour goals, or (without goals) the model's hours to its goal level
-    /// with its filter, under tonight's mean sky for the target.
+    /// Hours wanted for an entry: the sum of its hour goals; nil without goals (the app makes no estimates).
     func goalHours(_ e: PlanEntry, rigID: String) -> Double? {
-        if !e.goals.isEmpty { return e.goalProgress.goal }
-        guard let t = target(e.targetID) else { return nil }
-        return estimate(t, rig: rigNamed(rigID), level: e.goal)[e.filter].map { $0 * Double(e.mosaic?.panels ?? 1) }
+        e.goals.isEmpty ? nil : e.goalProgress.goal
     }
 
     /// Hours logged and wanted for an entry: toward its hour goals when it has them, else all hours on the target.
     func progress(_ e: PlanEntry, rigID: String) -> (logged: Double, goal: Double?) {
         if !e.goals.isEmpty { let p = e.goalProgress; return (p.logged, p.goal) }
-        return (userLog.loggedHours(for: e.targetID), goalHours(e, rigID: rigID))
+        return (userLog.loggedHours(for: e.targetID), nil)
     }
 
-    /// Starting hour goal for one filter: the model's hours to the entry's level (all panels), rounded up to
-    /// half an hour; 5 hours when the model has none.
-    func suggestedGoal(_ e: PlanEntry, filter: ImagingFilter, rigID: String) -> Double {
-        let h = target(e.targetID).flatMap { estimate($0, rig: rigNamed(rigID), level: e.goal)[filter] }
-            .map { $0 * Double(e.mosaic?.panels ?? 1) }
-        guard let h, h.isFinite, h > 0 else { return 5 }
-        return min(max((h * 2).rounded(.up) / 2, 0.5), 300)
-    }
+    /// Starting hour goal for a new filter (all panels for a mosaic); the user sets the real one.
+    static let defaultGoalHours = 10.0
+    func suggestedGoal(_ e: PlanEntry, filter: ImagingFilter, rigID: String) -> Double { Self.defaultGoalHours }
 
     /// The entry with a goal for its own filter when it has none yet.
     func withGoals(_ e: PlanEntry, rigID: String) -> PlanEntry {
@@ -65,14 +57,6 @@ extension AppModel {
 
     /// The filter an entry shoots tonight (its goal furthest from done; narrowband first under a bright Moon).
     func filterTonight(_ e: PlanEntry) -> ImagingFilter { e.filterTonight(moonIllumination: nightMoonIllumination) }
-
-    /// Hours per filter at one level, for tonight's sky at the target (site zenith when it's not up).
-    func estimate(_ t: Target, rig: Rig, level: ResultLevel) -> [ImagingFilter: Double] {
-        let row = row(for: t.id)
-        let sky = row?.track.skyMu ?? settings.site.zenithSky
-        return SNRModel.hoursByFilter(level: level, rig: rig, target: t, skyMu: sky,
-                                      signalTransmission: row?.track.transmission ?? 1, options: estimateOptions)
-    }
 
     // MARK: Building
 
@@ -196,20 +180,6 @@ extension AppModel {
         guard let plan = userLog.plans.first(where: { $0.id == id }) else { return }
         let entries = on ? plan.entries.map { withGoals($0, rigID: plan.rigID) } : plan.entries
         updatePlan(id) { $0.keepUntilGoals = on; $0.entries = entries }
-    }
-
-    // MARK: Nights needed
-
-    /// Mean hours a night the target is up (clear sky assumed) over the next 30 nights, sampled every third night.
-    func clearNightHours(_ t: Target) async -> Double {
-        let site = settings.site, limit = settings.darknessLimit
-        let days = stride(from: 0, to: 30, by: 3).map { nightDay($0) }
-        return await Task.detached(priority: .utility) {
-            let hours = days.map { day in
-                NightTracks(context: NightContext(site: site, day: day, limit: limit), targets: [t]).summaries[0].upMinutes / 60
-            }
-            return hours.reduce(0, +) / Double(max(hours.count, 1))
-        }.value
     }
 
     /// Target search across the whole catalog (hand-built plans).

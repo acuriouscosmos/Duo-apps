@@ -63,8 +63,8 @@ import Testing
         #expect(abs(spec - 2.90783) < 0.01)          // the default is still the spec's reference row
     }
 
-    /// Hours from the typical (median) brightness, capped at the faint-structure level (Jake, 2026-12-17).
-    @Test func typicalBrightnessAndFaintStructure() throws {
+    /// The ranking model uses the typical (median) brightness (Jake, 2026-12-17).
+    @Test func typicalBrightness() throws {
         func survey(mean: Double, median: Double) -> SurveyEmission {
             SurveyEmission(source: .nsns, haR: mean, siiR: mean * 0.7, haSNR: 1000, siiSNR: 500, haMedianR: median)
         }
@@ -74,24 +74,16 @@ import Testing
         #expect(faint.typicalHaR == 13.6)
         let sig = faint.signal(options: EstimateOptions())
         #expect(sig.typical && sig.haR == 13.6 && sig.elementArcsec == nil)
+        // What the app shows: outline means with their sources.
+        let l = try #require(faint.lineIntensities)
+        #expect(l.haR == 16 && l.haSource == .survey && l.siiSource == .survey && abs(l.siiR - 16 * 0.7) < 1e-9)
+        #expect(faint.brightnessPhrase == "hydrogen-alpha 16 rayleighs (survey)")
         let h = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: faint, skyMu: 18.7, options: EstimateOptions())
         let clean = try #require(h[.d1])
         #expect(clean > 35 && clean < 70, "clean \(clean)")
         let deep = try #require(SNRModel.hoursByFilter(level: .deep, rig: .fra400, target: faint, skyMu: 18.7,
                                                        options: EstimateOptions())[.d1])
         #expect(abs(deep / clean - 4) < 0.05)
-        // Bright targets are estimated at the faint-structure level, on the frame-wide element, so a bright
-        // small nebula and a bright large one need the same hours; raising the level shortens them.
-        let bright = Target(id: "B", kind: .emission, raDeg: 350, decDeg: 61, majArcmin: 15, haR: 600, oiiiRatio: 0.1,
-                            confidence: "measured", survey: survey(mean: 600, median: 450))
-        let big = Target(id: "N", kind: .emission, raDeg: 314, decDeg: 44, majArcmin: 120, haR: 640, oiiiRatio: 0.1,
-                         confidence: "measured", survey: survey(mean: 640, median: 650))
-        let a = try #require(SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: bright, skyMu: 18.7, options: EstimateOptions())[.d1])
-        let b = try #require(SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: big, skyMu: 18.7, options: EstimateOptions())[.d1])
-        #expect(abs(a / b - 1) < 1e-9 && a < clean)
-        let relaxed = try #require(SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: big, skyMu: 18.7,
-                                                          options: EstimateOptions(faintStructureR: 60))[.d1])
-        #expect(relaxed < b / 3)
         // Catalog-only targets: the mean scaled by the survey's typical median-to-mean ratio.
         #expect(Self.target("X", kind: .emission, ha: 100).typicalHaR == 100 * SNRModel.typicalOverMean)
     }
@@ -102,8 +94,22 @@ import Testing
         let log = #"{"plans":[],"calibration":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"targetID":"T","targetName":"T","rigID":"FRA400","filter":"D1","hours":4,"level":"clean","modelHours":2}],"manualHours":{"NGC7000":2.5}}"#
         let decoded = try JSONDecoder().decode(UserLog.self, from: Data(log.utf8))
         #expect(decoded.manualHours["NGC7000"] == 2.5)
-        let settings = #"{"framesKept":0.9,"measuredSII":{"NGC6888":0.4}}"#
-        #expect(try JSONDecoder().decode(PlannerSettings.self, from: Data(settings.utf8)).framesKept == 0.9)
+        let settings = #"{"framesKept":0.9,"faintStructureR":40,"meridianFlipLoss":false,"measuredSII":{"NGC6888":0.4}}"#
+        #expect(try JSONDecoder().decode(PlannerSettings.self, from: Data(settings.utf8)).meridianFlipLoss == false)
+        #expect(decoded.results.isEmpty)
+    }
+
+    /// Integration results (Jake, 2026-12-17): stored with target, rig, filter and hours; CSV for export.
+    @Test func integrationResultsRoundTrip() throws {
+        var log = UserLog()
+        let day = Date(timeIntervalSince1970: 1_797_000_000)
+        log.results.append(IntegrationResult(date: day, targetID: "Sh2-240", targetName: "Sh2-240", rigID: "FRA400",
+                                             filter: .d1, snrDB: 31.25, hours: 50, note: "300 s, gain 100"))
+        let back = try JSONDecoder().decode(UserLog.self, from: JSONEncoder().encode(log))
+        #expect(back == log)
+        let csv = log.resultsCSV.split(separator: "\n")
+        #expect(csv.count == 2 && csv[0] == "date,target,name,rig,filter,snr_db,hours,note")
+        #expect(csv[1].hasSuffix(",FRA400,D1,31.25,50.00,\"300 s, gain 100\""), "\(csv[1])")
     }
 }
 

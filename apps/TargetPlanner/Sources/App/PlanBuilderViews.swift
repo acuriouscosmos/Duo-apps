@@ -52,7 +52,7 @@ struct PlanBuilderSheet: View {
                             TextField(model.defaultPlanName(), text: $name)
                             KeepUntilPicker(untilHours: $untilHours)
                             if untilHours {
-                                Text("Each target starts with hours for its filter from the app's estimate. Change the filters and hours on the Plan tab.").font(.caption).foregroundStyle(.secondary)
+                                Text("Each target starts at 10 hours for its filter. Change the filters and hours on the Plan tab.").font(.caption).foregroundStyle(.secondary)
                             } else {
                                 Stepper("Keep for \(nights) nights", value: $nights, in: 1...30)
                             }
@@ -140,7 +140,7 @@ struct HandPlanSheet: View {
                         TextField(model.defaultPlanName(), text: $name)
                         KeepUntilPicker(untilHours: $untilHours)
                         if untilHours {
-                            Text("Each target starts with hours for its filter from the app's estimate. Change the filters and hours on the Plan tab.").font(.caption).foregroundStyle(.secondary)
+                            Text("Each target starts at 10 hours for its filter. Change the filters and hours on the Plan tab.").font(.caption).foregroundStyle(.secondary)
                         } else {
                             Stepper("Keep for \(nights) nights", value: $nights, in: 1...30)
                         }

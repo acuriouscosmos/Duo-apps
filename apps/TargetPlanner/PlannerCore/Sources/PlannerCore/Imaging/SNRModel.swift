@@ -111,12 +111,6 @@ public enum SNRModel {
         }
     }
 
-    /// Faint structure a finished image should show smoothly (rayleighs, Hα). A target brighter than this
-    /// is estimated at this level, because the frame's fainter parts decide when it looks clean.
-    public static let defaultFaintStructureR = 30.0
-    /// The element for that faint structure: frame-wide nebulosity is smoothed on the same scale whatever
-    /// the target's size (the size rule's cap).
-    public static let frameElementArcsec = 30.0
     /// Typical (median) over mean Hα inside an outline: the survey's median over 1,113 well-measured targets.
     public static let typicalOverMean = 0.95
 

@@ -17,8 +17,6 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var notificationsOn = true
     public var notifyHour = 16
     public var notifyMinute = 0
-    /// Fraction of time on target that reaches the stack (spec 0.765; adjustable, Jake 2026-12-13).
-    public var framesKept = SNRModel.defaultFramesKept
     /// Planner: a block that spans the target's transit loses 10 minutes to the meridian flip (CEM26).
     public var meridianFlipLoss = true
     /// Rigs with mosaics on (spec default off for both).
@@ -28,8 +26,6 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public static let defaultFilters: Set<ImagingFilter> = [.d1, .d2, .uvIRCut, .irPass]
     /// Plans: share of the Moon's sky brightening that counts against D1 and D2 blocks.
     public var narrowbandMoonlight = Scorer.narrowbandMoonlight
-    /// Hour estimates: Hα level of the faint structure a finished image should show (rayleighs).
-    public var faintStructureR = SNRModel.defaultFaintStructureR
 
     public init() {}
 
@@ -39,8 +35,8 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower,
-             thresholds, notificationsOn, notifyHour, notifyMinute, framesKept, meridianFlipLoss,
-             mosaicRigIDs, filtersInWheel, narrowbandMoonlight, faintStructureR
+             thresholds, notificationsOn, notifyHour, notifyMinute, meridianFlipLoss,
+             mosaicRigIDs, filtersInWheel, narrowbandMoonlight
     }
 
     public init(from decoder: Decoder) throws {
@@ -57,11 +53,9 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         notificationsOn = try c.decodeIfPresent(Bool.self, forKey: .notificationsOn) ?? d.notificationsOn
         notifyHour = try c.decodeIfPresent(Int.self, forKey: .notifyHour) ?? d.notifyHour
         notifyMinute = try c.decodeIfPresent(Int.self, forKey: .notifyMinute) ?? d.notifyMinute
-        framesKept = try c.decodeIfPresent(Double.self, forKey: .framesKept) ?? d.framesKept
         meridianFlipLoss = try c.decodeIfPresent(Bool.self, forKey: .meridianFlipLoss) ?? d.meridianFlipLoss
         mosaicRigIDs = try c.decodeIfPresent(Set<String>.self, forKey: .mosaicRigIDs) ?? d.mosaicRigIDs
         narrowbandMoonlight = try c.decodeIfPresent(Double.self, forKey: .narrowbandMoonlight) ?? d.narrowbandMoonlight
-        faintStructureR = try c.decodeIfPresent(Double.self, forKey: .faintStructureR) ?? d.faintStructureR
         // Unknown filter names (a later version's) are skipped rather than failing the whole file.
         if let names = try c.decodeIfPresent([String].self, forKey: .filtersInWheel) {
             filtersInWheel = Set(names.compactMap(ImagingFilter.init(rawValue:)))

@@ -257,7 +257,7 @@ struct FilterWheelSection: View {
         } header: {
             Text("Filters in the wheel")
         } footer: {
-            Text("Rankings and hour estimates use only these filters. The IR pass is for plans and logging; the app has no hour estimate for it.")
+            Text("Rankings and filter suggestions use only these filters. The IR pass is for plans and logging only.")
         }
     }
 }

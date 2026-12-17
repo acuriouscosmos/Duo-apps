@@ -46,10 +46,9 @@ final class AppModel {
         func timing(_ entryID: UUID) -> EntryTiming? { timings.first { $0.entryID == entryID } }
     }
 
-    /// Overhead, mosaics, the filters in the wheel and the faint-structure level, as the estimates use them.
+    /// Mosaics and the filters in the wheel, as the ranking uses them.
     var estimateOptions: EstimateOptions {
-        EstimateOptions(framesKept: settings.framesKept, mosaicRigIDs: settings.mosaicRigIDs,
-                        filters: settings.filtersInWheel, faintStructureR: settings.faintStructureR)
+        EstimateOptions(mosaicRigIDs: settings.mosaicRigIDs, filters: settings.filtersInWheel)
     }
 
     // Ranking

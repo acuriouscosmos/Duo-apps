@@ -11,6 +11,15 @@ public enum RatioSource: String, Codable, Sendable {
         case .typeDefault: "estimate for this type"
         }
     }
+
+    /// For brackets after a value: "survey", "published", "estimate".
+    public var shortLabel: String {
+        switch self {
+        case .survey: "survey"
+        case .literature: "published"
+        case .typeDefault: "estimate"
+        }
+    }
 }
 
 /// SII/Hα ratios: the survey measurement (when both lines are measured well enough), then a published value,
@@ -39,6 +48,16 @@ public enum SIIRatio {
 }
 
 /// Everything besides the sky that changes an estimate: overhead, mosaics, filters in the wheel.
+/// Hα, OIII and SII in rayleighs with their sources (see `Target.lineIntensities`).
+public struct LineIntensities: Sendable, Equatable {
+    public var haR: Double
+    public var oiiiR: Double
+    public var siiR: Double
+    public var haSource: RatioSource
+    public var oiiiSource: RatioSource
+    public var siiSource: RatioSource
+}
+
 public struct EstimateOptions: Sendable, Equatable {
     /// Fraction of the time on target that ends up in the stack (spec 0.85 × 0.90).
     public var framesKept: Double
@@ -47,12 +66,9 @@ public struct EstimateOptions: Sendable, Equatable {
     public var mosaicRigIDs: Set<String>
     /// Filters in the wheel; estimates and the ranking use only these (nil: all).
     public var filters: Set<ImagingFilter>?
-    /// Hα level of the faint structure a finished image should show (rayleighs; Settings).
-    public var faintStructureR: Double
 
     public init(framesKept: Double = SNRModel.defaultFramesKept, mosaicRigIDs: Set<String> = [],
-                filters: Set<ImagingFilter>? = nil, faintStructureR: Double = SNRModel.defaultFaintStructureR) {
-        self.faintStructureR = faintStructureR
+                filters: Set<ImagingFilter>? = nil) {
         self.filters = filters
         self.framesKept = framesKept
         self.mosaicRigIDs = mosaicRigIDs
@@ -71,13 +87,36 @@ extension Target {
         return ha * SNRModel.typicalOverMean
     }
 
-    /// The model's input (Jake, 2026-12-17): emission targets at their typical brightness, capped at the
-    /// faint-structure level, with the SII ratio resolved (survey, published, then by class).
+    /// The model's input: emission targets at their typical brightness, with the SII ratio resolved (survey,
+    /// published, then by class). The model only ranks targets against tonight's sky and picks a filter; the
+    /// app shows no hour estimates (Jake, 2026-12-17: relative intensities are enough).
     public func signal(options: EstimateOptions) -> TargetSignal {
         guard let typical = typicalHaR else { return signal }
-        let floor = max(options.faintStructureR, 1)
-        return TargetSignal(haR: min(typical, floor), oiiiRatio: oiiiRatio ?? 0, siiRatio: SIIRatio.resolve(self).ratio,
-                            typical: true, elementArcsec: typical > floor ? SNRModel.frameElementArcsec : nil)
+        return TargetSignal(haR: typical, oiiiRatio: oiiiRatio ?? 0, siiRatio: SIIRatio.resolve(self).ratio,
+                            typical: true)
+    }
+
+    /// Line intensities as the catalog and survey give them, for display: Hα (outline mean), OIII and SII
+    /// from their ratios, and where each came from. Nil for continuum targets.
+    public var lineIntensities: LineIntensities? {
+        guard let ha = haR else { return nil }
+        let sii = SIIRatio.resolve(self)
+        let surveyOIII = survey?.oiiiRatio != nil
+        return LineIntensities(haR: ha, oiiiR: ha * (oiiiRatio ?? 0), siiR: ha * sii.ratio,
+                               haSource: isSurveyMeasured ? .survey : (isBrightnessEstimate ? .typeDefault : .literature),
+                               oiiiSource: surveyOIII ? .survey : .typeDefault, siiSource: sii.source)
+    }
+
+    /// One short phrase for a target's brightness: "hydrogen-alpha 650 rayleighs (survey)",
+    /// "surface brightness 22.1 (estimate)".
+    public var brightnessPhrase: String? {
+        if let l = lineIntensities {
+            return String(format: "hydrogen-alpha %.0f rayleighs", l.haR) + " (\(l.haSource.shortLabel))"
+        }
+        if let mu = sbV {
+            return String(format: "surface brightness %.1f", mu) + (isBrightnessEstimate ? " (estimate)" : "")
+        }
+        return nil
     }
 
     /// Kinds whose rows list hours for every filter (spec, Row display).
@@ -101,4 +140,20 @@ extension SNRModel {
 
     /// Display order: D1, D2, UV/IR cut, IR pass, L-Quad.
     public static let displayOrder: [ImagingFilter] = [.d1, .d2, .uvIRCut, .irPass, .lQuad]
+}
+
+extension Catalog {
+    /// Share of comparable targets that `t` outshines: emission kinds by Hα (outline mean), galaxies and other
+    /// continuum targets of its kind by surface brightness (lower is brighter). Nil without a value.
+    public func brightnessPercentile(of t: Target) -> Double? {
+        if let ha = t.haR {
+            let all = targets.compactMap { $0.lineIntensities?.haR }
+            guard all.count > 1 else { return nil }
+            return Double(all.filter { $0 < ha }.count) / Double(all.count)
+        }
+        guard let mu = t.sbV else { return nil }
+        let all = targets.filter { $0.kind == t.kind }.compactMap(\.sbV)
+        guard all.count > 1 else { return nil }
+        return Double(all.filter { $0 > mu }.count) / Double(all.count)
+    }
 }

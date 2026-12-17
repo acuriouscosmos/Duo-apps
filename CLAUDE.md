@@ -224,15 +224,19 @@ A new app folder needs its own app record in App Store Connect (can't be created
   estimates come from the survey-measured brightness only (`EstimateOptions` = frames kept, mosaics, filters;
   `SIIRatio.resolve` = survey → literature → class). Older settings/userlog files still decode; those keys are dropped.
   Hour logging for plans and manual hours stay.
-  Hour model rethink (Jake, 2026-12-17; his Simeis 147 result, about 50 h D1 to clean, was a sanity check only, never
-  an input): the spec's levels (SNR on 100/40/10% of the outline mean) made big filamentary targets far too slow
-  (Sh2-240 Clean D1 227 h) and bright ones near zero. Emission targets now use `Target.typicalHaR` (survey median
-  inside the outline, `survey_ha_median`; else mean × 0.95) with typical levels: Usable SNR 5, Clean 10, Deep 5 at a
-  quarter (`ResultLevel.requirement(typical:)`). Brighter than `faintStructureR` (Settings, default 30 R) → estimated
-  at that level on the 30″ frame element (`TargetSignal.elementArcsec`), since the frame's faint nebulosity decides
-  when it looks clean. Sh2-240 now ~50 h Clean D1; bright nebulae ~8–13 h. Continuum targets keep the spec levels;
-  spec reference rows still pass (they call `SNRModel.hours` with spec levels). The Scorer's brightness factor C uses the
-  unfloored hours (the target's own typical brightness), so bright nebulae don't rank as faint; rows show floored hours.
+  **No hour estimates shown** (Jake, 2026-12-17, after 116.2: the numbers didn't match targets he knows, and tuning
+  them would be overfitting). Removed from target pages, rows, reason lines, mosaic sheets, Settings (frames kept,
+  faint-structure level) and plan goals (new filter goals start at 10 hours, `AppModel.defaultGoalHours`; plans without
+  goals show hours logged only). The SNR model stays internal: it ranks brightness against tonight's sky and Moon
+  (Scorer C from `cleanHours`, unfloored, on `Target.typicalHaR` = survey median, else mean × 0.95) and picks the
+  suggested filter; spec reference rows still test it. Shown instead: `Target.lineIntensities` (Hα outline mean, OIII
+  and SII from their ratios, each with source survey/published/estimate) on rows (`IntensityLine`) and the target
+  page "Brightness" section with `Catalog.brightnessPercentile` ("Brighter in hydrogen-alpha than N% of the catalog's
+  nebulae"); Targets sort by Hydrogen-alpha / Oxygen III / Sulfur II; reason lines say "Up 6.5 hours, best with D1"
+  or "Faint for this sky: hydrogen-alpha 13 rayleighs (survey)".
+  Integration results (Jake, 2026-12-17): `UserLog.results` [`IntegrationResult`: date, target, rig, filter, SNR dB
+  from PixInsight, hours (starts at plan hours logged for that filter), note]. Record only; target page "Integration
+  results" section, Settings, Planning, "Integration results" list with Share as CSV (`UserLog.resultsCSV`).
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

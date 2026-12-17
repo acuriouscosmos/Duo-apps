@@ -72,12 +72,7 @@ struct TargetDetailView: View {
                 || model.settings.mosaicRigIDs.contains(model.rig.id) {
                 Section {
                     if let m = row.mosaicSpec {
-                        let per = row.filter.flatMap { model.estimate(t, rig: model.rig, level: .clean)[$0] }
                         LabeledContent("Suggested grid", value: "\(m.label), \(Int((m.overlap * 100).rounded()))% overlap")
-                        if let per, let f = row.filter {
-                            LabeledContent("To Clean with \(f.rawValue)",
-                                           value: "\(Scorer.formatHours(per)) a panel, \(Scorer.formatHours(per * Double(m.panels))) in all")
-                        }
                     } else if !model.settings.mosaicRigIDs.contains(model.rig.id) {
                         Text("Mosaics are off for \(model.rig.id), so this target is ranked as a single frame. Turn them on in Settings, Rigs.")
                             .font(.caption).foregroundStyle(.secondary)
@@ -101,6 +96,8 @@ struct TargetDetailView: View {
                 FramingPreview(rig: model.rig, target: t)
             }
 
+            BrightnessSection(target: t)
+
             if let survey = t.survey {
                 SurveySection(target: t, survey: survey)
             }
@@ -112,7 +109,6 @@ struct TargetDetailView: View {
                 if let v = t.vmag { LabeledContent("V magnitude", value: String(format: "%.1f", v)) }
                 if let b = t.bmag { LabeledContent("B magnitude", value: String(format: "%.1f", b)) }
                 if let sb = t.sbV { LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", sb)) }
-                if let ha = t.haR, t.survey == nil { LabeledContent("Hα", value: String(format: "%.0f rayleighs", ha)) }
                 if t.isBrightnessEstimate {
                     Text("Brightness is a type default, not a catalog value.").font(.footnote).foregroundStyle(.orange)
                 }
@@ -239,6 +235,50 @@ struct FramingPreview: View {
 }
 
 /// Line brightness measured inside the target's outline from an all-sky survey (sky map plan, Phase 1).
+/// Relative intensity at a glance (Jake, 2026-12-17: no hour estimates; relative intensities are enough):
+/// Hα, OIII and SII in rayleighs with their sources, and where the target sits among comparable ones.
+struct BrightnessSection: View {
+    @Environment(AppModel.self) private var model
+    let target: Target
+
+    var body: some View {
+        if target.lineIntensities != nil || target.sbV != nil {
+            Section {
+                if let l = target.lineIntensities {
+                    line("Hydrogen-alpha", l.haR, l.haSource)
+                    line("Oxygen III", l.oiiiR, l.oiiiSource)
+                    line("Sulfur II", l.siiR, l.siiSource)
+                } else if let mu = target.sbV {
+                    LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", mu)
+                                   + (target.isBrightnessEstimate ? " (estimate)" : ""))
+                }
+                if let p = model.catalog?.brightnessPercentile(of: target) {
+                    Text(percentileText(p)).font(.callout)
+                }
+            } header: {
+                Text("Brightness")
+            } footer: {
+                Text(target.lineIntensities != nil
+                     ? "Mean over the outline in rayleighs. Survey values are measured; published values come from papers; estimates are by object type."
+                     : "Mean surface brightness over the outline (V magnitudes per square arc-second; smaller is brighter).")
+            }
+        }
+    }
+
+    private func line(_ name: String, _ r: Double, _ source: RatioSource) -> some View {
+        LabeledContent(name, value: (r >= 10 ? String(format: "%.0f", r) : String(format: "%.1f", r))
+                       + " rayleighs (\(source.shortLabel))")
+            .monospacedDigit()
+    }
+
+    private func percentileText(_ p: Double) -> String {
+        let pct = Int((p * 100).rounded())
+        return target.lineIntensities != nil
+            ? "Brighter in hydrogen-alpha than \(pct)% of the catalog's nebulae"
+            : "Brighter than \(pct)% of the catalog's \(target.kind.label.lowercased())s"
+    }
+}
+
 struct SurveySection: View {
     let target: Target
     let survey: SurveyEmission
