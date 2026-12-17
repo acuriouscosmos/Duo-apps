@@ -1,11 +1,11 @@
 # Emission measurements (Phase 1)
 
-1445 targets in the CSV; this run measured 0 from 0 tiles in 0.0 min.
+1750 targets in the CSV; this run measured 305 from 588 tiles in 1.6 min.
 
 | Source | Targets |
 |---|---|
-| finkbeiner | 294 |
-| nsns | 1151 |
+| finkbeiner | 467 |
+| nsns | 1283 |
 
 ## Sharpless brightness class against measured Hα (mean, R)
 
@@ -29,4 +29,4 @@
 
 ## NSNS against Finkbeiner for large targets (major axis ≥ 30′)
 
-Median ratio 1.02 over 422 targets.
+Median ratio 1.02 over 469 targets.
