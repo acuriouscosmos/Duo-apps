@@ -10,6 +10,7 @@ struct PlanView: View {
     @Environment(\.horizontalSizeClass) private var horizontal
     @State private var showBuilder = false
     @State private var showHandBuilt = false
+    @State private var planToDelete: Plan?
 
     var body: some View {
         GeometryReader { proxy in
@@ -159,9 +160,32 @@ struct PlanView: View {
                         Button("Make active") { model.userLog.activate(plan.id) }
                             .buttonStyle(.borderless)
                     }
+                    .swipeActions(edge: .trailing) {
+                        Button("Delete", systemImage: "trash", role: .destructive) { planToDelete = plan }
+                    }
+                    .contextMenu {
+                        Button("Delete plan", systemImage: "trash", role: .destructive) { planToDelete = plan }
+                    }
                 }
             }
+            .confirmationDialog("Delete this plan?", isPresented: Binding(get: { planToDelete != nil },
+                                                                          set: { if !$0 { planToDelete = nil } }),
+                                titleVisibility: .visible, presenting: planToDelete) { plan in
+                Button("Delete \(plan.name)", role: .destructive) { model.deletePlan(plan.id) }
+                Button("Cancel", role: .cancel) {}
+            } message: { plan in
+                Text(DeletePlanText.message(plan))
+            }
         }
+    }
+}
+
+/// The delete confirmation's wording: what goes with the plan.
+enum DeletePlanText {
+    static func message(_ plan: Plan) -> String {
+        let hours = plan.entries.reduce(0) { $0 + $1.loggedHours }
+        let logged = hours > 0 ? String(format: " and the %.2f hours logged in it", hours) : ""
+        return "This removes \(plan.name)\(logged). It can't be undone."
     }
 }
 
@@ -183,6 +207,7 @@ struct PlanControls: View {
     let plan: Plan
     @State private var renaming = false
     @State private var name = ""
+    @State private var confirmingDelete = false
 
     var body: some View {
         KeepUntilPicker(untilHours: Binding(get: { plan.untilGoals },
@@ -197,8 +222,16 @@ struct PlanControls: View {
             Button("Pause") { model.updatePlan(plan.id) { $0.status = .paused } }
             Spacer()
             Button("Finish") { model.updatePlan(plan.id) { $0.status = .finished } }
+            Spacer()
+            Button("Delete", role: .destructive) { confirmingDelete = true }
         }
         .buttonStyle(.borderless)
+        .confirmationDialog("Delete this plan?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete \(plan.name)", role: .destructive) { model.deletePlan(plan.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(DeletePlanText.message(plan))
+        }
         .alert("Plan name", isPresented: $renaming) {
             TextField("Name", text: $name)
             Button("Save") { model.updatePlan(plan.id) { $0.name = name } }

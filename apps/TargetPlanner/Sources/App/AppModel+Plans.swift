@@ -184,6 +184,13 @@ extension AppModel {
         }
     }
 
+    /// Deletes a plan and the hours logged in it (Jake, 2026-12-17). The view confirms first.
+    func deletePlan(_ id: UUID) {
+        var log = userLog
+        log.plans.removeAll { $0.id == id }
+        userLog = log
+    }
+
     /// Switches a plan between "kept until hours are reached" and "kept for a number of nights".
     func setKeepUntilGoals(_ on: Bool, plan id: UUID) {
         guard let plan = userLog.plans.first(where: { $0.id == id }) else { return }
