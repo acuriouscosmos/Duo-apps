@@ -85,12 +85,12 @@ extension AppModel {
         }
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = entry?.forecast
         let precipitation = precip?.forecast
-        let config = plannerConfig, moonlight = settings.narrowbandMoonlight
+        let config = plannerConfig, moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
         let list = candidates
         return await Task.detached(priority: .userInitiated) {
             let c = NightContext(site: site, day: day, limit: limit, forecast: forecast, precipitation: precipitation)
             let tracks = NightTracks.planTracks(for: list.map(\.0), filters: list.map(\.1), in: c,
-                                                narrowbandMoonlight: moonlight)
+                                                narrowbandMoonlight: moonlight, clearCloud: clearCloud)
             let step = NightContext.stepMinutes * 60
             return Planner.build(tracks: tracks, config: config).map { o in
                 PlanChoice(entries: o.order.map { (target: list[$0].0, filter: list[$0].1) },
@@ -105,13 +105,14 @@ extension AppModel {
         let plan = Plan(name: "", rigID: rig.id, entries: entries, firstNight: nightDay(0))
         let targets = entries.compactMap { target($0.targetID) }
         let filters: [ImagingFilter?] = entries.compactMap { e in target(e.targetID).map { _ in filterTonight(e) } }
-        let moonlight = settings.narrowbandMoonlight
+        let moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = entry?.forecast
         let precipitation = precip?.forecast
         let config = plannerConfig
         return await Task.detached(priority: .userInitiated) {
             let c = NightContext(site: site, day: day, limit: limit, forecast: forecast, precipitation: precipitation)
-            return plan.timings(tracks: NightTracks.planTracks(for: targets, filters: filters, in: c, narrowbandMoonlight: moonlight),
+            return plan.timings(tracks: NightTracks.planTracks(for: targets, filters: filters, in: c, narrowbandMoonlight: moonlight,
+                                                                   clearCloud: clearCloud),
                                 steps: c.steps, config: config)
         }.value
     }

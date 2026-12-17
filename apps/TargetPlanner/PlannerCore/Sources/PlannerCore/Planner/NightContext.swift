@@ -20,6 +20,8 @@ public struct NightContext: Sendable {
     let moonPhaseAngle: Double
     /// Forecast per step; cloud weight is 1 where the forecast doesn't reach.
     let cloudWeight: [Double]
+    /// Forecast cloud cover % per step (nil past the forecast).
+    let cloudCover: [Double?]
     let transparency: [Double?]
     let seeing: [Double?]
     /// Fraction of dark steps the forecast covers (0 = astronomy only).
@@ -50,7 +52,7 @@ public struct NightContext: Sendable {
         self.steps = steps
 
         var lst: [Double] = [], mRA: [Double] = [], mDec: [Double] = [], mAlt: [Double] = []
-        var cloud: [Double] = [], transp: [Double?] = [], seeing: [Double?] = []
+        var cloud: [Double] = [], transp: [Double?] = [], seeing: [Double?] = [], cover: [Double?] = []
         var covered = 0
         for date in steps {
             let time = AstroTime(date)
@@ -65,12 +67,14 @@ public struct NightContext: Sendable {
 
             if let f = forecast, let cc = f.value(.cloudCover, at: date) {
                 covered += 1
+                cover.append(cc)
                 let t = f.value(.transparency, at: date)
                 cloud.append((t ?? 0) >= Scorer.cloudTransparency ? 0 : Scorer.cloudWeight(cc))
                 transp.append(t)
                 seeing.append(forecast?.seeing(hour: f.hourIndex(for: date) ?? -1))
             } else {
                 cloud.append(1)
+                cover.append(nil)
                 transp.append(nil)
                 seeing.append(nil)
             }
@@ -85,6 +89,7 @@ public struct NightContext: Sendable {
         moonDec = mDec
         moonAlt = mAlt
         cloudWeight = cloud
+        cloudCover = cover
         transparency = transp
         self.seeing = seeing
         forecastCoverage = steps.isEmpty ? 0 : Double(covered) / Double(steps.count)

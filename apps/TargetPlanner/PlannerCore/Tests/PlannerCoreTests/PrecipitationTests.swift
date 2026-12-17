@@ -93,3 +93,31 @@ import Testing
         #expect(Planner.trimmed(none, tracks: [a]).blocks[0].start == 0)
     }
 }
+
+/// Jake, 2026-12-17: plans started at 8 PM while the card said "Clear from 11 PM". Plans now use only the
+/// steps the verdict calls clear.
+@Suite struct PlanOnlyWhenClearTests {
+    @Test func planStepsAreClearSteps() throws {
+        let f = try ForecastDecoder.decode(Fixture.data("forecast/v2-real-2026-12-13.json"))
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/New_York")!
+        let c = NightContext(site: .home, day: cal.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 12))!,
+                             forecast: f)
+        let vega = Target(id: "M57", kind: .pn, raDeg: 283.4, decDeg: 33.0, majArcmin: 1.4, haR: 500)
+        let deneb = Target(id: "NGC7000", kind: .emission, raDeg: 314.7, decDeg: 44.3, majArcmin: 120, haR: 100)
+        let loose = NightTracks.planTracks(for: [vega, deneb], in: c)
+        let strict = NightTracks.planTracks(for: [vega, deneb], in: c, clearCloud: 20)
+        for (l, s) in zip(loose, strict) {
+            for i in c.steps.indices {
+                if s.usable[i] > 0 { #expect((c.cloudCover[i] ?? 0) <= 20) }
+                if (c.cloudCover[i] ?? 0) <= 20 { #expect(s.usable[i] == l.usable[i]) }
+            }
+        }
+        // Built blocks start on a clear step.
+        for o in Planner.build(tracks: strict, config: PlannerConfig()) {
+            for b in o.blocks where strict[b.track].usable[b.start] > 0 {
+                #expect((c.cloudCover[b.start] ?? 0) <= 20)
+            }
+        }
+    }
+}

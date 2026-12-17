@@ -471,18 +471,22 @@ extension NightTracks {
     /// weight × cloud weight, and that × the sky factor (moonless zenith flux / flux at the target, ≤ 1).
     /// `filters` (same order as `targets`, may be shorter): a D1 or D2 entry counts only `narrowbandMoonlight`
     /// of the moonlight; other filters (or none) count all of it.
+    /// `clearCloud`: plans use only steps the verdict calls clear (cloud at or below this %, transparency below
+    /// cloud level), so a plan never starts before "Clear from …" (Jake, 2026-12-17). Steps past the forecast stay usable.
     public static func planTracks(for targets: [Target], filters: [ImagingFilter?] = [], in c: NightContext,
-                                  narrowbandMoonlight: Double = Scorer.narrowbandMoonlight) -> [PlanTrack] {
+                                  narrowbandMoonlight: Double = Scorer.narrowbandMoonlight,
+                                  clearCloud: Double? = nil) -> [PlanTrack] {
         let prep = StepPrep(c)
         return targets.enumerated().map { i, t in
             let narrow = i < filters.count && filters[i]?.isNarrowband == true
-            return prep.planTrack(for: t, moonScale: narrow ? min(max(narrowbandMoonlight, 0), 1) : 1)
+            return prep.planTrack(for: t, moonScale: narrow ? min(max(narrowbandMoonlight, 0), 1) : 1,
+                                  clearCloud: clearCloud)
         }
     }
 }
 
 extension StepPrep {
-    func planTrack(for target: Target, moonScale: Double = 1) -> PlanTrack {
+    func planTrack(for target: Target, moonScale: Double = 1, clearCloud: Double? = nil) -> PlanTrack {
         let c = context
         let p = apparentPlace(target)
         let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
@@ -495,7 +499,8 @@ extension StepPrep {
                 ? AstroMath.acosd(sd * sinMoonDec[i] + cd * cosMoonDec[i] * AstroMath.cosd(p.ra - c.moonRA[i])) : nil
             seps.append(sep)
             let wAlt = alt > 0 ? Scorer.altitudeWeight(altitude: alt, limit: c.site.horizon.altitude(atAzimuth: hz.az)) : 0
-            let w = wAlt * c.cloudWeight[i]
+            let notClear = clearCloud.map { limit in (c.cloudCover[i].map { $0 > limit } ?? false) } ?? false
+            let w = notClear ? 0 : wAlt * c.cloudWeight[i]
             usable.append(w)
             guard w > 0 else { value.append(0); continue }
             let x = HorizonMath.airmass(apparentAltitude: alt)

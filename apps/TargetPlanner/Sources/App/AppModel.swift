@@ -277,7 +277,7 @@ final class AppModel {
         let planFilters: [ImagingFilter?] = plan?.entries.compactMap { e in
             catalogIndex[e.targetID].map { _ in filterTonight(e) }
         } ?? []
-        let moonlight = settings.narrowbandMoonlight
+        let moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
         let tonightTracks = nightOffset == 0 ? tracks : nil
         let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
         // Candidates for the following nights' top targets: the best 300 of the list on screen.
@@ -309,7 +309,8 @@ final class AppModel {
             let config = PlannerConfig(meridianFlip: settings.meridianFlipLoss)
             var tonight: TonightPlan?
             if let plan {
-                let tracks = NightTracks.planTracks(for: planTargets, filters: planFilters, in: c, narrowbandMoonlight: moonlight)
+                let tracks = NightTracks.planTracks(for: planTargets, filters: planFilters, in: c, narrowbandMoonlight: moonlight,
+                                                    clearCloud: clearCloud)
                 let timings = plan.timings(tracks: tracks, steps: c.steps, config: config)
                 tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: tracks, timings: timings)
             }
@@ -335,7 +336,8 @@ final class AppModel {
                 let feed = WidgetFeed.make(context: nc, forecast: forecast, now: now, activeRigID: settings.activeRigID,
                                            rigs: nrigs, cloudFrom: cloudFrom)
                 let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, filters: planFilters, in: nc,
-                                                                               narrowbandMoonlight: moonlight),
+                                                                               narrowbandMoonlight: moonlight,
+                                                                               clearCloud: clearCloud),
                                                     steps: nc.steps, config: config) }
                 following.append((feed, timings))
             }
