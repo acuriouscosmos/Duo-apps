@@ -154,6 +154,7 @@ public enum Scorer {
 
         var filter: ImagingFilter?
         var clean: Double?
+        var rankHours: Double?
         var byFilter: [ImagingFilter: Double] = [:]
         if let sky = track.skyMu {
             byFilter = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
@@ -163,12 +164,22 @@ public enum Scorer {
             for f in SNRModel.candidateFilters(emission: target.haR != nil, available: options.filters) {
                 if let h = byFilter[f], clean == nil || h < clean! { filter = f; clean = h }
             }
+            // Brightness ranks on the target's own typical brightness: the faint-structure level evens out
+            // the hours of every bright nebula, which shouldn't make them rank as faint.
+            rankHours = clean
+            if let filter, let typical = target.typicalHaR, typical > options.faintStructureR {
+                var own = options
+                own.faintStructureR = .greatestFiniteMagnitude
+                rankHours = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
+                                                   signalTransmission: track.transmission, options: own)[filter]
+                    .map { $0 * Double(mosaicSpec?.panels ?? 1) }
+            }
         }
         var c: Double
         if target.kind.isCluster {
             c = 0.9
-        } else if let clean {
-            c = brightnessFactor(cleanHours: clean)
+        } else if let rankHours {
+            c = brightnessFactor(cleanHours: rankHours)
         } else {
             c = 0
         }
