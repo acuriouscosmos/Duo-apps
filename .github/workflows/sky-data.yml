@@ -43,8 +43,9 @@ jobs:
       - name: Finkbeiner Hα map
         run: |
           mkdir -p /tmp/fink
-          [ -s "$FINK" ] || curl -sS -L --max-time 600 -A "$UA" -o "$FINK" \
-            "https://faun.rc.fas.harvard.edu/dfink/skymaps/halpha/data/v1_1/healpix/Halpha_fwhm06_1024.fits"
+          # LAMBDA's copy of Finkbeiner v1.1 (faun.rc.fas.harvard.edu serves an incomplete certificate chain).
+          [ -s "$FINK" ] || curl -sS -L --fail --max-time 600 -A "$UA" -o "$FINK" \
+            "https://lambda.gsfc.nasa.gov/data/foregrounds/fink_halpha/Halpha_fwhm06_1024.fits"
           ls -l "$FINK"
       - name: Probe (Phase 0)
         working-directory: tools/skydata
