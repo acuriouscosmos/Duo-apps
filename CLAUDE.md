@@ -195,6 +195,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   cloud weight where the NWS chance is ≥ 30% (plan contexts only; the ranking ignores rain). Plan scoring is
   filter-aware: `planTracks(for:filters:in:narrowbandMoonlight:)` counts `settings.narrowbandMoonlight` (default
   0.25, Settings, Integration estimates) of the Moon's sky flux for D1/D2 entries; other filters count all of it.
+  Build 103.1 (2026-12-17): plans use only steps the verdict calls clear: `planTracks(clearCloud:)` =
+  `thresholds.goodCloud` zeroes steps whose forecast cloud (`NightContext.cloudCover`) is above it, so a plan never
+  starts before "Clear from …" (102.1 still allowed up to ~35% cloud).
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
