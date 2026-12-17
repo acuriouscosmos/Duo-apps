@@ -14,7 +14,7 @@ Downloaded 2026-12-13T16:37Z by .github/workflows/catalog-sources.yml
 | Green SNRs | 310 |
 
 Merged objects: 15,606; dropped without a size: 172; written: 15,434
-File size: 3.15 MB
+File size: 3.18 MB
 
 | Primary family | Rows |
 |---|---|

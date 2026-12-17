@@ -16,9 +16,21 @@ public enum ImagingFilter: String, Codable, Sendable, CaseIterable, Identifiable
     public var hasModel: Bool { self != .irPass }
 }
 
-/// Result levels: SNR on one resolution element at a fraction of the mean surface brightness.
+/// Result levels: SNR on one resolution element at a fraction of a reference surface brightness.
 public enum ResultLevel: String, Codable, Sendable, CaseIterable {
     case usable, clean, deep
+
+    /// (signal-to-noise, fraction of the reference brightness). Spec levels (outline mean): Usable 5 at the
+    /// mean, Clean 10 at 40%, Deep 5 at 10%. Typical-brightness levels (emission targets, Jake 2026-12-17):
+    /// Usable 5 and Clean 10 at the typical brightness, Deep 5 at a quarter of it (4 × Clean's hours).
+    public func requirement(typical: Bool) -> (snr: Double, fraction: Double) {
+        guard typical else { return (snr, brightnessFraction) }
+        switch self {
+        case .usable: return (5, 1)
+        case .clean: return (10, 1)
+        case .deep: return (5, 0.25)
+        }
+    }
 
     public var snr: Double { self == .clean ? 10 : 5 }
     public var brightnessFraction: Double {
@@ -37,12 +49,19 @@ public struct TargetSignal: Sendable, Equatable {
     public var oiiiRatio: Double
     public var siiRatio: Double
     public var muV: Double?
+    /// `haR` is the typical (median) brightness, so the typical-brightness levels apply.
+    public var typical: Bool
+    /// Resolution element override (arc-seconds); nil = the size rule.
+    public var elementArcsec: Double?
 
-    public init(haR: Double? = nil, oiiiRatio: Double = 0, siiRatio: Double = 0, muV: Double? = nil) {
+    public init(haR: Double? = nil, oiiiRatio: Double = 0, siiRatio: Double = 0, muV: Double? = nil,
+                typical: Bool = false, elementArcsec: Double? = nil) {
         self.haR = haR
         self.oiiiRatio = oiiiRatio
         self.siiRatio = siiRatio
         self.muV = muV
+        self.typical = typical
+        self.elementArcsec = elementArcsec
     }
 
     public var isEmission: Bool { haR != nil }
@@ -92,6 +111,15 @@ public enum SNRModel {
         }
     }
 
+    /// Faint structure a finished image should show smoothly (rayleighs, Hα). A target brighter than this
+    /// is estimated at this level, because the frame's fainter parts decide when it looks clean.
+    public static let defaultFaintStructureR = 30.0
+    /// The element for that faint structure: frame-wide nebulosity is smoothed on the same scale whatever
+    /// the target's size (the size rule's cap).
+    public static let frameElementArcsec = 30.0
+    /// Typical (median) over mean Hα inside an outline: the survey's median over 1,113 well-measured targets.
+    public static let typicalOverMean = 0.95
+
     /// Side of the resolution element in arc-seconds.
     public static func elementArcsec(majorArcmin: Double, rig: Rig) -> Double {
         min(max(majorArcmin * 60 / 200, 4 * rig.pixelScale), 30)
@@ -102,7 +130,7 @@ public enum SNRModel {
     public static func hours(level: ResultLevel, rig: Rig, filter: ImagingFilter, majorArcmin: Double,
                              signal: TargetSignal, skyMu: Double, signalTransmission: Double = 1,
                              framesKept: Double = defaultFramesKept) -> Double? {
-        let e = elementArcsec(majorArcmin: majorArcmin, rig: rig)
+        let e = signal.elementArcsec ?? elementArcsec(majorArcmin: majorArcmin, rig: rig)
         let omega = e * e
         let area = rig.areaCm2
         let nPx = pow(e / rig.pixelScale, 2)
@@ -136,10 +164,11 @@ public enum SNRModel {
                 if r > 0 { s0 += r * rayleigh * common * t * eta(line) }
             }
         }
-        let s = s0 * level.brightnessFraction * signalTransmission
+        let need = level.requirement(typical: signal.typical)
+        let s = s0 * need.fraction * signalTransmission
         guard s > 0 else { return nil }
         let noise = s + sky + nPx * rig.darkCurrent + nPx * rig.readNoise * rig.readNoise / rig.subSeconds
-        let seconds = level.snr * level.snr * noise / (s * s) / max(framesKept, 0.05)
+        let seconds = need.snr * need.snr * noise / (s * s) / max(framesKept, 0.05)
         return seconds / 3600
     }
 

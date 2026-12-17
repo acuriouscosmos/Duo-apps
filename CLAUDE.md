@@ -224,6 +224,14 @@ A new app folder needs its own app record in App Store Connect (can't be created
   estimates come from the survey-measured brightness only (`EstimateOptions` = frames kept, mosaics, filters;
   `SIIRatio.resolve` = survey → literature → class). Older settings/userlog files still decode; those keys are dropped.
   Hour logging for plans and manual hours stay.
+  Hour model rethink (Jake, 2026-12-17; his Simeis 147 result, about 50 h D1 to clean, was a sanity check only, never
+  an input): the spec's levels (SNR on 100/40/10% of the outline mean) made big filamentary targets far too slow
+  (Sh2-240 Clean D1 227 h) and bright ones near zero. Emission targets now use `Target.typicalHaR` (survey median
+  inside the outline, `survey_ha_median`; else mean × 0.95) with typical levels: Usable SNR 5, Clean 10, Deep 5 at a
+  quarter (`ResultLevel.requirement(typical:)`). Brighter than `faintStructureR` (Settings, default 30 R) → estimated
+  at that level on the 30″ frame element (`TargetSignal.elementArcsec`), since the frame's faint nebulosity decides
+  when it looks clean. Sh2-240 now ~50 h Clean D1; bright nebulae ~8–13 h. Continuum targets keep the spec levels;
+  spec reference rows still pass (they call `SNRModel.hours` with spec levels).
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

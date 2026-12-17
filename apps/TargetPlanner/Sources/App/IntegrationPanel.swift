@@ -55,9 +55,20 @@ struct IntegrationPanel: View {
         } header: {
             Text("Integration on \(rig.id)")
         } footer: {
-            Text("Hours under tonight's sky at this target. Usable is the main structure, Clean adds moderate outer detail, Deep reaches faint outer structure. The star marks the suggested filter.")
+            Text(footer(t))
         }
         .task(id: t.id) { nightHours = await model.clearNightHours(t) }
+    }
+
+    private func footer(_ t: Target) -> String {
+        var text = "Hours under tonight's sky at this target. Usable shows its typical brightness, Clean makes it smooth, Deep reaches structure a quarter as bright. The star marks the suggested filter."
+        if let typical = t.typicalHaR {
+            let floor = model.settings.faintStructureR
+            text += typical > floor
+                ? String(format: " Typical brightness %.0f rayleighs; estimated at the faint-structure level, %.0f rayleighs (Settings).", typical, floor)
+                : String(format: " Typical brightness %.0f rayleighs.", typical)
+        }
+        return text
     }
 
     static func cell(_ h: Double) -> String {

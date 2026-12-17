@@ -142,8 +142,8 @@ public struct Catalog: Sendable {
         }
         defer { sqlite3_close(db) }
         let surveyColumns = ["survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R", "survey_ha_snr",
-                             "survey_oiii_snr", "survey_sii_snr", "survey_ha_fill", "catalog_ha_R"]
-        let hasSurvey = Self.columns(db, table: "target").contains("survey_source")
+                             "survey_oiii_snr", "survey_sii_snr", "survey_ha_fill", "catalog_ha_R", "survey_ha_median"]
+        let hasSurvey = Self.columns(db, table: "target").contains("survey_ha_median")
         let sql = """
         SELECT id, aliases, common_name, other_names, kind, ra_deg, dec_deg, maj_arcmin, min_arcmin, pa_deg,
                vmag, bmag, sb_v, ha_R, oiii_ratio, sii_ratio, bright_class, confidence, constellation\
@@ -171,7 +171,8 @@ public struct Catalog: Sendable {
         func survey() -> SurveyEmission? {
             guard let source = text(19).flatMap(SurveyEmission.Source.init(rawValue:)) else { return nil }
             return SurveyEmission(source: source, haR: real(20), oiiiR: real(21), siiR: real(22), haSNR: real(23),
-                                  oiiiSNR: real(24), siiSNR: real(25), haFill: real(26), catalogHaR: real(27))
+                                  oiiiSNR: real(24), siiSNR: real(25), haFill: real(26), catalogHaR: real(27),
+                                  haMedianR: real(28))
         }
 
         var rows: [Target] = []

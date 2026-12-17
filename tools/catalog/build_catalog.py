@@ -450,7 +450,7 @@ def fill_constellations(rows: list[dict]) -> None:
 
 
 SURVEY_COLUMNS = ["survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R", "survey_ha_snr", "survey_oiii_snr",
-                  "survey_sii_snr", "survey_ha_fill", "catalog_ha_R"]
+                  "survey_sii_snr", "survey_ha_fill", "catalog_ha_R", "survey_ha_median"]
 MEASURED = SRC / "emission-measured.csv"   # written by tools/skydata/measure.py in .github/workflows/sky-data.yml
 LINE_KINDS = ("emission", "snr", "pn", "cluster_neb")
 MIN_SNR, MIN_HA_SNR_RATIO = 3.0, 5.0       # same thresholds as SurveyEmission.swift
@@ -494,6 +494,9 @@ def _excess(m: dict) -> dict:
             continue
         sigma = math.hypot(abs(mean / snr) if snr else 0.0, BG_STRUCTURE * abs(bg))
         out[f"{line}_mean"] = mean - bg
+        median = _num(m.get(f"{line}_median"))
+        if median is not None:
+            out[f"{line}_median"] = median - bg
         out[f"{line}_snr"] = (mean - bg) / sigma if sigma else 0.0
     return out
 
@@ -539,7 +542,8 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
             counts["finkbeiner"] += 1
             continue
         r.update(survey_source="nsns", survey_ha_R=ha, survey_oiii_R=oiii, survey_sii_R=sii, survey_ha_snr=ha_snr,
-                 survey_oiii_snr=oiii_snr, survey_sii_snr=sii_snr, survey_ha_fill=_num(m["halpha_fill5"]))
+                 survey_oiii_snr=oiii_snr, survey_sii_snr=sii_snr, survey_ha_fill=_num(m["halpha_fill5"]),
+                 survey_ha_median=_num(m["halpha_median"]))
         if ha is None or ha_snr is None or (r["kind"] == "pn" and r["maj_arcmin"] < 1.0):
             counts["kept catalog value"] += 1
             continue
@@ -572,7 +576,8 @@ CREATE TABLE target (
   vmag REAL, bmag REAL, sb_v REAL, ha_R REAL, oiii_ratio REAL, sii_ratio REAL,
   bright_class INTEGER, confidence TEXT, constellation TEXT,
   survey_source TEXT, survey_ha_R REAL, survey_oiii_R REAL, survey_sii_R REAL, survey_ha_snr REAL,
-  survey_oiii_snr REAL, survey_sii_snr REAL, survey_ha_fill REAL, catalog_ha_R REAL
+  survey_oiii_snr REAL, survey_sii_snr REAL, survey_ha_fill REAL, catalog_ha_R REAL,
+  survey_ha_median REAL
 );
 CREATE INDEX target_dec ON target(dec_deg);
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);

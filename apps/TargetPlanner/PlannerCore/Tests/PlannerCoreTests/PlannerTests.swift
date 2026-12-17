@@ -63,6 +63,39 @@ import Testing
         #expect(abs(spec - 2.90783) < 0.01)          // the default is still the spec's reference row
     }
 
+    /// Hours from the typical (median) brightness, capped at the faint-structure level (Jake, 2026-12-17).
+    @Test func typicalBrightnessAndFaintStructure() throws {
+        func survey(mean: Double, median: Double) -> SurveyEmission {
+            SurveyEmission(source: .nsns, haR: mean, siiR: mean * 0.7, haSNR: 1000, siiSNR: 500, haMedianR: median)
+        }
+        // A large, faint, filamentary remnant: the median, not 40% of the mean, sets the hours.
+        let faint = Target(id: "S", kind: .snr, raDeg: 85, decDeg: 28, majArcmin: 180, haR: 16, oiiiRatio: 0.17,
+                           confidence: "measured", survey: survey(mean: 16, median: 13.6))
+        #expect(faint.typicalHaR == 13.6)
+        let sig = faint.signal(options: EstimateOptions())
+        #expect(sig.typical && sig.haR == 13.6 && sig.elementArcsec == nil)
+        let h = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: faint, skyMu: 18.7, options: EstimateOptions())
+        let clean = try #require(h[.d1])
+        #expect(clean > 35 && clean < 70, "clean \(clean)")
+        let deep = try #require(SNRModel.hoursByFilter(level: .deep, rig: .fra400, target: faint, skyMu: 18.7,
+                                                       options: EstimateOptions())[.d1])
+        #expect(abs(deep / clean - 4) < 0.05)
+        // Bright targets are estimated at the faint-structure level, on the frame-wide element, so a bright
+        // small nebula and a bright large one need the same hours; raising the level shortens them.
+        let bright = Target(id: "B", kind: .emission, raDeg: 350, decDeg: 61, majArcmin: 15, haR: 600, oiiiRatio: 0.1,
+                            confidence: "measured", survey: survey(mean: 600, median: 450))
+        let big = Target(id: "N", kind: .emission, raDeg: 314, decDeg: 44, majArcmin: 120, haR: 640, oiiiRatio: 0.1,
+                         confidence: "measured", survey: survey(mean: 640, median: 650))
+        let a = try #require(SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: bright, skyMu: 18.7, options: EstimateOptions())[.d1])
+        let b = try #require(SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: big, skyMu: 18.7, options: EstimateOptions())[.d1])
+        #expect(abs(a / b - 1) < 1e-9 && a < clean)
+        let relaxed = try #require(SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: big, skyMu: 18.7,
+                                                          options: EstimateOptions(faintStructureR: 60))[.d1])
+        #expect(relaxed < b / 3)
+        // Catalog-only targets: the mean scaled by the survey's typical median-to-mean ratio.
+        #expect(Self.target("X", kind: .emission, ha: 100).typicalHaR == 100 * SNRModel.typicalOverMean)
+    }
+
     /// Calibration and own SII measurements were removed (Jake, 2026-12-17): files saved by older builds
     /// still load, and their entries are dropped.
     @Test func olderFilesStillLoad() throws {

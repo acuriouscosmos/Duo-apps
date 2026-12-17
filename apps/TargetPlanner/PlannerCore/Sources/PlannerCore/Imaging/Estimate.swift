@@ -47,9 +47,12 @@ public struct EstimateOptions: Sendable, Equatable {
     public var mosaicRigIDs: Set<String>
     /// Filters in the wheel; estimates and the ranking use only these (nil: all).
     public var filters: Set<ImagingFilter>?
+    /// Hα level of the faint structure a finished image should show (rayleighs; Settings).
+    public var faintStructureR: Double
 
     public init(framesKept: Double = SNRModel.defaultFramesKept, mosaicRigIDs: Set<String> = [],
-                filters: Set<ImagingFilter>? = nil) {
+                filters: Set<ImagingFilter>? = nil, faintStructureR: Double = SNRModel.defaultFaintStructureR) {
+        self.faintStructureR = faintStructureR
         self.filters = filters
         self.framesKept = framesKept
         self.mosaicRigIDs = mosaicRigIDs
@@ -57,10 +60,24 @@ public struct EstimateOptions: Sendable, Equatable {
 }
 
 extension Target {
-    /// The model's input with the SII ratio resolved (survey, published, then by class).
+    /// Typical Hα inside the outline: the survey's median where it measured the target, else the mean
+    /// (survey or catalog) scaled by the survey's typical median-to-mean ratio.
+    public var typicalHaR: Double? {
+        guard let ha = haR else { return nil }
+        if isSurveyMeasured, let s = survey, s.source == .nsns, (s.haSNR ?? 0) >= SurveyEmission.minLineSNR,
+           let median = s.haMedianR, median > 0 {
+            return median
+        }
+        return ha * SNRModel.typicalOverMean
+    }
+
+    /// The model's input (Jake, 2026-12-17): emission targets at their typical brightness, capped at the
+    /// faint-structure level, with the SII ratio resolved (survey, published, then by class).
     public func signal(options: EstimateOptions) -> TargetSignal {
-        guard let ha = haR else { return signal }
-        return TargetSignal(haR: ha, oiiiRatio: oiiiRatio ?? 0, siiRatio: SIIRatio.resolve(self).ratio)
+        guard let typical = typicalHaR else { return signal }
+        let floor = max(options.faintStructureR, 1)
+        return TargetSignal(haR: min(typical, floor), oiiiRatio: oiiiRatio ?? 0, siiRatio: SIIRatio.resolve(self).ratio,
+                            typical: true, elementArcsec: typical > floor ? SNRModel.frameElementArcsec : nil)
     }
 
     /// Kinds whose rows list hours for every filter (spec, Row display).

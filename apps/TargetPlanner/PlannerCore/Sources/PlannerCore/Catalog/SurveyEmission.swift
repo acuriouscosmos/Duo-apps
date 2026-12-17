@@ -26,10 +26,13 @@ public struct SurveyEmission: Sendable, Hashable {
     public let haFill: Double?
     /// The catalog's own Hα before the survey replaced it (class value, derived or type default).
     public let catalogHaR: Double?
+    /// Median Hα inside the outline: the target's typical brightness, which the hour model uses (Jake,
+    /// 2026-12-17). For a radio remnant it is the excess over the ring around the outline.
+    public let haMedianR: Double?
 
     public init(source: Source, haR: Double? = nil, oiiiR: Double? = nil, siiR: Double? = nil,
                 haSNR: Double? = nil, oiiiSNR: Double? = nil, siiSNR: Double? = nil, haFill: Double? = nil,
-                catalogHaR: Double? = nil) {
+                catalogHaR: Double? = nil, haMedianR: Double? = nil) {
         self.source = source
         self.haR = haR
         self.oiiiR = oiiiR
@@ -39,6 +42,7 @@ public struct SurveyEmission: Sendable, Hashable {
         self.siiSNR = siiSNR
         self.haFill = haFill
         self.catalogHaR = catalogHaR
+        self.haMedianR = haMedianR
     }
 
     /// NSNS [SII] is calibrated only to about ±30% (stars, not WHAM). One global factor, set from
