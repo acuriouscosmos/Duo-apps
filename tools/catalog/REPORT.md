@@ -13,7 +13,7 @@ Downloaded 2026-12-13T16:37Z by .github/workflows/catalog-sources.yml
 | NSNS discoveries | 112 |
 
 Merged objects: 15,301; dropped without a size: 172; written: 15,129
-File size: 3.09 MB
+File size: 3.10 MB
 
 | Primary family | Rows |
 |---|---|
@@ -42,7 +42,7 @@ File size: 3.09 MB
 
 | Survey Hα (emission kinds) | Rows |
 |---|---|
-| nsns detected | 908 |
-| nsns upper limit | 55 |
+| nsns detected | 997 |
+| nsns upper limit | 78 |
 | finkbeiner | 126 |
 | kept catalog value | 244 |
