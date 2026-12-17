@@ -9,6 +9,7 @@ struct PlanBuilderSheet: View {
     @State private var picked: UUID?
     @State private var name = ""
     @State private var nights = 5
+    @State private var untilHours = true
 
     var body: some View {
         NavigationStack {
@@ -49,7 +50,12 @@ struct PlanBuilderSheet: View {
                     if picked != nil {
                         Section("Keep it") {
                             TextField(model.defaultPlanName(), text: $name)
-                            Stepper("Keep for \(nights) nights", value: $nights, in: 1...30)
+                            KeepUntilPicker(untilHours: $untilHours)
+                            if untilHours {
+                                Text("Each target starts with hours for its filter from the app's estimate. Change the filters and hours on the Plan tab.").font(.caption).foregroundStyle(.secondary)
+                            } else {
+                                Stepper("Keep for \(nights) nights", value: $nights, in: 1...30)
+                            }
                         }
                     }
                 } else {
@@ -66,7 +72,7 @@ struct PlanBuilderSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         if let c = choices?.first(where: { $0.id == picked }) {
-                            model.savePlan(name: name, entries: model.entries(from: c), nights: nights)
+                            model.savePlan(name: name, entries: model.entries(from: c), nights: nights, untilGoals: untilHours)
                         }
                         dismiss()
                     }
@@ -91,6 +97,7 @@ struct HandPlanSheet: View {
     @State private var search = ""
     @State private var name = ""
     @State private var nights = 5
+    @State private var untilHours = true
 
     var body: some View {
         NavigationStack {
@@ -131,7 +138,12 @@ struct HandPlanSheet: View {
                 if !entries.isEmpty {
                     Section("Keep it") {
                         TextField(model.defaultPlanName(), text: $name)
-                        Stepper("Keep for \(nights) nights", value: $nights, in: 1...30)
+                        KeepUntilPicker(untilHours: $untilHours)
+                        if untilHours {
+                            Text("Each target starts with hours for its filter from the app's estimate. Change the filters and hours on the Plan tab.").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Stepper("Keep for \(nights) nights", value: $nights, in: 1...30)
+                        }
                     }
                 }
                 Section(search.isEmpty ? "Tonight's top targets" : "Matches") {
@@ -158,7 +170,7 @@ struct HandPlanSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        model.savePlan(name: name, entries: entries, nights: nights)
+                        model.savePlan(name: name, entries: entries, nights: nights, untilGoals: untilHours)
                         dismiss()
                     }
                     .disabled(entries.isEmpty)
@@ -173,12 +185,12 @@ struct HandPlanSheet: View {
     }
 
     private func filters(for id: String) -> [ImagingFilter] {
-        guard let t = model.target(id) else { return [.lQuad] }
-        return SNRModel.candidateFilters(emission: t.haR != nil)
+        guard let t = model.target(id) else { return [.uvIRCut] }
+        return model.planFilters(for: t)
     }
 
     private func add(_ t: Target) {
-        let f = model.row(for: t.id)?.filter ?? filters(for: t.id).first ?? .lQuad
+        let f = model.defaultFilter(for: t)
         entries.append(PlanEntry(targetID: t.id, targetName: t.displayName, filter: f))
     }
 

@@ -90,10 +90,10 @@ struct TonightView: View {
                     let t = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.timing(e.id) : nil
                     HStack {
                         Circle().fill(PlanTimeline.color(for: plan.entries.firstIndex(of: e) ?? 0)).frame(width: 8, height: 8)
-                        Text("\(e.targetName) with \(e.filter.rawValue)")
+                        Text("\(e.targetName) with \(model.filterTonight(e).rawValue)")
                         Spacer()
                         if let d = t?.dropped {
-                            Text(d == .notUp ? "Not tonight" : "Dropped").foregroundStyle(.secondary)
+                            Text(d == .notUp ? "Not tonight" : d == .goalMet ? "Hours reached" : "Dropped").foregroundStyle(.secondary)
                         } else if let s = t?.start, let end = t?.end {
                             Text("\(model.time(s)) to \(model.time(end))").monospacedDigit()
                         }

@@ -85,6 +85,9 @@ public enum Scorer {
     /// C is scaled by this when the target's brightness is a type default rather than a catalog value
     /// (most dark nebulae, faint LBN, Abell PNe), so guesses don't crowd out measured targets.
     public static let estimatePenalty = 0.5
+    /// Share of the Moon's added sky brightness that counts against a D1 or D2 block when planning (Jake,
+    /// 2026-12-16: the dual-band filters cut moonglow well). Adjustable in Settings.
+    public static let narrowbandMoonlight = 0.25
     static let weights = (t: 0.35, f: 0.25, c: 0.30, s: 0.10)
 
     /// Cloud weight from cloud cover %: 1 at ≤ 10, 0 at ≥ 60, linear between.
@@ -156,8 +159,8 @@ public enum Scorer {
             byFilter = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
                                               signalTransmission: track.transmission, options: options)
             if let mosaicSpec { byFilter = byFilter.mapValues { $0 * Double(mosaicSpec.panels) } }
-            // Fewest hours wins; ties keep the spec's order (D1, D2, L-Quad).
-            for f in SNRModel.candidateFilters(emission: target.haR != nil) {
+            // Fewest hours wins; ties keep the order D1, D2, UV/IR cut, L-Quad. Only filters in the wheel.
+            for f in SNRModel.candidateFilters(emission: target.haR != nil, available: options.filters) {
                 if let h = byFilter[f], clean == nil || h < clean! { filter = f; clean = h }
             }
         }
@@ -466,14 +469,24 @@ struct StepPrep {
 extension NightTracks {
     /// Planner inputs for some targets on this night (spec, Plan my night): per step, the altitude
     /// weight × cloud weight, and that × the sky factor (moonless zenith flux / flux at the target, ≤ 1).
-    public static func planTracks(for targets: [Target], in c: NightContext) -> [PlanTrack] {
+    /// `filters` (same order as `targets`, may be shorter): a D1 or D2 entry counts only `narrowbandMoonlight`
+    /// of the moonlight; other filters (or none) count all of it.
+    /// `clearCloud`: plans use only steps the verdict calls clear (cloud at or below this %, transparency below
+    /// cloud level), so a plan never starts before "Clear from …" (Jake, 2026-12-17). Steps past the forecast stay usable.
+    public static func planTracks(for targets: [Target], filters: [ImagingFilter?] = [], in c: NightContext,
+                                  narrowbandMoonlight: Double = Scorer.narrowbandMoonlight,
+                                  clearCloud: Double? = nil) -> [PlanTrack] {
         let prep = StepPrep(c)
-        return targets.map { prep.planTrack(for: $0) }
+        return targets.enumerated().map { i, t in
+            let narrow = i < filters.count && filters[i]?.isNarrowband == true
+            return prep.planTrack(for: t, moonScale: narrow ? min(max(narrowbandMoonlight, 0), 1) : 1,
+                                  clearCloud: clearCloud)
+        }
     }
 }
 
 extension StepPrep {
-    func planTrack(for target: Target) -> PlanTrack {
+    func planTrack(for target: Target, moonScale: Double = 1, clearCloud: Double? = nil) -> PlanTrack {
         let c = context
         let p = apparentPlace(target)
         let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
@@ -486,11 +499,13 @@ extension StepPrep {
                 ? AstroMath.acosd(sd * sinMoonDec[i] + cd * cosMoonDec[i] * AstroMath.cosd(p.ra - c.moonRA[i])) : nil
             seps.append(sep)
             let wAlt = alt > 0 ? Scorer.altitudeWeight(altitude: alt, limit: c.site.horizon.altitude(atAzimuth: hz.az)) : 0
-            let w = wAlt * c.cloudWeight[i]
+            let notClear = clearCloud.map { limit in (c.cloudCover[i].map { $0 > limit } ?? false) } ?? false
+            let w = notClear ? 0 : wAlt * c.cloudWeight[i]
             usable.append(w)
             guard w > 0 else { value.append(0); continue }
             let x = HorizonMath.airmass(apparentAltitude: alt)
-            let sky = zenithFlux * x.squareRoot() + (sep.map { moonFlux(step: i, separation: $0, targetAltitude: alt) } ?? 0)
+            let moon = sep.map { moonFlux(step: i, separation: $0, targetAltitude: alt) } ?? 0
+            let sky = zenithFlux * x.squareRoot() + moonScale * moon
             value.append(w * min(1, zenithFlux / sky))
         }
         // Transit: hour angle 0 inside the night.

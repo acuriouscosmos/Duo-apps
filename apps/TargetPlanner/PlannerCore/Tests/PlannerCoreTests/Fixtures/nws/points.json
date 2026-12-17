@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "gridId": "BOX",
+    "gridX": 65,
+    "gridY": 74,
+    "forecastGridData": "https://api.weather.gov/gridpoints/BOX/65,74",
+    "timeZone": "America/New_York"
+  }
+}

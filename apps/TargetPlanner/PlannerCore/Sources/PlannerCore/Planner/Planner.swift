@@ -65,12 +65,13 @@ public struct PlanOption: Sendable, Equatable {
 
 /// Why an entry has no block tonight.
 public enum DropReason: String, Sendable, Equatable, Codable {
-    case notUp, tooShort
+    case notUp, tooShort, goalMet
 
     public var label: String {
         switch self {
         case .notUp: "Not usable tonight"
         case .tooShort: "Under 30 usable minutes tonight"
+        case .goalMet: "Hours reached"
         }
     }
 }
@@ -163,6 +164,28 @@ public enum Planner {
         return PlanOption(order: order, blocks: blocks, value: total)
     }
 
+    /// A step counts as usable for showing a block when its weight (altitude × cloud) is at least this:
+    /// cloud about 35% or less with the target well up.
+    public static let shownUsable = 0.5
+
+    /// Blocks trimmed to their usable steps for showing: a block that starts or ends in cloud, rain or below
+    /// the horizon starts at its first usable step and ends after its last (Jake, 2026-12-16: the best plan put a
+    /// target in a rainy hour because the hand-off math puts no cost on idle cloudy steps). Blocks without
+    /// any usable step stay as they are.
+    public static func trimmed(_ option: PlanOption, tracks: [PlanTrack]) -> PlanOption {
+        var o = option
+        o.blocks = option.blocks.map { b in
+            let u = tracks[b.track].usable
+            guard let first = (b.start..<b.end).first(where: { u[$0] >= shownUsable }),
+                  let last = (b.start..<b.end).last(where: { u[$0] >= shownUsable }) else { return b }
+            var t = b
+            t.start = first
+            t.end = last + 1
+            return t
+        }
+        return o
+    }
+
     /// Usable minutes inside a block after the setup steps.
     public static func usableMinutes(_ block: PlanBlock, tracks: [PlanTrack], config: PlannerConfig) -> Double {
         let u = tracks[block.track].usable
@@ -192,7 +215,7 @@ public enum Planner {
             }
             let short = option.blocks.filter { usableMinutes($0, tracks: tracks, config: config) < config.keepMinimumMinutes - 1e-9 }
             if short.isEmpty {
-                return (option, dropped.sorted { order.firstIndex(of: $0.track)! < order.firstIndex(of: $1.track)! })
+                return (trimmed(option, tracks: tracks), dropped.sorted { order.firstIndex(of: $0.track)! < order.firstIndex(of: $1.track)! })
             }
             // Drop the shortest one and re-time the rest.
             let worst = short.min { usableMinutes($0, tracks: tracks, config: config) < usableMinutes($1, tracks: tracks, config: config) }!
@@ -234,7 +257,7 @@ public enum Planner {
         var out: [PlanOption] = []
         var firsts: Set<Int> = []
         for o in pool where !firsts.contains(o.order[0]) {
-            out.append(o)
+            out.append(trimmed(o, tracks: tracks))
             firsts.insert(o.order[0])
             if out.count == 3 { break }
         }

@@ -164,6 +164,43 @@ A new app folder needs its own app record in App Store Connect (can't be created
   catalog targets, mostly faint LBN/Sh2; RC6 1.4°: 430). With mosaics on for the active rig, every target page shows
   "Plan as mosaic" (fitting targets start at 1 × 2; over nine panels at 3 × 3); Targets filter menu has
   "Mosaic targets only".
+  PR 7 (2026-12-16), three additions in one build:
+  Clear-sky wording: `Verdict.clearSpells` (step clear when cloud ≤ goodCloud and transparency < 27; gaps ≤ 15 min
+  bridged, spells < 30 min dropped; past the forecast = not clear) → `VerdictText.clear` ("Clear from 11 PM",
+  "Clear all night", "No clear spells after dark"); shown on the verdict card, every widget family and the notification.
+  Rain warning (Jake chose the National Weather Service, 2026-12-16): **api.weather.gov is the second allowed network
+  host** (besides Astrospheric; US only, no key; User-Agent names the app). Astrospheric v2 has no precipitation
+  variable. `NWSClient`/`NWSDecoder` (Forecast/Precipitation.swift): /points/lat,lon → forecastGridData →
+  probabilityOfPrecipitation, quantitativePrecipitation, weather (ISO 8601 interval layers spread to hours).
+  `Rain.alert`: first run of hours ≥ 30% between sunset and sunrise; "likely" at a peak ≥ 60%. Fetched at most hourly
+  (AppModel `PrecipCache`, Forecast/nws.json; 404 = outside coverage). Fixtures from the `nws-sample` workflow
+  (runs on pushes of that file to non-main branches, since the sandbox can't reach api.weather.gov).
+  Plans kept until hours are reached (Jake, 2026-12-16): `Plan.keepUntilGoals` (new plans default on; older plans
+  decode as nights), `PlanEntry.hourGoals` (filter raw value → hours wanted, mosaic = total over panels), `HourLog.filter`
+  (nil = the entry's filter). Goals start at the model's hours to the entry's level for its filter, rounded up to 0.5
+  (5 when unknown). Met entries drop from the night's timings (`DropReason.goalMet`, "Hours reached"); the plan is over
+  when every entry is met. `filterTonight`: goal with the largest share left; Moon > 50% lit → narrowband first. Plan
+  tab: "Keep until" picker, per-filter progress and steppers, "Filters and hours" sheet; mosaics log panels with a
+  chosen filter.
+  Also on PR 7 (Jake, 2026-12-16; build 97.1): dew warnings off by default (`Thresholds.dewWarnings`, Settings toggle;
+  he always runs heaters). Widgets show the active plan with hours per filter (`FeedBlock.filterHours`,
+  `PlanEntry.hoursByFilter`) instead of the top targets; nothing there without a plan. New filters `uvIRCut`
+  ("UV/IR cut", broadband 300 nm at the L-Quad's efficiency, uncalibrated) and `irPass` ("IR pass", 807–1000 nm,
+  no hour model: plans and logging only, Jake's choice 2026-12-16). `PlannerSettings.filtersInWheel`
+  (default D1, D2, UV/IR cut, IR pass; L-Quad out) → `EstimateOptions.filters`: estimates and ranking use only
+  those. `isNarrowband` = D1/D2 only; display order D1, D2, UV/IR cut, IR pass, L-Quad.
+  Plan fixes (Jake, 2026-12-16; build 102.1): the hand-off DP puts no cost on idle zero-value steps and picks the
+  earliest start on ties, so blocks could begin in cloud/rain. `Planner.trimmed` (applied to `build` results and
+  `retime`) trims shown blocks to steps with usable ≥ `shownUsable` (0.5). `NightContext(precipitation:)` zeroes
+  cloud weight where the NWS chance is ≥ 30% (plan contexts only; the ranking ignores rain). Plan scoring is
+  filter-aware: `planTracks(for:filters:in:narrowbandMoonlight:)` counts `settings.narrowbandMoonlight` (default
+  0.25, Settings, Integration estimates) of the Moon's sky flux for D1/D2 entries; other filters count all of it.
+  Build 103.1 (2026-12-17): plans use only steps the verdict calls clear: `planTracks(clearCloud:)` =
+  `thresholds.goodCloud` zeroes steps whose forecast cloud (`NightContext.cloudCover`) is above it, so a plan never
+  starts before "Clear from …" (102.1 still allowed up to ~35% cloud).
+  Build 105.2 (2026-12-17): plans can be deleted (`AppModel.deletePlan`): active plan via the Delete button beside
+  Rename/Pause/Finish, others by swipe or long-press in "Other plans"; a confirmation dialog says the plan's logged
+  hours go with it. (105.1 failed at export with an Apple "request timed out"; rerunning the job fixed it.)
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 

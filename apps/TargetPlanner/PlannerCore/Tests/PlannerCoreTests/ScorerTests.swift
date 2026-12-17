@@ -43,13 +43,18 @@ import Testing
                             confidence: "catalog")
 
     @Test func scoreUsesTheIntegrationModel() throws {
-        // M51 on the RC6 under 18.7: 4.5 h to Clean (spec reference table) → C ≈ 0.81.
-        let row = Scorer.score(Self.m51, track: Self.track(), rig: .rc6, flag: nil, moonIllumination: 0)
+        // M51 on the RC6 under 18.7 with the L-Quad: 4.5 h to Clean (spec reference table) → C ≈ 0.81.
+        let row = Scorer.score(Self.m51, track: Self.track(), rig: .rc6, flag: nil, moonIllumination: 0,
+                               options: EstimateOptions(filters: [.d1, .d2, .lQuad]))
         let clean = try #require(row.cleanHours)
         #expect(abs(clean - 4.50145) < 0.01)
         #expect(row.filter == .lQuad)
         let c = 1 - (log10(clean) - log10(2.0)) / (log10(150.0) - log10(2.0))
         #expect(abs(row.c - c) < 1e-9)
+        // The UV/IR cut (in the wheel by default) beats the L-Quad on a galaxy; the L-Quad out of the wheel is never picked.
+        let wheel = Scorer.score(Self.m51, track: Self.track(), rig: .rc6, flag: nil, moonIllumination: 0,
+                                 options: EstimateOptions(filters: PlannerSettings.defaultFilters))
+        #expect(wheel.filter == .uvIRCut && (wheel.cleanHours ?? 99) < clean && wheel.cleanByFilter[.lQuad] == nil)
         #expect(row.s == 1, "no forecast seeing → S = 1")
         let expected = 100 * pow(1.0, 0.35) * pow(row.f, 0.25) * pow(c, 0.30)
         #expect(abs(row.score - expected) < 1e-9)

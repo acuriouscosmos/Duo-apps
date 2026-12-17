@@ -50,6 +50,30 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
         }
     }
 
+    /// Hours captured with one filter for a plan entry.
+    public struct FilterHours: Codable, Sendable, Equatable {
+        public var filter: String
+        public var logged: Double
+        public var goal: Double?
+
+        public init(filter: String, logged: Double, goal: Double?) {
+            self.filter = filter
+            self.logged = logged
+            self.goal = goal
+        }
+
+        /// "D1 3.5 of 6 hours" or "L-Quad 2.25 hours".
+        public var text: String {
+            let l = FilterHours.hours(logged)
+            return goal.map { "\(filter) \(l) of \(FilterHours.hours($0)) hours" } ?? "\(filter) \(l) hours"
+        }
+
+        static func hours(_ h: Double) -> String {
+            let r = (h * 100).rounded() / 100
+            return r == r.rounded() ? String(Int(r)) : String(format: r * 10 == (r * 10).rounded() ? "%.1f" : "%.2f", r)
+        }
+    }
+
     /// One entry of the active plan tonight (spec, Widgets: plan blocks and logged hours).
     public struct FeedBlock: Codable, Sendable, Equatable {
         public var name: String
@@ -61,9 +85,13 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
         public var goalHours: Double?
         /// Why the entry has no block tonight.
         public var dropped: String?
+        /// Hours captured per filter, with the hours wanted when the entry has goals (Jake, 2026-12-16).
+        /// nil in feeds written before this.
+        public var filterHours: [FilterHours]?
 
         public init(name: String, filter: String, start: Date?, end: Date?, loggedHours: Double, goalHours: Double?,
-                    dropped: String?) {
+                    dropped: String?, filterHours: [FilterHours]? = nil) {
+            self.filterHours = filterHours
             self.name = name
             self.filter = filter
             self.start = start
@@ -221,6 +249,7 @@ public struct NightFormatter: Sendable {
         var parts: [String] = []
         let level = v.level?.rawValue ?? "No forecast"
         if let w = v.bestWindow { parts.append("\(level), \(window(w)).") } else { parts.append("\(level).") }
+        if let clear = VerdictText.clear(v.clear, time: time) { parts.append(clear + ".") }
         let blocks = plan.filter { $0.start != nil }
         if !blocks.isEmpty {
             parts.append("Plan: " + blocks.map { b in
@@ -230,6 +259,7 @@ public struct NightFormatter: Sendable {
             parts.append("Top: " + top.prefix(2).map { t in t.filter.map { "\(t.name) with \($0)" } ?? t.name }
                 .joined(separator: " then ") + ".")
         }
+        if let rain = v.rain { parts.append(VerdictText.rain(rain, time: time) + ".") }
         if let dew = v.dew.first { parts.append("Dew from \(time(dew.from)).") }
         if let wind = v.wind { parts.append(VerdictText.wind(wind, time: time) + ".") }
         if let fetched = v.forecastFetchedAt { parts.append("Forecast \(Self.age(from: fetched, to: fireDate)).") }
@@ -250,7 +280,9 @@ extension WidgetFeed {
                                                         hourClass: $0 < 7 ? .good : .fair, cloud: $0 < 7 ? 5 : 30) }
         let verdict = NightVerdict(level: .go, bestWindow: TimeWindow(start: dusk, end: dusk.addingTimeInterval(7 * 3600)),
                                    goodHours: 7, dew: [DewAlert(level: .watch, from: dusk.addingTimeInterval(4 * 3600))],
-                                   wind: nil, forecastFetchedAt: now.addingTimeInterval(-3600), hours: hours)
+                                   wind: nil, forecastFetchedAt: now.addingTimeInterval(-3600), hours: hours,
+                                   clear: [ClearSpell(window: TimeWindow(start: dusk, end: dusk.addingTimeInterval(7 * 3600)),
+                                                      fromDark: true, untilDawn: false)])
         let top = [FeedTarget(id: "NGC6888", name: "NGC 6888", commonName: "Crescent Nebula", filter: "D1", score: 92,
                               transit: dusk, usableHours: 3.5),
                    FeedTarget(id: "Sh2-129", name: "Sh2-129", commonName: nil, filter: "D1", score: 88,

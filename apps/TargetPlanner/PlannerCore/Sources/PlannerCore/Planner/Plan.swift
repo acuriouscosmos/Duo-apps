@@ -7,11 +7,14 @@ public struct HourLog: Codable, Sendable, Equatable {
     public var hours: Double
     /// Mosaic panel index, for a mosaic entry.
     public var panel: Int?
+    /// The filter shot (nil in logs written before per-filter goals: the entry's filter).
+    public var filter: ImagingFilter?
 
-    public init(night: Date, hours: Double, panel: Int? = nil) {
+    public init(night: Date, hours: Double, panel: Int? = nil, filter: ImagingFilter? = nil) {
         self.night = night
         self.hours = hours
         self.panel = panel
+        self.filter = filter
     }
 }
 
@@ -25,6 +28,9 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
     public var logs: [HourLog]
     /// Set when the entry is a mosaic (spec, Phase 5: a mosaic is one plan entry).
     public var mosaic: MosaicSpec?
+    /// Hours wanted per filter, by filter raw value (Jake, 2026-12-16: the project's filters and hours).
+    /// For a mosaic they're totals over all panels. nil or empty: no hour goals (older plans).
+    public var hourGoals: [String: Double]?
 
     public init(id: UUID = UUID(), targetID: String, targetName: String, filter: ImagingFilter,
                 goal: ResultLevel = .clean, logs: [HourLog] = [], mosaic: MosaicSpec? = nil) {
@@ -42,19 +48,70 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
 
     public var loggedHours: Double { logs.reduce(0) { $0 + $1.hours } }
 
+    /// Hour goals by filter, in display order (D1, D2, L-Quad).
+    public var goals: [(filter: ImagingFilter, hours: Double)] {
+        SNRModel.displayOrder.compactMap { f in hourGoals?[f.rawValue].map { (f, $0) } }
+    }
+
+    public mutating func setGoal(_ hours: Double?, for f: ImagingFilter) {
+        var g = hourGoals ?? [:]
+        g[f.rawValue] = hours.map { max($0, 0.5) }
+        hourGoals = g
+    }
+
+    /// Hours logged with one filter (logs without a filter count as the entry's filter).
+    public func loggedHours(filter f: ImagingFilter) -> Double {
+        logs.filter { ($0.filter ?? filter) == f }.reduce(0) { $0 + $1.hours }
+    }
+
+    public func remaining(_ f: ImagingFilter) -> Double {
+        max((hourGoals?[f.rawValue] ?? 0) - loggedHours(filter: f), 0)
+    }
+
+    /// Every hour goal reached (false without goals).
+    public var goalsMet: Bool { !goals.isEmpty && goals.allSatisfy { loggedHours(filter: $0.filter) >= $0.hours - 1e-9 } }
+
+    /// Total hours wanted and logged toward the goals (logged hours capped at each goal).
+    public var goalProgress: (logged: Double, goal: Double) {
+        goals.reduce((0, 0)) { acc, g in (acc.0 + min(loggedHours(filter: g.filter), g.hours), acc.1 + g.hours) }
+    }
+
+    /// The filter to shoot tonight: the goal furthest from done (by share remaining); with a Moon over half lit,
+    /// a narrowband filter that still needs hours goes first. Without goals, the entry's filter.
+    public func filterTonight(moonIllumination: Double) -> ImagingFilter {
+        let open = goals.filter { remaining($0.filter) > 1e-9 }
+        guard !open.isEmpty else { return goals.first?.filter ?? filter }
+        let pool = moonIllumination > 0.5 && open.contains { $0.filter.isNarrowband }
+            ? open.filter { $0.filter.isNarrowband } : open
+        return pool.max { remaining($0.filter) / $0.hours < remaining($1.filter) / $1.hours }!.filter
+    }
+
+    /// Hours per filter for display: each goal with its hours captured; without goals, every filter logged
+    /// (the entry's filter first, shown even at 0).
+    public var hoursByFilter: [(filter: ImagingFilter, logged: Double, goal: Double?)] {
+        if !goals.isEmpty { return goals.map { ($0.filter, loggedHours(filter: $0.filter), $0.hours) } }
+        let used = Set(logs.map { $0.filter ?? filter })
+        let order = [filter] + SNRModel.displayOrder.filter { $0 != filter && used.contains($0) }
+        return order.map { ($0, loggedHours(filter: $0), nil) }
+    }
+
     public func loggedHours(panel: Int) -> Double { logs.filter { $0.panel == panel }.reduce(0) { $0 + $1.hours } }
 
     private static func sameNight(_ a: Date, _ b: Date) -> Bool { abs(a.timeIntervalSince(b)) < 3600 }
 
-    /// Hours on one night (all panels together when `panel` is nil).
-    public func hours(on night: Date, panel: Int? = nil) -> Double {
-        logs.filter { Self.sameNight($0.night, night) && (panel == nil || $0.panel == panel) }.reduce(0) { $0 + $1.hours }
+    /// Hours on one night (all panels together when `panel` is nil; all filters when `filter` is nil).
+    public func hours(on night: Date, panel: Int? = nil, filter f: ImagingFilter? = nil) -> Double {
+        logs.filter { Self.sameNight($0.night, night) && (panel == nil || $0.panel == panel)
+            && (f == nil || ($0.filter ?? filter) == f) }.reduce(0) { $0 + $1.hours }
     }
 
-    /// Sets the hours for one night (and panel, for a mosaic); 0 removes the log.
-    public mutating func setHours(_ hours: Double, on night: Date, panel: Int? = nil) {
-        logs.removeAll { Self.sameNight($0.night, night) && $0.panel == panel }
-        if hours > 0 { logs.append(HourLog(night: night, hours: hours, panel: panel)); logs.sort { $0.night < $1.night } }
+    /// Sets the hours for one night (and panel, for a mosaic, and filter, for hour goals); 0 removes the log.
+    public mutating func setHours(_ hours: Double, on night: Date, panel: Int? = nil, filter f: ImagingFilter? = nil) {
+        logs.removeAll { Self.sameNight($0.night, night) && $0.panel == panel && (f == nil || ($0.filter ?? filter) == f) }
+        if hours > 0 {
+            logs.append(HourLog(night: night, hours: hours, panel: panel, filter: f))
+            logs.sort { $0.night < $1.night }
+        }
     }
 }
 
@@ -83,9 +140,15 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable {
     public var firstNight: Date
     public var nights: Int
     public var status: PlanStatus
+    /// Kept until every entry's hour goals are logged, instead of for `nights` (Jake, 2026-12-16).
+    /// nil in plans saved before this: kept for `nights`.
+    public var keepUntilGoals: Bool?
+
+    public var untilGoals: Bool { keepUntilGoals ?? false }
 
     public init(id: UUID = UUID(), name: String, rigID: String, entries: [PlanEntry], created: Date = .now,
-                firstNight: Date, nights: Int = 5, status: PlanStatus = .active) {
+                firstNight: Date, nights: Int = 5, status: PlanStatus = .active, keepUntilGoals: Bool? = nil) {
+        self.keepUntilGoals = keepUntilGoals
         self.id = id
         self.name = name
         self.rigID = rigID
@@ -104,7 +167,13 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable {
         return d + 1
     }
 
-    public func isOver(at night: Date, timeZone: TimeZone) -> Bool { nightNumber(of: night, timeZone: timeZone) > nights }
+    /// Kept until goals: over when every entry has reached its hours. Otherwise: past its nights.
+    public func isOver(at night: Date, timeZone: TimeZone) -> Bool {
+        untilGoals ? entries.allSatisfy(\.goalsMet) : nightNumber(of: night, timeZone: timeZone) > nights
+    }
+
+    /// Entries still shot: all of them, except those whose goals are met in a plan kept until goals.
+    public func isShooting(_ e: PlanEntry) -> Bool { !(untilGoals && e.goalsMet) }
 }
 
 /// The user's own records, stored as JSON beside the settings: plans, calibration entries and hours
@@ -175,10 +244,11 @@ extension Plan {
     /// Re-times this plan on one night: same order, new hand-offs, short entries dropped for the night.
     public func timings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig) -> [EntryTiming] {
         let index = Dictionary(tracks.enumerated().map { ($1.targetID, $0) }, uniquingKeysWith: { a, _ in a })
-        let order = entries.compactMap { index[$0.targetID] }
+        let order = entries.filter(isShooting).compactMap { index[$0.targetID] }
         let result = Planner.retime(order: order, tracks: tracks, config: config)
         let stepSeconds = NightContext.stepMinutes * 60
         return entries.map { entry in
+            guard isShooting(entry) else { return EntryTiming(entryID: entry.id, dropped: .goalMet) }
             guard let ti = index[entry.targetID] else {
                 return EntryTiming(entryID: entry.id, dropped: .notUp)
             }

@@ -10,6 +10,7 @@ struct PlanView: View {
     @Environment(\.horizontalSizeClass) private var horizontal
     @State private var showBuilder = false
     @State private var showHandBuilt = false
+    @State private var planToDelete: Plan?
 
     var body: some View {
         GeometryReader { proxy in
@@ -70,7 +71,7 @@ struct PlanView: View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
                 Text("No active plan").font(.headline)
-                Text("A plan is one to four targets in order, kept for several nights. Each night the app re-times the hand-offs for the same order.")
+                Text("A plan is one to four targets in order, kept until the hours you want are captured (or for a number of nights). Each night the app re-times the hand-offs for the same order.")
                     .font(.callout).foregroundStyle(.secondary)
                 Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
                     .buttonStyle(.borderedProminent)
@@ -83,11 +84,21 @@ struct PlanView: View {
 
     private func header(_ plan: Plan) -> some View {
         let night = plan.nightNumber(of: model.nightDay(0), timeZone: model.timeZone)
-        let done = plan.entries.allSatisfy { e in
+        let done = plan.untilGoals ? plan.entries.allSatisfy(\.goalsMet) : plan.entries.allSatisfy { e in
             model.goalHours(e, rigID: plan.rigID).map { model.userLog.loggedHours(for: e.targetID) >= $0 } ?? false
         }
+        let totals = plan.entries.reduce((logged: 0.0, goal: 0.0)) { acc, e in
+            let p = e.goalProgress
+            return (acc.logged + p.logged, acc.goal + p.goal)
+        }
         return Section {
-            LabeledContent("Night", value: night > plan.nights ? "Past its \(plan.nights) nights" : "\(night) of \(plan.nights)")
+            if plan.untilGoals {
+                LabeledContent("Night", value: "\(max(night, 1))")
+                LabeledContent("Hours", value: String(format: "%.1f of %.1f hours", totals.logged, totals.goal))
+                    .monospacedDigit()
+            } else {
+                LabeledContent("Night", value: night > plan.nights ? "Past its \(plan.nights) nights" : "\(night) of \(plan.nights)")
+            }
             LabeledContent("Rig", value: plan.rigID)
             if plan.rigID != model.rig.id {
                 Text("Built for the \(plan.rigID); the list is ranked for the \(model.rig.id).")
@@ -95,7 +106,8 @@ struct PlanView: View {
             }
             if plan.isOver(at: model.nightDay(0), timeZone: model.timeZone) || done {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(done ? "Every entry has reached its goal." : "This plan has run its nights.")
+                    Text(done ? (plan.untilGoals ? "Every entry has reached its hours." : "Every entry has reached its goal.")
+                              : "This plan has run its nights.")
                         .font(.callout.bold())
                     Button("Build the next plan", systemImage: "wand.and.stars") {
                         model.updatePlan(plan.id) { $0.status = .finished }
@@ -148,30 +160,78 @@ struct PlanView: View {
                         Button("Make active") { model.userLog.activate(plan.id) }
                             .buttonStyle(.borderless)
                     }
+                    .swipeActions(edge: .trailing) {
+                        Button("Delete", systemImage: "trash", role: .destructive) { planToDelete = plan }
+                    }
+                    .contextMenu {
+                        Button("Delete plan", systemImage: "trash", role: .destructive) { planToDelete = plan }
+                    }
                 }
+            }
+            .confirmationDialog("Delete this plan?", isPresented: Binding(get: { planToDelete != nil },
+                                                                          set: { if !$0 { planToDelete = nil } }),
+                                titleVisibility: .visible, presenting: planToDelete) { plan in
+                Button("Delete \(plan.name)", role: .destructive) { model.deletePlan(plan.id) }
+                Button("Cancel", role: .cancel) {}
+            } message: { plan in
+                Text(DeletePlanText.message(plan))
             }
         }
     }
 }
 
-/// Name, nights and status of a plan.
+/// The delete confirmation's wording: what goes with the plan.
+enum DeletePlanText {
+    static func message(_ plan: Plan) -> String {
+        let hours = plan.entries.reduce(0) { $0 + $1.loggedHours }
+        let logged = hours > 0 ? String(format: " and the %.2f hours logged in it", hours) : ""
+        return "This removes \(plan.name)\(logged). It can't be undone."
+    }
+}
+
+/// "Keep until": hours are reached, or a number of nights.
+struct KeepUntilPicker: View {
+    @Binding var untilHours: Bool
+
+    var body: some View {
+        Picker("Keep until", selection: $untilHours) {
+            Text("Hours are reached").tag(true)
+            Text("A number of nights").tag(false)
+        }
+    }
+}
+
+/// Name, how long it's kept, and status of a plan.
 struct PlanControls: View {
     @Environment(AppModel.self) private var model
     let plan: Plan
     @State private var renaming = false
     @State private var name = ""
+    @State private var confirmingDelete = false
 
     var body: some View {
-        Stepper("Keep for \(plan.nights) nights", value: Binding(
-            get: { plan.nights }, set: { n in model.updatePlan(plan.id) { $0.nights = n } }), in: 1...30)
+        KeepUntilPicker(untilHours: Binding(get: { plan.untilGoals },
+                                            set: { model.setKeepUntilGoals($0, plan: plan.id) }))
+        if !plan.untilGoals {
+            Stepper("Keep for \(plan.nights) nights", value: Binding(
+                get: { plan.nights }, set: { n in model.updatePlan(plan.id) { $0.nights = n } }), in: 1...30)
+        }
         HStack {
             Button("Rename") { name = plan.name; renaming = true }
             Spacer()
             Button("Pause") { model.updatePlan(plan.id) { $0.status = .paused } }
             Spacer()
             Button("Finish") { model.updatePlan(plan.id) { $0.status = .finished } }
+            Spacer()
+            Button("Delete", role: .destructive) { confirmingDelete = true }
         }
         .buttonStyle(.borderless)
+        .confirmationDialog("Delete this plan?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete \(plan.name)", role: .destructive) { model.deletePlan(plan.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(DeletePlanText.message(plan))
+        }
         .alert("Plan name", isPresented: $renaming) {
             TextField("Name", text: $name)
             Button("Save") { model.updatePlan(plan.id) { $0.name = name } }
@@ -190,15 +250,16 @@ struct PlanEntryRow: View {
     var body: some View {
         let timing = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.timing(entry.id) : nil
         let dropped = timing?.dropped
-        let logged = model.userLog.loggedHours(for: entry.targetID)
-        let goal = model.goalHours(entry, rigID: plan.rigID)
+        let progress = model.progress(entry, rigID: plan.rigID)
+        let hasGoals = !entry.goals.isEmpty
+        let tonightFilter = model.filterTonight(entry)
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Circle().fill(PlanTimeline.color(for: plan.entries.firstIndex(of: entry) ?? 0)).frame(width: 10, height: 10)
                 NavigationLink(value: entry.targetID) {
                     Text(entry.displayName).font(.headline)
                 }
-                Text("with \(entry.filter.rawValue)").foregroundStyle(.secondary)
+                Text("with \(hasGoals ? tonightFilter.rawValue : entry.filter.rawValue)").foregroundStyle(.secondary)
             }
             if let dropped {
                 Text("Dropped tonight: \(dropped.label)").font(.callout).foregroundStyle(.secondary)
@@ -225,12 +286,16 @@ struct PlanEntryRow: View {
                 }
                 .buttonStyle(.borderless)
             }
-            ProgressLine(logged: logged, goal: goal, level: entry.goal)
+            if hasGoals {
+                FilterGoalsList(plan: plan, entry: entry)
+            } else {
+                ProgressLine(logged: progress.logged, goal: progress.goal, level: entry.goal)
+            }
             if entry.mosaic != nil {
                 Text("\(model.logNightLabel): \(entry.hours(on: model.logNight()), specifier: "%.2f") hours captured over all panels")
                     .font(.callout.monospacedDigit())
                 MosaicPanelsList(plan: plan, entry: entry, timing: timing)
-            } else {
+            } else if !hasGoals {
                 Stepper(value: Binding(get: { entry.hours(on: model.logNight()) },
                                        set: { model.logHours($0, plan: plan.id, entry: entry.id) }),
                         in: 0...14, step: 0.25) {
@@ -241,6 +306,101 @@ struct PlanEntryRow: View {
         }
         .opacity(dropped == nil ? 1 : 0.55)
         .padding(.vertical, 4)
+    }
+}
+
+/// An entry's hour goals: per filter, hours captured of hours wanted with a bar, tonight's hours with that filter
+/// (single targets; mosaics log by panel), and the editor for the project's filters and hours.
+struct FilterGoalsList: View {
+    @Environment(AppModel.self) private var model
+    let plan: Plan
+    let entry: PlanEntry
+    @State private var editing = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(entry.goals.map { $0.filter }, id: \.self) { f in
+                let wanted = entry.hourGoals?[f.rawValue] ?? 0
+                let logged = entry.loggedHours(filter: f)
+                VStack(alignment: .leading, spacing: 3) {
+                    ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
+                        .tint(logged >= wanted - 1e-9 ? .green : .accentColor)
+                    Text("\(f.rawValue): \(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    if entry.mosaic == nil {
+                        let night = model.logNight()
+                        Stepper(value: Binding(get: { entry.hours(on: night, filter: f) },
+                                               set: { model.logHours($0, plan: plan.id, entry: entry.id, filter: f) }),
+                                in: 0...14, step: 0.25) {
+                            Text("\(model.logNightLabel) with \(f.rawValue): \(entry.hours(on: night, filter: f), specifier: "%.2f") hours")
+                                .font(.callout.monospacedDigit())
+                        }
+                    }
+                }
+            }
+            Button("Filters and hours", systemImage: "slider.horizontal.3") { editing = true }
+                .buttonStyle(.borderless).font(.callout)
+        }
+        .sheet(isPresented: $editing) { FilterGoalsSheet(planID: plan.id, entryID: entry.id) }
+    }
+}
+
+/// Choose the project's filters and the hours wanted with each (Jake, 2026-12-16).
+struct FilterGoalsSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let planID: UUID
+    let entryID: UUID
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let plan = model.userLog.plans.first(where: { $0.id == planID }),
+                   let entry = plan.entries.first(where: { $0.id == entryID }) {
+                    Section {
+                        ForEach(SNRModel.displayOrder.filter { f in
+                            model.settings.filtersInWheel.contains(f) || entry.hourGoals?[f.rawValue] != nil
+                                || entry.loggedHours(filter: f) > 0
+                        }) { f in
+                            let goal = entry.hourGoals?[f.rawValue]
+                            let isOnlyGoal = goal != nil && entry.goals.count == 1
+                            Toggle(isOn: Binding(get: { goal != nil }, set: { on in
+                                let hours = on ? model.suggestedGoal(entry, filter: f, rigID: plan.rigID) : nil
+                                change { $0.setGoal(hours, for: f) }
+                            })) {
+                                VStack(alignment: .leading) {
+                                    Text(f.rawValue)
+                                    Text(String(format: "%.2f hours captured", entry.loggedHours(filter: f)))
+                                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                }
+                            }
+                            .disabled(isOnlyGoal)
+                            if let goal {
+                                Stepper(value: Binding(get: { goal }, set: { h in change { $0.setGoal(h, for: f) } }),
+                                        in: 0.5...300, step: 0.5) {
+                                    Text("\(f.rawValue): \(goal, specifier: "%.1f") hours wanted").monospacedDigit()
+                                }
+                            }
+                        }
+                    } header: {
+                        Text(entry.displayName)
+                    } footer: {
+                        Text(entry.mosaic == nil ? "New filters start at the app's estimate for \(entry.goal.label) on this rig, rounded up to the half hour."
+                             : "Hours are totals over all panels. New filters start at the app's estimate for \(entry.goal.label) on this rig, rounded up to the half hour.")
+                    }
+                }
+            }
+            .navigationTitle("Filters and hours")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+
+    private func change(_ edit: (inout PlanEntry) -> Void) {
+        model.updatePlan(planID) { p in
+            guard let i = p.entries.firstIndex(where: { $0.id == entryID }) else { return }
+            edit(&p.entries[i])
+        }
     }
 }
 

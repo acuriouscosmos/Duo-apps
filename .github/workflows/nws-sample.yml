@@ -1,0 +1,49 @@
+name: NWS sample
+
+# Fetches a real National Weather Service forecast for TargetPlanner's rain warning test fixtures:
+# /points for the home site, then its forecastGridData. api.weather.gov is not reachable from
+# Claude's sandbox, but it is from GitHub's runners. Runs when this file is pushed, or by hand.
+on:
+  push:
+    paths: ['.github/workflows/nws-sample.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      OUT: apps/TargetPlanner/PlannerCore/Tests/PlannerCoreTests/Fixtures/nws
+      UA: "TargetPlanner (personal iPhone app; github.com/acuriouscosmos/Duo-apps)"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Points and grid data
+        run: |
+          mkdir -p "$OUT"
+          curl -sS -L --max-time 60 -A "$UA" -H "Accept: application/geo+json" \
+            -o "$OUT/points.json" "https://api.weather.gov/points/41.81,-71.37"
+          grid=$(jq -r '.properties.forecastGridData' "$OUT/points.json")
+          echo "grid: $grid"
+          curl -sS -L --max-time 60 -A "$UA" -H "Accept: application/geo+json" -o "$OUT/grid-full.json" "$grid"
+          # Keep only what the app reads, so the fixture stays small.
+          jq '{properties: {updateTime: .properties.updateTime, validTimes: .properties.validTimes,
+                probabilityOfPrecipitation: .properties.probabilityOfPrecipitation,
+                quantitativePrecipitation: .properties.quantitativePrecipitation,
+                snowfallAmount: .properties.snowfallAmount,
+                weather: .properties.weather}}' "$OUT/grid-full.json" > "$OUT/grid.json"
+          rm "$OUT/grid-full.json"
+          jq '{properties: {gridId: .properties.gridId, gridX: .properties.gridX, gridY: .properties.gridY,
+                forecastGridData: .properties.forecastGridData, timeZone: .properties.timeZone}}' \
+            "$OUT/points.json" > "$OUT/points-slim.json" && mv "$OUT/points-slim.json" "$OUT/points.json"
+          ls -l "$OUT"; head -c 2500 "$OUT/grid.json"; echo
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "TargetPlanner: NWS forecast sample [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

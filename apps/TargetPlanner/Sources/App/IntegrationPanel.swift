@@ -134,7 +134,7 @@ struct AddToPlanButton: View {
     var body: some View {
         VStack(alignment: .leading) {
             Button("Add to plan", systemImage: "calendar.badge.plus") {
-                message = model.addToPlan(target, filter: filter ?? (target.haR != nil ? .d1 : .lQuad))
+                message = model.addToPlan(target, filter: filter ?? model.defaultFilter(for: target))
             }
             if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
         }

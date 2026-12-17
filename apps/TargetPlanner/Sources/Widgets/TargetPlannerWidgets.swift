@@ -85,7 +85,7 @@ struct TonightWidget: Widget {
             TonightWidgetView(entry: entry)
         }
         .configurationDisplayName("Tonight")
-        .description("Go or no-go, best window, cloud, Moon and top targets. Updated when the app refreshes.")
+        .description("Go or no-go, best window, cloud, Moon and your plan with hours per filter. Updated when the app refreshes.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge,
                             .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
@@ -127,6 +127,9 @@ struct WidgetState {
         }
     }
     var windowText: String? { verdict?.bestWindow.map(fmt.window) }
+    /// "Clear from 11:00 PM" and the like (VerdictText.clear); nil without a forecast.
+    var clearText: String? { VerdictText.clear(verdict?.clear, time: fmt.time) }
+    var hasClearSpell: Bool { verdict?.clear?.isEmpty == false }
     var moonText: String { "Moon \(Int(((feed?.moonIllumination ?? 0) * 100).rounded()))%" }
     var ageText: String? { verdict?.forecastFetchedAt.map { "Forecast " + NightFormatter.age(from: $0, to: entry.date) } }
     var top: [WidgetFeed.FeedTarget] { rig?.top ?? [] }
@@ -143,8 +146,20 @@ struct WidgetState {
         return nil
     }
 
-    /// Names for the Lock Screen: the plan's order, else the top targets.
-    var lineup: [String] { planBlocks.isEmpty ? top.prefix(2).map(\.name) : planBlocks.map(\.name) }
+    /// Names for the Lock Screen: the plan's order; empty without a plan (Jake, 2026-12-16: no top targets).
+    var lineup: [String] { planBlocks.map(\.name) }
+
+    /// The plan's entries as written (all of them, with or without a block tonight).
+    var planEntries: [WidgetFeed.FeedBlock] { feed?.plan ?? [] }
+
+    /// "D1 3.5 of 6 hours · L-Quad 1 of 4 hours" for one entry.
+    func filterLine(_ b: WidgetFeed.FeedBlock) -> String {
+        if let f = b.filterHours, !f.isEmpty { return f.map(\.text).joined(separator: " · ") }
+        return WidgetFeed.FilterHours(filter: b.filter, logged: b.loggedHours, goal: b.goalHours).text
+    }
+
+    /// The entry running now or next tonight, else the plan's first entry.
+    var focusBlock: WidgetFeed.FeedBlock? { feed?.currentOrNextBlock(at: entry.date)?.block ?? planEntries.first }
 
     func targetLine(_ t: WidgetFeed.FeedTarget) -> String {
         t.filter.map { "\(t.name) with \($0)" } ?? t.name
@@ -225,6 +240,13 @@ struct SmallView: View {
                 ProblemView(text: problem)
             } else {
                 VerdictBlock(s: s)
+                if let clear = s.clearText {
+                    Text(clear)
+                        .font(.caption.bold())
+                        .foregroundStyle(s.hasClearSpell ? Color.green : .white.opacity(0.7))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                }
                 Spacer(minLength: 0)
                 Label(s.moonText, systemImage: "moon.fill").font(.caption).foregroundStyle(.white)
             }
@@ -250,10 +272,11 @@ struct MediumView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     CloudStrip(s: s, hours: 12).frame(height: 44)
                     WarningLines(s: s, compact: true)
-                    if let plan = s.planNow {
-                        Label(plan, systemImage: "calendar").font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.8)
-                    } else if let first = s.top.first {
-                        Label(s.targetLine(first), systemImage: "scope").font(.caption.bold()).lineLimit(1)
+                    if let b = s.focusBlock {
+                        Label(s.planNow ?? "\(b.name) with \(b.filter)", systemImage: "calendar")
+                            .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(s.filterLine(b)).font(.caption2.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(.white.opacity(0.85))
                     }
                 }
             }
@@ -285,42 +308,25 @@ struct LargeView: View {
                 MoonCurve(s: s).frame(height: 30)
                 WarningLines(s: s, compact: false)
                 Divider().overlay(.white.opacity(0.3))
-                if !s.planBlocks.isEmpty {
-                    PlanStrip(s: s).frame(height: 22)
-                    ForEach(Array((s.feed?.plan ?? []).enumerated()), id: \.offset) { i, b in
-                        HStack {
-                            Circle().fill(PlanStrip.color(i)).frame(width: 8, height: 8)
-                            Text("\(b.name) with \(b.filter)").font(.caption.bold()).lineLimit(1)
-                            Spacer()
-                            if let st = b.start, let e = b.end {
-                                Text("\(s.fmt.time(st)) to \(s.fmt.time(e))").font(.caption2)
-                            } else {
-                                Text("Not tonight").font(.caption2).foregroundStyle(.white.opacity(0.6))
+                if !s.planEntries.isEmpty {
+                    if !s.planBlocks.isEmpty { PlanStrip(s: s).frame(height: 22) }
+                    ForEach(Array(s.planEntries.enumerated()), id: \.offset) { i, b in
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack {
+                                Circle().fill(PlanStrip.color(i)).frame(width: 8, height: 8)
+                                Text("\(b.name) with \(b.filter)").font(.caption.bold()).lineLimit(1)
+                                Spacer()
+                                if let st = b.start, let e = b.end {
+                                    Text("\(s.fmt.time(st)) to \(s.fmt.time(e))").font(.caption2)
+                                } else {
+                                    Text(b.dropped ?? "Not tonight").font(.caption2).foregroundStyle(.white.opacity(0.6))
+                                        .lineLimit(1)
+                                }
                             }
-                            Text(b.goalHours.map { String(format: "%.1f of %.0f hours", b.loggedHours, $0) }
-                                 ?? String(format: "%.1f hours", b.loggedHours))
-                                .font(.caption2.monospacedDigit()).foregroundStyle(.white.opacity(0.8))
+                            Text(s.filterLine(b)).font(.caption2.monospacedDigit()).foregroundStyle(.white.opacity(0.8))
+                                .lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 14)
                         }
                     }
-                } else {
-                ForEach(Array(s.top.prefix(3).enumerated()), id: \.offset) { i, t in
-                    HStack {
-                        Text("\(i + 1)").font(.caption.bold()).frame(width: 14)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(s.targetLine(t)).font(.caption.bold()).lineLimit(1)
-                            if let common = t.commonName {
-                                Text(common).font(.caption2).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
-                            }
-                        }
-                        Spacer()
-                        if let transit = t.transit {
-                            Text("highest \(s.fmt.time(transit))").font(.caption2)
-                        }
-                    }
-                }
-                if s.top.isEmpty {
-                    Text("Open the app to rank targets.").font(.caption).foregroundStyle(.white.opacity(0.7))
-                }
                 }
                 Spacer(minLength: 0)
             }
@@ -347,6 +353,16 @@ struct WarningLines: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
+            if let clear = s.clearText {
+                Label(clear, systemImage: s.hasClearSpell ? "moon.stars.fill" : "cloud.fill")
+                    .foregroundStyle(s.hasClearSpell ? Color.green : .white.opacity(0.7))
+                    .minimumScaleFactor(0.8)
+            }
+            if let rain = s.verdict?.rain {
+                Label(compact ? "\(rain.level == .likely ? "Rain likely" : "Chance of rain") from \(s.fmt.time(rain.from))"
+                              : VerdictText.rain(rain, time: s.fmt.time),
+                      systemImage: rain.kind?.contains("snow") == true ? "cloud.snow.fill" : "cloud.rain.fill")
+            }
             if let dew = s.verdict?.dew.first {
                 Label(compact ? "Dew from \(s.fmt.time(dew.from))" : VerdictText.dew(dew, time: s.fmt.time),
                       systemImage: dew.level == .frost ? "snowflake" : "drop.fill")
@@ -416,11 +432,15 @@ struct RectangularView: View {
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                if !s.lineup.isEmpty {
-                    Text(s.lineup.joined(separator: " then ")).font(.caption).lineLimit(1)
+                if let clear = s.clearText {
+                    Text(clear).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 }
-                if let dew = s.verdict?.dew.first {
+                if let rain = s.verdict?.rain {
+                    Text("\(rain.level == .likely ? "Rain likely" : "Chance of rain") from \(s.fmt.time(rain.from))").font(.caption2)
+                } else if let dew = s.verdict?.dew.first {
                     Text("Dew from \(s.fmt.time(dew.from))").font(.caption2)
+                } else if !s.lineup.isEmpty {
+                    Text(s.lineup.joined(separator: " then ")).font(.caption2).lineLimit(1)
                 }
             }
         }
@@ -457,9 +477,13 @@ struct InlineView: View {
         if let problem = s.problem {
             Text(problem)
         } else {
-            let start = s.verdict?.bestWindow.map { " " + s.fmt.time($0.start) } ?? ""
-            let dew = s.verdict?.dew.first.map { " · dew \(s.fmt.time($0.from))" } ?? ""
-            Text(s.levelText + start + dew)
+            if let clear = s.clearText {
+                Text(s.levelText + " · " + clear)
+            } else {
+                let start = s.verdict?.bestWindow.map { " " + s.fmt.time($0.start) } ?? ""
+                let dew = s.verdict?.dew.first.map { " · dew \(s.fmt.time($0.from))" } ?? ""
+                Text(s.levelText + start + dew)
+            }
         }
     }
 }
