@@ -1,6 +1,6 @@
 # Emission measurements (Phase 1)
 
-1445 targets in the CSV; this run measured 112 from 843 tiles in 5.1 min.
+1445 targets in the CSV; this run measured 0 from 0 tiles in 0.0 min.
 
 | Source | Targets |
 |---|---|
