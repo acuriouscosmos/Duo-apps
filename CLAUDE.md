@@ -189,6 +189,12 @@ A new app folder needs its own app record in App Store Connect (can't be created
   no hour model: plans and logging only, Jake's choice 2026-12-16). `PlannerSettings.filtersInWheel`
   (default D1, D2, UV/IR cut, IR pass; L-Quad out) → `EstimateOptions.filters`: estimates and ranking use only
   those. `isNarrowband` = D1/D2 only; display order D1, D2, UV/IR cut, IR pass, L-Quad.
+  Plan fixes (Jake, 2026-12-16; build 102.1): the hand-off DP puts no cost on idle zero-value steps and picks the
+  earliest start on ties, so blocks could begin in cloud/rain. `Planner.trimmed` (applied to `build` results and
+  `retime`) trims shown blocks to steps with usable ≥ `shownUsable` (0.5). `NightContext(precipitation:)` zeroes
+  cloud weight where the NWS chance is ≥ 30% (plan contexts only; the ranking ignores rain). Plan scoring is
+  filter-aware: `planTracks(for:filters:in:narrowbandMoonlight:)` counts `settings.narrowbandMoonlight` (default
+  0.25, Settings, Integration estimates) of the Moon's sky flux for D1/D2 entries; other filters count all of it.
   UI rule (Jake, 2026-12-13): no letter-only labels; spell them out (Time/Framing/Brightness/Seeing, "hours",
   Right ascension/Declination, Supernova remnants). Proper names stay (D1, D2, L-Quad, FRA400, RC6, J2000, JNow).
 
