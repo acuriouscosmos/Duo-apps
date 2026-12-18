@@ -1,0 +1,213 @@
+id,name,changes,kind,size_before,size_after,ha_before,ha_after
+G25.1-2.3,Supernova remnant,angle from survey fit,snr,80′ × 30′,80′ × 30′ at 35°,10,10
+G35.6-0.4,Supernova remnant,survey fit 6.56′ (0.4× catalog),snr,15′ × 11′,15′ × 11′,10,10
+G66.0-0.0,Supernova remnant,survey fit 14′ (0.5× catalog),snr,31′ × 25′,31′ × 25′,10,10
+IC1396,Elephant's Trunk Nebula,size; name,cluster_neb,14′ × 4′,170′ × 170′,183,169
+IC1805,Heart Nebula,size; hydrogen-alpha; name,cluster_neb,60′ × 60′,150′ × 150′,281,144
+IC348,omi Per Cloud,kind cluster_neb → reflection; hydrogen-alpha,cluster_neb → reflection,10′ × 10′,10′ × 10′,28.8,
+IC405,Flaming Star Nebula,angle from survey fit,emission,50′ × 30′,50′ × 30′ at 52°,307,308
+IC410,Tadpoles Nebula,size; hydrogen-alpha; name,emission,40′ × 30′,55′ × 55′,388,240
+IC434,Horsehead Nebula region,angle from survey fit; name,emission,90′ × 30′,90′ × 30′ at 8°,455,459
+IC5070,Pelican Nebula,survey fit 26.8′ (0.4× catalog),emission,60′ × 50′,60′ × 50′,302,302
+IC63,Ghost of Cassiopeia,angle from survey fit; name,emission,10′ × 3′,10′ × 3′ at 132°,253,287
+JnEr1,Headphone Nebula,new target,pn,(new),6.7′ × 6.7′,,78.1
+M17,Omega Nebula,size; hydrogen-alpha; name,emission,12.6′ × 60′,60′ × 60′,1.98e+03,321
+M42,Orion Nebula,name; survey fit 30.5′ (0.3× catalog),cluster_neb,90′ × 60′,90′ × 60′,1.96e+03,1.96e+03
+NGC1333,Embryo Nebula,kind cluster_neb → reflection; size; hydrogen-alpha; name; survey fit 7.14′ (0.4× catalog),cluster_neb → reflection,19.5′ × 7′,19.5′ × 19.5′,5.25,
+NGC1432,Maia Nebula,size,emission,60′ × 40′,180′ × 180′,2.99,3.24
+NGC1491,Fossil Footprint Nebula,size; hydrogen-alpha; name; survey fit 25′ (0.5× catalog),emission,9′ × 6′,50′ × 50′,566,49.9
+NGC1499,California Nebula,angle from survey fit; hydrogen-alpha,emission,160′ × 40′,160′ × 40′ at 118°,232,390
+NGC1579,Northern Trifid Nebula,size; hydrogen-alpha; name,cluster_neb,10.2′ × 6′,10.2′ × 10.2′,233,157
+NGC1931,Fly Nebula,size; name,cluster_neb,4.8′ × 7′,7′ × 7′,334,248
+NGC1980,Lower Sword,size,cluster_neb,9.3′ × 180′,9.3′ × 9.3′,378,380
+NGC2175,Monkey Head Nebula,size; hydrogen-alpha; name,cluster_neb,5.4′ × 40′,40′ × 40′,1.13e+03,377
+NGC2264,Cone Nebula,size; hydrogen-alpha; name,cluster_neb,11.4′ × 250′,250′ × 250′,269,102
+NGC2359,Thor's Helmet,angle from survey fit; name,emission,10′ × 5′,10′ × 5′ at 16°,381,388
+NGC2467,Skull and Crossbones Nebula,size; hydrogen-alpha; name,cluster_neb,4.2′ × 45′,45′ × 45′,300,198
+NGC281,Pacman Nebula,size; name,emission,35′ × 30′,40′ × 40′,426,302
+NGC6888,Crescent Nebula,angle from survey fit,emission,20′ × 10′,20′ × 10′ at 35°,336,424
+NGC6992,Eastern Veil Nebula,angle from survey fit; hydrogen-alpha; name,snr,60′ × 8′,60′ × 8′ at 159°,116,167
+NGC7000,North America Nebula,angle from survey fit,emission,120′ × 30′,120′ × 30′ at 168°,643,693
+NGC7380,Wizard Nebula,size; name,cluster_neb,25′ × 20′,30′ × 30′,331,241
+NGC7635,Bubble Nebula,size; hydrogen-alpha,emission,15′ × 8′,40′ × 40′,619,146
+NGC7822,Cosmic Question Mark,angle from survey fit; hydrogen-alpha; name,emission,20′ × 4′,20′ × 4′ at 77°,296,441
+NSNS-H118.8,Uncatalogued hydrogen-alpha region,survey fit 16.1′ (0.5× catalog),emission,34.01′ × 19.83′ at 72°,34.01′ × 19.83′ at 72°,3,3
+NSNS-H134.2,Uncatalogued hydrogen-alpha region,survey fit 63.2′ (0.4× catalog),emission,145.7′ × 145.7′,145.7′ × 145.7′,3,3
+NSNS-O058.9,Uncatalogued oxygen III region,survey fit 43.7′ (0.4× catalog),emission,122.2′ × 122.2′,122.2′ × 122.2′,3.01,3.01
+NSNS-O061.2,Uncatalogued oxygen III region,survey fit 5.18′ (0.4× catalog),emission,13.93′ × 13.93′,13.93′ × 13.93′,6.21,6.21
+NSNS-O168.7,Uncatalogued oxygen III region,survey fit 44.1′ (0.5× catalog),emission,93.62′ × 93.62′,93.62′ × 93.62′,7.88,7.88
+Ou4,Squid Nebula,new target,emission,(new),70′ × 12′ at 0°,,48
+Sh2-136,Ghost Nebula,kind emission → reflection; hydrogen-alpha; name,emission → reflection,5′ × 5′,5′ × 5′,5.74,
+HFG1,,new target,pn,(new),10′ × 10′,,9.1
+IC1284,,size,emission,16.98′ × 15.14′,20′ × 20′,296,256
+IC420,,kind emission → reflection; hydrogen-alpha,emission → reflection,6.03′ × 6.03′,6.03′ × 6.03′,71.1,
+IC448,,kind emission → reflection; hydrogen-alpha,emission → reflection,15′ × 10′,15′ × 10′,59.4,
+IC5134,,kind emission → reflection; size; hydrogen-alpha,emission → reflection,7.59′ × 2′,7.59′ × 7.59′,20.1,
+LBN10,,angle from survey fit,emission,60′ × 30′,60′ × 30′ at 35°,3.38,3.43
+LBN1024,,angle from survey fit; hydrogen-alpha,emission,90′ × 20′,90′ × 20′ at 58°,35.2,48.1
+LBN1034,,angle from survey fit,emission,120′ × 60′,120′ × 60′ at 43°,90.1,104
+LBN1036,,angle from survey fit,emission,60′ × 30′,60′ × 30′ at 167°,91.6,88.5
+LBN104,,angle from survey fit,emission,35′ × 20′,35′ × 20′ at 7°,20.8,21.6
+LBN1107,,size,emission,60′ × 40′,180′ × 120′,75.3,59.8
+LBN1122,,angle from survey fit,emission,60′ × 30′,60′ × 30′ at 86°,3,3
+LBN12,,angle from survey fit; survey fit 22.6′ (0.3× catalog),emission,65′ × 20′,65′ × 20′ at 54°,131,147
+LBN120,,survey fit 12.8′ (0.4× catalog),emission,30′ × 35′,35′ × 30′,3,3.02
+LBN136,,angle from survey fit,emission,17′ × 8′,17′ × 8′ at 124°,81.8,96.1
+LBN156,,angle from survey fit,emission,22′ × 3′,22′ × 3′ at 169°,84.9,91.8
+LBN158,,angle from survey fit,emission,16′ × 6′,16′ × 6′ at 131°,103,90.3
+LBN159,,angle from survey fit,emission,80′ × 30′,80′ × 30′ at 46°,92.3,91.8
+LBN164,,angle from survey fit,emission,33′ × 15′,33′ × 15′ at 92°,174,189
+LBN166,,angle from survey fit,emission,40′ × 20′,40′ × 20′ at 98°,180,191
+LBN169,,angle from survey fit; hydrogen-alpha,emission,70′ × 15′,70′ × 15′ at 87°,15.2,21.4
+LBN175,,angle from survey fit; hydrogen-alpha,emission,53′ × 15′,53′ × 15′ at 86°,107,139
+LBN176,,angle from survey fit,emission,30′ × 6′,30′ × 6′ at 151°,48.2,45.3
+LBN177,,angle from survey fit,emission,20′ × 5′,20′ × 5′ at 124°,215,279
+LBN182,,angle from survey fit,emission,90′ × 20′,90′ × 20′ at 137°,196,208
+LBN183,,angle from survey fit,emission,15′ × 5′,15′ × 5′ at 156°,125,126
+LBN184,,angle from survey fit,emission,20′ × 6′,20′ × 6′ at 50°,57,49.2
+LBN186,,angle from survey fit,emission,20′ × 10′,20′ × 10′ at 95°,62,59.8
+LBN192,,angle from survey fit,emission,10′ × 3′,10′ × 3′ at 19°,170,168
+LBN20,,angle from survey fit,emission,50′ × 20′,50′ × 20′ at 70°,165,185
+LBN201,,angle from survey fit; survey fit 27.3′ (0.5× catalog),emission,60′ × 40′,60′ × 40′ at 69°,42,44
+LBN204,,angle from survey fit,emission,20′ × 7′,20′ × 7′ at 38°,24.1,28.4
+LBN217,,angle from survey fit; survey fit 6.21′ (0.4× catalog),emission,15′ × 5′,15′ × 5′ at 160°,161,164
+LBN219,,angle from survey fit,emission,30′ × 20′,30′ × 20′ at 47°,79.1,80.4
+LBN227,,size,emission,100′ × 10′,160′ × 30′,147,135
+LBN229,,angle from survey fit,emission,40′ × 10′,40′ × 10′ at 39°,58.1,59.3
+LBN230,,survey fit 15.4′ (0.4× catalog),emission,40′ × 10′,40′ × 10′,42.9,42.9
+LBN234,,angle from survey fit; survey fit 54.9′ (0.5× catalog),emission,110′ × 60′,110′ × 60′ at 67°,212,241
+LBN237,,angle from survey fit,emission,53′ × 20′,53′ × 20′ at 73°,108,130
+LBN239,,angle from survey fit,emission,60′ × 20′,60′ × 20′ at 65°,327,370
+LBN245,,angle from survey fit,emission,45′ × 20′,45′ × 20′ at 65°,419,493
+LBN246,,angle from survey fit,emission,45′ × 30′,45′ × 30′ at 74°,52.8,52.6
+LBN249,,angle from survey fit,emission,50′ × 30′,50′ × 30′ at 37°,537,547
+LBN250,,angle from survey fit; hydrogen-alpha,emission,50′ × 20′,50′ × 20′ at 96°,56.1,75
+LBN251,,angle from survey fit,emission,45′ × 25′,45′ × 25′ at 49°,511,557
+LBN254,,angle from survey fit,emission,100′ × 20′,100′ × 20′ at 54°,21.1,26.9
+LBN256,,angle from survey fit,emission,12′ × 2′,12′ × 2′ at 53°,80.4,84.4
+LBN257,,angle from survey fit; hydrogen-alpha; survey fit 45.2′ (0.4× catalog),emission,120′ × 60′,120′ × 60′ at 57°,131,170
+LBN259,,angle from survey fit; hydrogen-alpha,emission,60′ × 20′,60′ × 20′ at 46°,202,301
+LBN260,,size,emission,60′ × 15′,80′ × 30′,82.6,75
+LBN263,,angle from survey fit; survey fit 52.3′ (0.4× catalog),emission,130′ × 30′,130′ × 30′ at 179°,63.9,64.6
+LBN273,,angle from survey fit,emission,22′ × 10′,22′ × 10′ at 119°,262,268
+LBN275,,angle from survey fit,emission,10′ × 6′,10′ × 6′ at 70°,91.6,89.7
+LBN282,,angle from survey fit,emission,80′ × 10′,80′ × 10′ at 82°,12.9,14.2
+LBN283,,angle from survey fit,emission,35′ × 10′,35′ × 10′ at 172°,51.6,50.2
+LBN284,,angle from survey fit,emission,25′ × 3′,25′ × 3′ at 11°,30.6,27.9
+LBN286,,angle from survey fit,emission,12′ × 3′,12′ × 3′ at 144°,168,174
+LBN287,,angle from survey fit,emission,70′ × 10′,70′ × 10′ at 35°,12.7,14.7
+LBN289,,angle from survey fit,emission,60′ × 25′,60′ × 25′ at 65°,58.7,61.5
+LBN297,,angle from survey fit,emission,50′ × 20′,50′ × 20′ at 86°,40.4,38.8
+LBN299,,angle from survey fit,emission,50′ × 10′,50′ × 10′ at 10°,52.4,49.4
+LBN301,,angle from survey fit; survey fit 10′ (0.5× catalog),emission,20′ × 10′,20′ × 10′ at 38°,182,162
+LBN302,,angle from survey fit,emission,40′ × 20′,40′ × 20′ at 168°,83.7,82
+LBN304,,angle from survey fit; survey fit 53.6′ (0.4× catalog),emission,130′ × 13′,130′ × 13′ at 169°,61.5,59.5
+LBN306,,angle from survey fit,emission,40′ × 10′,40′ × 10′ at 45°,15.8,14.8
+LBN312,,angle from survey fit,emission,40′ × 20′,40′ × 20′ at 82°,54.2,54.1
+LBN316,,angle from survey fit,emission,160′ × 20′,160′ × 20′ at 27°,33.9,39.8
+LBN321,,angle from survey fit,emission,85′ × 10′,85′ × 10′ at 21°,84,83.9
+LBN323,,angle from survey fit,emission,20′ × 10′,20′ × 10′ at 152°,120,115
+LBN325,,angle from survey fit,emission,25′ × 10′,25′ × 10′ at 80°,258,254
+LBN329,,angle from survey fit; survey fit 28.5′ (0.5× catalog),emission,60′ × 20′,60′ × 20′ at 123°,174,139
+LBN347,,angle from survey fit,emission,12′ × 6′,12′ × 6′ at 14°,53.7,53.2
+LBN360,,angle from survey fit,emission,33′ × 10′,33′ × 10′ at 178°,36.6,37.3
+LBN362,,angle from survey fit,emission,60′ × 5′,60′ × 5′ at 177°,152,154
+LBN366,,angle from survey fit,emission,150′ × 30′,150′ × 30′ at 1°,27.8,27.5
+LBN369,,angle from survey fit,emission,40′ × 10′,40′ × 10′ at 7°,95.9,95.5
+LBN374,,angle from survey fit,emission,110′ × 15′,110′ × 15′ at 23°,28.7,26.8
+LBN376,,size,emission,50′ × 2′,150′ × 60′,99.7,90.4
+LBN382,,angle from survey fit,emission,240′ × 120′,240′ × 120′ at 19°,48.3,46.6
+LBN386,,angle from survey fit; survey fit 19.3′ (0.4× catalog),emission,50′ × 10′,50′ × 10′ at 107°,61.2,66.7
+LBN389,,angle from survey fit,emission,15′ × 5′,15′ × 5′ at 152°,201,182
+LBN393,,angle from survey fit; survey fit 10.6′ (0.4× catalog),emission,25′ × 10′,25′ × 10′ at 163°,171,160
+LBN402,,angle from survey fit,emission,60′ × 30′,60′ × 30′ at 16°,141,138
+LBN426,,angle from survey fit,emission,90′ × 30′,90′ × 30′ at 47°,62.8,73.5
+LBN445,,angle from survey fit; hydrogen-alpha,emission,60′ × 5′,60′ × 5′ at 79°,69,145
+LBN453,,angle from survey fit,emission,100′ × 13′,100′ × 13′ at 40°,56,49.8
+LBN482,,angle from survey fit,emission,20′ × 10′,20′ × 10′ at 151°,70.8,70.6
+LBN486,,angle from survey fit,emission,20′ × 8′,20′ × 8′ at 65°,126,130
+LBN491,,angle from survey fit,emission,13′ × 5′,13′ × 5′ at 39°,158,176
+LBN513,,angle from survey fit,emission,50′ × 30′,50′ × 30′ at 64°,30.9,32.5
+LBN522,,angle from survey fit; survey fit 188′ (0.3× catalog),emission,540′ × 90′,540′ × 90′ at 34°,23,26.6
+LBN527,,angle from survey fit,emission,14′ × 5′,14′ × 5′ at 19°,142,146
+LBN551,,angle from survey fit; hydrogen-alpha,emission,100′ × 15′,100′ × 15′ at 90°,43.7,62.7
+LBN589,,angle from survey fit,emission,20′ × 4′,20′ × 4′ at 78°,196,202
+LBN633,,angle from survey fit; hydrogen-alpha,emission,10′ × 3′,10′ × 3′ at 44°,46.8,77.9
+LBN641,,angle from survey fit,emission,35′ × 10′,35′ × 10′ at 1°,16.6,16.6
+LBN646,,angle from survey fit,emission,13′ × 8′,13′ × 8′ at 141°,305,317
+LBN647,,angle from survey fit,emission,20′ × 10′,20′ × 10′ at 51°,318,327
+LBN670,,angle from survey fit,emission,25′ × 5′,25′ × 5′ at 95°,195,218
+LBN676,,angle from survey fit,emission,20′ × 4′,20′ × 4′ at 125°,47.6,48.5
+LBN679,,angle from survey fit,emission,105′ × 10′,105′ × 10′ at 6°,20.6,21.4
+LBN696,,survey fit 18.4′ (0.4× catalog),emission,43′ × 25′,43′ × 25′,64.4,64.4
+LBN70,,angle from survey fit; survey fit 80.4′ (0.4× catalog),emission,180′ × 120′,180′ × 120′ at 38°,125,109
+LBN701,,survey fit 202′ (2.0× catalog),emission,100′ × 80′,100′ × 80′,40,40
+LBN71,,angle from survey fit,emission,80′ × 30′,80′ × 30′ at 49°,147,113
+LBN72,,angle from survey fit,emission,60′ × 30′,60′ × 30′ at 45°,249,282
+LBN725,,size,emission,180′ × 60′,360′ × 330′,3.36,3.15
+LBN752,,angle from survey fit,emission,300′ × 60′,300′ × 60′ at 119°,132,116
+LBN764,,angle from survey fit,emission,40′ × 10′,40′ × 10′ at 169°,7.53,7.53
+LBN787,,angle from survey fit; hydrogen-alpha,emission,180′ × 20′,180′ × 20′ at 47°,21.4,29.2
+LBN794,,angle from survey fit; hydrogen-alpha,emission,55′ × 10′,55′ × 10′ at 23°,78,104
+LBN799,,angle from survey fit; survey fit 53′ (0.4× catalog),emission,140′ × 10′,140′ × 10′ at 107°,5.05,4.71
+LBN808,,angle from survey fit,emission,10′ × 5′,10′ × 5′ at 147°,75.3,96
+LBN818,,angle from survey fit,emission,22′ × 10′,22′ × 10′ at 38°,28.9,29.1
+LBN829,,angle from survey fit,emission,22′ × 10′,22′ × 10′ at 176°,41.2,41.1
+LBN850,,size,emission,5′ × 3′,15′ × 8′,10.2,10.5
+LBN861,,angle from survey fit,emission,90′ × 15′,90′ × 15′ at 170°,32,34.5
+LBN864,,angle from survey fit,emission,30′ × 10′,30′ × 10′ at 54°,192,218
+LBN871,,angle from survey fit; survey fit 14.3′ (0.5× catalog),emission,30′ × 5′,30′ × 5′ at 97°,38.1,44.6
+LBN881,,angle from survey fit,emission,45′ × 15′,45′ × 15′ at 121°,46.6,51.2
+LBN883,,angle from survey fit; hydrogen-alpha,emission,40′ × 5′,40′ × 5′ at 59°,32.9,43.2
+LBN884,,angle from survey fit; hydrogen-alpha; survey fit 24.2′ (0.5× catalog),emission,50′ × 5′,50′ × 5′ at 75°,24.8,52
+LBN885,,angle from survey fit; hydrogen-alpha; survey fit 31.3′ (0.4× catalog),emission,70′ × 10′,70′ × 10′ at 86°,40.3,62.4
+LBN887,,angle from survey fit; survey fit 44.8′ (0.3× catalog),emission,130′ × 35′,130′ × 35′ at 50°,21.8,25.1
+LBN888,,angle from survey fit; hydrogen-alpha; survey fit 25.8′ (0.5× catalog),emission,55′ × 10′,55′ × 10′ at 71°,40.4,59.7
+LBN896,,angle from survey fit,emission,40′ × 10′,40′ × 10′ at 11°,12.5,13.6
+LBN90,,angle from survey fit,emission,20′ × 8′,20′ × 8′ at 11°,13.3,12.6
+LBN912,,angle from survey fit,emission,45′ × 25′,45′ × 25′ at 161°,268,274
+LBN929,,angle from survey fit; hydrogen-alpha,emission,540′ × 120′,540′ × 120′ at 18°,82.4,119
+LBN947,,angle from survey fit,emission,60′ × 10′,60′ × 10′ at 31°,128,124
+LBN956,,angle from survey fit,emission,50′ × 5′,50′ × 5′ at 15°,69.8,72.1
+LBN976,,angle from survey fit,emission,160′ × 40′,160′ × 40′ at 24°,209,199
+LBN978,,angle from survey fit,emission,40′ × 15′,40′ × 15′ at 161°,84.8,75.8
+LBN986,,angle from survey fit,emission,20′ × 5′,20′ × 5′ at 109°,174,166
+LBN999,,angle from survey fit,emission,15′ × 10′,15′ × 10′ at 87°,47.7,51.3
+NGC1624,,size,cluster_neb,3′ × 5′,5′ × 5′,707,520
+NGC1874,,size,cluster_neb,1.4′ × 1.1′ at 100°,1.5′ × 1.5′,60,60
+NGC2071,,kind cluster_neb → reflection; hydrogen-alpha,cluster_neb → reflection,7′ × 5′,7′ × 5′,63,
+NGC2077,,size,emission,1.3′ × 1.3′ at 130°,1.7′ × 1.5′ at 130°,60,60
+NGC2078,,size,emission,1.2′ × 1.1′ at 0°,2′ × 1.8′ at 70°,60,60
+NGC2183,,size,emission,12′ × 2′,12′ × 12′,17.1,14.7
+NGC2185,,kind emission → reflection; hydrogen-alpha,emission → reflection,2′ × 2′,2′ × 2′,13,
+NGC6726,,size,reflection,9′ × 7′,80′ × 80′,,
+NGC6823,,size; hydrogen-alpha,cluster_neb,6′ × 40′,40′ × 40′,203,131
+NGC6857,,size; hydrogen-alpha,emission,0.63′ × 0.63′ at 32767°,4′ × 4′,5.66e+03,452
+NGC7538,,size; hydrogen-alpha,cluster_neb,8′ × 7′,10′ × 10′,639,402
+Sh2-107,,size,emission,5′ × 5′,8′ × 8′,91.6,81
+Sh2-110,,survey fit 108′ (2.2× catalog),emission,50′ × 50′,50′ × 50′,22.6,22.6
+Sh2-113,,size,emission,15′ × 15′,20′ × 5′,25.1,21.6
+Sh2-115,,angle from survey fit,emission,50′ × 50′,60′ × 40′ at 0°,146,149
+Sh2-116,,size,emission,2′ × 2′,2.617′ × 2.617′,192,184
+Sh2-122,,survey fit 14.2′ (0.4× catalog),emission,40′ × 40′,40′ × 40′,3,3
+Sh2-137,,size,emission,90′ × 90′,120′ × 60′,44.6,42.9
+Sh2-15,,size,emission,30′ × 30′,45′ × 35′,140,125
+Sh2-150,,survey fit 14.5′ (0.4× catalog),emission,40′ × 40′,40′ × 40′,62.5,62.5
+Sh2-151,,size,emission,20′ × 20′,30′ × 23′,52,43
+Sh2-161,,size; angle from survey fit,emission,55′ × 55′,90′ × 50′ at 139°,93.8,76.8
+Sh2-163,,size; angle from survey fit,emission,10′ × 10′,18′ × 10′ at 14°,72.4,62.8
+Sh2-174,,size,emission,10′ × 10′,15′ × 13′,44.6,35.1
+Sh2-176,,size; angle from survey fit,emission,10′ × 10′,12′ × 5′ at 156°,15.3,15.3
+Sh2-183,,size; angle from survey fit,emission,35′ × 35′,45′ × 20′ at 143°,23.9,25.4
+Sh2-202,,size,emission,170′ × 170′,240′ × 120′,23.6,21.8
+Sh2-246,,size; angle from survey fit,emission,65′ × 65′,90′ × 30′ at 48°,15.6,15.7
+Sh2-267,,size; hydrogen-alpha,emission,4′ × 4′,8′ × 5′,115,73.2
+Sh2-268,,survey fit 126′ (2.1× catalog),emission,60′ × 60′,60′ × 60′,31.4,31.4
+Sh2-278,,survey fit 110′ (2.2× catalog),emission,50′ × 50′,50′ × 50′,64.9,64.9
+Sh2-312,,size,emission,720′ × 720′,840′ × 90′,31.2,31.6
+Sh2-36,,survey fit 16.6′ (0.4× catalog),emission,45′ × 45′,45′ × 45′,3,3
+Sh2-41,,size,emission,90′ × 90′,210′ × 120′,169,131
+Sh2-59,,size; angle from survey fit,emission,20′ × 20′,30′ × 15′ at 111°,52.4,50
+Sh2-63,,survey fit 19.1′ (0.3× catalog),emission,55′ × 55′,55′ × 55′,3,3
+Sh2-84,,survey fit 7.11′ (0.5× catalog),emission,15′ × 15′,15′ × 15′,59.1,59.1
+Sh2-94,,size,emission,25′ × 25′,50′ × 2′,16.4,17.2

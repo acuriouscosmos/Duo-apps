@@ -1,0 +1,869 @@
+id,maj,min,pa,quality,reason,ra,dec,pixels,catalog_maj
+C9,54.1,35.5,50,good,,344.2899,62.5819,516,50
+G106.3+2.7,,,,poor,no region above background,,,,60
+G107.0+9.0,,,,poor,no region above background,,,,180
+G108.2-0.6,,,,poor,no region above background,,,,70
+G109.1-1.0,,,,poor,no region above background,,,,28
+G113.0+0.2,,,,poor,no region above background,,,,40
+G114.3+0.3,,,,poor,no region above background,,,,90
+G116.5+1.1,,,,poor,no region above background,,,,80
+G116.6-26.1,,,,poor,no region above background,,,,235
+G116.9+0.2,43.4,26.6,95,good,,359.8309,62.3238,320,34
+G119.5+10.2,47,21.7,65,good,,2.1889,72.2255,70,90
+G126.2+1.6,,,,poor,no region above background,,,,70
+G127.1+0.5,115,76.2,72,poor,region runs off the window (part of a larger complex),22.8898,63.5284,2416,45
+G132.7+1.3,182,102,165,poor,region runs off the window (part of a larger complex),37.4048,61.7782,2098,80
+G15.4+0.1,,,,poor,no region above background,,,,15
+G150.3+4.5,242,165,53,poor,centre more than half the catalog size away,67.6632,53.6151,940,180
+G152.4-2.1,,,,poor,no region above background,,,,100
+G156.2+5.7,25.1,16.3,112,poor,only 25 pixels,73.9968,51.2145,25,110
+G159.6+7.3,,,,poor,no region above background,,,,240
+G16.0-0.5,,,,poor,no region above background,,,,15
+G166.0+4.3,50.7,40.3,,good,,81.5968,42.8973,519,55
+G17.4-2.3,26.8,15.3,180,good,,277.8525,-14.9509,453,24
+G17.8+16.7,,,,poor,no region above background,,,,51
+G17.8-2.6,,,,poor,no region above background,,,,24
+G178.2-4.2,,,,poor,no region above background,,,,72
+G179.0+2.6,,,,poor,no region above background,,,,70
+G18.8+0.3,,,,poor,no region above background,,,,17
+G18.9-1.1,,,,poor,no region above background,,,,33
+G181.1+9.5,26.1,8.8,123,poor,only 29 pixels,96.1452,32.3756,29,74
+G182.4+4.3,61.8,21.1,90,good,,91.8654,28.8201,306,50
+G189.6+3.3,151,103,67,poor,centre more than half the catalog size away,95.0404,22.9306,1162,90
+G19.1+0.2,,,,poor,no region above background,,,,27
+G190.9-2.2,,,,poor,no region above background,,,,70
+G20.0-0.2,,,,poor,no region above background,,,,10
+G203.1+6.6,,,,poor,no region above background,,,,150
+G205.5+0.5,538,259,16,poor,region runs off the window (part of a larger complex),99.4108,7.4910,1873,220
+G206.7+5.9,,,,poor,no region above background,,,,210
+G206.9+2.3,,,,poor,no region above background,,,,60
+G21.6-0.8,,,,poor,no region above background,,,,13
+G21.8-0.6,,,,poor,no region above background,,,,20
+G21.8-3.0,,,,poor,no region above background,,,,60
+G213.0-0.6,111,65.4,144,poor,centre more than half the catalog size away,101.2393,0.3734,211,160
+G22.7-0.2,,,,poor,no region above background,,,,26
+G23.3-0.3,,,,poor,no region above background,,,,27
+G24.7+0.6,,,,poor,no region above background,,,,30
+G24.7-0.6,,,,poor,no region above background,,,,15
+G25.1-2.3,83.4,42.3,35,good,,280.8577,-7.7388,255,80
+G27.8+0.6,,,,poor,no region above background,,,,50
+G28.3+0.2,,,,poor,no region above background,,,,10
+G28.6-0.1,,,,poor,no region above background,,,,13
+G28.8+1.5,67.6,27.2,85,poor,centre more than half the catalog size away,280.7814,-3.1556,138,100
+G29.3+0.1,23,7.48,102,poor,region runs off the window (part of a larger complex),281.1029,-3.0808,1146,10
+G30.7+1.0,,,,poor,no region above background,,,,24
+G30.7-2.0,,,,poor,no region above background,,,,16
+G31.5-0.6,4.71,3.37,92,poor,size 5' vs catalog 18',282.8893,-1.4604,37,18
+G32.0-4.9,,,,poor,no region above background,,,,60
+G32.1-0.9,28,14.3,133,good,,283.0416,-1.0371,175,40
+G32.8-0.1,11.8,5.32,166,good,,282.9354,-0.1122,93,22
+G33.2-0.6,,,,poor,no region above background,,,,18
+G33.6+0.1,,,,poor,no region above background,,,,10
+G34.7-0.4,33.3,15.8,141,good,,284.0286,1.3425,253,35
+G35.6-0.4,6.56,4.42,13,good,,284.4965,2.1435,90,15
+G36.6+2.6,,,,poor,no region above background,,,,17
+G36.6-0.7,,,,poor,no region above background,,,,25
+G38.7-1.3,,,,poor,no region above background,,,,32
+G39.7-2.0,30.5,24.7,,poor,size 31' vs catalog 120',288.2851,5.6790,40,120
+G40.5-0.5,,,,poor,no region above background,,,,22
+G41.5+0.4,,,,poor,no region above background,,,,10
+G42.8+0.6,,,,poor,no region above background,,,,24
+G43.9+1.6,,,,poor,no region above background,,,,60
+G45.7-0.4,,,,poor,no region above background,,,,22
+G46.8-0.3,,,,poor,no region above background,,,,15
+G49.2-0.7,49.2,27.1,67,poor,centre more than half the catalog size away,290.7654,13.9025,928,30
+G53.4+0.0,13,10.3,,poor,centre more than half the catalog size away,292.6023,18.2599,1004,10
+G53.6-2.2,21,10.1,142,good,,294.5708,17.2100,128,33
+G54.1+0.3,,,,poor,no region above background,,,,12
+G54.4-0.3,,,,poor,no region above background,,,,40
+G55.0+0.3,10.7,6.93,169,good,,292.9107,19.7828,134,20
+G55.7+3.4,,,,poor,no region above background,,,,23
+G57.2+0.8,,,,poor,no region above background,,,,12
+G59.5+0.1,,,,poor,no region above background,,,,15
+G65.1+0.6,,,,poor,no region above background,,,,90
+G65.3+5.7,519,433,,poor,region runs off the window (part of a larger complex),300.2085,35.5828,1752,310
+G65.7+1.2,,,,poor,no region above background,,,,22
+G66.0-0.0,14,9.48,131,good,,299.5943,29.1640,92,31
+G67.6+0.9,88.9,26.8,23,good,,299.6661,31.1601,549,50
+G67.7+1.8,,,,poor,no region above background,,,,15
+G68.6-1.2,,,,poor,no region above background,,,,23
+G69.0+2.7,,,,poor,no region above background,,,,80
+G69.7+1.0,,,,poor,no region above background,,,,16
+G70.0-21.5,73.6,61.3,,poor,size 74' vs catalog 330',321.9694,20.4143,31,330
+G73.9+0.9,37.6,15.2,90,poor,centre more than half the catalog size away,303.0879,36.2074,361,27
+G78.2+2.1,,,,poor,no region above background,,,,60
+G82.2+5.3,115,19,51,good,,304.2017,45.9770,150,95
+G84.2-0.8,,,,poor,no region above background,,,,20
+G85.4+0.7,,,,poor,no region above background,,,,24
+G85.9-0.6,,,,poor,no region above background,,,,24
+G89.0+4.7,,,,poor,no region above background,,,,120
+G93.3+6.9,,,,poor,no region above background,,,,27
+G93.7-0.2,,,,poor,no region above background,,,,80
+G94.0+1.0,,,,poor,no region above background,,,,30
+G96.0+2.0,,,,poor,no region above background,,,,26
+IC1310,,,,poor,no region above background,,,,15
+IC1340,53.1,23.9,180,poor,region runs off the window (part of a larger complex),314.2394,31.2787,1144,25.12
+IC1396,160,152,,good,,325.0047,57.6326,652,170
+IC1795,19,10.5,68,good,,36.5929,62.0454,972,12
+IC1805,148,122,,good,,38.4987,61.4816,547,150
+IC1831,188,159,,poor,centre more than half the catalog size away,38.6210,61.5353,1332,120.2
+IC1848,96.2,55.4,76,poor,region runs off the window (part of a larger complex),43.4771,60.4037,2467,40
+IC2088,,,,poor,no region above background,,,,360
+IC341,,,,poor,no region above background,,,,134.9
+IC353,,,,poor,no region above background,,,,182
+IC354,,,,poor,no region above background,,,,128.8
+IC360,,,,poor,no region above background,,,,180
+IC405,76.7,42.5,52,good,,78.9134,34.3150,669,50
+IC410,43.7,39,,good,,80.6618,33.4201,423,55
+IC417,11,8.31,150,good,,82.0650,34.4216,406,13
+IC426,5.46,2.77,101,good,,84.1391,-0.3283,96,10
+IC430,,,,poor,no region above background,,,,10.96
+IC434,116,58.2,8,good,,85.1314,-2.4420,543,90
+IC443,135,53.4,47,poor,region runs off the window (part of a larger complex),94.7905,22.9376,1685,50
+IC447,,,,poor,no region above background,,,,25
+IC5068,20.3,14.3,119,good,,312.6697,42.5924,138,40
+IC5070,26.8,14.4,8,good,,312.7707,44.3950,79,60
+IC5146,9.38,7.79,,good,,328.3745,47.2634,572,10
+IC63,10.1,7.61,132,good,,14.8719,60.8988,406,10
+LBN10,42.7,28.9,35,good,,238.5376,-4.7119,251,60
+LBN100,,,,poor,no region above background,,,,40
+LBN1001,,,,poor,no region above background,,,,80
+LBN1002,,,,poor,no region above background,,,,50
+LBN1005,,,,poor,no region above background,,,,60
+LBN1006,,,,poor,no region above background,,,,50
+LBN1007,28.9,26.9,,good,,84.8089,-11.7631,575,30
+LBN1009,,,,poor,no region above background,,,,35
+LBN101,,,,poor,no region above background,,,,180
+LBN1010,,,,poor,no region above background,,,,200
+LBN1011,,,,poor,no region above background,,,,240
+LBN1012,17.3,10.7,147,good,,104.8947,-4.7811,963,12
+LBN1016,,,,poor,no region above background,,,,68
+LBN1018,,,,poor,no region above background,,,,43
+LBN1020,9.99,7.95,,poor,centre more than half the catalog size away,103.8618,-8.0083,512,11
+LBN1024,112,25.9,58,good,,107.1675,-8.2101,189,90
+LBN1026,19.1,13.9,0,poor,only 10 pixels,109.1238,-9.4120,10,140
+LBN1028,,,,poor,no region above background,,,,70
+LBN1029,,,,poor,no region above background,,,,40
+LBN1031,82.8,53.3,174,poor,region runs off the window (part of a larger complex),110.4787,-8.8309,1599,40
+LBN1034,191,111,43,good,,106.6904,-10.8308,925,120
+LBN1036,67.7,33.3,167,good,,108.9368,-10.7278,453,60
+LBN1037,177,95.2,39,poor,centre more than half the catalog size away,106.6500,-10.8288,464,150
+LBN104,28.6,20.8,7,good,,285.9441,2.2834,373,35
+LBN1040,21.3,13,57,good,,109.6523,-13.2172,473,20
+LBN11,13.6,6.29,50,good,,237.7266,-4.0600,183,15
+LBN1122,41.1,24.7,86,good,,235.0867,-7.2209,208,60
+LBN114,,,,poor,no region above background,,,,85
+LBN115,,,,poor,no region above background,,,,35
+LBN119,,,,poor,no region above background,,,,140
+LBN12,22.6,11.9,54,good,,247.6198,-11.7422,48,65
+LBN120,12.8,7.9,163,good,,308.4529,-1.4178,61,35
+LBN122,,,,poor,no region above background,,,,42
+LBN123,,,,poor,no region above background,,,,20
+LBN126,,,,poor,no region above background,,,,20
+LBN128,6,5.68,,good,,292.6024,18.2569,266,10
+LBN13,,,,poor,no region above background,,,,35
+LBN131,,,,poor,no region above background,,,,15
+LBN136,15.5,10.7,124,good,,296.5742,24.6628,392,17
+LBN140,,,,poor,no region above background,,,,180
+LBN142,,,,poor,no region above background,,,,200
+LBN15,,,,poor,no region above background,,,,20
+LBN154,13.7,8.65,89,good,,299.7523,31.3393,729,10
+LBN156,22.2,7.66,169,good,,299.2445,33.2260,232,22
+LBN158,13.8,6.41,131,good,,300.0558,33.2536,253,16
+LBN159,41.5,16.9,46,good,,300.2654,33.4083,75,80
+LBN16,,,,poor,no region above background,,,,150
+LBN162,313,169,14,poor,region runs off the window (part of a larger complex),301.8054,36.0826,984,180
+LBN163,,,,poor,no region above background,,,,20
+LBN164,17,7.97,92,good,,301.0792,34.1052,93,33
+LBN165,,,,poor,no region above background,,,,195
+LBN166,25.4,12,98,good,,301.6387,34.1721,138,40
+LBN167,,,,poor,no region above background,,,,70
+LBN169,59.3,18.5,87,good,,308.4725,30.6600,122,70
+LBN170,,,,poor,no region above background,,,,60
+LBN171,,,,poor,no region above background,,,,20
+LBN172,,,,poor,no region above background,,,,43
+LBN173,49.2,23.6,135,poor,centre more than half the catalog size away,296.1021,37.3597,562,30
+LBN174,,,,poor,no region above background,,,,80
+LBN175,40,10.1,86,good,,303.6010,33.8463,97,53
+LBN176,23.2,6.39,151,good,,295.9778,37.4627,117,30
+LBN177,11.4,2.96,124,good,,301.2690,35.1668,63,20
+LBN178,,,,poor,no region above background,,,,100
+LBN179,8.23,4.71,89,poor,size 8' vs catalog 25',301.9325,35.3556,46,25
+LBN18,,,,poor,no region above background,,,,28
+LBN180,,,,poor,no region above background,,,,80
+LBN182,49.4,15.2,137,good,,302.4279,36.0380,53,90
+LBN183,18.2,7.17,156,good,,300.6983,36.9934,392,15
+LBN184,17.4,3.87,50,good,,298.0292,38.2127,103,20
+LBN185,19,10.9,94,poor,only 25 pixels,306.0448,34.4200,25,80
+LBN186,10.4,3.94,95,good,,297.8018,38.7688,73,20
+LBN187,,,,poor,no region above background,,,,80
+LBN189,11.5,3.82,115,poor,only 9 pixels,301.8598,37.2008,9,60
+LBN190,,,,poor,no region above background,,,,60
+LBN192,5.28,1.36,19,good,,301.4540,38.1301,47,10
+LBN193,,,,poor,no region above background,,,,90
+LBN196,,,,poor,no region above background,,,,20
+LBN198,,,,poor,no region above background,,,,130
+LBN199,,,,poor,no region above background,,,,35
+LBN20,45.8,18.8,70,good,,246.7807,-9.6380,233,50
+LBN200,,,,poor,no region above background,,,,70
+LBN201,27.3,11.8,69,good,,297.7194,40.6941,56,60
+LBN202,,,,poor,no region above background,,,,45
+LBN204,12,4.48,38,good,,295.5873,41.7223,98,20
+LBN205,760,266,15,poor,region runs off the window (part of a larger complex),303.8498,40.2631,1289,300
+LBN206,,,,poor,no region above background,,,,50
+LBN207,,,,poor,no region above background,,,,40
+LBN208,,,,poor,no region above background,,,,120
+LBN209,,,,poor,no region above background,,,,30
+LBN21,,,,poor,no region above background,,,,18
+LBN210,,,,poor,no region above background,,,,70
+LBN211,,,,poor,no region above background,,,,240
+LBN212,,,,poor,no region above background,,,,40
+LBN213,5.32,1.86,10,poor,only 19 pixels,300.9307,40.0717,19,20
+LBN215,,,,poor,no region above background,,,,40
+LBN216,,,,poor,no region above background,,,,45
+LBN217,6.21,2.55,160,good,,301.1494,40.3291,49,15
+LBN219,19.4,12.4,47,good,,307.5127,37.1539,161,30
+LBN22,42.1,15.1,73,poor,centre more than half the catalog size away,246.7900,-9.6370,244,40
+LBN221,,,,poor,no region above background,,,,52
+LBN222,,,,poor,no region above background,,,,180
+LBN223,,,,poor,no region above background,,,,20
+LBN224,,,,poor,no region above background,,,,150
+LBN225,,,,poor,no region above background,,,,210
+LBN226,,,,poor,no region above background,,,,110
+LBN227,,,,poor,no region above background,,,,160
+LBN228,6.31,4.44,175,poor,only 17 pixels,298.3745,42.4981,17,35
+LBN229,20.4,5.63,39,good,,309.3531,37.1321,54,40
+LBN23,,,,poor,no region above background,,,,30
+LBN230,15.4,12.2,,good,,312.3943,35.1967,84,40
+LBN232,,,,poor,no region above background,,,,120
+LBN234,54.9,34.9,67,good,,304.7338,39.2828,111,110
+LBN235,,,,poor,no region above background,,,,180
+LBN236,15.6,11.1,110,poor,only 16 pixels,303.5323,40.7445,16,90
+LBN237,26.8,8.54,73,good,,299.7708,42.7135,52,53
+LBN238,9.81,3.05,156,good,,301.1660,42.3202,170,10
+LBN239,33.9,13.5,65,good,,303.3760,41.2231,88,60
+LBN240,,,,poor,no region above background,,,,120
+LBN242,,,,poor,no region above background,,,,20
+LBN243,,,,poor,no region above background,,,,30
+LBN244,880,323,14,poor,centre more than half the catalog size away,303.7870,40.3306,1083,420
+LBN245,37.7,22.9,65,good,,307.0641,39.9673,308,45
+LBN246,36.4,13.9,74,good,,312.7397,36.3347,161,45
+LBN247,,,,poor,no region above background,,,,101
+LBN248,,,,poor,no region above background,,,,30
+LBN249,47.4,30.6,37,good,,306.5147,40.4359,394,50
+LBN250,46.3,16.2,96,good,,313.8903,36.2018,219,50
+LBN251,43.5,25.6,49,good,,304.2423,41.8328,361,45
+LBN252,,,,poor,no region above background,,,,18
+LBN253,,,,poor,no region above background,,,,20
+LBN254,143,41.4,54,good,,319.9582,32.2055,376,100
+LBN255,,,,poor,no region above background,,,,70
+LBN256,12.7,3.95,53,good,,315.0547,35.9116,206,12
+LBN257,45.2,30.4,57,good,,307.0477,39.9555,73,120
+LBN258,,,,poor,no region above background,,,,30
+LBN259,41.5,24.4,46,good,,304.2357,41.8314,197,60
+LBN260,,,,poor,no region above background,,,,80
+LBN261,,,,poor,no region above background,,,,25
+LBN263,52.3,39.5,179,good,,310.8730,39.3095,91,130
+LBN264,,,,poor,no region above background,,,,70
+LBN265,47.8,40.3,,good,,310.8425,39.2880,748,40
+LBN266,,,,poor,no region above background,,,,12
+LBN267,,,,poor,no region above background,,,,60
+LBN269,43.3,21.7,53,poor,size 43' vs catalog 130',315.3557,36.2279,40,130
+LBN270,,,,poor,no region above background,,,,180
+LBN271,30.6,24.9,,good,,309.0466,40.7946,360,40
+LBN272,,,,poor,no region above background,,,,90
+LBN273,12.4,6.39,119,good,,306.4526,42.1883,126,22
+LBN275,8.85,5.9,70,good,,309.2067,40.7542,202,10
+LBN277,,,,poor,no region above background,,,,30
+LBN278,,,,poor,no region above background,,,,30
+LBN279,,,,poor,no region above background,,,,70
+LBN282,121,57.2,82,good,,325.2848,29.8722,406,80
+LBN283,18.7,8.59,172,good,,313.8482,38.2807,89,35
+LBN284,41.2,11.7,11,good,,315.3900,37.3446,362,25
+LBN285,,,,poor,no region above background,,,,50
+LBN286,15.5,9.35,144,good,,308.1536,41.7000,696,12
+LBN287,41.7,13.2,35,good,,324.4885,29.9532,81,70
+LBN288,,,,poor,no region above background,,,,45
+LBN289,49.7,12.2,65,good,,313.0875,38.9053,123,60
+LBN291,10.3,5.9,58,good,,314.3837,38.1203,386,10
+LBN292,16.6,10.3,58,poor,only 16 pixels,306.0668,43.2675,16,90
+LBN293,,,,poor,no region above background,,,,50
+LBN294,,,,poor,no region above background,,,,70
+LBN295,29.8,13.5,55,poor,region runs off the window (part of a larger complex),313.2430,38.9640,1106,15
+LBN296,27.3,18.3,9,poor,region runs off the window (part of a larger complex),315.8797,37.9398,768,20
+LBN297,36.9,18.3,86,good,,300.5325,45.7558,205,50
+LBN299,38.2,17.4,10,good,,315.8996,37.9723,154,50
+LBN30,334,260,,poor,region runs off the window (part of a larger complex),247.3911,-9.1852,3212,140
+LBN300,,,,poor,no region above background,,,,60
+LBN301,10,5.73,38,good,,304.4511,44.5600,106,20
+LBN302,27.2,13.6,168,good,,311.2615,40.9085,175,40
+LBN303,,,,poor,no region above background,,,,40
+LBN304,53.6,27.2,169,good,,314.7835,38.9341,55,130
+LBN305,,,,poor,no region above background,,,,20
+LBN306,42.3,17.1,45,good,,325.9033,29.9639,259,40
+LBN307,77.9,28,30,poor,only 29 pixels,317.7878,37.9145,29,230
+LBN308,,,,poor,no region above background,,,,120
+LBN309,,,,poor,no region above background,,,,42
+LBN310,603,275,14,poor,region runs off the window (part of a larger complex),304.1738,40.8027,745,360
+LBN311,,,,poor,no region above background,,,,40
+LBN312,26.8,16.4,82,good,,309.7866,42.2429,183,40
+LBN313,,,,poor,no region above background,,,,55
+LBN314,,,,poor,no region above background,,,,30
+LBN315,,,,poor,no region above background,,,,90
+LBN316,97.2,33.8,27,good,,317.7935,37.9629,87,160
+LBN317,16,10.5,156,good,,307.8976,44.1879,240,23
+LBN318,86.6,42.3,33,poor,region runs off the window (part of a larger complex),314.8853,39.1503,891,50
+LBN319,10.3,4.15,34,poor,only 23 pixels,313.2879,41.1113,23,35
+LBN32,,,,poor,no region above background,,,,65
+LBN320,182,150,,poor,region runs off the window (part of a larger complex),313.5681,43.5678,2153,90
+LBN321,141,45.9,21,good,,317.7683,38.0429,506,85
+LBN323,22.8,10.7,152,good,,310.6156,43.0915,339,20
+LBN324,,,,poor,no region above background,,,,100
+LBN325,19.4,11,80,good,,304.7276,46.2454,241,25
+LBN326,178,45.4,35,poor,region runs off the window (part of a larger complex),303.9535,45.6196,496,80
+LBN327,82,28.9,127,poor,centre more than half the catalog size away,312.3184,42.6620,238,80
+LBN329,28.5,9.68,123,good,,311.9284,42.9060,59,60
+LBN330,,,,poor,no region above background,,,,40
+LBN331,,,,poor,no region above background,,,,120
+LBN332,,,,poor,no region above background,,,,40
+LBN334,69.2,45.1,178,poor,centre more than half the catalog size away,312.8664,44.0346,629,60
+LBN335,,,,poor,no region above background,,,,10
+LBN336,,,,poor,no region above background,,,,60
+LBN338,,,,poor,no region above background,,,,40
+LBN339,,,,poor,no region above background,,,,50
+LBN341,,,,poor,no region above background,,,,70
+LBN342,,,,poor,no region above background,,,,60
+LBN343,75.1,26.3,176,poor,centre more than half the catalog size away,312.8295,44.0225,752,40
+LBN344,,,,poor,no region above background,,,,80
+LBN345,,,,poor,no region above background,,,,180
+LBN346,,,,poor,no region above background,,,,100
+LBN347,15.6,9.47,14,good,,320.2757,38.7859,657,12
+LBN348,,,,poor,no region above background,,,,45
+LBN35,41.9,21,121,poor,region runs off the window (part of a larger complex),248.6822,-8.9328,1398,20
+LBN351,,,,poor,no region above background,,,,180
+LBN352,,,,poor,no region above background,,,,85
+LBN354,94.8,80.7,,poor,region runs off the window (part of a larger complex),314.7501,44.3712,1218,60
+LBN355,150,51.7,35,poor,region runs off the window (part of a larger complex),324.2821,37.9825,257,90
+LBN356,79.2,74.5,,poor,region runs off the window (part of a larger complex),314.8110,44.0269,1280,50
+LBN359,,,,poor,no region above background,,,,60
+LBN36,,,,poor,no region above background,,,,50
+LBN360,32.2,13.7,178,good,,319.0466,40.4990,275,33
+LBN361,,,,poor,no region above background,,,,80
+LBN362,50,37.7,177,good,,308.6035,46.9263,389,60
+LBN363,187,163,,poor,centre more than half the catalog size away,314.3526,44.3994,1052,140
+LBN364,,,,poor,no region above background,,,,110
+LBN366,98,30.7,1,good,,323.1148,38.5429,97,150
+LBN367,40.9,27,178,poor,size 41' vs catalog 150',308.6090,46.9289,37,150
+LBN369,20.2,11.8,7,good,,317.1547,42.7803,114,40
+LBN370,,,,poor,no region above background,,,,60
+LBN371,184,163,,good,,314.3680,44.4028,1379,120
+LBN372,,,,poor,no region above background,,,,30
+LBN374,58.3,21.9,23,good,,324.0508,38.0243,69,110
+LBN375,,,,poor,no region above background,,,,25
+LBN376,,,,poor,no region above background,,,,150
+LBN377,,,,poor,no region above background,,,,105
+LBN378,148,96.8,166,poor,region runs off the window (part of a larger complex),314.7207,44.5220,1236,90
+LBN381,,,,poor,no region above background,,,,100
+LBN382,187,76.1,19,good,,308.7307,47.5854,133,240
+LBN383,,,,poor,no region above background,,,,20
+LBN384,171,102,167,poor,centre more than half the catalog size away,314.7096,44.5150,856,120
+LBN385,144,115,,poor,region runs off the window (part of a larger complex),314.6694,44.5800,2430,70
+LBN386,19.3,5.33,107,good,,307.7488,49.6213,31,50
+LBN388,,,,poor,no region above background,,,,240
+LBN389,9.52,2.32,152,good,,318.7170,43.6048,71,15
+LBN39,,,,poor,no region above background,,,,70
+LBN390,,,,poor,no region above background,,,,20
+LBN392,,,,poor,no region above background,,,,50
+LBN393,10.6,7.76,163,good,,318.8545,43.9289,98,25
+LBN400,123,108,,good,,319.9953,43.8313,970,90
+LBN401,137,124,,good,,319.9299,43.8535,1266,100
+LBN402,93.5,27.6,16,good,,320.3367,43.8495,429,60
+LBN404,131,123,,poor,centre more than half the catalog size away,319.9448,43.8563,1415,90
+LBN405,,,,poor,no region above background,,,,270
+LBN407,,,,poor,no region above background,,,,120
+LBN414,13.3,11.3,,good,,325.5546,44.4549,515,15
+LBN416,,,,poor,no region above background,,,,80
+LBN417,35.6,28.8,,good,,321.5286,48.6252,655,30
+LBN421,,,,poor,no region above background,,,,30
+LBN423,14.5,9.88,176,good,,324.5776,50.3483,674,12
+LBN426,96.7,69,47,good,,324.8986,50.3199,615,90
+LBN429,264,131,21,poor,centre more than half the catalog size away,338.7662,39.4546,1767,100
+LBN433,270,153,16,poor,region runs off the window (part of a larger complex),338.7919,39.3713,1925,120
+LBN435,,,,poor,no region above background,,,,20
+LBN44,,,,poor,no region above background,,,,70
+LBN440,,,,poor,no region above background,,,,10
+LBN444,,,,poor,no region above background,,,,10
+LBN445,56.1,28.3,79,good,,318.1096,59.3245,279,60
+LBN447,,,,poor,no region above background,,,,10
+LBN450,329,239,23,poor,centre more than half the catalog size away,339.1603,39.3330,694,290
+LBN453,115,43.3,40,good,,318.6481,59.6693,223,100
+LBN456,,,,poor,no region above background,,,,10
+LBN457,148,142,,good,,325.0020,57.6445,1978,90
+LBN459,,,,poor,no region above background,,,,160
+LBN468,,,,poor,no region above background,,,,60
+LBN474,,,,poor,no region above background,,,,45
+LBN475,,,,poor,no region above background,,,,150
+LBN479,101,33.5,45,poor,region runs off the window (part of a larger complex),333.6005,58.4836,955,45
+LBN482,10.8,3.32,151,good,,331.1106,59.7174,66,20
+LBN483,,,,poor,no region above background,,,,20
+LBN485,8.23,6.35,,good,,333.2785,58.9937,361,10
+LBN486,13.8,7.3,65,good,,334.1118,58.8368,182,20
+LBN488,,,,poor,no region above background,,,,23
+LBN490,202,56.9,47,good,,334.8980,59.1024,190,190
+LBN491,21.4,9.03,39,good,,334.4470,59.2399,653,13
+LBN492,18.6,15.2,,good,,335.4854,58.7201,408,22
+LBN494,,,,poor,no region above background,,,,100
+LBN495,,,,poor,no region above background,,,,12
+LBN501,,,,poor,no region above background,,,,25
+LBN502,,,,poor,no region above background,,,,10
+LBN505,28.8,21.1,133,good,,334.5676,63.2302,353,35
+LBN506,43.2,28.9,38,good,,341.7462,58.0449,140,83
+LBN512,6.59,6.13,,good,,341.1847,59.8796,314,10
+LBN513,26,12.2,64,good,,342.8939,58.9213,87,50
+LBN515,,,,poor,no region above background,,,,35
+LBN522,188,89.5,34,good,,343.7258,62.2033,44,540
+LBN526,,,,poor,no region above background,,,,50
+LBN527,15.8,10.9,19,good,,344.2418,62.6143,425,14
+LBN528,,,,poor,no region above background,,,,120
+LBN533,47.3,30.1,41,poor,region runs off the window (part of a larger complex),348.8593,59.9735,1220,27
+LBN535,,,,poor,no region above background,,,,155
+LBN544,6.45,3.5,174,poor,size 6' vs catalog 20',349.5404,60.4887,43,20
+LBN551,108,26.6,90,good,,347.1842,64.6105,192,100
+LBN556,,,,poor,no region above background,,,,60
+LBN558,,,,poor,no region above background,,,,135
+LBN566,10.5,10.3,,good,,355.5586,60.9434,834,10
+LBN567,,,,poor,no region above background,,,,27
+LBN569,,,,poor,no region above background,,,,70
+LBN57,,,,poor,no region above background,,,,120
+LBN570,51.3,46.2,,good,,7.1118,17.9489,202,80
+LBN572,,,,poor,no region above background,,,,180
+LBN573,,,,poor,no region above background,,,,30
+LBN574,,,,poor,no region above background,,,,40
+LBN575,,,,poor,no region above background,,,,40
+LBN576,,,,poor,no region above background,,,,30
+LBN579,,,,poor,no region above background,,,,80
+LBN580,,,,poor,no region above background,,,,10
+LBN581,35.9,22.3,77,poor,region runs off the window (part of a larger complex),1.1531,67.1664,1321,20
+LBN584,45.8,37.6,,good,,1.0658,67.1320,953,35
+LBN586,44.5,37.2,,poor,centre more than half the catalog size away,1.0745,67.1343,905,35
+LBN587,153,128,,poor,centre more than half the catalog size away,0.5074,67.7939,1174,95
+LBN589,16.9,9.44,78,good,,0.8156,68.4714,199,20
+LBN592,26,22.9,,good,,5.5044,61.7628,1014,20
+LBN593,28.7,25.9,,good,,5.5283,61.7645,915,25
+LBN599,,,,poor,no region above background,,,,60
+LBN606,,,,poor,no region above background,,,,140
+LBN61,11.9,6.44,2,good,,273.2201,-14.4867,146,20
+LBN614,,,,poor,no region above background,,,,15
+LBN615,35.1,30.8,,poor,centre more than half the catalog size away,13.2556,56.6416,1549,23
+LBN617,,,,poor,no region above background,,,,450
+LBN62,,,,poor,no region above background,,,,20
+LBN626,,,,poor,no region above background,,,,150
+LBN627,,,,poor,no region above background,,,,280
+LBN628,,,,poor,no region above background,,,,13
+LBN629,,,,poor,no region above background,,,,75
+LBN63,,,,poor,no region above background,,,,80
+LBN631,,,,poor,no region above background,,,,80
+LBN632,,,,poor,no region above background,,,,105
+LBN633,10.5,6.6,44,good,,22.6553,58.4094,455,10
+LBN634,2.52,2.52,,poor,only 9 pixels,36.3703,75.5027,9,23
+LBN64,21.3,11.2,118,good,,275.6126,-14.5942,772,15
+LBN640,31.9,25.8,,good,,27.3570,53.9342,495,35
+LBN641,52.6,23,1,good,,33.2285,62.7037,554,35
+LBN642,4.48,3.02,128,poor,only 16 pixels,35.1610,61.9397,16,25
+LBN646,7.88,3.2,141,good,,36.7686,62.2410,108,13
+LBN647,23.2,16.1,51,good,,36.6293,62.0596,572,20
+LBN648,155,127,,good,,38.5647,61.4842,941,120
+LBN650,,,,poor,no region above background,,,,35
+LBN651,,,,poor,no region above background,,,,210
+LBN652,,,,poor,no region above background,,,,35
+LBN655,124,108,,good,,38.3659,61.4822,1211,80
+LBN656,135,102,84,poor,region runs off the window (part of a larger complex),38.7366,61.3097,3357,55
+LBN657,,,,poor,no region above background,,,,15
+LBN658,161,134,,good,,38.5923,61.4905,1474,100
+LBN66,,,,poor,no region above background,,,,10
+LBN670,26.7,7.36,95,good,,42.7189,60.0197,163,25
+LBN673,,,,poor,no region above background,,,,25
+LBN676,10.3,5.09,125,good,,48.8511,60.8560,101,20
+LBN679,54.7,16.3,6,good,,46.6575,56.3853,61,105
+LBN68,26,17,54,good,,274.7308,-13.8329,273,35
+LBN685,77.8,59.9,,good,,50.6678,54.8294,409,90
+LBN689,66.5,33.2,34,poor,region runs off the window (part of a larger complex),59.3150,57.4869,1521,30
+LBN69,,,,poor,no region above background,,,,30
+LBN696,18.4,15.2,,good,,58.2327,53.4332,117,43
+LBN7,,,,poor,no region above background,,,,50
+LBN70,80.4,59.5,38,good,,274.6104,-11.9799,115,180
+LBN701,202,164,,good,,59.4916,52.4565,2283,100
+LBN706,22.8,21.5,,good,,60.8913,51.3090,187,45
+LBN71,86.5,62.3,49,good,,274.6266,-11.9825,634,80
+LBN712,21.6,19.3,,good,,67.7245,52.5880,783,20
+LBN716,,,,poor,no region above background,,,,10
+LBN718,,,,poor,no region above background,,,,210
+LBN72,81,58.9,45,good,,274.6021,-11.9854,949,60
+LBN720,,,,poor,no region above background,,,,70
+LBN725,,,,poor,no region above background,,,,360
+LBN734,,,,poor,no region above background,,,,10
+LBN738,514,351,61,poor,centre more than half the catalog size away,60.2009,35.8913,1147,300
+LBN750,,,,poor,no region above background,,,,90
+LBN751,,,,poor,no region above background,,,,160
+LBN752,183,77.9,119,good,,60.3042,36.3942,122,300
+LBN754,122,65.5,94,poor,region runs off the window (part of a larger complex),75.1963,46.1738,858,60
+LBN755,15.2,3.94,61,poor,centre more than half the catalog size away,72.9346,45.6264,236,12
+LBN757,,,,poor,no region above background,,,,45
+LBN759,138,80.6,86,poor,centre more than half the catalog size away,75.2828,46.2740,783,90
+LBN764,21.2,7.29,169,good,,89.7982,49.4915,64,40
+LBN765,97,54.9,99,poor,region runs off the window (part of a larger complex),90.6092,49.7715,1111,50
+LBN769,45.3,38.8,,poor,region runs off the window (part of a larger complex),81.5944,42.9161,3158,20
+LBN77,19.6,14,0,poor,region runs off the window (part of a larger complex),277.7922,-9.7204,1402,10
+LBN775,,,,poor,no region above background,,,,50
+LBN777,,,,poor,no region above background,,,,20
+LBN778,,,,poor,no region above background,,,,10
+LBN779,,,,poor,no region above background,,,,150
+LBN781,24.9,19.8,,good,,79.9652,38.9467,426,30
+LBN783,6.07,3.73,112,good,,78.3678,37.4405,162,10
+LBN787,155,45.8,47,good,,81.3357,36.7551,145,180
+LBN789,,,,poor,no region above background,,,,120
+LBN791,178,123,112,poor,centre more than half the catalog size away,79.6160,33.8322,1549,100
+LBN794,36.9,9.02,23,good,,81.3577,35.5679,67,55
+LBN797,,,,poor,no region above background,,,,60
+LBN799,53,35.5,107,good,,65.3836,22.6977,72,140
+LBN8,,,,poor,no region above background,,,,45
+LBN800,,,,poor,no region above background,,,,300
+LBN803,13,9.32,30,good,,84.8521,35.9246,646,12
+LBN808,9.82,6.73,147,good,,85.2582,35.8544,511,10
+LBN81,,,,poor,no region above background,,,,40
+LBN816,,,,poor,no region above background,,,,130
+LBN818,15.7,5.14,38,good,,84.8103,30.7702,117,22
+LBN819,,,,poor,no region above background,,,,150
+LBN82,17.7,14.3,,good,,279.1739,-6.7046,803,15
+LBN825,13.3,11.1,,good,,90.9656,30.1901,1127,10
+LBN827,7.14,6.72,,good,,87.9605,27.0228,375,10
+LBN829,25,6.84,176,good,,59.8360,6.5459,232,22
+LBN834,,,,poor,no region above background,,,,140
+LBN835,,,,poor,no region above background,,,,20
+LBN836,270,45.9,171,poor,region runs off the window (part of a larger complex),60.3809,3.6956,1278,80
+LBN841,133,86.3,72,poor,region runs off the window (part of a larger complex),95.0751,22.9352,2491,50
+LBN843,9.7,9.46,,poor,centre more than half the catalog size away,92.1226,21.6099,717,10
+LBN845,96,59.7,132,poor,region runs off the window (part of a larger complex),95.3769,23.0382,2303,40
+LBN846,,,,poor,no region above background,,,,10
+LBN847,,,,poor,no region above background,,,,25
+LBN849,30.7,7.11,11,poor,region runs off the window (part of a larger complex),68.2200,5.9085,1339,10
+LBN850,,,,poor,no region above background,,,,15
+LBN852,,,,poor,no region above background,,,,10
+LBN853,386,81.9,174,poor,only 28 pixels,60.3100,4.4963,28,930
+LBN856,,,,poor,no region above background,,,,15
+LBN857,,,,poor,no region above background,,,,70
+LBN858,12.6,10.2,,poor,centre more than half the catalog size away,93.1049,18.0189,966,10
+LBN860,,,,poor,no region above background,,,,40
+LBN861,103,26.7,170,good,,59.8481,-4.0422,201,90
+LBN864,34.6,25,54,good,,92.2192,15.7616,743,30
+LBN868,58.2,18.2,56,poor,region runs off the window (part of a larger complex),76.8089,6.2880,556,30
+LBN869,4.89,3.37,120,poor,only 7 pixels,79.6825,7.7413,7,40
+LBN870,,,,poor,no region above background,,,,65
+LBN871,14.3,5.25,97,good,,79.6377,7.1093,62,30
+LBN872,9.21,3.85,101,poor,only 17 pixels,79.3995,7.0204,17,40
+LBN873,,,,poor,no region above background,,,,30
+LBN878,,,,poor,no region above background,,,,30
+LBN880,,,,poor,no region above background,,,,40
+LBN881,41.5,11.9,121,good,,80.7319,4.9713,133,45
+LBN882,,,,poor,no region above background,,,,40
+LBN883,22.9,9.82,59,good,,79.3222,4.2138,108,40
+LBN884,24.2,8.38,75,good,,79.7680,4.2309,57,50
+LBN885,31.3,11.1,86,good,,82.7091,4.9714,47,70
+LBN887,44.8,20.2,50,good,,97.0311,12.6427,41,130
+LBN888,25.8,8.99,71,good,,82.0615,3.8954,58,55
+LBN889,,,,poor,no region above background,,,,55
+LBN890,21.7,10.5,72,poor,only 12 pixels,80.6237,2.5308,12,120
+LBN892,,,,poor,no region above background,,,,30
+LBN895,,,,poor,no region above background,,,,120
+LBN896,41.1,15.9,11,good,,66.7172,-6.3524,258,40
+LBN899,,,,poor,no region above background,,,,30
+LBN90,13.7,10.5,11,good,,277.9530,-2.1372,240,20
+LBN905,143,48.2,171,poor,region runs off the window (part of a larger complex),88.3526,3.4567,744,80
+LBN908,,,,poor,no region above background,,,,240
+LBN91,,,,poor,no region above background,,,,10
+LBN912,34.3,20.9,161,good,,100.2502,9.6965,251,45
+LBN918,,,,poor,no region above background,,,,1560
+LBN922,235,190,,good,,100.1559,9.6786,1014,180
+LBN923,,,,poor,no region above background,,,,120
+LBN924,,,,poor,no region above background,,,,15
+LBN929,548,260,18,good,,99.4354,7.5062,336,540
+LBN932,,,,poor,no region above background,,,,55
+LBN933,891,483,19,poor,region runs off the window (part of a larger complex),85.6525,-4.1726,1407,420
+LBN936,,,,poor,no region above background,,,,11
+LBN941,,,,poor,no region above background,,,,18
+LBN943,,,,poor,no region above background,,,,30
+LBN947,32.6,20.3,31,good,,101.0299,6.4883,111,60
+LBN949,,,,poor,no region above background,,,,18
+LBN950,125,93.9,22,poor,centre more than half the catalog size away,85.0050,-2.5203,1599,70
+LBN951,,,,poor,no region above background,,,,15
+LBN952,471,258,21,poor,region runs off the window (part of a larger complex),99.3058,7.0798,1777,200
+LBN955,24.6,21.5,,good,,88.4815,-0.9382,227,40
+LBN956,61.6,33.2,15,good,,79.9636,-5.6513,552,50
+LBN958,119,83.4,12,poor,region runs off the window (part of a larger complex),85.0765,-2.4651,1590,60
+LBN960,60.8,32.7,9,poor,region runs off the window (part of a larger complex),79.9686,-5.6502,1087,30
+LBN962,103,50.4,177,poor,region runs off the window (part of a larger complex),85.1135,-2.5105,1301,50
+LBN966,339,61.2,165,poor,region runs off the window (part of a larger complex),88.8024,-1.6415,1562,90
+LBN967,,,,poor,no region above background,,,,15
+LBN968,,,,poor,no region above background,,,,20
+LBN971,42.2,25.7,71,good,,98.6458,2.5017,1231,25
+LBN976,99.7,46.2,24,good,,89.2909,-3.4385,134,160
+LBN978,37.1,22.7,161,good,,99.5413,1.4933,403,40
+LBN980,,,,poor,no region above background,,,,50
+LBN981,,,,poor,no region above background,,,,120
+LBN982,,,,poor,no region above background,,,,50
+LBN983,65.3,47.4,156,good,,101.1859,0.3808,663,60
+LBN985,,,,poor,no region above background,,,,60
+LBN986,21,10.3,109,good,,101.3447,0.3354,380,20
+LBN987,33.6,27.3,,poor,centre more than half the catalog size away,101.2639,0.2637,1660,20
+LBN988,,,,poor,no region above background,,,,180
+LBN989,,,,poor,no region above background,,,,60
+LBN99,,,,poor,no region above background,,,,15
+LBN991,,,,poor,no region above background,,,,70
+LBN999,22.2,16.9,87,good,,92.1546,-6.5555,1230,15
+M16,39.1,29,52,poor,size 39' vs catalog 120',274.7365,-13.8446,61,120
+M42,30.5,26,,good,,83.7928,-5.4030,76,90
+M43,13.8,9.03,130,good,,83.8192,-5.3963,239,20
+NGC1333,7.14,5.59,,good,,52.2422,31.3203,77,19.5
+NGC1432,,,,poor,no region above background,,,,180
+NGC1435,,,,poor,no region above background,,,,30
+NGC1491,25,23.4,,good,,60.9015,51.3071,181,50
+NGC1499,167,59.8,118,good,,60.2965,36.4102,300,160
+NGC1579,5.29,4.91,,good,,67.5455,35.2688,195,10.2
+NGC1975,19.3,14.2,100,poor,centre more than half the catalog size away,83.8577,-4.8085,2115,10
+NGC1977,15.8,10.9,100,good,,83.8535,-4.8132,1267,10.2
+NGC2024,65.5,41.3,31,poor,region runs off the window (part of a larger complex),85.1808,-2.1597,1616,30
+NGC2174,29.4,26.4,,good,,92.4156,20.4922,378,40
+NGC2175,29.8,26.5,,good,,92.4150,20.4920,384,40
+NGC2183,,,,poor,no region above background,,,,12
+NGC2237,82.7,68.4,,good,,98.0067,5.0051,687,80
+NGC2246,,,,poor,no region above background,,,,10
+NGC2264,542,246,16,poor,centre more than half the catalog size away,99.4129,7.4680,1224,250
+NGC2359,8.93,6.04,16,good,,109.6272,-13.2440,382,10
+NGC281,28.7,25.4,,good,,13.2718,56.6349,336,40
+NGC6823,37.1,32.1,,good,,295.8363,23.2483,569,40
+NGC6847,14.4,13.6,,poor,centre more than half the catalog size away,299.0116,30.1994,1516,10
+NGC6888,20.7,10.1,35,good,,303.0339,38.3651,371,20
+NGC6960,170,83.3,18,good,,312.0235,31.2993,189,210
+NGC6992,73.2,24.9,159,good,,314.1330,31.5384,211,60
+NGC6995,30.3,11.2,179,poor,region runs off the window (part of a larger complex),314.3086,31.2906,1003,12
+NGC7000,159,98.4,168,good,,314.7181,44.5171,763,120
+NGC7023,5.76,5.54,,good,,315.3863,68.1617,226,10
+NGC7380,31.1,18.7,35,good,,341.8003,58.0385,483,30
+NGC7538,6.24,4.2,61,good,,348.4042,61.5107,205,10
+NGC7635,28.7,20.4,132,good,,350.2093,61.1600,283,40
+NGC7822,36,21.3,77,good,,1.1699,67.1686,1240,20
+NGC896,18.1,10.6,61,poor,region runs off the window (part of a larger complex),36.5895,62.0454,1398,10
+NSNS-H010.5,15.3,13,,good,,243.1858,-1.7415,780,13.9
+NSNS-H024.2,24.9,12.5,121,good,,284.9615,-10.8327,550,18.33
+NSNS-H029.3,60.1,14.5,85,good,,280.8306,-3.1361,138,67.93
+NSNS-H029.8,17.2,8.79,97,good,,279.4253,-1.7572,310,19.21
+NSNS-H032.5,21.9,6.78,92,good,,248.9435,15.5796,263,19.43
+NSNS-H032.9,11.8,5.45,81,good,,278.5722,2.2058,421,10.15
+NSNS-H035.0,92.5,32.9,61,good,,230.2283,23.4154,318,69.38
+NSNS-H047.1-2.6,19.8,19.2,,good,,291.8153,11.4013,675,20.97
+NSNS-H048.6,35.3,27.1,17,good,,296.5550,10.5404,941,27.43
+NSNS-H056.5,37.9,22.7,49,good,,304.9067,14.6026,502,34.06
+NSNS-H057.9,10.4,8.84,,good,,303.7950,17.0258,485,11.73
+NSNS-H066.0,234,138,174,good,,335.9446,1.4338,274,299.9
+NSNS-H079.9,44.6,27.1,126,good,,335.9848,17.1751,739,32.48
+NSNS-H083.1,141,41.9,62,good,,334.9319,23.7317,61,259.3
+NSNS-H088.8,11.9,8.17,128,good,,279.4464,59.2926,442,12.35
+NSNS-H106.4,,,,poor,no region above background,,,,40.26
+NSNS-H107.9,14.1,12,,good,,343.9317,57.5927,711,13.46
+NSNS-H116.2,14.3,9.78,135,good,,359.5262,59.7545,374,16.88
+NSNS-H117.7,15.1,4.27,77,good,,3.4863,56.4469,51,28.13
+NSNS-H118.8,16.1,5.84,97,good,,301.7379,85.9990,50,34.01
+NSNS-H119.1,9.73,7.68,,good,,5.2470,60.3641,155,18.82
+NSNS-H122.4,36.5,17.2,27,poor,only 29 pixels,244.4831,88.5172,29,121.4
+NSNS-H125.1,12.5,8.28,178,good,,17.8807,64.4476,593,11.34
+NSNS-H126.9,329,165,56,good,,14.3817,-9.6660,502,275
+NSNS-H130.9,61.5,24.6,71,good,,182.7095,61.9801,333,57.83
+NSNS-H131.0,13.2,7.44,65,good,,18.0539,11.3459,335,14.98
+NSNS-H134.2,63.2,27.2,163,good,,74.6003,78.4550,61,145.7
+NSNS-H139.2,42.8,33.8,,good,,42.6743,55.9711,423,50.8
+NSNS-H143.5,69.6,50.3,40,good,,141.6705,69.2635,484,74.3
+NSNS-H148.5,,,,poor,no region above background,,,,74.55
+NSNS-H154.7,54,39.3,175,good,,69.0839,50.6257,185,81.84
+NSNS-H155.4,40.7,30.1,123,good,,67.1891,48.5973,631,38.95
+NSNS-H162.3,17,12,160,good,,71.2702,41.9319,548,16.56
+NSNS-H164.1,15.8,13,,good,,75.8561,42.3750,457,17.79
+NSNS-H164.4,345,228,67,good,,91.8081,49.7011,701,263.3
+NSNS-H165.6,29,20,146,good,,74.9222,39.8810,922,20.81
+NSNS-H174.6,33.3,28.5,,good,,86.2803,35.1309,447,40
+NSNS-H174.7,55.6,39.4,164,good,,99.8172,40.6424,585,51.28
+NSNS-H176.0,14.2,7.4,167,good,,65.4604,19.7590,516,11.54
+NSNS-H180.0,70.8,55.8,,good,,90.8776,31.1710,499,75.39
+NSNS-H180.6,46.4,39.8,,good,,92.3733,31.2927,467,53.42
+NSNS-H181.3,38.3,27.6,7,good,,99.2735,33.3687,701,33.37
+NSNS-H192.4,18.6,13.5,118,good,,90.2695,16.6678,679,16.85
+NSNS-H195.6,128,64.3,143,poor,centre more than half the catalog size away,92.4509,13.5747,2004,54.65
+NSNS-H197.6,37.4,12.2,77,good,,104.3667,18.0550,109,56.09
+NSNS-H213.6,34.3,26.8,,good,,90.9953,-6.6575,428,40.82
+NSNS-O026.2,,,,poor,no region above background,,,,47.03
+NSNS-O027.9,,,,poor,no region above background,,,,311.6
+NSNS-O043.0,13.8,8.7,154,good,,292.8606,6.1106,333,15.59
+NSNS-O043.8,9.68,8.66,,good,,285.8966,10.7160,545,10.87
+NSNS-O047.3,8.62,5.14,35,good,,298.0996,8.1748,239,10.18
+NSNS-O058.9,43.7,23.9,73,good,,313.4689,12.0247,49,122.2
+NSNS-O061.2,5.18,3.84,152,good,,284.0091,30.7012,78,13.93
+NSNS-O074.2,,,,poor,no region above background,,,,48.31
+NSNS-O077.4,,,,poor,no region above background,,,,68.82
+NSNS-O081.9,,,,poor,no region above background,,,,285.8
+NSNS-O083.6,22,3.55,104,good,,298.2564,49.8056,81,26.49
+NSNS-O084.4,54.4,25.4,33,good,,291.4923,52.7336,181,74.56
+NSNS-O092.7,,,,poor,no region above background,,,,67.42
+NSNS-O100.8,,,,poor,no region above background,,,,37.29
+NSNS-O102.9,,,,poor,no region above background,,,,37.88
+NSNS-O103.7,136,49.6,123,good,,300.7560,70.7059,150,183
+NSNS-O104.4,84.8,71.5,,good,,224.1684,66.0508,142,164.3
+NSNS-O106.4,,,,poor,no region above background,,,,74.25
+NSNS-O109.6,,,,poor,no region above background,,,,116.7
+NSNS-O110.1,,,,poor,no region above background,,,,30.18
+NSNS-O111.7,,,,poor,no region above background,,,,11.05
+NSNS-O111.9,13.8,5.93,138,good,,355.2172,51.9352,125,21.56
+NSNS-O119.8,,,,poor,no region above background,,,,40.34
+NSNS-O138.5,,,,poor,no region above background,,,,44.62
+NSNS-O141.6,28.8,18.2,124,good,,125.7670,72.9503,775,21.43
+NSNS-O159.1,22.9,13.7,116,good,,69.2381,44.8399,382,22.36
+NSNS-O163.8,24.2,14.6,96,good,,149.2348,51.8259,173,36.61
+NSNS-O168.7,44.1,24.6,69,good,,77.2515,37.2305,94,93.62
+NSNS-O170.8,491,138,124,good,,158.0897,45.0956,172,494.4
+NSNS-O176.9,36.1,22.6,84,good,,81.3002,29.7223,217,53.58
+NSNS-O178.2,,,,poor,no region above background,,,,45.37
+NSNS-O179.5,,,,poor,no region above background,,,,44.32
+NSNS-O182.3,,,,poor,no region above background,,,,38.07
+NSNS-O182.8,27.8,25,,good,,85.9394,25.2974,346,37.71
+NSNS-O183.7,,,,poor,no region above background,,,,19.34
+NSNS-O187.1,,,,poor,no region above background,,,,27.3
+NSNS-O190.7+17.0,,,,poor,no region above background,,,,65.85
+NSNS-O190.7-3.6,13.5,7.56,44,good,,88.9864,17.9644,664,10.1
+NSNS-O192.3,93.8,43.6,75,good,,96.1214,19.9900,337,83.5
+NSNS-O200.0,,,,poor,no region above background,,,,1015
+NSNS-O204.5,,,,poor,no region above background,,,,37.39
+NSNS-O205.0,,,,poor,no region above background,,,,309.9
+NSNS-O211.2,,,,poor,no region above background,,,,34.57
+NSNS-O220.2,,,,poor,no region above background,,,,73.1
+Ou4,119,69.5,26,good,,318.5506,59.7425,689,70
+Sh2-101,21,12.3,30,good,,299.9835,35.3329,503,20
+Sh2-102,63.4,16.1,89,poor,centre more than half the catalog size away,308.4256,30.6548,279,40
+Sh2-103,164,76.5,18,good,,311.9637,31.1726,163,230
+Sh2-108,228,113,164,good,,304.1136,40.4894,459,180
+Sh2-109,1.26e+03,665,49,good,,307.4725,41.9389,466,1080
+Sh2-110,108,24.9,49,good,,319.9873,32.2509,621,50
+Sh2-111,125,56.6,82,good,,325.2898,29.8607,427,90
+Sh2-112,11.3,9,,good,,308.4954,45.6364,345,15
+Sh2-113,,,,poor,no region above background,,,,20
+Sh2-115,50.8,38.2,0,good,,308.6048,46.9297,400,60
+Sh2-118,,,,poor,no region above background,,,,480
+Sh2-119,157,129,,good,,319.9141,43.8442,615,160
+Sh2-122,14.2,8.83,118,good,,347.1260,14.6247,55,40
+Sh2-123,13.5,11.2,,good,,325.5566,44.4554,693,13
+Sh2-124,92.9,65.8,48,good,,324.8973,50.3265,931,70
+Sh2-126,302,176,21,good,,338.9291,39.3974,1351,160
+Sh2-129,133,108,,good,,318.3195,59.7860,404,150
+Sh2-132,78.3,47.3,47,good,,334.7444,55.9835,335,90
+Sh2-133,,,,poor,no region above background,,,,80
+Sh2-134,131,59.9,52,good,,334.2044,58.7156,157,160
+Sh2-135,19.5,15.5,,good,,335.4857,58.7181,931,15
+Sh2-137,,,,poor,no region above background,,,,120
+Sh2-139,10.2,4.75,47,good,,338.7730,58.2238,329,10
+Sh2-140,28.5,19.4,126,good,,334.5703,63.2385,448,30
+Sh2-145,117,36.7,0,good,,336.3920,63.9753,352,90
+Sh2-150,14.5,6.35,161,good,,337.7523,65.1767,42,40
+Sh2-151,31.9,18.3,176,good,,345.7479,57.0682,491,30
+Sh2-154,57.7,27.7,106,good,,342.6906,61.3053,325,60
+Sh2-157,85.6,51.4,6,good,,348.8239,60.0497,414,90
+Sh2-160,113,32.4,89,good,,347.2690,64.6102,354,80
+Sh2-161,111,70.7,139,good,,349.5629,61.5639,620,90
+Sh2-163,30.6,13.9,14,good,,353.4001,60.8578,710,18
+Sh2-165,10.5,7.81,40,good,,354.9415,61.9339,631,10
+Sh2-166,10.4,10.2,,good,,355.5601,60.9434,825,10
+Sh2-170,17.7,16.5,,good,,0.3956,64.6217,575,20
+Sh2-171,153,147,,good,,0.3964,67.7566,514,180
+Sh2-173,29,25.6,,good,,5.5259,61.7654,645,30
+Sh2-174,15.9,14.2,,good,,356.7215,80.9276,764,15
+Sh2-176,18.2,11,156,good,,7.9697,57.3747,916,12
+Sh2-177,23.2,5.52,88,good,,8.2546,62.5006,54,40
+Sh2-178,,,,poor,no region above background,,,,420
+Sh2-180,16.7,9.91,163,good,,12.1350,63.0183,439,15
+Sh2-181,19.4,9.41,6,good,,12.3616,65.2888,552,15
+Sh2-183,49.3,35.3,143,good,,13.5396,65.6375,659,45
+Sh2-185,151,139,,good,,15.8211,60.5544,1030,120
+Sh2-187,6.61,4.55,101,good,,20.7753,61.8733,200,10
+Sh2-198,10.2,8.8,,good,,42.5183,59.7082,704,10
+Sh2-199,119,65.9,79,good,,43.6333,60.4089,418,120
+Sh2-202,575,234,126,poor,region runs off the window (part of a larger complex),41.3595,61.1608,1427,240
+Sh2-203,76.2,55.7,165,good,,50.6733,54.8350,1405,45
+Sh2-204,71.1,40.2,29,good,,59.3531,57.4652,1198,40
+Sh2-205,199,159,,good,,59.5088,52.4465,1480,120
+Sh2-209,15.2,7.37,98,good,,62.8453,51.1570,399,14
+Sh2-210,20.9,19.1,,good,,67.7245,52.5864,749,20
+Sh2-216,97.1,86.6,,good,,70.7450,46.7021,1005,80
+Sh2-218,,,,poor,no region above background,,,,70
+Sh2-221,145,121,,good,,75.1764,46.4356,643,140
+Sh2-223,90.7,71.3,,good,,79.5614,41.9575,739,70
+Sh2-224,48.8,39.7,,good,,81.5915,42.9036,1590,30
+Sh2-225,8.56,4.9,88,good,,81.7549,40.6249,251,10
+Sh2-227,24.1,18.9,,good,,79.9639,38.9479,880,20
+Sh2-23,,,,poor,no region above background,,,,50
+Sh2-230,250,169,71,good,,79.9197,33.9425,343,300
+Sh2-231,13,9.39,29,good,,84.8518,35.9247,656,12
+Sh2-232,50.8,39.8,,good,,85.5452,36.1055,913,40
+Sh2-235,7.22,4.99,116,good,,85.2565,35.8587,282,10
+Sh2-24,44.3,8.18,129,good,,242.9050,-7.1795,246,30
+Sh2-240,177,80.3,107,good,,84.7549,27.0228,239,200
+Sh2-241,11.2,9.65,,good,,90.9650,30.1979,793,10
+Sh2-245,895,119,178,good,,60.3208,3.2976,115,720
+Sh2-246,90.1,39.1,48,good,,76.0996,14.2096,264,90
+Sh2-249,143,87.6,68,good,,95.0408,22.9195,1097,80
+Sh2-250,12.2,4.29,16,good,,70.0375,7.2997,346,10
+Sh2-251,43.8,8.77,8,good,,68.2069,5.8111,227,35
+Sh2-254,12.5,9.7,,good,,93.1056,18.0186,743,11
+Sh2-260,30.8,15.8,22,good,,73.7775,5.6399,586,22
+Sh2-261,42.7,30.5,76,good,,92.2362,15.7635,499,45
+Sh2-262,49,14.8,48,poor,region runs off the window (part of a larger complex),76.7789,6.2754,1124,20
+Sh2-263,25.3,20.5,,good,,80.4484,8.4324,827,22
+Sh2-264,437,400,,good,,84.0404,9.9104,898,390
+Sh2-265,,,,poor,no region above background,,,,70
+Sh2-268,126,61.9,144,good,,92.4447,13.5743,1550,60
+Sh2-27,,,,poor,no region above background,,,,480
+Sh2-274,9.86,7.67,,good,,112.2832,13.2447,520,10.25
+Sh2-276,,,,poor,no region above background,,,,1200
+Sh2-278,110,35.2,27,good,,80.0387,-5.5112,877,50
+Sh2-279,18.8,13.9,102,good,,83.8578,-4.8100,508,20
+Sh2-280,44.8,29.7,74,good,,98.6499,2.5093,614,40
+Sh2-282,36.4,21,163,good,,99.5386,1.4971,480,35
+Sh2-284,66.3,49.3,156,good,,101.1869,0.3836,397,80
+Sh2-287,17.2,10.8,147,good,,104.8949,-4.7805,967,12
+Sh2-289,15.2,13.9,,good,,101.4629,-7.3353,1331,11
+Sh2-290,17.2,16.9,,good,,133.5644,8.8782,778,17
+Sh2-293,12.1,11.7,,good,,105.4572,-11.3015,916,11
+Sh2-296,193,110,44,good,,106.7208,-10.8152,356,200
+Sh2-33,,,,poor,no region above background,,,,35
+Sh2-36,16.6,9.49,136,good,,241.4652,0.3291,53,45
+Sh2-46,27.4,23.5,,good,,271.5275,-14.1933,538,30
+Sh2-48,14.9,8.59,118,good,,275.6076,-14.5954,978,10
+Sh2-50,18.2,9.71,21,good,,276.3519,-14.7587,106,35
+Sh2-53,12.4,9.29,46,good,,276.2736,-13.1810,337,15
+Sh2-54,122,80.9,55,good,,274.7312,-11.9868,365,140
+Sh2-59,26.2,19.7,111,good,,279.3373,-7.6494,394,30
+Sh2-60,23.4,14.1,21,good,,279.1790,-6.6921,603,20
+Sh2-63,19.1,8.61,74,good,,299.5305,-13.8749,40,55
+Sh2-64,26.3,18.1,152,poor,centre more than half the catalog size away,277.8760,-2.1213,399,25
+Sh2-67,10.2,7.74,77,good,,282.3553,-2.3636,613,10
+Sh2-69,13.7,12.8,,good,,281.0960,-0.2706,327,20
+Sh2-72,26.2,18.7,7,good,,285.9444,2.2803,599,25
+Sh2-73,,,,poor,no region above background,,,,75
+Sh2-75,10.9,8.49,,good,,284.7707,7.1284,699,10
+Sh2-78,12.2,9.33,62,good,,285.7893,14.1190,584,12
+Sh2-79,48.9,31.4,65,good,,290.7642,13.9111,625,40
+Sh2-81,,,,poor,no region above background,,,,10
+Sh2-84,7.11,4.34,111,good,,297.2744,18.3870,103,15
+Sh2-87,10.5,8.77,,good,,296.5835,24.6609,625,10
+Sh2-88,25.1,15.3,7,good,,296.4803,25.3536,416,25
+Sh2-91,,,,poor,no region above background,,,,120
+Sh2-92,46.6,37.7,,good,,296.6360,28.2550,517,50
+Sh2-94,15,4.35,22,poor,only 20 pixels,291.9918,31.5918,20,50
+Sh2-96,28.8,16.9,151,good,,292.1807,32.6964,479,25
+Sh2-97,13.2,12.9,,good,,299.0101,30.1979,1327,10
+Sh2-98,14.4,9.16,91,good,,299.7518,31.3384,378,15
