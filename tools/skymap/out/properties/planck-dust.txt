@@ -1,0 +1,48 @@
+creator_did          = ivo://CDS/P/PLANCK/R2/HFI/color
+obs_collection       = PLANCK R2 HFI color
+obs_title            = PLANCK R2 HFI color composition 353-545-857 GHz
+obs_description      = The Planck mission will collect and characterise radiation from the Cosmic Microwave Background (CMB) using sensitive radio receivers operating at extremely low temperatures. These receivers will determine the black body equivalent temperature of the background radiation and will be capable of distinguishing temperature variations of about one microkelvin. These measurements will be used to produce the best ever maps of anisotropies in the CMB radiation field.
+obs_copyright_url    = http://pla.esac.esa.int/pla
+prov_progenitor      = ESA
+client_category      = Deprecated/HiPS/CDS/Radio/PLANCK/R2/HFI
+client_sort_key      = 05-04-xR2-02-00
+hips_release_date    = 2019-05-05T06:49Z
+hips_builder         = Aladin/HipsGen v10.123
+hips_creator         = CDS
+hips_version         = 1.4
+hips_order           = 3
+hips_frame           = galactic
+hips_tile_format     = jpeg
+dataproduct_type     = image
+hips_rgb_red         = HFI_SkyMap_353_2048_R2.00 [1.368E-4 0.0111184 0.0221 Linear]
+hips_rgb_green       = HFI_SkyMap_545_2048_R2.00 [-0.5 12.305 25.11 Linear]
+hips_rgb_blue        = HFI_SkyMap_857_2048_R2.00 [-2.0 52.8 107.6 Linear]
+moc_access_url       = http://alasky.u-strasbg.fr/PLANCK/R2/HFI_Color_353_545_857/Moc.fits
+#hips_service_url     = http://alasky.u-strasbg.fr/PLANCK/R2/HFI_Color_353_545_857
+hips_status          = public master clonableOnce
+hips_initial_fov     = 300.0
+hips_initial_ra      = 266.4168166
+hips_initial_dec     = -29.0078249
+hips_copyright       = CNRS/Unistra
+hips_license         = ODbL-1.0
+#obs_ack             = Acknowledgement mention
+#bib_reference       = Bibcode for bibliographic reference
+#bib_reference_url   = URL to bibliographic reference
+obs_copyright        = Planck Legacy Archive
+#The Planck Public Data Release 2 (PR2) products are based on the complete mission which comprises data acquired between 13 August 2009 and 3 August 2013
+t_min                = 55056
+t_max                = 56507
+obs_regime           = Radio
+# 353-545-857 GHz
+em_min               = 3.49E-4
+em_max               = 8.49E-4
+hips_tile_width      = 256
+hips_pixel_scale     = 0.01431
+moc_sky_fraction     = 1
+hips_estsize         = 9182
+
+hips_creation_date   = 2015-02-06T13:38Z
+hips_order_min       = 0
+dataproduct_subtype  = color
+hipsgen_date         = 2019-05-05T06:49Z
+hipsgen_params       = out=/asd-volumes/sc1-asd-volume10/PLANCK/R2/HFI_Color_353_545_857 UPDATE
