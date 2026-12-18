@@ -67,16 +67,9 @@ public enum Mosaic {
         return out
     }
 
-    /// Inverse gnomonic projection: standard coordinates (degrees) → RA/Dec (degrees).
+    /// Inverse gnomonic projection (degrees); the one implementation is `TangentPlane.deproject`.
     public static func deproject(xi: Double, eta: Double, center: Equatorial) -> Equatorial {
-        let x = xi * .pi / 180, y = eta * .pi / 180
-        let d0 = center.dec * .pi / 180
-        let rho = (x * x + y * y).squareRoot()
-        guard rho > 0 else { return center }
-        let c = atan(rho)
-        let dec = asin(cos(c) * sin(d0) + y * sin(c) * cos(d0) / rho)
-        let ra = center.ra * .pi / 180 + atan2(x * sin(c), rho * cos(d0) * cos(c) - y * sin(d0) * sin(c))
-        return Equatorial(ra: AstroMath.norm360(ra * 180 / .pi), dec: dec * 180 / .pi)
+        TangentPlane.deproject(xi: xi, eta: eta, center: center)
     }
 
     /// Order to shoot: western panels first (they set first), i.e. by ascending RA offset from the centre.

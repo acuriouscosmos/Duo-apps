@@ -1,0 +1,10 @@
+{
+  "alignmentDiagnostics" : true,
+  "camera" : {
+    "dec" : 44.3,
+    "degreesPerPoint" : 0.0105,
+    "ra" : 314.75
+  },
+  "showEmission" : true,
+  "showStars" : false
+}
