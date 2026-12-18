@@ -11,5 +11,6 @@
   "showEquatorialGrid" : true,
   "showGround" : false,
   "showMeridian" : false,
-  "showStars" : true
+  "showStars" : true,
+  "version" : 2
 }

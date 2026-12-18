@@ -24,6 +24,13 @@ dated NOTES.md entry and an update here.
 - Jake, 2026-12-18 (on build 144): horizon mode (alt-az, zenith up) is the default, "much easier for me to control";
   equatorial (north up) stays as the View switch. Meridian, compass points (spelled out), ground and horizon line,
   and switchable alt-az and equatorial grids came forward from Phase G into the Phase B PR.
+- Jake, 2026-12-18 (on build 147): the map opens facing north with the equatorial grid on (`SkyCamera.start`,
+  `SkyMapSettings.version` 2 applies it once to older saved maps). The orange line is his Settings horizon (minimum
+  altitude, flat 30° by default); green is the true horizon.
+- Jake, 2026-12-18, for Phase G (time scrubber): the map opens at the start of astronomical darkness when it is
+  earlier than that, otherwise at the current time, with a scrubber to move backward or forward. Until G the
+  framework rule stays (now from sunset to sunrise, else the middle of tonight's dark window), which he said is fine
+  for now. Change `SkyViewpoint.mapTime` and its test when G lands.
 - Stereographic projection only; no map rotation (north or zenith up). Inner display: full-window map across the
   hinge, a panel takes the other half only while something is selected. The tap rule lives in PlannerCore.
 

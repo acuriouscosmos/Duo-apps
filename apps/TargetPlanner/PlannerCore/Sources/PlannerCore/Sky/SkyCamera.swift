@@ -32,8 +32,9 @@ public struct SkyCamera: Sendable, Equatable, Codable {
     public static let minimumField = 0.25
     public static let maximumField = 180.0
 
-    /// First view: facing south, 35° up, about 70° across the outer display.
-    public static let start = SkyCamera(azimuth: 180, altitude: 35, degreesPerPoint: 0.15)
+    /// First view (Jake, 2026-12-18): facing north, 40° up (the pole near the centre from New England), about 70°
+    /// across the outer display.
+    public static let start = SkyCamera(azimuth: 0, altitude: 40, degreesPerPoint: 0.15)
 
     /// Frame → view for a centre: rows are screen right, screen up and the centre direction. `basisLongitude` is
     /// the longitude counted the way right ascension is (azimuth runs the other way, so it enters negated): the

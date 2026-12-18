@@ -11,14 +11,18 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var showGround = true
     public var showMeridian = true
     public var showAltAzGrid = false
-    public var showEquatorialGrid = false
+    public var showEquatorialGrid = true
+    /// Bumped when the defaults change in a way that should reach a saved map once (2: facing north with the
+    /// equatorial grid, Jake 2026-12-18).
+    public var version = SkyMapSettings.currentVersion
+    public static let currentVersion = 2
     /// Settings, Diagnostics, Map alignment: tile borders and numbers, frame time, tile counts.
     public var alignmentDiagnostics = false
 
     public init() {}
 
     enum CodingKeys: String, CodingKey { case camera, showStars, showEmission, showGround, showMeridian, showAltAzGrid, showEquatorialGrid,
-                                     alignmentDiagnostics }
+                                     alignmentDiagnostics, version }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -32,6 +36,12 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         showEquatorialGrid = (try? c.decodeIfPresent(Bool.self, forKey: .showEquatorialGrid)) ?? d.showEquatorialGrid
         alignmentDiagnostics = (try? c.decodeIfPresent(Bool.self, forKey: .alignmentDiagnostics))
             ?? d.alignmentDiagnostics
+        // An older file gets the new opening view and grid once; its other switches stay.
+        if ((try? c.decodeIfPresent(Int.self, forKey: .version)) ?? 1) < Self.currentVersion {
+            camera = d.camera
+            showEquatorialGrid = d.showEquatorialGrid
+        }
+        version = Self.currentVersion
         // A camera saved with a bad value, or from before the horizon mode (no mode), falls back to the start view.
         if !camera.longitude.isFinite || !camera.latitude.isFinite || !(camera.degreesPerPoint > 0) { camera = d.camera }
     }
