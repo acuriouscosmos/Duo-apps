@@ -58,11 +58,6 @@ struct MosaicEditorSheet: View {
                     }
                 }
                 Section {
-                    let f = filter ?? model.defaultFilter(for: target)
-                    if let per = model.estimate(target, rig: rig, level: .clean)[f] {
-                        LabeledContent("Each panel to Clean with \(f.rawValue)", value: Scorer.formatHours(per))
-                        LabeledContent("Whole mosaic", value: Scorer.formatHours(per * Double(spec.panels)))
-                    }
                     ForEach(Array(Mosaic.shootingOrder(panels, center: center).enumerated()), id: \.element.id) { i, p in
                         PanelCoordinateRow(number: i + 1, panel: p)
                     }

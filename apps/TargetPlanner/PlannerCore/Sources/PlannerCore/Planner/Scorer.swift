@@ -67,9 +67,10 @@ public struct ScoredTarget: Sendable, Identifiable {
     public let fill: Double
     public let mosaic: Bool
     public let filter: ImagingFilter?
-    /// Hours to "Clean" with `filter` under tonight's mean sky.
+    /// The model's hours to "Clean" with `filter` under tonight's mean sky. Ranking only (brightness factor,
+    /// filter choice, ties); the app doesn't show it (Jake, 2026-12-17).
     public let cleanHours: Double?
-    /// Hours to "Clean" with every filter that passes the target's light (whole mosaic when `mosaicSpec` is set).
+    /// The model's hours with every filter that passes the target's light (ranking only, like `cleanHours`).
     public let cleanByFilter: [ImagingFilter: Double]
     /// The suggested mosaic this row is scored on (mosaics on for the rig and the target needs one).
     public var mosaicSpec: MosaicSpec? = nil
@@ -154,6 +155,7 @@ public enum Scorer {
 
         var filter: ImagingFilter?
         var clean: Double?
+        var rankHours: Double?
         var byFilter: [ImagingFilter: Double] = [:]
         if let sky = track.skyMu {
             byFilter = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
@@ -163,12 +165,13 @@ public enum Scorer {
             for f in SNRModel.candidateFilters(emission: target.haR != nil, available: options.filters) {
                 if let h = byFilter[f], clean == nil || h < clean! { filter = f; clean = h }
             }
+            rankHours = clean
         }
         var c: Double
         if target.kind.isCluster {
             c = 0.9
-        } else if let clean {
-            c = brightnessFactor(cleanHours: clean)
+        } else if let rankHours {
+            c = brightnessFactor(cleanHours: rankHours)
         } else {
             c = 0
         }
@@ -213,8 +216,8 @@ public enum Scorer {
                                          ("S", pow(s, weights.s))]
         let weakest = parts.min { $0.1 < $1.1 }!
         if weakest.1 >= 0.97 {
-            if let cleanHours, let filter, !target.kind.isCluster {
-                return "Up \(hours), \(approx(cleanHours)) to Clean with \(filter.rawValue)"
+            if let filter, !target.kind.isCluster {
+                return "Up \(hours), best with \(filter.rawValue)"
             }
             return "Up \(hours) in a good window"
         }
@@ -233,18 +236,13 @@ public enum Scorer {
             if target.isBrightnessEstimate && estimatePenalty < 1 {
                 return "Brightness is a type default, not measured; ranked lower"
             }
-            if let cleanHours, let filter {
-                return "Faint here: \(approx(cleanHours)) to Clean with \(filter.rawValue)"
+            if let phrase = target.brightnessPhrase {
+                return "Faint for this sky: \(phrase)"
             }
             return "Too faint for this sky"
         default:
             return String(format: "Seeing %.1f of 5 for a small target", track.seeing ?? 0)
         }
-    }
-
-    /// "about 2.9 hours", "under half an hour", "over 150 hours".
-    static func approx(_ h: Double) -> String {
-        h < 0.5 || h > 150 ? formatHours(h) : "about " + formatHours(h)
     }
 
     public static func formatHours(_ h: Double) -> String {

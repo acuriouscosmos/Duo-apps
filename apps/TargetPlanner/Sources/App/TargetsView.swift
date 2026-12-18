@@ -37,7 +37,8 @@ enum KindGroup: String, CaseIterable, Identifiable {
 }
 
 enum TargetSort: String, CaseIterable, Identifiable {
-    case score = "Score", transit = "Transit", hours = "Hours"
+    case score = "Score", transit = "Transit", hours = "Hours up"
+    case hydrogen = "Hydrogen-alpha", oxygen = "Oxygen III", sulfur = "Sulfur II"
     var id: String { rawValue }
 }
 
@@ -96,6 +97,9 @@ struct TargetsView: View {
         case .score: break
         case .transit: rows.sort { ($0.track.transit ?? .distantFuture) < ($1.track.transit ?? .distantFuture) }
         case .hours: rows.sort { $0.track.usableMinutes > $1.track.usableMinutes }
+        case .hydrogen: rows.sort { ($0.target.lineIntensities?.haR ?? -1) > ($1.target.lineIntensities?.haR ?? -1) }
+        case .oxygen: rows.sort { ($0.target.lineIntensities?.oiiiR ?? -1) > ($1.target.lineIntensities?.oiiiR ?? -1) }
+        case .sulfur: rows.sort { ($0.target.lineIntensities?.siiR ?? -1) > ($1.target.lineIntensities?.siiR ?? -1) }
         }
         return rows
     }

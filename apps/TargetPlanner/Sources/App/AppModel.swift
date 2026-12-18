@@ -26,17 +26,12 @@ final class AppModel {
     var timeZone: TimeZone { settings.site.timeZone }
     var rig: Rig { settings.activeRig }
 
-    /// Plans, calibration entries and hours captured outside plans. Saved on every change; a calibration
-    /// change re-scores.
+    /// Plans and hours captured outside plans. Saved on every change.
     var userLog: UserLog {
         didSet {
             guard userLog != oldValue else { return }
             try? userLog.save(to: Self.userLogURL)
-            if userLog.calibration != oldValue.calibration {
-                rescore()
-            } else {
-                Task { await publishTonight() }
-            }
+            Task { await publishTonight() }
         }
     }
     /// The active plan re-timed for tonight.
@@ -51,11 +46,9 @@ final class AppModel {
         func timing(_ entryID: UUID) -> EntryTiming? { timings.first { $0.entryID == entryID } }
     }
 
-    /// Overhead, measured SII ratios and calibration, as the estimates use them.
+    /// Mosaics and the filters in the wheel, as the ranking uses them.
     var estimateOptions: EstimateOptions {
-        EstimateOptions(framesKept: settings.framesKept, measuredSII: settings.measuredSII,
-                        calibration: Calibration.factors(userLog.calibration), mosaicRigIDs: settings.mosaicRigIDs,
-                        filters: settings.filtersInWheel)
+        EstimateOptions(mosaicRigIDs: settings.mosaicRigIDs, filters: settings.filtersInWheel)
     }
 
     // Ranking

@@ -385,8 +385,8 @@ struct FilterGoalsSheet: View {
                     } header: {
                         Text(entry.displayName)
                     } footer: {
-                        Text(entry.mosaic == nil ? "New filters start at the app's estimate for \(entry.goal.label) on this rig, rounded up to the half hour."
-                             : "Hours are totals over all panels. New filters start at the app's estimate for \(entry.goal.label) on this rig, rounded up to the half hour.")
+                        Text(entry.mosaic == nil ? "New filters start at 10 hours; set what you want."
+                             : "Hours are totals over all panels. New filters start at 10 hours; set what you want.")
                     }
                 }
             }
@@ -404,7 +404,7 @@ struct FilterGoalsSheet: View {
     }
 }
 
-/// "6.5 of about 12 hours for Clean", with a bar.
+/// "6.5 of 12 hours wanted", with a bar.
 struct ProgressLine: View {
     let logged: Double
     let goal: Double?
@@ -415,7 +415,7 @@ struct ProgressLine: View {
             if let goal, goal > 0 {
                 ProgressView(value: min(logged, goal), total: goal)
                     .tint(logged >= goal ? .green : .accentColor)
-                Text(String(format: "%.1f", logged) + " of about \(Scorer.formatHours(goal)) for \(level.label)")
+                Text(String(format: "%.1f of %.1f hours wanted", logged, goal))
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             } else {
                 Text(String(format: "%.2f hours logged", logged)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)

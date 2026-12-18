@@ -1,0 +1,82 @@
+name: Sky data
+
+# TargetPlanner sky map, Phase 0 and Phase 1 data work (plan: claude.ai/artifact/8pbUypKQDpbdzNFUY9PWnU).
+#  1. probe.py: reach the NSNS HiPS servers (GAVO mirror, simg.de), tile formats and sizes, the FITS tile
+#     pixel orientation (scored against the Finkbeiner Hα map) and NSNS-to-Finkbeiner calibration.
+#  2. measure.py: Hα, [OIII], [SII] inside every emission-type catalog target -> emission-measured.csv.
+#  3. Extra catalog sources: Green's Galactic SNRs (2024), NSNS uncatalogued objects.
+# None of these hosts is reachable from Claude's sandbox; GitHub's runners reach them.
+# Runs when this file or tools/skydata/*.py is pushed to a non-main branch, or by hand.
+on:
+  push:
+    paths: ['.github/workflows/sky-data.yml', 'tools/skydata/*.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  data:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      CACHE: /tmp/hips
+      FINK: /tmp/fink/Halpha_fwhm06_1024.fits
+      SRC: tools/catalog/sources
+      UA: "TargetPlanner-sky-data (personal iPhone app build; github.com/acuriouscosmos/Duo-apps)"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python packages
+        run: pip install --quiet numpy astropy healpy
+      - name: Tile cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/hips
+            /tmp/fink
+          key: nsns-dr0_2-tiles-v1-${{ github.run_id }}
+          restore-keys: nsns-dr0_2-tiles-v1-
+      - name: Finkbeiner Hα map
+        run: |
+          mkdir -p /tmp/fink
+          # LAMBDA's copy of Finkbeiner v1.1 (faun.rc.fas.harvard.edu serves an incomplete certificate chain).
+          [ -s "$FINK" ] || curl -sS -L --fail --max-time 600 -A "$UA" -o "$FINK" \
+            "https://lambda.gsfc.nasa.gov/data/foregrounds/fink_halpha/Halpha_fwhm06_1024.fits"
+          ls -l "$FINK"
+      - name: Probe (Phase 0)
+        working-directory: tools/skydata
+        run: python probe.py --cache "$CACHE" --finkbeiner "$FINK"
+      - name: Measure targets (Phase 1)
+        working-directory: tools/skydata
+        run: python measure.py --cache "$CACHE" --finkbeiner "$FINK"
+      - name: Extra catalog sources
+        continue-on-error: true
+        run: |
+          mkdir -p "$SRC"
+          # VizieR asu-tsv ("Page unavailable") and the CDS FTP paths (404) both failed in runs 50059379268/50066980710.
+          # Green's 2024 catalogue comes from its home page instead; Dobashi dark clouds wait for the dust layer phase.
+          rm -rf "$SRC"/vizier-*.tsv "$SRC/green" "$SRC/dobashi"
+          for base in "https://www.mrao.cam.ac.uk/surveys/snrs" "https://www.mrao.cam.ac.uk/projects/surveys/snrs"; do
+            curl -sS -L --fail --max-time 120 -A "$UA" -o "$SRC/green-2024-data.html" "$base/snrs.data.html" && break
+          done
+          # NSNS uncatalogued objects (github.com/stzie/simg.de-discoveries, directory new2).
+          mkdir -p "$SRC/nsns-discoveries"
+          curl -sS -A "$UA" "https://api.github.com/repos/stzie/simg.de-discoveries/contents/new2" \
+            | python -c "import json,sys; [print(f['download_url']) for f in json.load(sys.stdin) if f.get('download_url')]" \
+            | while read -r u; do curl -sS -L --max-time 60 -o "$SRC/nsns-discoveries/$(basename "$u")" "$u"; done
+          for f in "$SRC"/green-2024-data.html "$SRC"/nsns-discoveries/*; do
+            [ -f "$f" ] && echo "$(wc -l < "$f") lines  $f"
+          done
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/skydata/out "$SRC" || true
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "TargetPlanner: sky data report, emission measurements, extra catalog sources [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done

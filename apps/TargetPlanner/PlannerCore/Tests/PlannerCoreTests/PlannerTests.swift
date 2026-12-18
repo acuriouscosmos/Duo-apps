@@ -9,11 +9,9 @@ import Testing
 
     @Test func siiFirstMatchWins() {
         let crescent = Self.target("NGC6888", kind: .emission, ha: 300)
-        // Published value first, then the user's measurement overrides it.
+        // Without survey data, the published value.
         #expect(SIIRatio.resolve(crescent).source == .literature)
         #expect(abs(SIIRatio.resolve(crescent).ratio - 0.15) < 1e-9)
-        let mine = SIIRatio.resolve(crescent, measured: ["NGC6888": 0.42])
-        #expect(mine.source == .measured && mine.ratio == 0.42)
         // An alias finds the published value (Simeis 147 is Sh2-240).
         #expect(SIIRatio.resolve(Self.target("X1", kind: .emission, ha: 120, aliases: ["Sh2-240"])).source == .literature)
         // Class defaults.
@@ -24,12 +22,33 @@ import Testing
         #expect(SIIRatio.typeDefault(Self.target("NGC2359", kind: .emission, ha: 300)) == 0.3)
     }
 
+    @Test func surveySIIComesBeforeLiterature() {
+        func crescent(sii: Double, siiSNR: Double, haSNR: Double = 40) -> Target {
+            Target(id: "NGC6888", kind: .emission, raDeg: 303, decDeg: 38.4, majArcmin: 20, haR: 150,
+                   oiiiRatio: 0.3, confidence: "measured",
+                   survey: SurveyEmission(source: .nsns, haR: 150, oiiiR: 40, siiR: sii, haSNR: haSNR,
+                                          oiiiSNR: 12, siiSNR: siiSNR))
+        }
+        // Survey well measured: it wins over the published 0.15 (Jake, 2026-12-17).
+        let measured = SIIRatio.resolve(crescent(sii: 30, siiSNR: 10))
+        #expect(measured.source == .survey)
+        #expect(abs(measured.ratio - 0.2 * SurveyEmission.siiCalibration) < 1e-9)
+        // Weak [SII] or weak Hα: back to the published value.
+        #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 2)).source == .literature)
+        #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 10, haSNR: 4)).source == .literature)
+        // Finkbeiner has no [SII].
+        let south = Target(id: "G9", kind: .snr, raDeg: 120, decDeg: -40, majArcmin: 60, haR: 20,
+                           survey: SurveyEmission(source: .finkbeiner, haR: 20))
+        #expect(SIIRatio.resolve(south).source == .typeDefault)
+        #expect(south.survey?.oiiiRatio == nil)
+    }
+
     @Test func siiRichTargetsFavourD2More() throws {
         let snr = Self.target("G2", kind: .snr, ha: 120)
-        let plain = EstimateOptions()
-        let rich = EstimateOptions(measuredSII: ["G2": 1.5])
-        let a = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: snr, skyMu: 18.7, options: plain)
-        let b = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: snr, skyMu: 18.7, options: rich)
+        let rich = Target(id: "G2", kind: .snr, raDeg: 0, decDeg: 40, majArcmin: 20, haR: 120, oiiiRatio: 0.3,
+                          survey: SurveyEmission(source: .nsns, haR: 120, siiR: 180, haSNR: 40, siiSNR: 20))   // SII/Hα 1.5
+        let a = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: snr, skyMu: 18.7, options: EstimateOptions())
+        let b = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: rich, skyMu: 18.7, options: EstimateOptions())
         #expect(try #require(b[.d2]) < (try #require(a[.d2])))
         #expect(b[.d1] == a[.d1])
         #expect(Set(a.keys) == [.d1, .d2, .uvIRCut, .lQuad])
@@ -44,32 +63,53 @@ import Testing
         #expect(abs(spec - 2.90783) < 0.01)          // the default is still the spec's reference row
     }
 
-    /// Spec, Phase 4: three calibration entries for one rig and filter family change that family's
-    /// estimates and remove the "uncalibrated" label.
-    @Test func threeEntriesCalibrate() throws {
-        func entry(_ hours: Double, _ model: Double, filter: ImagingFilter = .d1) -> CalibrationEntry {
-            CalibrationEntry(date: .now, targetID: "T", targetName: "T", rigID: "FRA400", filter: filter, hours: hours,
-                             level: .clean, modelHours: model)
+    /// The ranking model uses the typical (median) brightness (Jake, 2026-12-17).
+    @Test func typicalBrightness() throws {
+        func survey(mean: Double, median: Double) -> SurveyEmission {
+            SurveyEmission(source: .nsns, haR: mean, siiR: mean * 0.7, haSNR: 1000, siiSNR: 500, haMedianR: median)
         }
-        let nb = CalibrationFamily(rigID: "FRA400", narrowband: true)
-        var log = [entry(4, 2), entry(8, 4)]
-        #expect(Calibration.factors(log).isEmpty)
-        #expect(try #require(Calibration.fit(log, family: nb)).isCalibrated == false)
-        log.append(entry(2, 1))
-        log.append(entry(1, 1, filter: .lQuad))      // broadband: its own family
-        let fit = try #require(Calibration.fit(log, family: nb))
-        #expect(fit.isCalibrated && fit.count == 3)
-        #expect(abs(fit.k - 2) < 1e-9 && abs(fit.spread - 1) < 1e-9)
-        let options = EstimateOptions(calibration: Calibration.factors(log))
-        #expect(options.isCalibrated(rigID: "FRA400", filter: .d2))
-        #expect(!options.isCalibrated(rigID: "FRA400", filter: .lQuad))
-        #expect(!options.isCalibrated(rigID: "RC6", filter: .d1))
+        // A large, faint, filamentary remnant: the median, not 40% of the mean, sets the hours.
+        let faint = Target(id: "S", kind: .snr, raDeg: 85, decDeg: 28, majArcmin: 180, haR: 16, oiiiRatio: 0.17,
+                           confidence: "measured", survey: survey(mean: 16, median: 13.6))
+        #expect(faint.typicalHaR == 13.6)
+        let sig = faint.signal(options: EstimateOptions())
+        #expect(sig.typical && sig.haR == 13.6 && sig.elementArcsec == nil)
+        // What the app shows: outline means with their sources.
+        let l = try #require(faint.lineIntensities)
+        #expect(l.haR == 16 && l.haSource == .survey && l.siiSource == .survey && abs(l.siiR - 16 * 0.7) < 1e-9)
+        #expect(faint.brightnessPhrase == "hydrogen-alpha 16 rayleighs (survey)")
+        let h = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: faint, skyMu: 18.7, options: EstimateOptions())
+        let clean = try #require(h[.d1])
+        #expect(clean > 35 && clean < 70, "clean \(clean)")
+        let deep = try #require(SNRModel.hoursByFilter(level: .deep, rig: .fra400, target: faint, skyMu: 18.7,
+                                                       options: EstimateOptions())[.d1])
+        #expect(abs(deep / clean - 4) < 0.05)
+        // Catalog-only targets: the mean scaled by the survey's typical median-to-mean ratio.
+        #expect(Self.target("X", kind: .emission, ha: 100).typicalHaR == 100 * SNRModel.typicalOverMean)
+    }
 
-        let t = Self.target("Sh2-9", kind: .emission, ha: 300)
-        let before = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: t, skyMu: 18.7, options: EstimateOptions())
-        let after = SNRModel.hoursByFilter(level: .clean, rig: .fra400, target: t, skyMu: 18.7, options: options)
-        #expect(abs(try #require(after[.d1]) / (try #require(before[.d1])) - 2) < 1e-9)
-        #expect(after[.lQuad] == before[.lQuad])
+    /// Calibration and own SII measurements were removed (Jake, 2026-12-17): files saved by older builds
+    /// still load, and their entries are dropped.
+    @Test func olderFilesStillLoad() throws {
+        let log = #"{"plans":[],"calibration":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"targetID":"T","targetName":"T","rigID":"FRA400","filter":"D1","hours":4,"level":"clean","modelHours":2}],"manualHours":{"NGC7000":2.5}}"#
+        let decoded = try JSONDecoder().decode(UserLog.self, from: Data(log.utf8))
+        #expect(decoded.manualHours["NGC7000"] == 2.5)
+        let settings = #"{"framesKept":0.9,"faintStructureR":40,"meridianFlipLoss":false,"measuredSII":{"NGC6888":0.4}}"#
+        #expect(try JSONDecoder().decode(PlannerSettings.self, from: Data(settings.utf8)).meridianFlipLoss == false)
+        #expect(decoded.results.isEmpty)
+    }
+
+    /// Integration results (Jake, 2026-12-17): stored with target, rig, filter and hours; CSV for export.
+    @Test func integrationResultsRoundTrip() throws {
+        var log = UserLog()
+        let day = Date(timeIntervalSince1970: 1_797_000_000)
+        log.results.append(IntegrationResult(date: day, targetID: "Sh2-240", targetName: "Sh2-240", rigID: "FRA400",
+                                             filter: .d1, snrDB: 31.25, hours: 50, note: "300 s, gain 100"))
+        let back = try JSONDecoder().decode(UserLog.self, from: JSONEncoder().encode(log))
+        #expect(back == log)
+        let csv = log.resultsCSV.split(separator: "\n")
+        #expect(csv.count == 2 && csv[0] == "date,target,name,rig,filter,snr_db,hours,note")
+        #expect(csv[1].hasSuffix(",FRA400,D1,31.25,50.00,\"300 s, gain 100\""), "\(csv[1])")
     }
 }
 
