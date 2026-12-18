@@ -17,10 +17,13 @@ dated NOTES.md entry and an update here.
   about 700 MB, first download goes to order 4 and order 5 comes by region; (3) line-ratio filters, frame scores,
   custom targets from a pin and the discovery list stay out; (4) order: phases A–E, then audit packages 5–8, then F, G.
 - Earlier, still in force: tiles fetched on demand from CDS/simg.de/GAVO and cached; DSS2 colour (default) and
-  Pan-STARRS colour; Planck dust + LDN outlines; native Metal; equatorial north-up default with an alt-az toggle; HOO
+  Pan-STARRS colour; Planck dust + LDN outlines; native Metal; HOO
   default palette, each line has a switch and there is one Brightness slider; HYG stars to magnitude 9.
 - Nothing is bundled but stars and constellation lines. The base pack (orders 0–2) downloads on first open of the
   Map tab; region packs once on first use; order 6, photos and dust on demand.
+- Jake, 2026-12-18 (on build 144): horizon mode (alt-az, zenith up) is the default, "much easier for me to control";
+  equatorial (north up) stays as the View switch. Meridian, compass points (spelled out), ground and horizon line,
+  and switchable alt-az and equatorial grids came forward from Phase G into the Phase B PR.
 - Stereographic projection only; no map rotation (north or zenith up). Inner display: full-window map across the
   hinge, a panel takes the other half only while something is selected. The tap rule lives in PlannerCore.
 
@@ -67,7 +70,15 @@ What exists now (details and decisions in NOTES.md, "Sky map Phase B"):
   by AppModel), `SkyMapView` (MTKView + gestures, flick), `SkyMapScreen` (Map tab; one map view under every layout;
   inner display splits on the hinge only while Layers is open; compact uses a sheet), `MapDiagnosticsCanvas`.
 - Settings: Debug, "Map alignment diagnostic"; About, "Sky map credits" (SKY-CREDITS.md).
-- Screenshot scenes: `-skymapScene whole | nan | nan-diag | orion`; `apps/TargetPlanner/sim_scenes.txt`.
+- Horizon mode (pulled forward from G on Jake's ask): `SkyCamera.mode` (horizon or equatorial; centre is azimuth and
+  altitude or J2000 right ascension and declination; every solve takes a `SkyViewpoint`), `SkyViewpoint` (site + map
+  time → J2000-to-horizon matrix with precession, no refraction; `mapTime` = now from sunset to sunrise, else the
+  middle of tonight's dark window), `SkyGrid` steps, `Compass` words. A Phase B `skymap.json` (no camera mode) resets
+  to the start view (facing south, 35° up). App: one full-screen overlay pass (`overlayFragment`) draws ground,
+  horizon profile (Settings, Site; shaded band and orange line), horizon line, meridian and both grids per pixel;
+  `MapLabelsCanvas` writes North/East/South/West. Readout: azimuth, altitude, J2000 centre, field and map time.
+- Screenshot scenes: `-skymapScene whole | nan | nan-diag | orion | south | south-grids | east`;
+  `apps/TargetPlanner/sim_scenes.txt`.
 - Display stretch (rayleighs, black/white/soft): hydrogen-alpha 2/800/8, oxygen and sulfur 0.5/80/3, tuned on the
   base pack in Cygnus and Orion. Phase C replaces the fixed values with the Brightness slider.
 
@@ -81,7 +92,8 @@ Brightness replace `stretch` and `hoo`). On-demand order 6 needs a cache folder 
 host rules in the framework. Tune `TileSelector.pixelRule` on the Duo.
 
 ## Phases D to G
-See the framework's "Phases" table. Notes: Phase D carries the audit's gate (outlines line up with nebulae); Phase F
+See the framework's "Phases" table. Phase G already has horizon mode, the horizon profile, the meridian and the map
+time rule (above); left for G: the altitude 30° line, the time scrubber across tonight and the Moon. Notes: Phase D carries the audit's gate (outlines line up with nebulae); Phase F
 absorbs audit B17 (true mosaic frames); Dobashi joins E only if a source is reachable from CI.
 
 ## Working constraints

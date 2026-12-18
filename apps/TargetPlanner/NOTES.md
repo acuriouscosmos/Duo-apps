@@ -290,3 +290,15 @@ inner display stays blank. Run 142's scenes looked right: whole sky with the Cyg
 Nebula centred at 20h 59m +44° 18′ with the Pelican to its right and no seams under the order-2 tile borders, Orion
 with the Lambda Orionis ring above, Barnard's Loop and the Rosette to the east (left). Copies in the project files,
 `sky-map/phase-b/`.
+**Horizon mode on the same PR** (Jake on build 144, 2026-12-18: "change to alt az, much easier for me to control",
+plus meridian, cardinal points, toggleable equatorial and alt-az grids, ground/horizon line). Horizon (zenith up) is
+the default and equatorial (north up) a View switch in Layers; this pulls part of framework Phase G forward (no
+decision needed: the framework already says "north, or the zenith, stays up"). The camera keeps its centre in its own
+frame (azimuth/altitude or J2000), so the pan solve is unchanged apart from doing the rotation step in that frame;
+azimuth enters the basis negated so growing azimuth is to the right. Map time follows the framework rule (now from
+sunset to sunrise, else the middle of tonight's dark window) and refreshes every 30 s, so at night the sky drifts
+under a fixed azimuth/altitude like a planetarium. Lines are one full-screen fragment pass (angular distance per
+pixel ÷ the stereographic angle per pixel, (1 + z)/(2k)); your 36-point horizon profile goes to the shader as 360
+per-degree altitudes. Ground is geometric (no refraction). Fine azimuth and right ascension lines stop 10° from the
+zenith/pole; 15° multiples continue. Tests: horizon frame vs HorizonMath with precession (< 0.4″), zenith up and
+azimuth right, mode switch keeps the centre, horizon pan bound, map time, grid steps, compass words.
