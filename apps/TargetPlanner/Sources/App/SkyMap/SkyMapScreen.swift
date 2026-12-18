@@ -4,12 +4,16 @@ import UIKit
 
 /// The Map tab. One map view stays in place under every layout, so folding never rebuilds it and the sky does not
 /// jump: the camera (centre and degrees per point) lives in the model and only the visible area changes.
-/// Inner display: full-window map across the hinge; with the panel open the map takes the first half and the panel
-/// the second, split on the hinge. Outer display and book posture: full-screen map, panel as a bottom sheet.
+/// Inner display: full-window map across the hinge; with the panel open (Layers, Search or a selected target's card)
+/// the map takes the first half and the panel the second, split on the hinge. Outer display and book posture:
+/// full-screen map, panel as a bottom sheet.
 struct SkyMapScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontal
-    @State private var showPanel = false
+    @State private var panel: MapPanelKind?
+
+    /// The panel shows Layers or Search when asked for, otherwise the selected target's card.
+    private var showPanel: Bool { panel != nil || model.skyMap.selectedID != nil }
 
     var body: some View {
         let map = model.skyMap
@@ -33,6 +37,10 @@ struct SkyMapScreen: View {
                 SkyMapView(map: map)
                     .frame(width: mapFrame.width, height: mapFrame.height)
                     .offset(x: mapFrame.minX, y: mapFrame.minY)
+                MapOverlayCanvas()
+                    .frame(width: mapFrame.width, height: mapFrame.height)
+                    .offset(x: mapFrame.minX, y: mapFrame.minY)
+                    .allowsHitTesting(false)
                 if map.settings.showGround {
                     MapLabelsCanvas(map: map)
                         .frame(width: mapFrame.width, height: mapFrame.height)
@@ -45,12 +53,12 @@ struct SkyMapScreen: View {
                         .offset(x: mapFrame.minX, y: mapFrame.minY)
                         .allowsHitTesting(false)
                 }
-                MapControls(map: map, showPanel: $showPanel)
+                MapControls(map: map, panel: $panel)
                     .padding(controls)
                     .frame(width: mapFrame.width, height: mapFrame.height)
                     .offset(x: mapFrame.minX, y: mapFrame.minY)
                 if split {
-                    NavigationStack { MapPanel(map: map, showPanel: $showPanel) }
+                    panelContent(map)
                         .padding(EdgeInsets(top: landscape ? insets.top : 0, leading: 0, bottom: insets.bottom,
                                             trailing: insets.trailing))
                         .frame(width: panelFrame.width, height: panelFrame.height)
@@ -60,14 +68,26 @@ struct SkyMapScreen: View {
             }
             .frame(width: full.width, height: full.height, alignment: .topLeading)
             .offset(x: -insets.leading, y: -insets.top)
+            // A new selection stays in sight: the hinge split halves the map, and on the outer display the card's
+            // sheet covers the lower part.
+            .onChange(of: map.selectedID) {
+                guard let id = map.selectedID, let t = model.target(id) else { return }
+                map.keepVisible(t, size: SIMD2(Double(mapFrame.width), Double(mapFrame.height)),
+                                visibleHeight: horizontal == .regular ? 1 : 0.55)
+            }
         }
         .background(Color.black)
-        .sheet(isPresented: Binding(get: { showPanel && horizontal != .regular }, set: { showPanel = $0 })) {
-            NavigationStack { MapPanel(map: map, showPanel: $showPanel) }
+        .sheet(isPresented: Binding(get: { showPanel && horizontal != .regular },
+                                    set: { if !$0 { closePanel() } })) {
+            panelContent(map)
                 .presentationDetents([.fraction(0.4), .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.4)))
         }
         .task { await map.start() }
+        .onAppear {
+            let app = model
+            map.tapHandler = { [weak app] p in app?.mapTapped(at: p) }
+        }
         .task {
             // Map time and site: now at night, otherwise the middle of tonight's dark window.
             while !Task.isCancelled {
@@ -80,6 +100,30 @@ struct SkyMapScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             map.engine?.memoryWarning()
         }
+    }
+
+    /// Layers or Search when open, otherwise the selected target's card. Each kind (and each target) gets its own
+    /// navigation stack, so a page opened from one card does not stay pushed under the next.
+    @ViewBuilder
+    private func panelContent(_ map: SkyMapModel) -> some View {
+        NavigationStack {
+            switch panel {
+            case .layers:
+                MapPanel(map: map, done: { panel = nil })
+            case .search:
+                MapSearchPanel(done: { panel = nil })
+            case nil:
+                if let id = map.selectedID {
+                    MapSelectionPanel(id: id, close: { map.selectedID = nil })
+                }
+            }
+        }
+        .id(panel.map { "\($0)" } ?? map.selectedID ?? "none")
+    }
+
+    private func closePanel() {
+        panel = nil
+        model.skyMap.selectedID = nil
     }
 
     private func refreshViewpoint() {
@@ -99,10 +143,12 @@ struct SkyMapScreen: View {
     }
 }
 
-/// Centre readout (tap to copy), field width, pack status and the panel button.
+enum MapPanelKind: Hashable { case layers, search }
+
+/// Centre readout (tap to copy), field width, pack status, Search and Layers.
 struct MapControls: View {
     let map: SkyMapModel
-    @Binding var showPanel: Bool
+    @Binding var panel: MapPanelKind?
     @State private var copied = false
 
     var body: some View {
@@ -141,14 +187,24 @@ struct MapControls: View {
                     PackStatusBadge(map: map)
                 }
                 Spacer(minLength: 0)
-                Button {
-                    showPanel.toggle()
-                } label: {
-                    Label("Layers", systemImage: "square.3.layers.3d")
-                        .padding(10)
-                        .background(.ultraThinMaterial, in: Capsule())
+                VStack(alignment: .trailing, spacing: 8) {
+                    Button {
+                        panel = panel == .search ? nil : .search
+                    } label: {
+                        Label("Search", systemImage: "magnifyingglass")
+                            .padding(10)
+                            .background(.ultraThinMaterial, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        panel = panel == .layers ? nil : .layers
+                    } label: {
+                        Label("Layers", systemImage: "square.3.layers.3d")
+                            .padding(10)
+                            .background(.ultraThinMaterial, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -248,10 +304,11 @@ struct DetailOfferCard: View {
     private func mb(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
 }
 
-/// Layers and status: view, line switches and Brightness, lines, tiles and storage. Phase D adds the targets picker.
+/// Layers and status: view, line switches and Brightness, targets, lines, tiles and storage.
 struct MapPanel: View {
+    @Environment(AppModel.self) private var model
     @Bindable var map: SkyMapModel
-    @Binding var showPanel: Bool
+    let done: () -> Void
 
     var body: some View {
         List {
@@ -286,8 +343,30 @@ struct MapPanel: View {
             } footer: {
                 Text(EmissionDisplay.paletteDescription(map.settings.lines))
             }
+            Section {
+                Picker("Targets", selection: $map.settings.targetSet) {
+                    Text("Off").tag(MapTargetSet.off)
+                    Text("Tonight's best").tag(MapTargetSet.tonightsBest)
+                    Text("All").tag(MapTargetSet.all)
+                }
+                .pickerStyle(.segmented)
+                if map.settings.targetSet == .all {
+                    ForEach(KindGroup.allCases) { group in
+                        Toggle(isOn: kindBinding(group)) {
+                            Label { Text(group.rawValue) } icon: { KindIcon(kind: group.iconKind) }
+                        }
+                    }
+                }
+            } header: {
+                Text("Targets")
+            } footer: {
+                Text(targetsFooter)
+            }
             Section("Layers") {
                 Toggle("Stars (to magnitude 9)", isOn: $map.settings.showStars)
+                Toggle("Star names", isOn: $map.settings.showStarNames)
+                    .disabled(!map.settings.showStars)
+                Toggle("Constellation lines", isOn: $map.settings.showConstellations)
             }
             Section {
                 Toggle("Ground, horizon and compass points", isOn: $map.settings.showGround)
@@ -320,9 +399,27 @@ struct MapPanel: View {
         .navigationTitle("Map")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { showPanel = false }
+                Button("Done", action: done)
             }
         }
+    }
+
+    private var targetsFooter: String {
+        let always = "The selected target (yellow) and your active plan's targets (green) always show; targets below the horizon hide while the ground is on."
+        switch map.settings.targetSet {
+        case .off: return always
+        case .tonightsBest: return "The top \(MapOverlay.bestCount) on the Targets list for \(model.rig.id). " + always
+        case .all: return "Every target at least \(Int(MapOverlay.minimumOutlinePoints)) points across at this zoom, of the kinds below; zoom in for smaller ones. Dashed circles have no catalog angle. " + always
+        }
+    }
+
+    /// One switch per Targets-list kind group.
+    private func kindBinding(_ group: KindGroup) -> Binding<Bool> {
+        let kinds = Set(TargetKind.allCases.filter { KindGroup.of($0) == group })
+        return Binding(get: { !map.settings.targetKinds.isDisjoint(with: kinds) },
+                       set: { on in
+                           if on { map.settings.targetKinds.formUnion(kinds) } else { map.settings.targetKinds.subtract(kinds) }
+                       })
     }
 
     private var statusText: String {

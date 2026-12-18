@@ -557,7 +557,10 @@ final class AppModel {
     func appBecameActive() async {
         writeDailyBackup()
         recomputeAstronomy()
-        if settings.notificationsOn { await Notifier.requestAuthorization() }
+        // Screenshot scenes (-skymapScene) skip the permission prompt, which would cover the map.
+        if settings.notificationsOn, UserDefaults.standard.string(forKey: "skymapScene") == nil {
+            await Notifier.requestAuthorization()
+        }
         scheduleBackgroundRefresh()
         let rain = await refreshPrecipitation(force: false)
         let fetched = await refresh(.foreground, quietWhenRefused: true)

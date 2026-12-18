@@ -9,7 +9,8 @@ dated NOTES.md entry and an update here.
 ## Where things stand
 - Merged: PRs 8 and 9 (sky Phase 0/1, audit 0–2), PR 10 (audit 3–4, build 135.1).
 - Merged: PR 11 (Phase A, tile data; release published), PR 12 (Phase B, map foundation + horizon mode).
-- PR 13: north-facing start view. PR 14: Phase C (detail and layers), built on 13. Next: Phase D.
+- Merged: PR 13 (north-facing start view), PR 14 (Phase C, detail and layers).
+- PR 15: Phase D (targets on the map). Next: Phase E (photo and dust).
 
 ## Decisions in force (don't re-ask)
 - Jake, 2026-12-17 (framework "Answers"): (1) publish the re-tiled NSNS packs as a public GitHub release on Duo-apps
@@ -89,7 +90,7 @@ What exists now (details and decisions in NOTES.md, "Sky map Phase B"):
 - Display stretch (rayleighs, black/white/soft) at mid Brightness: hydrogen-alpha 2/800/8, oxygen and sulfur 0.5/80/3, tuned on the
   base pack in Cygnus and Orion. Now `EmissionDisplay.base`; Phase C scales them with Brightness.
 
-## Phase C — detail and layers (PR 14)
+## Phase C — detail and layers (PR 14, merged)
 What exists now (details in NOTES.md, "Sky map Phase C"):
 - PlannerCore `Sky/SkyDetail.swift`: `PackCoverage` (deepest pack order on the phone per order-1 region; survey
   footprint at order 3), `DetailPlan` (detail = first-download region files, orders 3–4; fine = order-5 files; queue
@@ -108,10 +109,34 @@ What exists now (details in NOTES.md, "Sky map Phase C"):
   region under the camera.
 - Left to tune on the Duo: `TileSelector.pixelRule` (1.5) and the Brightness range.
 
-## Phase D — targets on the map (next)
-Framework "Phases" row D and the audit's gate (outlines line up with nebulae). Start from `MapOverlay`/`MapHitTest`
-(not yet written), `SkyMapScreen` (panel and the hinge split already work), `MapLabelsCanvas` (labels drawn in the
-same pass as the map).
+## Phase D — targets on the map (PR 15)
+What exists now (details in NOTES.md, "Sky map Phase D"):
+- PlannerCore `Sky/MapOverlay.swift`: `MapTargetSet` (off, tonightsBest, all), `MapTargetTier` (selected, planned,
+  ranked, other), `MapTargetIndex` (catalog vectors, largest first), `MapOverlay.candidates` (selected and active plan
+  always; top 40 ranked; All = at least 24 points across, of `SkyMapSettings.targetKinds`, dark nebulae off by
+  default; below the horizon hidden while the ground is on, except the selection; at most 300), `MapOverlay.outline`
+  (ellipse on the tangent plane at the position angle, north through east; dashed circle at the major diameter without
+  one), `MapOverlay.build` → `OverlayFrame` (items, label rects, star labels, constellation lines in screen points;
+  labels greedy without overlap: selected, planned, rank, star names, then the rest by size; 60 names at most),
+  `MapOverlay.lines` (great circles, broken behind the view), `NamedStar`, `ConstellationLines`, `MapHitTest` (label
+  or marker within 22 points nearest first, then the smallest containing outline; repeat taps cycle; empty sky
+  clears), `SkyCamera.showing(_:)` (a third of the narrow side, 1° to 60°). Tests: `MapOverlayTests`.
+- `SkyMapSettings` gains `targetSet`, `targetKinds` (stored by name), `showConstellations`, `showStarNames`
+  (fixture `saved/skymap-d.json`).
+- Bundled: `Resources/Sky/sky-star-names.json` (144 HYG proper names to magnitude 3; `tools/skymap/stars.py`).
+- App: `AppModel+SkyMap.swift` (overlay input from rows, the active plan and the catalog; `mapTapped`, `showOnMap`),
+  `MapOverlayCanvas` (SwiftUI Canvas over the Metal view; the frame is built in the renderer with the same PlannerCore
+  call the tap uses), `MapSelectionPanel` (card: name, kind, line summary, reason, coordinates with J2000/JNow and copy
+  buttons, Open page, Plan as mosaic), `MapSearchPanel`, Layers "Targets" section, single-tap recogniser (waits for
+  the double tap), `SkyMapModel.selectedID`/`keepVisible`/`show`, Show on map on the target page
+  (`openMapRequest` switches tabs).
+- Scenes: `nan-targets`, `orion-targets`, `veil-select` (ground off so the run time does not hide targets).
+- Not built: Frame on the card (Phase F); favourites (the app has none). Left to tune on the Duo: label density
+  (60), the 24-point rule, label width estimate (6.6 points a character, caption font).
+
+## Phase E — photo and dust (next)
+Framework "Phases" row E. The Layers panel's Photo and Dust rows go in `MapPanel` beside "Layers"; LDN outlines can
+reuse `MapOverlay` (dark nebulae are already a kind, off by default in All until the dust layer lands).
 
 ## Phases E to G
 See the framework's "Phases" table. Phase G already has horizon mode, the horizon profile, the meridian and the map

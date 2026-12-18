@@ -325,3 +325,34 @@ the same area in SHO at 6°, the eastern Veil at 2° in HOO and oxygen alone; th
 size. Copies in the project files, `sky-map/phase-c/`.
 Run 153 (TestFlight 153.2; attempt 1 got no Mac runner): `veil-diag` shows order 6 with 23 of 23 tiles from the
 survey in the simulator, so the GAVO fetch, PNG decode and lookup-table remap work end to end.
+
+## 2026-12-18 — Sky map Phase D: targets on the map (PR 15; framework row D)
+Built from SKYMAP.md "Phase D" and the framework's "Interaction model"; what exists is listed in SKYMAP.md "Phase D".
+**Choices**: the overlay is a SwiftUI Canvas over the Metal view (as the compass labels), built per frame by
+`MapOverlay.build` from plain values; the tap rebuilds the same frame from the same call, so what is drawn is what
+can be tapped. Measured on the sandbox (release, Linux x86): 2 ms a frame with All on the real catalog at 10–20°
+fields, 94 outlines, 60 names. "Centre marker" in the tap rule is read as the small circle drawn for targets under
+12 points across (big outlines have no marker; their names are labels). Big outlines (over 120 points, or running
+off screen) carry their name inside at the centre. Star names come after selected, planned and ranked names but
+before the rest of All, so the bright stars stay named in a crowded field. Below the horizon hides while the ground
+is on (the selection stays). A new selection that the hinge split or the outer display's card sheet would hide is
+re-centred at the same zoom. Map labels use the common name when there is one. The card copies right ascension and
+declination separately (J2000 or JNow), in the target page's format. Favourites don't exist in the app, so
+"always drawn" is the selection and the active plan.
+**Local tests**: Swift 6.1 scratch package (Phase B recipe; Phase C note on skipped files): 56 sky and overlay tests
+pass. The resource tests read `Resources/Sky` four levels above the test file, so the scratch package needs
+`/tmp/Resources` linked to the repo's Resources folder.
+**CI** (run 155 attempt 2 on PR 15; attempt 1 got no Mac runner): 228 PlannerCore tests pass on the Mac runner; the
+simulator build has no warnings in the new files. Scenes showed the notification prompt over the map and a card that
+read "Target not found" because it was drawn before the catalog loaded (the target lookup isn't observed); scenes now
+skip the prompt, the card waits for the catalog, and `nan-select` draws the North America Nebula alone to check its
+outline. All at 12° in Cygnus is busy with Lynds bright nebula circles (dashed: no catalog angle); Tonight's best is
+the default.
+Run 156 (TestFlight 156.1): the scenes line up. The North America Nebula's outline (catalog 120′ × 30′, survey-fit
+angle 168°) sits on the nebula, though thinner than it looks; the Eastern Veil's ellipse lies along its filament;
+in Orion the Horsehead region's ellipse runs down IC 434 beside Alnitak and the Orion Nebula's sits on M42, with the
+belt stars named. Copies in the project files, `sky-map/phase-d/`. After it: labels use the catalog name where the
+common name is a shared description ("Supernova remnant", "Uncatalogued … region": 393 rows), named targets are
+labelled before larger unnamed ones in the same tier (the Pelican lost its label to Lynds circles in Cygnus), and
+constellations are spelled out (`Constellation.name`, 88 IAU names plus Se1/Se2 for Serpens Caput and Cauda) on the
+card and the target page.
