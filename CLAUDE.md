@@ -16,7 +16,7 @@ where the phone can reach it: this file (canonical) and the claude.ai project do
   `capabilities` to enable on every ID.
 - `scripts/sim_screenshot.sh` — iPhone Duo simulator screenshot when the runner's Xcode has one
 - `.github/workflows/build.yml` — `plan` job picks the apps: every `apps/<Name>` folder the push/PR
-  touched (all apps if `.github/workflows/` or `scripts/` changed; docs-only pushes build nothing);
+  touched (all apps if `build.yml` or `scripts/` changed; other workflows and docs-only pushes build nothing);
   manual run builds the `app` input. Then a matrix `build` job per app on runner `xcode-27`:
   logic tests → unsigned simulator build → TestFlight upload on push to main / manual run.
 - `apps/<Name>/LogicTests/` (optional) — `main.swift` + `sources.txt` (app files it needs). CI compiles
@@ -68,17 +68,20 @@ A new app folder needs its own app record in App Store Connect (can't be created
   phone coupons); kept as a reference. Details: `apps/CouponClip/NOTES.md`.
 - **TargetPlanner** (`io.github.acuriouscosmos.TargetPlanner` + `.Widgets`; ASC name "Target Planner Astro";
   started 2026-12-12) — deep-sky target planner. Spec https://claude.ai/artifact/8F8xkNYfwJAiDRgFuMMhoQ ; build plan
-  https://claude.ai/artifact/DykLXFaehB1xQYw2q6SfVA ; sky map plan https://claude.ai/artifact/8pbUypKQDpbdzNFUY9PWnU .
+  https://claude.ai/artifact/DykLXFaehB1xQYw2q6SfVA ; sky map plan https://claude.ai/artifact/8pbUypKQDpbdzNFUY9PWnU ;
+  sky map framework (phases A–G, supersedes the plan's build sections) https://claude.ai/artifact/QGoW2L3XF1AaTYF27zSM8B .
   **Full history and technical notes: `apps/TargetPlanner/NOTES.md`** (read the relevant entry before touching a
-  feature). Sky map Phase 2 handoff: `apps/TargetPlanner/SKYMAP-PHASE2.md`.
-  Current state (2026-12-18): spec phases, sky map Phase 0/1 and audit packages 0–2 merged (PRs 2–9). PR 10 =
-  packages 3 (brightness presentation) and 4 (tonight in time); next: sky map Phase 2, then packages 5–8.
+  feature). Sky map handoff, one section per phase: `apps/TargetPlanner/SKYMAP.md`.
+  Current state (2026-12-18): spec phases, sky map Phase 0/1 and audit packages 0–4 merged (PRs 2–10). Sky map
+  Phase A (tile data: `sky-tiles` workflow, packs on a GitHub release) on its own PR; next: phases B–E, then audit
+  packages 5–8, then F, G (Jake's order).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure → build → review table).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
   - Network hosts: Astrospheric v2 GetForecastData (key in Keychain), api.weather.gov (rain, US only), HiPS survey
-    servers for on-demand sky tiles (CDS, simg.de/GAVO). The sandbox can't reach any of them, nor HEASARC/USNO:
-    data jobs run as GitHub Actions workflows (`catalog-sources`, `sky-data`, `nws-sample`).
+    servers for on-demand sky tiles (CDS, simg.de/GAVO), GitHub release downloads (sky tile packs). The sandbox can't
+    reach the survey hosts, HEASARC or USNO: data jobs run as GitHub Actions workflows (`catalog-sources`, `sky-data`,
+    `sky-tiles`, `nws-sample`).
   - App and widget share data through a keychain access group (no App Groups, see Signing).
   - One PR per phase; Jake merges. TestFlight = manual `build.yml` run on the branch.
   - No hour estimates in the UI (Jake, 2026-12-17); the SNR model only ranks and picks a filter. Jake's own image

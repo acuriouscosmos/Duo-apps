@@ -6,7 +6,8 @@ name: Sky tiles
 #             on-demand survey properties (ubuntu), ImageIO decode check (Mac), report committed to the branch.
 #             Also runs on a push of the probe's own files to a non-main branch.
 #   build   - one shard per order-1 pixel in coverage (six at a time, four connections each) plus the base pack;
-#             each uploads its packs as an artifact; a last job writes the manifest and PACKS.md. A failed shard is
+#             each uploads its packs as an artifact (one folder per codec:level variant, all from one crawl); a last
+#             job writes the manifest and PACKS.md for the chosen variant. A failed shard is
 #             retried with "Re-run failed jobs", which keeps the shards that finished.
 #   publish - takes the packs from a build run (from_run), writes manifest.json and LICENSE-NSNS.txt, and creates
 #             the public release. Jake approved publishing once the tiles pass the encoding check (2026-12-17).
@@ -27,6 +28,9 @@ on:
       level:
         description: Override the codec level
         default: ''
+      variants:
+        description: For build, extra codec:level settings encoded from the same crawl (comma-separated)
+        default: 'jpeg:80,avif:50'
       from_run:
         description: For publish, the build run whose packs to release
         default: ''
@@ -165,7 +169,7 @@ jobs:
         run: |
           python tools/skymap/build_packs.py region --pixel ${{ matrix.pixel }} --out /tmp/packs \
             ${{ inputs.codec && format('--codec {0}', inputs.codec) || '' }} \
-            ${{ inputs.level && format('--level {0}', inputs.level) || '' }} 2>&1 | grep -v ' hips WARNING'
+            ${{ inputs.level && format('--level {0}', inputs.level) || '' }} --variants "${{ inputs.variants }}" 2>&1 | grep -v ' hips WARNING'
       - uses: actions/upload-artifact@v4
         with:
           name: region-${{ matrix.pixel }}
@@ -191,7 +195,7 @@ jobs:
         run: |
           python tools/skymap/build_packs.py base --out /tmp/packs --finkbeiner /tmp/fink/Halpha_fwhm06_1024.fits \
             ${{ inputs.codec && format('--codec {0}', inputs.codec) || '' }} \
-            ${{ inputs.level && format('--level {0}', inputs.level) || '' }} 2>&1 | grep -v ' hips WARNING'
+            ${{ inputs.level && format('--level {0}', inputs.level) || '' }} --variants "${{ inputs.variants }}" 2>&1 | grep -v ' hips WARNING'
       - uses: actions/upload-artifact@v4
         with:
           name: base

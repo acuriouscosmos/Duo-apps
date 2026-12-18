@@ -154,7 +154,7 @@ def tangent_fixture() -> dict:
 
 
 def frames_fixture() -> dict:
-    from astropy.coordinates import FK5, Galactic, SkyCoord
+    from astropy.coordinates import FK5, SkyCoord
     from astropy.time import Time
     import astropy.units as u
 

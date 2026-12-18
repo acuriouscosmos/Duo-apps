@@ -8,6 +8,9 @@ codec and level the probe chose (tools/skymap/out/encoding.json).
     region --pixel N         one order-1 pixel: region-NN.sqlite (orders 3 and 4) and region-NN-o5.sqlite (order 5)
     publish --artifacts DIR  manifest.json (sizes, SHA-256, coverage, curve, codec) and LICENSE-NSNS.txt
 
+--variants jpeg:80,avif:50 encodes extra settings from the same crawl, each in its own folder (<codec>-<level>/);
+publish picks one with --codec/--level.
+
 Splitting order 5 into its own files lets the app take the first download to order 5 or, if that is over budget,
 to order 4 with order 5 fetched by region (Jake's decision 2, 2026-12-17) from the same release.
 FITS tiles are streamed, encoded and dropped; nothing is cached on disk. Runs in GitHub Actions (sky-tiles.yml).
@@ -43,7 +46,7 @@ CONNECTIONS = 4
 
 
 class Settings:
-    def __init__(self, encoding: Path, codec: str | None, level: str | None):
+    def __init__(self, encoding: Path, codec: str | None, level: str | None, variants: str | None = None):
         s = json.loads(encoding.read_text())
         chosen = s.get("chosen") or {}
         self.codec = codec or chosen.get("codec")
@@ -52,6 +55,11 @@ class Settings:
             raise SystemExit("no codec chosen in encoding.json and none given (--codec)")
         if self.level in ("None", ""):
             self.level = None
+        # Variants: several codec:level settings encoded from one crawl, each into its own sub-folder, so a choice
+        # between them never needs a second crawl of the survey. The first is the main one.
+        main = f"{self.codec}:{self.level}"
+        extra = [v.strip() for v in (variants or "").split(",") if v.strip() and v.strip() != main]
+        self.variants = [main] + extra
         self.transform = tuple(s["png_transform_from_fits"])
         self.orientation = tuple(s["tile_orientation"])
         self.coverage3 = set(s["order3_coverage"])
@@ -121,8 +129,8 @@ class Finkbeiner:
         return self.f.sample(ra, dec).reshape(512, 512)
 
 
-def encode_tile(st: Settings, order: int, npix: int, fink: Finkbeiner | None = None) -> bytes | None:
-    """Fetch the three lines, put them on the curve, stack and encode. None if no line has data."""
+def encode_tile(st: Settings, order: int, npix: int, fink: Finkbeiner | None = None) -> dict[str, bytes] | None:
+    """Fetch the three lines, put them on the curve, stack and encode once per variant. None if no line has data."""
     codes, any_data = {}, False
     for ln in tc.LINES:
         f = fetch_fits(ln, order, npix)
@@ -137,10 +145,15 @@ def encode_tile(st: Settings, order: int, npix: int, fink: Finkbeiner | None = N
         any_data |= bool((codes[ln] > 0).any())
     if not any_data:
         return None
-    return tc.encode_image(tc.stack(codes), st.codec, st.level)
+    img = tc.stack(codes)
+    out = {}
+    for v in st.variants:
+        codec, level = v.split(":")
+        out[v] = tc.encode_image(img, codec, None if level == "None" else level)
+    return out
 
 
-def run_tiles(st: Settings, keys: list[tuple[int, int]], fink=None) -> dict[tuple[int, int], bytes]:
+def run_tiles(st: Settings, keys: list[tuple[int, int]], fink=None) -> dict[tuple[int, int], dict[str, bytes]]:
     out = {}
     t0 = time.time()
 
@@ -156,8 +169,15 @@ def run_tiles(st: Settings, keys: list[tuple[int, int]], fink=None) -> dict[tupl
     return out
 
 
-def write(path: Path, st: Settings, tiles: dict, extra: dict) -> dict:
-    db = open_pack(path, {**st.meta(), **extra})
+def variant_dir(out: Path, v: str) -> Path:
+    d = out / v.replace(":", "-")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def write(path: Path, st: Settings, tiles: dict, extra: dict, variant: str) -> dict:
+    codec, level = variant.split(":")
+    db = open_pack(path, {**st.meta(), "codec": codec, "level": None if level == "None" else level, **extra})
     db.executemany("INSERT INTO tiles VALUES (?, ?, ?)", [(o, p, d) for (o, p), d in sorted(tiles.items())])
     close_pack(db)
     by_order = {}
@@ -174,16 +194,18 @@ def build_region(st: Settings, pixel: int, out: Path) -> dict:
         + [(5, c) for p in o3 for c in range(p * 16, p * 16 + 16)]
     log.info("region %d: %d order-3 tiles in coverage, %d tiles to fetch", pixel, len(o3), len(keys))
     tiles = run_tiles(st, keys)
-    stats = {"pixel": pixel, "files": []}
-    low = {k: v for k, v in tiles.items() if k[0] < 5}
-    high = {k: v for k, v in tiles.items() if k[0] == 5}
-    stats["files"].append(write(out / f"region-{pixel:02d}.sqlite", st, low,
-                                {"region_order1_pixel": pixel, "orders": [3, 4]}))
-    stats["files"].append(write(out / f"region-{pixel:02d}-o5.sqlite", st, high,
-                                {"region_order1_pixel": pixel, "orders": [5]}))
-    stats["order3"] = sorted(p for (o, p) in tiles if o == 3)
-    (out / f"region-{pixel:02d}.json").write_text(json.dumps(stats, indent=1))
-    log.info("region %d: %s", pixel, [(f["file"], f["tiles"], f["bytes"]) for f in stats["files"]])
+    for v in st.variants:
+        d = variant_dir(out, v)
+        stats = {"pixel": pixel, "variant": v, "files": []}
+        low = {k: t[v] for k, t in tiles.items() if k[0] < 5}
+        high = {k: t[v] for k, t in tiles.items() if k[0] == 5}
+        stats["files"].append(write(d / f"region-{pixel:02d}.sqlite", st, low,
+                                    {"region_order1_pixel": pixel, "orders": [3, 4]}, v))
+        stats["files"].append(write(d / f"region-{pixel:02d}-o5.sqlite", st, high,
+                                    {"region_order1_pixel": pixel, "orders": [5]}, v))
+        stats["order3"] = sorted(p for (o, p) in tiles if o == 3)
+        (d / f"region-{pixel:02d}.json").write_text(json.dumps(stats, indent=1))
+        log.info("region %d %s: %s", pixel, v, [(f["file"], f["tiles"], f["bytes"]) for f in stats["files"]])
     return stats
 
 
@@ -191,11 +213,14 @@ def build_base(st: Settings, out: Path, finkbeiner: Path | None) -> dict:
     fink = Finkbeiner(finkbeiner, st.orientation) if finkbeiner else None
     keys = [(o, p) for o in range(3) for p in range(12 * 4 ** o)]
     tiles = run_tiles(st, keys, fink)
-    stats = {"files": [write(out / "base.sqlite", st, tiles,
-                             {"orders": [0, 1, 2],
-                              "south_fill": "Finkbeiner (2003) H-alpha where the survey has no data" if fink else ""})]}
-    (out / "base.json").write_text(json.dumps(stats, indent=1))
-    log.info("base: %s", stats)
+    for v in st.variants:
+        d = variant_dir(out, v)
+        stats = {"variant": v, "files": [write(d / "base.sqlite", st, {k: t[v] for k, t in tiles.items()},
+                                               {"orders": [0, 1, 2],
+                                                "south_fill": "Finkbeiner (2003) H-alpha where the survey has no data"
+                                                if fink else ""}, v)]}
+        (d / "base.json").write_text(json.dumps(stats, indent=1))
+        log.info("base %s: %s", v, stats["files"][0]["bytes"])
     return stats
 
 
@@ -230,9 +255,10 @@ def publish(st: Settings, artifacts: Path, out: Path, tag: str, budget_mb: float
     """Collect every pack into out/, write manifest.json and LICENSE-NSNS.txt. Returns the manifest."""
     out.mkdir(parents=True, exist_ok=True)
     files, coverage = [], set()
+    variant = f"{st.codec}:{st.level}"
     for meta_path in sorted(artifacts.rglob("*.json")):
         stats = json.loads(meta_path.read_text())
-        if "files" not in stats:
+        if "files" not in stats or stats.get("variant", variant) != variant:
             continue
         coverage.update(stats.get("order3", []))
         for f in stats["files"]:
@@ -284,6 +310,7 @@ def main():
     ap.add_argument("--encoding", type=Path, default=HERE / "out" / "encoding.json")
     ap.add_argument("--codec")
     ap.add_argument("--level")
+    ap.add_argument("--variants", help="extra codec:level settings to encode from the same crawl, comma-separated")
     ap.add_argument("--pixel", type=int)
     ap.add_argument("--out", type=Path, default=Path("/tmp/packs"))
     ap.add_argument("--finkbeiner", type=Path)
@@ -291,7 +318,7 @@ def main():
     ap.add_argument("--tag", default="skytiles-nsns-dr0.2-v1")
     ap.add_argument("--budget-mb", type=float, default=700)
     a = ap.parse_args()
-    st = Settings(a.encoding, a.codec, a.level)
+    st = Settings(a.encoding, a.codec, a.level, a.variants)
     if a.stage == "shards":       # the order-1 pixels with coverage, as a JSON list for the workflow matrix
         print(json.dumps(sorted({p >> 4 for p in st.coverage3})))
         return
