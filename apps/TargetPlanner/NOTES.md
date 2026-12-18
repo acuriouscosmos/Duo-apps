@@ -342,3 +342,9 @@ declination separately (J2000 or JNow), in the target page's format. Favourites 
 **Local tests**: Swift 6.1 scratch package (Phase B recipe; Phase C note on skipped files): 56 sky and overlay tests
 pass. The resource tests read `Resources/Sky` four levels above the test file, so the scratch package needs
 `/tmp/Resources` linked to the repo's Resources folder.
+**CI** (run 155 attempt 2 on PR 15; attempt 1 got no Mac runner): 228 PlannerCore tests pass on the Mac runner; the
+simulator build has no warnings in the new files. Scenes showed the notification prompt over the map and a card that
+read "Target not found" because it was drawn before the catalog loaded (the target lookup isn't observed); scenes now
+skip the prompt, the card waits for the catalog, and `nan-select` draws the North America Nebula alone to check its
+outline. All at 12° in Cygnus is busy with Lynds bright nebula circles (dashed: no catalog angle); Tonight's best is
+the default.

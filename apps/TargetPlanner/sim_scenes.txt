@@ -10,3 +10,4 @@ veil-diag 15 -skymapScene veil-diag
 nan-targets 15 -skymapScene nan-targets
 orion-targets 15 -skymapScene orion-targets
 veil-select 20 -skymapScene veil-select
+nan-select 20 -skymapScene nan-select

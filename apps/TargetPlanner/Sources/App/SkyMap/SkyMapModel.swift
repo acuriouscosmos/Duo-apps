@@ -224,17 +224,19 @@ final class SkyMapModel {
             // North America Nebula, about 10° across the narrow side.
             camera = SkyCamera(ra: 314.75, dec: 44.3, degreesPerPoint: 10.0 / 466)
             settings.alignmentDiagnostics = scene == "nan-diag"
-        case "nan-targets", "orion-targets", "veil-select":
+        case "nan-targets", "orion-targets", "veil-select", "nan-select":
             // Phase D: every target big enough to show, ground off so the time of the CI run does not hide them.
             switch scene {
             case "nan-targets": camera = SkyCamera(ra: 313.5, dec: 43.5, degreesPerPoint: 12.0 / 466)
             case "orion-targets": camera = SkyCamera(ra: 84.5, dec: -3, degreesPerPoint: 14.0 / 466)
+            case "nan-select": camera = SkyCamera(ra: 313.8, dec: 44.4, degreesPerPoint: 6.0 / 466)
             default: camera = SkyCamera(ra: 312.8, dec: 31.0, degreesPerPoint: 5.0 / 466)
             }
             settings.alignmentDiagnostics = false
             settings.showGround = false
-            settings.targetSet = .all
-            selectedID = scene == "veil-select" ? "NGC6992" : nil
+            // nan-select draws the selection alone, to check that its outline sits on the nebula.
+            settings.targetSet = scene == "nan-select" ? .off : .all
+            selectedID = scene == "veil-select" ? "NGC6992" : scene == "nan-select" ? "NGC7000" : nil
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false

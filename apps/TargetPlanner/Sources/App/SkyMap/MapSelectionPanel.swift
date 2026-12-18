@@ -13,8 +13,11 @@ struct MapSelectionPanel: View {
     @State private var showMosaic = false
 
     var body: some View {
-        if let t = model.target(id) {
+        // The catalog is read through the observed property so the card fills in once it has loaded.
+        if let t = model.catalog.flatMap({ _ in model.target(id) }) {
             content(t)
+        } else if model.catalog == nil {
+            ProgressView("Loading the catalog")
         } else {
             ContentUnavailableView("Target not found", systemImage: "scope")
         }
