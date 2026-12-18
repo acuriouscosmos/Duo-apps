@@ -156,3 +156,38 @@ One "Brightness" section (Jake, 2026-12-17; build 120): the separate "Survey bri
 numbers, so `BrightnessSection` now holds the lines (with "under X rayleighs (survey)" where the survey looked but
 didn't detect a line), the catalog percentile, outline coverage above 5 R, and the survey source notes in the
 footer. The "Catalog estimate it replaces" row was dropped at Jake's request.
+
+## 2026-12-18 — Audit packages 0 to 2 (PR 9; audit https://claude.ai/artifact/JqrFDZ4yfcVnSdR1D2vKHT)
+Finding ids (B, D, F) are the audit's. Packages 3 and later and sky map Phase 2 are separate threads.
+**Package 0, data safety.** B1: `SafeStore.load` reads settings.json / userlog.json strictly; on failure it copies
+the file to Documents/Backups as `<name>-unreadable-<stamp>.json`, then decodes leniently (`Lossy`, the
+`field/list/dict` helpers): one bad plan or field drops alone (`.partial`), an unreadable file gives defaults
+(`.unreadable`). The app shows `StorageBanner` and writes no daily backup that session. A failed save is reported, not
+silent. F10: Settings → Backup: Export (one JSON: format 1, settings, userLog) and Import (backup, or a raw
+settings.json/userlog.json; a "before import" copy is written first). Daily copy "Target Planner daily <date>.json"
+on app activation, newest 5 kept. Documents is visible in Files (UIFileSharingEnabled). Saved-file fixtures for builds
+71, 97 and 120 (`Fixtures/saved`) must keep decoding: add a fixture whenever a saved type changes.
+`PlanEntry.goal` stays (audit B21 suggested removing it): older builds would fail to read plans without it.
+**Package 1, small fixes.** B2 mosaic panels numbered in shooting order; B3 an unknown angle follows the grid; the
+camera angle is fixed at 90° (`Rig.cameraAngle`; Jake: no rotator yet), `Mosaic.suggest(canRotate:)` reserved for
+a rotator switch. Framing preview was 90° off its own label (fixed: rotation = pa − angle + 90). B4 titles name the
+night shown. B5 search includes hidden targets. B6/B7 survey upper limits cap SII/OIII estimates and read "under X".
+B8 one `BrightnessIndex` per catalog. B12 forecast cache keyed by site. B13 the plan builder ranks the night being
+planned. B14 nautical twilight when that is the limit. B15 hourly forecast grouped by day, wind in mph. B18 targets
+whose Hα is only an upper limit rank lower (same switch as guessed brightness). B19 Moon per night in the widget feed.
+B20/B21 smaller items (wording, chart time zone, 300 ms publish debounce, `RunGeneration`). Tests: AuditFixTests.
+**Package 2, catalog data pass.** The catalog is rebuilt only by the sky-data workflow: build → `fit_outlines.py`
+→ build → `measure.py` (re-measures rows whose outline changed; `--baseline-db` gives older rows their outline) →
+build → `review.py` (REVIEW.md + review.csv against the catalog from before the run; Jake reads ~30 named rows
+before merging). B9 merges keep one entry's whole outline (`takes_extent`: the larger Sharpless/Green/Abell size;
+LBN only within 3× the primary's own size; a circle doesn't replace an elongated outline within 2.5× of it; a PN
+keeps its own size); another entry's minor axis or angle never fills a gap. B16 inverted axes swap (angle + 90).
+B10 vdB-alias emission rows ≤ 30′: Hα under 30% above the ring → reflection (no lines); otherwise `continuum` = 1
+with a broadband sb_v shown as "Reflected starlight" (display only). The Iris stays line + continuum: its outline is
+about 5× its ring in Hα, so the data can't call it pure reflection. D1 `outline-fits.csv`: moments of the connected Hα
+region overlapping the catalog outline, quality good/poor; a good fit's angle is used only for an elongated target
+the catalogs left without one (`pa_source` "survey fit"); sizes stay the catalogs'. D2 ring background, Hα 90th
+percentile, OIII/SII medians stored. D3 MEASURE.md adds the background-subtracted SII ratio beside the literature.
+D6 `sources/common-names.csv` (150 names; the curated name leads; placeholders like "Supernova remnant" give way).
+D7 `sources/supplementary-targets.csv`: Ou 4, HFG 1, Jones-Emberson 1 (Abell 85 is Green's G116.9+0.2, named).
+sii_ratio is left empty in the catalog (B21): the app resolves SII itself.

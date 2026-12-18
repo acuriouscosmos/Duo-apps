@@ -241,6 +241,9 @@ struct FramingPreview: View {
             if target.paDeg == nil {
                 Text("Orientation unknown: the catalog has no position angle, so the outline is drawn along the frame.")
                     .font(.caption).foregroundStyle(.secondary)
+            } else if target.isAngleFromSurvey {
+                Text("Orientation from the survey: the catalogs have no position angle, so it comes from the outline fitted to the hydrogen-alpha survey.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -263,6 +266,10 @@ struct BrightnessSection: View {
                     line("Hydrogen-alpha", l.haR, l.haSource, isLimit: l.haIsLimit, surveyLimit: survey?.haLimit)
                     line("Oxygen III", l.oiiiR, l.oiiiSource, isLimit: l.oiiiIsLimit, surveyLimit: survey?.oiiiLimit)
                     line("Sulfur II", l.siiR, l.siiSource, isLimit: l.siiIsLimit, surveyLimit: survey?.siiLimit)
+                    if target.hasContinuum, let mu = target.sbV {
+                        // Audit B10: also a reflection nebula. Shown only; ranking uses the line values.
+                        LabeledContent("Reflected starlight", value: String(format: "about %.1f mag/arcsec²", mu))
+                    }
                 } else if let mu = target.sbV {
                     LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", mu)
                                    + (target.isBrightnessEstimate ? " (estimate)" : ""))

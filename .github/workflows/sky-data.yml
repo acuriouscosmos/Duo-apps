@@ -5,11 +5,15 @@ name: Sky data
 #     pixel orientation (scored against the Finkbeiner Hα map) and NSNS-to-Finkbeiner calibration.
 #  2. measure.py: Hα, [OIII], [SII] inside every emission-type catalog target -> emission-measured.csv.
 #  3. Extra catalog sources: Green's Galactic SNRs (2024), NSNS uncatalogued objects.
+# Audit package 2 (catalog data pass) runs the catalog rebuild here too, because the outline fits and the
+# measurements need the survey: build -> fit outlines -> build -> measure changed outlines -> build -> review
+# table against the catalog from before the run. The catalog is only ever rebuilt by this job.
 # None of these hosts is reachable from Claude's sandbox; GitHub's runners reach them.
 # Runs when this file or tools/skydata/*.py is pushed to a non-main branch, or by hand.
 on:
   push:
-    paths: ['.github/workflows/sky-data.yml', 'tools/skydata/*.py']
+    paths: ['.github/workflows/sky-data.yml', 'tools/skydata/*.py', 'tools/catalog/*.py',
+            'tools/catalog/sources/common-names.csv', 'tools/catalog/sources/supplementary-targets.csv']
   workflow_dispatch:
 
 permissions:
@@ -31,7 +35,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Python packages
-        run: pip install --quiet numpy astropy healpy
+        run: pip install --quiet numpy astropy healpy scipy
       - name: Tile cache
         uses: actions/cache@v4
         with:
@@ -50,9 +54,6 @@ jobs:
       - name: Probe (Phase 0)
         working-directory: tools/skydata
         run: python probe.py --cache "$CACHE" --finkbeiner "$FINK"
-      - name: Measure targets (Phase 1)
-        working-directory: tools/skydata
-        run: python measure.py --cache "$CACHE" --finkbeiner "$FINK"
       - name: Extra catalog sources
         continue-on-error: true
         run: |
@@ -71,12 +72,24 @@ jobs:
           for f in "$SRC"/green-2024-data.html "$SRC"/nsns-discoveries/*; do
             [ -f "$f" ] && echo "$(wc -l < "$f") lines  $f"
           done
+      - name: Rebuild the catalog (audit package 2)
+        env:
+          DB: apps/TargetPlanner/Resources/targets.sqlite
+        run: |
+          cp "$DB" /tmp/targets-before.sqlite
+          python tools/catalog/build_catalog.py > /tmp/build1.log
+          python tools/skydata/fit_outlines.py --cache "$CACHE"
+          python tools/catalog/build_catalog.py > /tmp/build2.log
+          python tools/skydata/measure.py --cache "$CACHE" --finkbeiner "$FINK" --baseline-db /tmp/targets-before.sqlite
+          python tools/catalog/build_catalog.py | tail -40
+          python tools/catalog/review.py --old /tmp/targets-before.sqlite
       - name: Commit
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/skydata/out "$SRC" || true
+          git add tools/skydata/out "$SRC" tools/catalog/REPORT.md tools/catalog/REVIEW.md tools/catalog/review.csv \
+            apps/TargetPlanner/Resources/targets.sqlite || true
           git diff --cached --quiet && { echo "No changes"; exit 0; }
-          git commit -m "TargetPlanner: sky data report, emission measurements, extra catalog sources [skip ci]"
+          git commit -m "TargetPlanner: catalog rebuild, outline fits, emission measurements, review table [skip ci]"
           for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done

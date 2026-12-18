@@ -35,7 +35,8 @@ OPENNGC_KINDS = {
     "DrkN": "dark",
 }
 NEBULA_KINDS = {"emission", "reflection", "snr", "pn", "cluster_neb", "dark"}
-PRIORITY = {"M": 0, "NGC": 1, "IC": 1, "Sh2": 2, "vdB": 3, "Abell": 4, "LBN": 5, "LDN": 6, "other": 7, "Green": 8, "NSNS": 9}
+PRIORITY = {"M": 0, "NGC": 1, "IC": 1, "Sh2": 2, "vdB": 3, "Abell": 4, "LBN": 5, "LDN": 6, "other": 7, "Green": 8, "NSNS": 9,
+            "Supp": 10}
 
 SHARPLESS_HA = {1: 40.0, 2: 120.0, 3: 300.0}
 LBN_HA = {1: 800.0, 2: 300.0, 3: 120.0, 4: 50.0, 5: 20.0, 6: 8.0}
@@ -70,6 +71,9 @@ class Obj:
     lbn_color: int | None = None
     ldn_opacity: int | None = None
     messier: int | None = None
+    no_merge: bool = False        # curated supplementary objects: never merged by position
+    own_maj: float | None = None  # the primary's size before a merged entry's extent replaced it
+    size_from: str | None = None  # the merged entry whose extent was kept (audit B9), for the review table
 
     def sort_key(self):
         n = re.sub(r"\D", "", self.name)
@@ -304,6 +308,123 @@ def load_nsns_discoveries() -> list[Obj]:
     return out
 
 
+def load_supplement() -> list[Obj]:
+    """Well-known faint targets no source catalog has (audit D7), hand-kept with sources in
+    sources/supplementary-targets.csv. They are added last and never merged by position: Ou4 sits inside
+    Sh2-129 and would otherwise be absorbed by it."""
+    path = SRC / "supplementary-targets.csv"
+    if not path.exists():
+        return []
+    out = []
+    with path.open(newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            o = Obj(r["id"], "Supp", r["kind"], sexagesimal(r["ra"], True), sexagesimal(r["dec"], False),
+                    maj=num(r["maj_arcmin"]), minor=num(r["min_arcmin"]), pa=num(r["pa_deg"]), no_merge=True)
+            if r["common_name"]:
+                o.common = [r["common_name"]]
+            o.aliases = [normalize_alias(a) for a in r["aliases"].split(";") if a.strip()]
+            out.append(o)
+    log.info("Supplementary targets: %d", len(out))
+    return out
+
+
+def resolve_keys(rows: list[dict]) -> tuple[dict[str, int], dict[str, set[int]]]:
+    """Row index by id, and by alias (an alias can name several rows)."""
+    by_id = {r["id"]: i for i, r in enumerate(rows)}
+    by_alias: dict[str, set[int]] = {}
+    for i, r in enumerate(rows):
+        for a in (r["aliases"] or "").split("|"):
+            if a:
+                by_alias.setdefault(a, set()).add(i)
+    return by_id, by_alias
+
+
+def _fold(name: str) -> str:
+    return re.sub(r"\W", "", name.lower())
+
+
+PLACEHOLDER_NAMES = {"Supernova remnant", "Uncatalogued hydrogen-alpha region", "Uncatalogued oxygen III region"}
+
+
+def apply_names(rows: list[dict]) -> dict[str, int]:
+    """Common names and missing cross-references (audit D6) from sources/common-names.csv. A key is matched
+    to a row id first, then to a unique alias; unmatched or ambiguous keys are reported, never guessed."""
+    path = SRC / "common-names.csv"
+    counts = {"names applied": 0, "new common names": 0, "aliases added": 0, "unmatched keys": 0}
+    if not path.exists():
+        return counts
+    by_id, by_alias = resolve_keys(rows)
+    with path.open(newline="", encoding="utf-8") as fh:
+        for e in csv.DictReader(fh):
+            key = e["key"].strip()
+            i = by_id.get(key)
+            if i is None:
+                hits = by_alias.get(key, set())
+                if len(hits) != 1:
+                    log.warning("common-names: %s %s", key, "ambiguous" if hits else "not found")
+                    counts["unmatched keys"] += 1
+                    continue
+                i = next(iter(hits))
+            r = rows[i]
+            counts["names applied"] += 1
+            # A type description standing in for a name ("Supernova remnant" on Green's remnants) gives way.
+            names = [n for n in [r["common_name"]] + (r["other_names"] or "").split("|")
+                     if n and n not in PLACEHOLDER_NAMES]
+            folded = {_fold(n) for n in names}
+            lead = e["common_name"].strip()
+            for n in [lead] + [x.strip() for x in e["other_names"].split(";")]:
+                if n and _fold(n) not in folded:
+                    folded.add(_fold(n))
+                    names.append(n)
+                    counts["new common names"] += 1
+            # The table's name leads: it is the name imagers use (IC 443 is the Jellyfish Nebula, not "Gem A").
+            if lead:
+                names.remove(lead)
+                names.insert(0, lead)
+            r["common_name"] = names[0] if names else None
+            r["other_names"] = "|".join(names[1:]) or None
+            aliases = [a for a in (r["aliases"] or "").split("|") if a]
+            for a in e["aliases"].split(";"):
+                a = normalize_alias(a) if a.strip() else ""
+                if a and a != r["id"] and a not in aliases:
+                    aliases.append(a)
+                    counts["aliases added"] += 1
+            r["aliases"] = "|".join(aliases)
+    return counts
+
+
+FITS = SRC / "outline-fits.csv"   # written by tools/skydata/fit_outlines.py in .github/workflows/sky-data.yml
+ELONGATED = 1.5                   # major at least this times minor: the catalog's own shape has an angle to find
+
+
+def apply_fits(rows: list[dict]) -> dict[str, int]:
+    """Outlines fitted to the survey's Hα (audit D1). Every fit is stored with its quality; a good fit gives
+    the angle to an elongated target the catalogs left without one, so the survey measurement, framing and
+    mosaics use an oriented outline. Sizes stay the catalogs' (the review table flags a factor of two)."""
+    counts = {"fits read": 0, "good fits": 0, "angles from fit": 0}
+    for r in rows:
+        for c in FIT_COLUMNS:
+            r.setdefault(c, None)
+    if not FITS.exists():
+        return counts
+    by_id = {r["id"]: r for r in rows}
+    with FITS.open() as f:
+        for m in csv.DictReader(f):
+            r = by_id.get(m["id"])
+            if r is None:
+                continue
+            counts["fits read"] += 1
+            r["fit_quality"] = m["quality"] or None
+            r["fit_maj_arcmin"], r["fit_min_arcmin"], r["fit_pa_deg"] = _num(m["maj"]), _num(m["min"]), _num(m["pa"])
+            if m["quality"] != "good":
+                continue
+            counts["good fits"] += 1
+            if r["pa_deg"] is None and r["maj_arcmin"] >= ELONGATED * r["min_arcmin"] and r["fit_pa_deg"] is not None:
+                r["pa_deg"], r["pa_source"] = round(r["fit_pa_deg"], 1), "survey fit"
+                counts["angles from fit"] += 1
+    return counts
+
+
 # ---------- merge ----------
 
 def sep_arcmin(a: Obj, b: Obj) -> float:
@@ -327,6 +448,12 @@ def merge(sources: list[list[Obj]]) -> list[Obj]:
         for o in sorted(objs, key=Obj.sort_key):
             band = int(math.floor(o.dec))
             best, best_d = None, None
+            if o.no_merge:
+                grid.setdefault(band, []).append(len(merged))
+                for n in [o.name] + o.aliases:
+                    names.setdefault(n, len(merged))
+                merged.append(o)
+                continue
             # A catalog cross-reference (e.g. LBN 948's alt name NGC 2238) wins over position, since
             # a big nebula's centre differs between catalogs by more than the match radius.
             for n in [o.name] + o.aliases:
@@ -364,9 +491,46 @@ def merge(sources: list[list[Obj]]) -> list[Obj]:
     return merged
 
 
+def nebular(kind: str) -> bool:
+    return kind in NEBULA_KINDS and kind != "dark"
+
+
+def takes_extent(m: Obj, o: Obj) -> bool:
+    """Audit B9: whether a merged entry's larger extent replaces the primary's. Sharpless, Green and Abell sizes
+    are the nebula's own; an LBN outline often covers a whole complex (LBN 977 around NGC 1980, LBN 1077 at
+    14 degrees), so it only counts within 3x the primary's own size. A planetary nebula keeps its own size when it
+    sits in a cluster with nebulosity (NGC 2818)."""
+    if not (nebular(m.kind) and nebular(o.kind) and o.maj):
+        return False
+    if m.maj is None:
+        return True
+    if o.maj <= m.maj or (m.kind == "pn" and o.kind != "pn"):
+        return False
+    own = m.own_maj if m.own_maj is not None else m.maj
+    if o.family == "LBN" and o.maj > 3 * own:
+        return False
+    # A circle (Sharpless gives one diameter) doesn't replace an elongated outline whose long axis is within
+    # 2.5x of it: the elongated entry carries the shape (California Nebula 160' x 40' against Sh2-220's 320').
+    circle = not o.minor or o.minor >= o.maj
+    elongated = m.minor is not None and m.maj >= 1.5 * m.minor
+    return not (circle and elongated and m.maj >= o.maj / 2.5)
+
+
 def absorb(m: Obj, o: Obj) -> None:
     m.aliases += [o.name] + o.aliases
-    for attr in ("maj", "minor", "pa", "vmag", "bmag", "sh2_bright", "lbn_bright", "lbn_color", "ldn_opacity"):
+    # Audit B9: for nebulae keep the largest extent among the merged entries, as one set of axes and angle
+    # (IC 1396 kept its 14' cluster size although Sh2-131 is 170'; mixing one entry's major axis with
+    # another's minor gave NGC 2264 11.4' x 250').
+    if takes_extent(m, o):
+        if m.maj is not None:
+            m.size_from = o.name
+            if m.own_maj is None:
+                m.own_maj = m.maj
+        m.maj, m.minor, m.pa = o.maj, o.minor, o.pa
+    # An outline is one entry's set of axes and angle: another entry's minor axis or angle never fills a gap in
+    # it (audit B9/B16: NGC 1980's 9.3' cluster got LBN 977's 180' minor axis).
+    shape = ("maj", "minor", "pa") if m.maj is None else ()
+    for attr in shape + ("vmag", "bmag", "sh2_bright", "lbn_bright", "lbn_color", "ldn_opacity"):
         if getattr(m, attr) is None and getattr(o, attr) is not None:
             setattr(m, attr, getattr(o, attr))
     if m.kind == "emission" and o.kind == "reflection" and o.family == "vdB" and m.family in ("NGC", "IC", "M"):
@@ -389,20 +553,26 @@ def finish(o: Obj) -> dict | None:
     if not o.maj or o.maj <= 0:
         return None
     minor = o.minor if o.minor and o.minor > 0 else o.maj
+    maj, pa = o.maj, o.pa
+    if minor > maj:   # audit B16: 13 rows had the axes inverted
+        log.info("axes swapped for %s: %s x %s", o.name, maj, minor)
+        maj, minor = minor, maj
+        pa = (pa + 90) % 180 if pa is not None else None
     row = dict(id=o.name, kind=o.kind, ra_deg=round(o.ra, 6), dec_deg=round(o.dec, 6),
-               maj_arcmin=round(o.maj, 3), min_arcmin=round(minor, 3), pa_deg=o.pa, vmag=o.vmag, bmag=o.bmag,
+               maj_arcmin=round(maj, 3), min_arcmin=round(minor, 3), pa_deg=pa, vmag=o.vmag, bmag=o.bmag,
                sb_v=None, ha_R=None, oiii_ratio=None, sii_ratio=None, bright_class=None, confidence=None,
-               constellation=o.constellation)
+               constellation=o.constellation, pa_source="catalog" if pa is not None else None, continuum=0,
+               size_from=o.size_from, lbn_bright=o.lbn_bright)
     if o.kind == "galaxy":
         if o.surfbr is not None:
             row["sb_v"], row["confidence"] = o.surfbr - 0.8, "catalog"
         elif o.vmag is not None or o.bmag is not None:
             mag = o.vmag if o.vmag is not None else o.bmag - 0.8
-            row["sb_v"], row["confidence"] = ellipse_mu(mag, o.maj, minor), "derived"
+            row["sb_v"], row["confidence"] = ellipse_mu(mag, maj, minor), "derived"
     elif o.kind in ("reflection", "open_cluster", "globular"):
         mag = o.vmag if o.vmag is not None else (o.bmag - 0.5 if o.bmag is not None else None)
         if mag is not None:
-            row["sb_v"], row["confidence"] = ellipse_mu(mag, o.maj, minor), "derived"
+            row["sb_v"], row["confidence"] = ellipse_mu(mag, maj, minor), "derived"
         elif o.kind == "reflection":
             b = o.lbn_bright or 4
             row["sb_v"], row["confidence"] = 21.5 + 0.4 * (b - 1), "default"
@@ -425,7 +595,9 @@ def finish(o: Obj) -> dict | None:
             row["ha_R"], row["confidence"], row["bright_class"] = LBN_HA[o.lbn_bright], "catalog", o.lbn_bright
         else:
             row["ha_R"], row["confidence"] = DEFAULT_HA, "default"
-        row["oiii_ratio"], row["sii_ratio"] = oiii, sii
+        # sii_ratio stays NULL (audit B21): the app resolves SII as survey, then literature, then its own class
+        # value, and the old column disagreed with those class values (remnants 0.5 against 0.7).
+        row["oiii_ratio"] = oiii
     seen, aliases = {o.name}, []
     for a in o.aliases:
         if a and a not in seen:
@@ -450,7 +622,11 @@ def fill_constellations(rows: list[dict]) -> None:
 
 
 SURVEY_COLUMNS = ["survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R", "survey_ha_snr", "survey_oiii_snr",
-                  "survey_sii_snr", "survey_ha_fill", "catalog_ha_R", "survey_ha_median"]
+                  "survey_sii_snr", "survey_ha_fill", "catalog_ha_R", "survey_ha_median",
+                  # audit D3, D4 (2026-12-18): ring background, bright parts and typical oxygen and sulfur
+                  "survey_ha_bg", "survey_oiii_bg", "survey_sii_bg", "survey_ha_p90", "survey_oiii_median",
+                  "survey_sii_median"]
+FIT_COLUMNS = ["fit_maj_arcmin", "fit_min_arcmin", "fit_pa_deg", "fit_quality"]
 MEASURED = SRC / "emission-measured.csv"   # written by tools/skydata/measure.py in .github/workflows/sky-data.yml
 LINE_KINDS = ("emission", "snr", "pn", "cluster_neb")
 MIN_SNR, MIN_HA_SNR_RATIO = 3.0, 5.0       # same thresholds as SurveyEmission.swift
@@ -543,7 +719,10 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
             continue
         r.update(survey_source="nsns", survey_ha_R=ha, survey_oiii_R=oiii, survey_sii_R=sii, survey_ha_snr=ha_snr,
                  survey_oiii_snr=oiii_snr, survey_sii_snr=sii_snr, survey_ha_fill=_num(m["halpha_fill5"]),
-                 survey_ha_median=_num(m["halpha_median"]))
+                 survey_ha_median=_num(m["halpha_median"]),
+                 survey_ha_bg=_num(m["halpha_bg"]), survey_oiii_bg=_num(m["oiii_bg"]), survey_sii_bg=_num(m["sii_bg"]),
+                 survey_ha_p90=_num(m["halpha_p90"]), survey_oiii_median=_num(m["oiii_median"]),
+                 survey_sii_median=_num(m["sii_median"]))
         if ha is None or ha_snr is None or (r["kind"] == "pn" and r["maj_arcmin"] < 1.0):
             counts["kept catalog value"] += 1
             continue
@@ -569,6 +748,52 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
     return counts
 
 
+VDB = re.compile(r"^vdB\d+$")
+REFLECTION_MAX_SIZE = 30.0  # arcmin; larger vdB-alias rows are H II regions with a reflection part
+REFLECTION_EXCESS = 0.3   # outline mean at most 30% over its ring: the line light is the sight line's, not its own
+
+
+def classify_reflection(rows: list[dict]) -> dict[str, int]:
+    """Audit B10: emission-kind rows that are also van den Bergh reflection nebulae. Where the survey shows the
+    outline barely above its surroundings in Hα, it is a reflection nebula: kind reflection, no line values.
+    Otherwise it shines both ways: it keeps its line values and gets a continuum brightness too (Jake,
+    2026-12-17: a target may carry both). Runs after apply_survey."""
+    counts = {"vdB rows of emission kinds": 0, "now reflection": 0, "continuum and line": 0}
+    for r in rows:
+        if r["kind"] not in LINE_KINDS or r["kind"] == "pn":
+            continue
+        if not any(VDB.match(a) for a in (r["aliases"] or "").split("|")):
+            continue
+        counts["vdB rows of emission kinds"] += 1
+        if (r["maj_arcmin"] or 0) > REFLECTION_MAX_SIZE:
+            # A large H II region holding a small reflection nebula (IC 1396 around vdB 142) stays emission:
+            # its outline's ring is H-alpha bright too, so the excess test can't tell.
+            r.update(continuum=1, sb_v=reflection_sb(r)[0])
+            counts["continuum and line"] += 1
+            continue
+        mean, bg = r.get("survey_ha_R"), r.get("survey_ha_bg")
+        sb = reflection_sb(r)
+        if r.get("survey_source") == "nsns" and mean is not None and bg and bg > 0 and (mean - bg) / bg < REFLECTION_EXCESS:
+            log.info("reflection: %s (Ha %.1f over ring %.1f)", r["id"], mean, bg)
+            r.update(kind="reflection", ha_R=None, oiii_ratio=None, sii_ratio=None, sb_v=sb[0], confidence=sb[1],
+                     continuum=1)
+            counts["now reflection"] += 1
+        else:
+            r.update(continuum=1, sb_v=sb[0])
+            counts["continuum and line"] += 1
+    return counts
+
+
+def reflection_sb(r: dict) -> tuple[float, str]:
+    """Surface brightness for reflected light: from the catalog magnitude over the outline, else the reflection
+    default by LBN brightness (as for other reflection nebulae)."""
+    mag = r["vmag"] if r["vmag"] is not None else (r["bmag"] - 0.5 if r["bmag"] is not None else None)
+    if mag is not None:
+        return round(ellipse_mu(mag, r["maj_arcmin"], r["min_arcmin"]), 2), "derived"
+    b = r.get("lbn_bright") or 4
+    return 21.5 + 0.4 * (b - 1), "default"
+
+
 SCHEMA = """
 CREATE TABLE target (
   id TEXT PRIMARY KEY, aliases TEXT, common_name TEXT, other_names TEXT, kind TEXT NOT NULL,
@@ -577,14 +802,16 @@ CREATE TABLE target (
   bright_class INTEGER, confidence TEXT, constellation TEXT,
   survey_source TEXT, survey_ha_R REAL, survey_oiii_R REAL, survey_sii_R REAL, survey_ha_snr REAL,
   survey_oiii_snr REAL, survey_sii_snr REAL, survey_ha_fill REAL, catalog_ha_R REAL,
-  survey_ha_median REAL
+  survey_ha_median REAL, survey_ha_bg REAL, survey_oiii_bg REAL, survey_sii_bg REAL, survey_ha_p90 REAL,
+  survey_oiii_median REAL, survey_sii_median REAL,
+  pa_source TEXT, continuum INTEGER, fit_maj_arcmin REAL, fit_min_arcmin REAL, fit_pa_deg REAL, fit_quality TEXT
 );
 CREATE INDEX target_dec ON target(dec_deg);
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 """
 COLUMNS = ["id", "aliases", "common_name", "other_names", "kind", "ra_deg", "dec_deg", "maj_arcmin", "min_arcmin",
            "pa_deg", "vmag", "bmag", "sb_v", "ha_R", "oiii_ratio", "sii_ratio", "bright_class", "confidence",
-           "constellation"] + SURVEY_COLUMNS
+           "constellation"] + SURVEY_COLUMNS + ["pa_source", "continuum"] + FIT_COLUMNS
 
 
 def write_db(rows: list[dict], out: Path, manifest: str) -> None:
@@ -615,37 +842,41 @@ def main() -> None:
 
     openngc, sh2, vdb, abell, lbn, ldn = (load_openngc(), load_sharpless(), load_vdb(), load_abell(),
                                           load_lbn(), load_ldn())
-    nsns, green = load_nsns_discoveries(), load_green()
+    nsns, green, supp = load_nsns_discoveries(), load_green(), load_supplement()
     counts = {"OpenNGC kept": len(openngc), "Sharpless": len(sh2), "vdB": len(vdb), "Abell PN": len(abell),
-              "LBN": len(lbn), "LDN": len(ldn), "NSNS discoveries": len(nsns), "Green SNRs": len(green)}
-    merged = merge([openngc, sh2, vdb, abell, lbn, ldn, green, nsns])
-    rows, dropped = [], 0
+              "LBN": len(lbn), "LDN": len(ldn), "NSNS discoveries": len(nsns), "Green SNRs": len(green),
+              "Supplementary": len(supp)}
+    merged = merge([openngc, sh2, vdb, abell, lbn, ldn, green, nsns, supp])
+    rows, dropped, by_family = [], 0, {}
     for o in merged:
         r = finish(o)
         if r is None:
             dropped += 1
         else:
             rows.append(r)
+            by_family[o.family] = by_family.get(o.family, 0) + 1
     ids = [r["id"] for r in rows]
     assert len(ids) == len(set(ids)), "duplicate ids"
     fill_constellations(rows)
+    name_counts = apply_names(rows)
+    fit_counts = apply_fits(rows)
     survey_counts = apply_survey(rows)
+    survey_counts.update(classify_reflection(rows))
     manifest = (SRC / "MANIFEST.txt").read_text().splitlines()[0]
     write_db(rows, args.out, manifest)
 
     by_kind: dict[str, int] = {}
-    by_family: dict[str, int] = {}
-    for o, r in ((o, finish(o)) for o in merged):
-        if r:
-            by_kind[r["kind"]] = by_kind.get(r["kind"], 0) + 1
-            by_family[o.family] = by_family.get(o.family, 0) + 1
+    for r in rows:  # after classify_reflection, so reclassified kinds count where they ended up
+        by_kind[r["kind"]] = by_kind.get(r["kind"], 0) + 1
     lines = ["# targets.sqlite build report", "", manifest, "",
              "| Source | Rows read |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in counts.items()] + [
              "", f"Merged objects: {len(merged):,}; dropped without a size: {dropped:,}; written: {len(rows):,}",
              f"File size: {args.out.stat().st_size / 1e6:.2f} MB", "",
              "| Primary family | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_family.items())] + [
              "", "| Kind | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_kind.items())] + [
-             "", "| Survey Hα (emission kinds) | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in survey_counts.items()]
+             "", "| Survey Hα (emission kinds) | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in survey_counts.items()] + [
+             "", "| Names and outlines | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in {**name_counts, **fit_counts}.items()] + [
+             "", f"Sizes taken from a larger merged entry (audit B9): {sum(1 for r in rows if r.get('size_from')):,}"]
     args.report.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

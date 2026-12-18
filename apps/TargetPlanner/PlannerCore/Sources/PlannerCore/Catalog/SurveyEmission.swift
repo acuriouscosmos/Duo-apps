@@ -29,10 +29,20 @@ public struct SurveyEmission: Sendable, Hashable {
     /// Median Hα inside the outline: the target's typical brightness, which the hour model uses (Jake,
     /// 2026-12-17). For a radio remnant it is the excess over the ring around the outline.
     public let haMedianR: Double?
+    /// Median of each line in the ring around the outline (audit D2): the sight line's own emission.
+    public let haBackgroundR: Double?
+    public let oiiiBackgroundR: Double?
+    public let siiBackgroundR: Double?
+    /// 90th percentile of Hα inside the outline: the bright parts.
+    public let haP90R: Double?
+    public let oiiiMedianR: Double?
+    public let siiMedianR: Double?
 
     public init(source: Source, haR: Double? = nil, oiiiR: Double? = nil, siiR: Double? = nil,
                 haSNR: Double? = nil, oiiiSNR: Double? = nil, siiSNR: Double? = nil, haFill: Double? = nil,
-                catalogHaR: Double? = nil, haMedianR: Double? = nil) {
+                catalogHaR: Double? = nil, haMedianR: Double? = nil, haBackgroundR: Double? = nil,
+                oiiiBackgroundR: Double? = nil, siiBackgroundR: Double? = nil, haP90R: Double? = nil,
+                oiiiMedianR: Double? = nil, siiMedianR: Double? = nil) {
         self.source = source
         self.haR = haR
         self.oiiiR = oiiiR
@@ -43,6 +53,18 @@ public struct SurveyEmission: Sendable, Hashable {
         self.haFill = haFill
         self.catalogHaR = catalogHaR
         self.haMedianR = haMedianR
+        self.haBackgroundR = haBackgroundR
+        self.oiiiBackgroundR = oiiiBackgroundR
+        self.siiBackgroundR = siiBackgroundR
+        self.haP90R = haP90R
+        self.oiiiMedianR = oiiiMedianR
+        self.siiMedianR = siiMedianR
+    }
+
+    /// Hα above the ring around the outline, when the survey measured both.
+    public var haExcessR: Double? {
+        guard let ha = haR, let bg = haBackgroundR else { return nil }
+        return ha - bg
     }
 
     /// NSNS [SII] is calibrated only to about ±30% (stars, not WHAM). One global factor, set from
