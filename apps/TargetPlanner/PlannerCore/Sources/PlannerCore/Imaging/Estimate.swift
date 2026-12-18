@@ -185,3 +185,4 @@ public struct BrightnessIndex: Sendable {
         let atOrBelow = Self.countBelow(mu.nextUp, in: all)
         return Double(all.count - atOrBelow) / Double(all.count)
     }
+}
