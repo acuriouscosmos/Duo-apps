@@ -348,3 +348,11 @@ read "Target not found" because it was drawn before the catalog loaded (the targ
 skip the prompt, the card waits for the catalog, and `nan-select` draws the North America Nebula alone to check its
 outline. All at 12° in Cygnus is busy with Lynds bright nebula circles (dashed: no catalog angle); Tonight's best is
 the default.
+Run 156 (TestFlight 156.1): the scenes line up. The North America Nebula's outline (catalog 120′ × 30′, survey-fit
+angle 168°) sits on the nebula, though thinner than it looks; the Eastern Veil's ellipse lies along its filament;
+in Orion the Horsehead region's ellipse runs down IC 434 beside Alnitak and the Orion Nebula's sits on M42, with the
+belt stars named. Copies in the project files, `sky-map/phase-d/`. After it: labels use the catalog name where the
+common name is a shared description ("Supernova remnant", "Uncatalogued … region": 393 rows), named targets are
+labelled before larger unnamed ones in the same tier (the Pelican lost its label to Lynds circles in Cygnus), and
+constellations are spelled out (`Constellation.name`, 88 IAU names plus Se1/Se2 for Serpens Caput and Cauda) on the
+card and the target page.

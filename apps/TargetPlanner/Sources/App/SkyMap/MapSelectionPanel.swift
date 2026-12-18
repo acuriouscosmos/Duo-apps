@@ -106,7 +106,7 @@ struct MapSelectionPanel: View {
         var parts: [String] = []
         if t.commonName != nil { parts.append(t.displayName) }
         parts.append(t.kind.label)
-        if let c = t.constellation { parts.append(c) }
+        if let c = t.constellation { parts.append(Constellation.name(c)) }
         return parts.joined(separator: " · ")
     }
 

@@ -119,6 +119,8 @@ public struct OverlayFrame: Sendable {
     public struct Item: Sendable, Identifiable {
         public let id: String
         public let label: String
+        /// The label is a proper name ("Pelican Nebula"): named targets are labelled before unnamed ones of a tier.
+        public let named: Bool
         public let kind: TargetKind
         public let tier: MapTargetTier
         /// Closed outline (the first point repeated at the end).
@@ -204,8 +206,17 @@ public enum MapOverlay {
         public let rank: Int?
     }
 
-    /// The map label: the common name when there is one, otherwise the catalog name spelled out ("NGC 7000").
-    public static func label(_ t: Target) -> String { t.commonName ?? t.displayName }
+    /// The map label: the common name when it names this object, otherwise the catalog name spelled out
+    /// ("NGC 7000", "G73.9+0.9"). Descriptions shared by many rows ("Supernova remnant", "Uncatalogued
+    /// hydrogen-alpha region") don't tell targets apart on a map, so they give way to the catalog name.
+    public static func label(_ t: Target) -> String { properName(t) ?? t.displayName }
+
+    /// The common name when it is a real name, not a description.
+    public static func properName(_ t: Target) -> String? {
+        guard let n = t.commonName, !n.isEmpty, n != t.kind.label, !n.hasPrefix("Uncatalogued"),
+              n != "Supernova remnant" else { return nil }
+        return n
+    }
 
     /// Targets to draw in this view, in priority order: selected, planned, ranked, then the rest of "All" by size.
     public static func candidates(_ input: Input, index: MapTargetIndex?, view: ViewState) -> [Candidate] {
@@ -304,7 +315,7 @@ public enum MapOverlay {
             let box = bounds(o.points)
             guard box.intersects(screen) || screen.distance(to: centre) == 0 else { continue }
             frame.items.append(OverlayFrame.Item(
-                id: c.target.id, label: label(c.target), kind: c.target.kind, tier: c.tier, outline: o.points,
+                id: c.target.id, label: label(c.target), named: properName(c.target) != nil, kind: c.target.kind, tier: c.tier, outline: o.points,
                 dashed: o.dashed, centre: centre, sizePoints: 2 * (c.target.majArcmin / 120) / view.degreesPerPoint,
                 area: area(o.points), labelRect: nil))
         }
@@ -316,6 +327,7 @@ public enum MapOverlay {
             if a.tier != b.tier { return a.tier < b.tier }
             let ra = ranks[a.id] ?? Int.max, rb = ranks[b.id] ?? Int.max
             if ra != rb { return ra < rb }
+            if a.named != b.named { return a.named }
             return a.sizePoints > b.sizePoints
         }
         let inset = ScreenRect(x: 2, y: 2, width: view.size.x - 4, height: view.size.y - 4)

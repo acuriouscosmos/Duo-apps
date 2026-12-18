@@ -303,6 +303,32 @@ import Testing
     @Test func labelPrefersTheCommonName() {
         #expect(MapOverlay.label(target("NGC7000", ra: 0, dec: 0, maj: 1, name: "North America Nebula")) == "North America Nebula")
         #expect(MapOverlay.label(target("NGC6888", ra: 0, dec: 0, maj: 1)) == "NGC 6888")
+        // Shared descriptions give way to the catalog name.
+        #expect(MapOverlay.label(target("G73.9+0.9", ra: 0, dec: 0, maj: 1, kind: .snr, name: "Supernova remnant")) == "G73.9+0.9")
+        #expect(MapOverlay.label(target("NSNS-O026.2", ra: 0, dec: 0, maj: 1, name: "Uncatalogued oxygen III region"))
+                == "NSNS-O026.2")
+    }
+
+    @Test func constellationNamesAreSpelledOut() throws {
+        #expect(Constellation.names.count == 90)
+        #expect(Constellation.name("Cyg") == "Cygnus")
+        #expect(Constellation.name("CVn") == "Canes Venatici")
+        #expect(Constellation.name("Se2") == "Serpens Cauda")
+        #expect(Constellation.name("UMA") == "Ursa Major")
+        #expect(Constellation.name("Xyz") == "Xyz")
+        // Every abbreviation in the bundled catalog has a name.
+        let catalog = try Catalog(url: BundledCatalog.url)
+        for c in Set(catalog.targets.compactMap(\.constellation)) { #expect(Constellation.names[c] != nil, "\(c)") }
+    }
+
+    @Test func namedTargetsAreLabelledBeforeLargerUnnamedOnes() {
+        // One spot: the big unnamed outlines would take every label place, but the named one is labelled first.
+        let unnamed = (0..<6).map { target("LBN\($0)", ra: 314.75, dec: 44.3, maj: 60 + Double($0)) }
+        let named = target("IC5070", ra: 314.75, dec: 44.3, maj: 40, name: "Pelican Nebula")
+        let index = MapTargetIndex(unnamed + [named])
+        let frame = MapOverlay.build(MapOverlay.Input(set: .all), index: index, view: view())
+        #expect(frame.items.first { $0.id == "IC5070" }?.labelRect != nil)
+        #expect(frame.items.filter { $0.labelRect != nil }.count < frame.items.count)
     }
 
     /// apps/TargetPlanner/Resources/Sky/<name>, read from the repo.

@@ -105,7 +105,7 @@ struct TargetDetailView: View {
 
             Section("About") {
                 LabeledContent("Type", value: t.kind.label)
-                if let c = t.constellation { LabeledContent("Constellation", value: c) }
+                if let c = t.constellation { LabeledContent("Constellation", value: Constellation.name(c)) }
                 LabeledContent("Size", value: String(format: "%.1f′ × %.1f′", t.majArcmin, t.minArcmin))
                 if let v = t.vmag { LabeledContent("V magnitude", value: String(format: "%.1f", v)) }
                 if let b = t.bmag { LabeledContent("B magnitude", value: String(format: "%.1f", b)) }
