@@ -248,3 +248,12 @@ with astropy-healpix on all 500 points at orders 0/3/6/15 (exact face-edge ties 
 differently); astropy TAN matches `Mosaic.deproject` to 1e-10°.
 Also: `build.yml` now builds every app only when `build.yml` or `scripts/` change (other workflows build nothing).
 Scripts live in `tools/skymap/` (not `tools/skydata/`) because sky-data.yml's push filter is `tools/skydata/*.py`.
+**Built and published** (sky-tiles runs 50225723869 build, 50278705637 publish; release `skytiles-nsns-dr0.2-v1`,
+https://github.com/acuriouscosmos/Duo-apps/releases/tag/skytiles-nsns-dr0.2-v1): Jake picked JPEG 45 (card). Real
+sizes run above the 61-tile sample: order 5 averages 77 KB a tile (sample 63), orders 3–4 68 KB, base 30 KB. Packs
+to order 5: 780 MB (8,000 order-5 tiles = 605 MB); to order 4: 175 MB (base 7.3 MB + 168 MB). 780 MB is over the
+~700 MB budget, so by Jake's decision 2 the manifest sets `first_download_to_order: 4` and order 5 comes by region
+(`region-NN-o5.sqlite`, 36 files). Flipping to order 5 first is only that manifest flag (re-run publish with
+`budget_mb=800`), no rebuild. The build took 6 h (GAVO gives ~0.3 MB/s a connection; 36 shards, six at a time).
+Verified from the sandbox: base.sqlite and region-00-o5.sqlite download from the release and match the manifest's
+SHA-256; all 12 order-0 tiles decode with data (south filled from Finkbeiner).

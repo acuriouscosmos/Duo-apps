@@ -8,7 +8,7 @@ dated NOTES.md entry and an update here.
 
 ## Where things stand
 - Merged: PRs 8 and 9 (sky Phase 0/1, audit 0–2), PR 10 (audit 3–4, build 135.1).
-- Phase A (tile data) is on its own PR; see its section. Phases B to G follow, one PR each.
+- Phase A (tile data) is PR 11; release published. See its section. Phases B to G follow, one PR each.
 
 ## Decisions in force (don't re-ask)
 - Jake, 2026-12-17 (framework "Answers"): (1) publish the re-tiled NSNS packs as a public GitHub release on Duo-apps
@@ -36,7 +36,9 @@ Workflow `sky-tiles.yml` (by hand; also runs the probe on a push of its own file
   hydrogen-alpha south of the survey), `region-NN.sqlite` (orders 3–4) and `region-NN-o5.sqlite` (order 5) per
   order-1 pixel in coverage. `manifest.json`: curve, codec, orientation, coverage (order-3 pixels), each file's
   bytes and SHA-256, `first_download` per file and `first_download_to_order`.
-- Release tag `skytiles-nsns-dr0.2-v1` (a survey DR1 becomes a new tag; the app changes one constant).
+- Release `skytiles-nsns-dr0.2-v1` (published 2026-12-18; a survey DR1 becomes a new tag, the app changes one
+  constant): greyscale JPEG quality 45 (Jake's pick). 780 MB to order 5, 175 MB to order 4; first download = order 4
+  (decision 2), order 5 by region. Download URL: `https://github.com/acuriouscosmos/Duo-apps/releases/download/<tag>/<file>`.
 - Order 6: the survey's own 8-bit PNG tiles (`dc.g-vo.org/nsns/q/{halpha8,oiii8,sii8}/hips`, simg.de fallback)
   through `lut.json` (rayleighs per code, per line). ohs8 check in ENCODING.md.
 - Bundled files (in `Resources/Sky/`, not yet used by code): `sky-stars.bin` (format in `tools/skymap/stars.py`;
