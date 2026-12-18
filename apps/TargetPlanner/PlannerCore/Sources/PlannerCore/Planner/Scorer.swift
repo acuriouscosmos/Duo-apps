@@ -16,10 +16,13 @@ public enum TargetFlag: String, Codable, Sendable, CaseIterable {
 /// Why a target is left out of the ranked list ("show hidden" brings these back).
 public enum HiddenReason: String, Sendable {
     case notUp, shortWindow, tooSmall, tooLarge, done, skip
+    /// "From now" (audit F1): not above the horizon for what is left of the night.
+    case notUpRestOfNight
 
     public var label: String {
         switch self {
         case .notUp: "Not above your horizon tonight"
+        case .notUpRestOfNight: "Not above your horizon for the rest of tonight"
         case .shortWindow: "Shorter than your minimum window"
         case .tooSmall: "Too small for this rig"
         case .tooLarge: "Too large for this rig, even as a mosaic"
@@ -51,6 +54,8 @@ public struct TrackSummary: Sendable {
     public let maxAltitude: Double
     /// Meridian transit nearest the middle of the night.
     public let transit: Date?
+    /// Summed from a start time, not the whole dark window ("From now", audit F1).
+    public var partial: Bool = false
 
     /// Mean sky with only `moonScale` of the Moon's added light (both means are flux means over the same
     /// weights, so this is exact). D1 and D2 use `narrowbandMoonlight` of it, like plans (audit B8).
@@ -194,7 +199,7 @@ public enum Scorer {
         var hidden: HiddenReason?
         if flag == .done { hidden = .done }
         else if flag == .skip { hidden = .skip }
-        else if track.upMinutes <= 0 { hidden = .notUp }
+        else if track.upMinutes <= 0 { hidden = track.partial ? .notUpRestOfNight : .notUp }
         else if framed == nil { hidden = fill < 0.04 ? .tooSmall : .tooLarge }
         else if track.upMinutes < minimumWindowMinutes { hidden = .shortWindow }
 
@@ -229,12 +234,8 @@ public enum Scorer {
                                          ("C", target.kind.isCluster ? 1 : pow(c, weights.c)),
                                          ("S", pow(s, weights.s))]
         let weakest = parts.min { $0.1 < $1.1 }!
-        if weakest.1 >= 0.97 {
-            if let filter, !target.kind.isCluster {
-                return "Up \(hours), best with \(filter.rawValue)"
-            }
-            return "Up \(hours) in a good window"
-        }
+        // No filter named (audit B11: the model's pick carried no information for emission targets).
+        if weakest.1 >= 0.97 { return "Up \(hours) in a good window" }
         switch weakest.0 {
         case "T":
             if track.usableMinutes < track.upMinutes * 0.6 { return "Clouds cut it to \(hours) usable" }
@@ -274,13 +275,22 @@ public struct NightTracks: Sendable {
     public let context: NightContext
     public let targets: [Target]
     public let summaries: [TrackSummary]
+    /// First step counted: 0 for the whole night, later with "From now" (audit F1). Equal to the number of steps
+    /// once the dark window is over.
+    public let startStep: Int
 
-    public init(context: NightContext, targets: [Target]) {
+    /// `from`: count only steps from this time on ("From now", audit F1); nil or a time before dusk = the whole night.
+    public init(context: NightContext, targets: [Target], from: Date? = nil) {
         self.context = context
         self.targets = targets
+        let start = from.map { context.stepIndex(atOrAfter: $0) } ?? 0
+        startStep = start
         let prep = StepPrep(context)
-        summaries = targets.indices.map { prep.summary(for: targets[$0], index: $0) }
+        summaries = targets.indices.map { prep.summary(for: targets[$0], index: $0, from: start) }
     }
+
+    /// Whether only part of the night counts.
+    public var isPartial: Bool { startStep > 0 }
 
     /// Ranked rows for a rig; hidden rows are left out unless `includeHidden`.
     public func ranked(rig: Rig, flags: [String: TargetFlag] = [:], minimumWindowMinutes: Double = 60,
@@ -419,7 +429,7 @@ struct StepPrep {
         return Horizontal(alt: alt, az: az)
     }
 
-    func summary(for target: Target, index: Int) -> TrackSummary {
+    func summary(for target: Target, index: Int, from: Int = 0) -> TrackSummary {
         let c = context
         let p = apparentPlace(target)
         let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
@@ -430,7 +440,7 @@ struct StepPrep {
         var sumW = 0.0, sumSky = 0.0, sumSkyNoMoon = 0.0, sumTrans = 0.0
         var sumSeeW = 0.0, sumSee = 0.0, sumSepW = 0.0, sumSep = 0.0
         var maxAlt = -90.0
-        for i in c.steps.indices {
+        for i in min(max(from, 0), c.steps.count)..<c.steps.count {
             let h = c.lst[i] - p.ra
             let ch = AstroMath.cosd(h)
             let trueAlt = AstroMath.asind(sinLat * sd + cosLat * cd * ch)
@@ -477,7 +487,7 @@ struct StepPrep {
             transmission: sumW > 0 ? sumTrans / sumW : 1,
             seeing: sumSeeW > 0 ? sumSee / sumSeeW : nil,
             moonSeparation: sumSepW > 0 ? sumSep / sumSepW : nil,
-            maxAltitude: maxApparent, transit: transit)
+            maxAltitude: maxApparent, transit: transit, partial: from > 0)
     }
 }
 
@@ -505,7 +515,7 @@ extension StepPrep {
         let c = context
         let p = apparentPlace(target)
         let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
-        var value: [Double] = [], usable: [Double] = [], alts: [Double] = [], seps: [Double?] = []
+        var value: [Double] = [], usable: [Double] = [], alts: [Double] = [], seps: [Double?] = [], ups: [Double] = []
         for i in c.steps.indices {
             let hz = horizontal(sd: sd, cd: cd, ra: p.ra, step: i)
             let alt = hz.alt + HorizonMath.refraction(trueAltitude: hz.alt)
@@ -514,6 +524,7 @@ extension StepPrep {
                 ? AstroMath.acosd(sd * sinMoonDec[i] + cd * cosMoonDec[i] * AstroMath.cosd(p.ra - c.moonRA[i])) : nil
             seps.append(sep)
             let wAlt = alt > 0 ? Scorer.altitudeWeight(altitude: alt, limit: c.site.horizon.altitude(atAzimuth: hz.az)) : 0
+            ups.append(wAlt)
             let notClear = clearCloud.map { limit in (c.cloudCover[i].map { $0 > limit } ?? false) } ?? false
             let w = notClear ? 0 : wAlt * c.cloudWeight[i]
             usable.append(w)
@@ -532,6 +543,6 @@ extension StepPrep {
             if s > 0, s < c.steps.count { transitStep = s }
         }
         return PlanTrack(targetID: target.id, value: value, usable: usable, altitude: alts, moonSeparation: seps,
-                         transitStep: transitStep)
+                         transitStep: transitStep, up: ups)
     }
 }

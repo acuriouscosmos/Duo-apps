@@ -161,9 +161,8 @@ struct WidgetState {
     /// The entry running now or next tonight, else the plan's first entry.
     var focusBlock: WidgetFeed.FeedBlock? { feed?.currentOrNextBlock(at: entry.date)?.block ?? planEntries.first }
 
-    func targetLine(_ t: WidgetFeed.FeedTarget) -> String {
-        t.filter.map { "\(t.name) with \($0)" } ?? t.name
-    }
+    /// The name only: the model's filter pick said nothing for emission targets (audit B11).
+    func targetLine(_ t: WidgetFeed.FeedTarget) -> String { t.name }
 
     /// Hour colour for the cloud strip: the verdict's class during the night, grey in daylight.
     func color(forHour date: Date) -> Color {

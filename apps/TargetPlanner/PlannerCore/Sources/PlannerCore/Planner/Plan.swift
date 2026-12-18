@@ -260,13 +260,79 @@ public struct EntryTiming: Sendable, Equatable {
     public var dropped: DropReason?
     public var meanAltitude: Double?
     public var moonSeparation: Double?
+    /// "From now" (audit F1): the block ended before now; shown greyed with its whole-night times.
+    public var past: Bool = false
+    /// Meridian flip: the block spans the target's transit (audit F8).
+    public var flip: Date? = nil
+    /// Altitude at the block's first and last step (audit F8).
+    public var startAltitude: Double? = nil
+    public var endAltitude: Double? = nil
+    /// When the target clears and leaves the horizon profile tonight, from the whole night (audit F8).
+    public var horizon: HorizonWindow? = nil
 
     public var hours: Double { (start != nil && end != nil) ? end!.timeIntervalSince(start!) / 3600 : 0 }
 }
 
+/// When a target is above the horizon profile in the dark window (audit F8). `clears` is nil when it is already
+/// up at the start of the dark window, `leaves` nil when it is still up at the end.
+public struct HorizonWindow: Sendable, Equatable {
+    public var clears: Date?
+    public var leaves: Date?
+
+    public init(clears: Date?, leaves: Date?) {
+        self.clears = clears
+        self.leaves = leaves
+    }
+}
+
+extension PlanTrack {
+    /// The first and last steps above the horizon profile, as clock times; nil when never above it.
+    public func horizonWindow(steps: [Date]) -> HorizonWindow? {
+        let n = min(up.count, steps.count)
+        guard let first = (0..<n).first(where: { up[$0] > 0 }), let last = (0..<n).last(where: { up[$0] > 0 }) else { return nil }
+        return HorizonWindow(clears: first > 0 ? steps[first] : nil,
+                             leaves: last < n - 1 ? steps[last].addingTimeInterval(NightContext.stepMinutes * 60) : nil)
+    }
+}
+
 extension Plan {
     /// Re-times this plan on one night: same order, new hand-offs, short entries dropped for the night.
-    public func timings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig) -> [EntryTiming] {
+    /// `from` ("From now", audit F1): entries whose whole-night block ended by that step are kept as they were and
+    /// marked `past`; the rest are re-timed over the steps from `from` on, so their blocks start at or after it.
+    public func timings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig, from: Int = 0) -> [EntryTiming] {
+        let index = Dictionary(tracks.enumerated().map { ($1.targetID, $0) }, uniquingKeysWith: { a, _ in a })
+        var whole = wholeNightTimings(tracks: tracks, steps: steps, config: config)
+        for i in whole.indices {
+            if let ti = index[entries[i].targetID] { whole[i].horizon = tracks[ti].horizonWindow(steps: steps) }
+        }
+        guard from > 0, !steps.isEmpty else { return whole }
+        let now = from < steps.count ? steps[from] : steps[steps.count - 1].addingTimeInterval(NightContext.stepMinutes * 60)
+        let past = Set(whole.filter { $0.dropped == nil && ($0.end.map { $0 <= now } ?? false) }.map(\.entryID))
+        var rest: [UUID: EntryTiming] = [:]
+        if from < steps.count {
+            var remaining = self
+            remaining.entries = entries.filter { !past.contains($0.id) }
+            let sliced = remaining.wholeNightTimings(tracks: tracks.map { $0.sliced(from: from) },
+                                                     steps: Array(steps[from...]), config: config)
+            for t in sliced { rest[t.entryID] = t }
+        }
+        return whole.map { w in
+            var t: EntryTiming
+            if past.contains(w.entryID) {
+                t = w
+                t.past = true
+            } else if let r = rest[w.entryID] {
+                t = r
+            } else {
+                // The dark window is over.
+                t = w.dropped == .goalMet ? w : EntryTiming(entryID: w.entryID, dropped: .notUp)
+            }
+            t.horizon = w.horizon
+            return t
+        }
+    }
+
+    func wholeNightTimings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig) -> [EntryTiming] {
         let index = Dictionary(tracks.enumerated().map { ($1.targetID, $0) }, uniquingKeysWith: { a, _ in a })
         let order = entries.filter(isShooting).compactMap { index[$0.targetID] }
         let result = Planner.retime(order: order, tracks: tracks, config: config)
@@ -281,10 +347,16 @@ extension Plan {
                 let range = block.start..<block.end
                 let alt = range.map { t.altitude[$0] }.reduce(0, +) / Double(max(range.count, 1))
                 let seps = range.compactMap { t.moonSeparation[$0] }
-                return EntryTiming(entryID: entry.id, start: steps[block.start],
-                                   end: steps[block.end - 1].addingTimeInterval(stepSeconds), dropped: nil,
-                                   meanAltitude: alt,
-                                   moonSeparation: seps.isEmpty ? nil : seps.reduce(0, +) / Double(seps.count))
+                var timing = EntryTiming(entryID: entry.id, start: steps[block.start],
+                                         end: steps[block.end - 1].addingTimeInterval(stepSeconds), dropped: nil,
+                                         meanAltitude: alt,
+                                         moonSeparation: seps.isEmpty ? nil : seps.reduce(0, +) / Double(seps.count))
+                timing.startAltitude = t.altitude[block.start]
+                timing.endAltitude = t.altitude[block.end - 1]
+                // The mount flips when the target crosses the meridian inside the block, whether or not the
+                // planner charges the 10 minutes for it.
+                if let tau = t.transitStep, block.start < tau, tau < block.end { timing.flip = steps[tau] }
+                return timing
             }
             let reason = result.dropped.first { $0.track == ti }?.reason ?? .tooShort
             return EntryTiming(entryID: entry.id, dropped: reason)

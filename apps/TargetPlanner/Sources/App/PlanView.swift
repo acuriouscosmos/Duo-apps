@@ -124,6 +124,8 @@ struct PlanView: View {
     private func timelineSection(_ plan: Plan) -> some View {
         Section("Tonight") {
             PlanTimeline(plan: plan)
+            FromNowToggle()
+            FromNowNote()
         }
     }
 
@@ -264,15 +266,26 @@ struct PlanEntryRow: View {
             if let dropped {
                 Text("Dropped tonight: \(dropped.label)").font(.callout).foregroundStyle(.secondary)
             } else if let t = timing, let s = t.start, let e = t.end {
-                Text("\(model.time(s)) to \(model.time(e)) · \(Scorer.formatHours(t.hours))")
+                Text((t.past ? "Done earlier: " : "") + "\(model.time(s)) to \(model.time(e)) · \(Scorer.formatHours(t.hours))")
                     .font(.callout.monospacedDigit())
-                HStack(spacing: 12) {
-                    if let alt = t.meanAltitude { Text(String(format: "Mean altitude %.0f°", alt)) }
+                // Audit F8: what goes into the ASIAIR for this block.
+                VStack(alignment: .leading, spacing: 2) {
+                    if let a = t.startAltitude, let b = t.endAltitude {
+                        Text(String(format: "Altitude %.0f° at the start, %.0f° at the end", a, b)
+                             + (t.meanAltitude.map { String(format: ", mean %.0f°", $0) } ?? ""))
+                    }
+                    if let flip = t.flip { Text("Meridian flip about \(model.time(flip))") }
                     if let sep = t.moonSeparation { Text(String(format: "Moon %.0f° away", sep)) }
                 }
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             } else {
                 Text("Working out tonight's times…").font(.caption).foregroundStyle(.secondary)
+            }
+            if let h = timing?.horizon {
+                Text(horizonText(h)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            if let tomorrow = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.tomorrowTiming(entry.id) : nil {
+                Text(tomorrowText(tomorrow)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
             if let t = model.target(entry.targetID) {
                 let p = CoordinateFormat.position(of: t, jnow: false)
@@ -304,8 +317,23 @@ struct PlanEntryRow: View {
                 }
             }
         }
-        .opacity(dropped == nil ? 1 : 0.55)
+        .opacity(dropped == nil && timing?.past != true ? 1 : 0.55)
         .padding(.vertical, 4)
+    }
+
+    /// "Clears your horizon 9:40 PM, leaves 3:15 AM" (audit F8).
+    private func horizonText(_ h: HorizonWindow) -> String {
+        switch (h.clears, h.leaves) {
+        case (nil, nil): "Above your horizon all night"
+        case (let c?, nil): "Clears your horizon \(model.time(c)), up until dawn"
+        case (nil, let l?): "Up at dark, leaves your horizon \(model.time(l))"
+        case (let c?, let l?): "Clears your horizon \(model.time(c)), leaves \(model.time(l))"
+        }
+    }
+
+    private func tomorrowText(_ t: EntryTiming) -> String {
+        if let s = t.start, let e = t.end { return "Tomorrow: \(model.time(s)) to \(model.time(e))" }
+        return "Tomorrow: " + (t.dropped?.label ?? "no block")
     }
 }
 
@@ -445,9 +473,20 @@ struct PlanTimeline: View {
 
     var body: some View {
         let feed = model.feed
-        let timings = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.timings ?? [] : []
+        let tonight = model.tonightPlan?.planID == plan.id ? model.tonightPlan : nil
+        let timings = tonight?.timings ?? []
+        let curves = altitudeCurves(tonight)
         VStack(alignment: .leading, spacing: 6) {
             Chart {
+                // Audit F8: each target's altitude through the night, in its block colour.
+                ForEach(curves, id: \.id) { c in
+                    ForEach(c.points, id: \.date) { p in
+                        LineMark(x: .value("Time", p.date), y: .value("Altitude", p.altitude),
+                                 series: .value("Target", c.id))
+                            .foregroundStyle(Self.color(for: c.index).opacity(0.7))
+                            .lineStyle(StrokeStyle(lineWidth: 1.2))
+                    }
+                }
                 if let sunset = feed?.sunset, let dark = feed?.darkStart {
                     RectangleMark(xStart: .value("Start", sunset), xEnd: .value("End", dark),
                                   yStart: .value("Bottom", -20), yEnd: .value("Top", 90))
@@ -467,16 +506,22 @@ struct PlanTimeline: View {
                     if let t = timings.first(where: { $0.entryID == e.id }), let s = t.start, let end = t.end {
                         RectangleMark(xStart: .value("Start", s), xEnd: .value("End", end),
                                       yStart: .value("Block bottom", -18), yEnd: .value("Block top", -4))
-                            .foregroundStyle(Self.color(for: i))
+                            .foregroundStyle(t.past ? Color.gray.opacity(0.5) : Self.color(for: i))
                             .annotation(position: .overlay) {
                                 Text(e.targetName).font(.caption2.bold()).foregroundStyle(.black).lineLimit(1)
                             }
                     }
                 }
                 ForEach(feed?.moonCurve ?? [], id: \.date) { p in
-                    LineMark(x: .value("Time", p.date), y: .value("Moon altitude", max(p.value, 0)))
+                    LineMark(x: .value("Time", p.date), y: .value("Moon altitude", max(p.value, 0)),
+                             series: .value("Target", "Moon"))
                         .foregroundStyle(.gray)
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                }
+                if let from = tonight?.from {
+                    RuleMark(x: .value("Now", from))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
                 }
             }
             .chartXScale(domain: (feed?.sunset ?? .now)...(feed?.sunrise ?? .now.addingTimeInterval(12 * 3600)))
@@ -488,10 +533,35 @@ struct PlanTimeline: View {
                     AxisValueLabel(format: .dateTime.hour(), centered: false)
                 }
             }
+            .chartLegend(.hidden)
             .frame(height: 200)
             .environment(\.timeZone, model.timeZone)   // site time, not the phone's (audit B19)
-            Text("Blocks: one colour per target. Dashed line: Moon altitude in degrees. Top strip: cloud, darker is cloudier. Shaded ends: twilight.")
+            Text("Blocks: one colour per target, grey once done (From now). Thin lines: each target's altitude in degrees, in its colour. Dashed line: Moon altitude. Top strip: cloud, darker is cloudier. Shaded ends: twilight.")
                 .font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension PlanTimeline {
+    struct Curve {
+        let id: String
+        let index: Int
+        let points: [Point]
+    }
+
+    struct Point {
+        let date: Date
+        let altitude: Double
+    }
+
+    /// Altitude every 15 minutes for each entry with a track tonight, above the horizon line only.
+    func altitudeCurves(_ tonight: AppModel.TonightPlan?) -> [Curve] {
+        guard let tonight else { return [] }
+        return plan.entries.enumerated().compactMap { i, e in
+            guard let track = tonight.tracks.first(where: { $0.targetID == e.targetID }) else { return nil }
+            let n = min(track.altitude.count, tonight.steps.count)
+            let points = stride(from: 0, to: n, by: 3).map { Point(date: tonight.steps[$0], altitude: max(track.altitude[$0], 0)) }
+            return Curve(id: e.id.uuidString, index: i, points: points)
         }
     }
 }

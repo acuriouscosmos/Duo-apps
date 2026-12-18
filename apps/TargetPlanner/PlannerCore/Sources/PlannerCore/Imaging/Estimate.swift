@@ -210,23 +210,40 @@ extension SNRModel {
 
 extension Catalog {
     /// Share of comparable targets that `t` outshines: emission kinds by Hα (outline mean), galaxies and other
-    /// continuum targets of its kind by surface brightness (lower is brighter). Nil without a value.
+    /// continuum targets of its kind by surface brightness (lower is brighter). Nil without a value. The whole
+    /// catalog; the target page uses `BrightnessIndex(targets:rig:)` (audit D8).
     public func brightnessPercentile(of t: Target) -> Double? {
         brightnessIndex.percentile(of: t)
     }
 }
 
-/// Sorted brightness values, built once when the catalog loads (audit B20: the percentile was recomputed over
-/// every target on each redraw). Hα upper limits are left out and get no percentile (audit B18).
+/// Sorted brightness values, built once per catalog or per rig (audit B20: the percentile was recomputed over
+/// every target on each redraw). Only values that are measured or published count: survey upper limits (audit
+/// B18) and type defaults (audit D8) are left out and get no percentile. Each line has its own list (D8).
 public struct BrightnessIndex: Sendable {
-    let ha: [Double]
+    let lines: [EmissionLine: [Double]]
     let sbByKind: [TargetKind: [Double]]
 
-    init(_ targets: [Target]) {
-        ha = targets.compactMap { t in t.haIsUpperLimit ? nil : t.lineIntensities?.haR }.sorted()
+    /// `include`: which targets count, e.g. those that frame on the active rig (`init(targets:rig:)`).
+    public init(_ targets: [Target], include: (Target) -> Bool = { _ in true }) {
+        var lines: [EmissionLine: [Double]] = [:]
         var sb: [TargetKind: [Double]] = [:]
-        for t in targets { if let mu = t.sbV { sb[t.kind, default: []].append(mu) } }
+        for t in targets where include(t) {
+            if let l = t.lineIntensities {
+                for line in EmissionLine.allCases {
+                    if let v = l.countedValue(line) { lines[line, default: []].append(v) }
+                }
+            } else if let mu = t.sbV, !t.isBrightnessEstimate {
+                sb[t.kind, default: []].append(mu)
+            }
+        }
+        self.lines = lines.mapValues { $0.sorted() }
         sbByKind = sb.mapValues { $0.sorted() }
+    }
+
+    /// Only targets that frame on `rig` (audit D8: an arc-second planetary and a 20° loop aren't comparable).
+    public init(targets: [Target], rig: Rig) {
+        self.init(targets) { rig.frames($0) }
     }
 
     /// Number of sorted values strictly below `x`.
@@ -239,14 +256,22 @@ public struct BrightnessIndex: Sendable {
         return lo
     }
 
+    /// Hα for line targets, surface brightness among the same kind for the rest.
     public func percentile(of t: Target) -> Double? {
-        if let ha = t.haR {
-            guard !t.haIsUpperLimit, ha.isFinite, self.ha.count > 1 else { return nil }
-            return Double(Self.countBelow(ha, in: self.ha)) / Double(self.ha.count)
-        }
-        guard let mu = t.sbV, let all = sbByKind[t.kind], all.count > 1 else { return nil }
+        if t.haR != nil { return percentile(of: t, line: .hydrogen) }
+        guard let mu = t.sbV, !t.isBrightnessEstimate, let all = sbByKind[t.kind], all.count > 1 else { return nil }
         // Fainter (larger) surface brightness counts: all minus those at or below mu.
         let atOrBelow = Self.countBelow(mu.nextUp, in: all)
         return Double(all.count - atOrBelow) / Double(all.count)
     }
+
+    /// Share of counted values of `line` below the target's; nil when its own value is a limit or an estimate.
+    public func percentile(of t: Target, line: EmissionLine) -> Double? {
+        guard let v = t.lineIntensities?.countedValue(line), v.isFinite,
+              let all = lines[line], all.count > 1 else { return nil }
+        return Double(Self.countBelow(v, in: all)) / Double(all.count)
+    }
+
+    /// How many targets a line's percentile is taken over.
+    public func count(_ line: EmissionLine) -> Int { lines[line]?.count ?? 0 }
 }
