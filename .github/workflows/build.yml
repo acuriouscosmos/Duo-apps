@@ -23,7 +23,7 @@ defaults:
 
 jobs:
   # Decide which apps to build: the app picked by hand, or every app folder the push/PR touched
-  # (all apps when the workflow or scripts change). Docs-only pushes build nothing.
+  # (all apps when this workflow or scripts/ change; other workflows build nothing). Docs-only pushes build nothing.
   plan:
     runs-on: ubuntu-latest
     outputs:
@@ -50,7 +50,7 @@ jobs:
             else
               changed=$(git diff --name-only "$base" HEAD)
               echo "Changed files:"; echo "$changed"
-              if grep -qE '^(\.github/workflows/|scripts/)' <<< "$changed"; then
+              if grep -qE '^(\.github/workflows/build\.yml|scripts/)' <<< "$changed"; then
                 picked="$all"
               else
                 picked=$(grep -oE '^apps/[^/]+' <<< "$changed" | cut -d/ -f2 | sort -u || true)
