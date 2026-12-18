@@ -2,7 +2,7 @@
 
 Moved from CLAUDE.md on 2026-12-17 to keep that file short. Dated entries in order; **later entries supersede
 earlier ones** (e.g. calibration and shown hour estimates were later removed). Current state and rules are in
-CLAUDE.md; the sky map Phase 2 handoff is `SKYMAP-PHASE2.md`.
+CLAUDE.md; the sky map handoff is `SKYMAP.md`.
 
 **TargetPlanner** (`io.github.acuriouscosmos.TargetPlanner` + `.Widgets`; App Store Connect name
 "Target Planner Astro"; started 2026-12-12) — deep-sky target planner: ranked targets for tonight, plan my
@@ -257,3 +257,27 @@ to order 5: 780 MB (8,000 order-5 tiles = 605 MB); to order 4: 175 MB (base 7.3 
 `budget_mb=800`), no rebuild. The build took 6 h (GAVO gives ~0.3 MB/s a connection; 36 shards, six at a time).
 Verified from the sandbox: base.sqlite and region-00-o5.sqlite download from the release and match the manifest's
 SHA-256; all 12 order-0 tiles decode with data (south filled from Finkbeiner).
+
+## 2026-12-18 — Sky map Phase B: map foundation (framework https://claude.ai/artifact/QGoW2L3XF1AaTYF27zSM8B)
+Built from SKYMAP.md and the framework's Phase B row; what exists is listed in SKYMAP.md "Phase B".
+**Checked before any Swift**: a Python prototype of the HEALPix maths (continuous face position → vector via the
+HEALPix projection plane; healpy's ang2pix) matched every fixture (0 wrong pixels, 0.004″ on corners and meshes) and
+agreed with itself forward and backward on 3,000 random tile points; rendering the published base pack with it put the
+North America Nebula at the centre of a 20h 59m +44° view, the gamma Cygni region lower right, Barnard's Loop and the
+Lambda Orionis ring where they belong. `tiles.json` was regenerated with the pack orientation (it had `null` from
+before the probe); the HEALPix, tangent and frames fixtures came out byte-identical.
+**Choices**: the map state is its own file (`skymap.json`) because any PlannerSettings change re-scores the target
+list; the live camera is a separate observed property so a pan does not re-render views that read switches.
+Textures are r8 2D arrays (a slice per line) rather than one RGBA texture: no CPU interleave and no bleeding between
+the stacked bands. Order 1 is the coarsest order drawn (an order-0 tile is 58° wide for one 16 × 16 mesh). The pan
+solve is a rotation step then Newton on the centre; with the pole on screen north-up cannot always keep the grabbed
+point exactly (tests leave those views out of the bound but require a usable camera). Display stretch for HOO tuned
+on the base pack (SKYMAP.md). The base pack opens with every other verified file, so region packs from Phase C draw
+without further wiring.
+**Local Swift toolchain** (new this phase): the sandbox can't reach download.swift.org, but Docker Hub can be read
+with curl: token from `auth.docker.io/token?service=registry.docker.io&scope=repository:library/swift:pull`,
+manifest `registry-1.docker.io/v2/library/swift/manifests/6.1-noble` (pick the amd64 digest), then the biggest layer
+blob (~900 MB, the toolchain) extracted to /tmp/swiftroot gives a working `swift` 6.1.3. A scratch package that
+symlinks PlannerCore's sources and tests (plus a SQLite3 modulemap, a small CryptoKit SHA256 stand-in, and
+`import FoundationNetworking` copies of the two forecast files) ran 128 PlannerCore tests; it caught three Swift 6
+errors and a pan-solver bug before the first CI run. ImageIO, UIKit and Metal still need the Mac runner.

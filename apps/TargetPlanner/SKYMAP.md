@@ -8,7 +8,8 @@ dated NOTES.md entry and an update here.
 
 ## Where things stand
 - Merged: PRs 8 and 9 (sky Phase 0/1, audit 0–2), PR 10 (audit 3–4, build 135.1).
-- Phase A (tile data) is PR 11; release published. See its section. Phases B to G follow, one PR each.
+- Merged: PR 11 (Phase A, tile data; release published).
+- Phase B (map foundation) is its own PR. See its section. Phases C to G follow, one PR each.
 
 ## Decisions in force (don't re-ask)
 - Jake, 2026-12-17 (framework "Answers"): (1) publish the re-tiled NSNS packs as a public GitHub release on Duo-apps
@@ -23,7 +24,7 @@ dated NOTES.md entry and an update here.
 - Stereographic projection only; no map rotation (north or zenith up). Inner display: full-window map across the
   hinge, a panel takes the other half only while something is selected. The tap rule lives in PlannerCore.
 
-## Phase A — tile data (this PR)
+## Phase A — tile data (PR 11, merged)
 Workflow `sky-tiles.yml` (by hand; also runs the probe on a push of its own files), scripts in `tools/skymap/`
 (README there). Results in `tools/skymap/out/`: `ENCODING.md` (first line = the size), `encoding.json`,
 `lut.json`, `sheets/*.png`, `ONDEMAND.md`, `PACKS.md`, `manifest.json` (after publishing).
@@ -48,12 +49,38 @@ Workflow `sky-tiles.yml` (by hand; also runs the probe on a push of its own file
   points), `tiles.json` (tile, x/y, FITS and pack row/col), `tangent.json` (astropy TAN, matches Mosaic.deproject to
   1e-10°; frame corners at declination 0/60/85/−30), `frames.json` (galactic, precession to date).
 
-## Phase B — map foundation (next)
-Framework "Module structure", "Renderer design", "Phases" row B and "Test strategy". Read the Phase A facts above
-first (tile format, orientation, curve, pack schema, manifest). The codec test (ImageIO decodes one sample of the
-chosen codec) moves into PlannerCore tests with a sample tile from `tools/skymap/out/`.
+## Phase B — map foundation (this PR)
+What exists now (details and decisions in NOTES.md, "Sky map Phase B"):
+- PlannerCore `Sky/`: `SkyFrames` (unit vectors, `SkyMatrix`, galactic, precession and horizon matrices),
+  `TangentPlane` (Mosaic.deproject now calls it), `HEALPix` (nested; continuous face position → vector, pixel of a
+  vector, boundary, caps), `HiPS` (`TileKey`, `TileOrientation`, `TextureRect` for the ancestor fallback, survey path),
+  `SkyProjection` (`Stereographic`, `ViewState`), `SkyCamera` (north up, east left; pan/pinch/zoom solves, limits
+  0.25° to 180°), `TileSelector` (1.5-pixel rule, minimum order 1, cone descent, fallback), `EmissionCurve` (manifest
+  curve; reuses the app's `EmissionLine` with `packKey`), `TilePack` (`SkyTileRelease`, `PackManifest`,
+  `TilePackReader`, `PackStore.install` with resume and SHA-256), `StarCatalog`, `SkyMapSettings` (own file
+  `skymap.json`, not PlannerSettings: settings changes re-rank). Not yet: Footprint (F), MapOverlay and MapHitTest (D),
+  survey lookup tables for order 6 (C; `lut.json` is in `tools/skymap/out/`), cache eviction (C).
+- App `Sources/App/SkyMap/`: `Shaders.metal` (tile pass: r8 texture array, a slice per line, curve and asinh stretch
+  in the fragment shader, HOO palette; star points), `SkyMapEngine` (one per process; 96-texture LRU, 17 × 17 meshes,
+  draws on demand with presentsWithTransaction), `TileLoader` actor (pack → ImageIO raw grey bytes → texture),
+  `TileDownloader` (URLSession transport with Range resume; manifest cached beside the packs), `SkyMapModel` (owned
+  by AppModel), `SkyMapView` (MTKView + gestures, flick), `SkyMapScreen` (Map tab; one map view under every layout;
+  inner display splits on the hinge only while Layers is open; compact uses a sheet), `MapDiagnosticsCanvas`.
+- Settings: Debug, "Map alignment diagnostic"; About, "Sky map credits" (SKY-CREDITS.md).
+- Screenshot scenes: `-skymapScene whole | nan | nan-diag | orion`; `apps/TargetPlanner/sim_scenes.txt`.
+- Display stretch (rayleighs, black/white/soft): hydrogen-alpha 2/800/8, oxygen and sulfur 0.5/80/3, tuned on the
+  base pack in Cygnus and Orion. Phase C replaces the fixed values with the Brightness slider.
 
-## Phases C to G
+## Phase C — detail and layers (next)
+Framework "Phases" row C. Start from: `PackStore.install` (already resumes and verifies one file; add the region
+card, progress across files, nearest-first order and the Storage screen), `SkyMapModel.loadPacks` (opens every
+verified file; the engine's `maxOrder` follows), `TileSelector` + `PackManifest.covers` (pass `covers` as the
+`covered` filter once orders 3+ draw, so tiles outside the survey are not requested), `EmissionCurve` (add the survey
+lookup tables from `tools/skymap/out/lut.json` for order 6), `SkyMapEngine.emissionUniforms` (line switches and
+Brightness replace `stretch` and `hoo`). On-demand order 6 needs a cache folder (Library/Caches/SkyTiles/) and the
+host rules in the framework. Tune `TileSelector.pixelRule` on the Duo.
+
+## Phases D to G
 See the framework's "Phases" table. Notes: Phase D carries the audit's gate (outlines line up with nebulae); Phase F
 absorbs audit B17 (true mosaic frames); Dobashi joins E only if a source is reachable from CI.
 
