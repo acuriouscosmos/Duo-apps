@@ -65,9 +65,39 @@ final class SkyMapModel {
     private(set) var verified: Set<String> = []
     /// The last frame, published only while the alignment diagnostic is on.
     var frameInfo = MapFrameInfo()
+    /// The target picked on the map (tap, search or Show on map); its card shows while set.
+    var selectedID: String? {
+        didSet { if selectedID != oldValue { tapMemory = nil } }
+    }
+    /// Bumped by Show on map: the root view switches to the Map tab.
+    private(set) var openMapRequest = 0
     /// Size of the map view in points and device pixels per point, set by the view.
     var viewSize = SIMD2<Double>(1, 1)
     @ObservationIgnored var viewScale = 3.0
+
+    /// Set by the screen: a single tap on the map at a point (map view coordinates).
+    @ObservationIgnored var tapHandler: ((SIMD2<Double>) -> Void)?
+    /// The last tap's candidates, so a second tap in the same place moves to the next one.
+    @ObservationIgnored var tapMemory: MapHitTest.Memory?
+    /// The catalog laid out for the map, built once per catalog.
+    @ObservationIgnored private var targetIndexCache: MapTargetIndex?
+    /// Bundled star names and constellation figures, read on first use.
+    @ObservationIgnored private var starNamesCache: [NamedStar]?
+    @ObservationIgnored private var constellationCache: [[SkyVector]]?
+
+    var starNames: [NamedStar] {
+        if let s = starNamesCache { return s }
+        let s = Self.bundled("sky-star-names") { try NamedStar.decode($0) } ?? []
+        starNamesCache = s
+        return s
+    }
+
+    var constellationLines: [[SkyVector]] {
+        if let c = constellationCache { return c }
+        let c = Self.bundled("sky-constellation-lines") { try ConstellationLines.decode($0) } ?? []
+        constellationCache = c
+        return c
+    }
 
     /// Set by the map view: draw again (the view is paused and draws on demand).
     @ObservationIgnored var drawHook: (() -> Void)?
@@ -126,6 +156,40 @@ final class SkyMapModel {
         self.horizon = horizon
     }
 
+    private static func bundled<T>(_ name: String, _ decode: (Data) throws -> T) -> T? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? decode(data)
+    }
+
+    func targetIndex(for catalog: Catalog) -> MapTargetIndex {
+        if let c = targetIndexCache, c.sourceCount == catalog.targets.count { return c }
+        let index = MapTargetIndex(catalog.targets)
+        targetIndexCache = index
+        return index
+    }
+
+    /// Show on map: centre the target (a third of the narrow side), select it and open the Map tab.
+    func show(_ target: Target) {
+        let size = viewSize.x > 1 ? viewSize : SIMD2(466, 678)
+        camera = camera.showing(target, size: size, viewpoint: viewpoint)
+        selectedID = target.id
+        openMapRequest += 1
+    }
+
+    /// Re-centres on a target (keeping the zoom) when it falls outside the part of a `size` map left in sight: the
+    /// top `visibleHeight` share of it (the card's sheet covers the rest on the outer display).
+    func keepVisible(_ target: Target, size: SIMD2<Double>, visibleHeight: Double = 1) {
+        guard size.x > 1, size.y > 1 else { return }
+        let view = camera.clamped(size: size).view(size: size, viewpoint: viewpoint)
+        let v = SkyFrames.vector(ra: target.raDeg, dec: target.decDeg)
+        if view.matrix.r2.dot(v) > 0, let p = view.screen(of: v),
+           p.x > 20, p.y > 20, p.x < size.x - 20, p.y < size.y * visibleHeight - 20 { return }
+        var c = camera.showing(target, size: size, viewpoint: viewpoint)
+        c.degreesPerPoint = camera.degreesPerPoint
+        camera = c.clamped(size: size)
+    }
+
     /// Switches between horizon (zenith up) and equatorial (north up), keeping the centre.
     func setMode(_ mode: SkyMapMode) {
         camera = camera.converted(to: mode, viewpoint: viewpoint)
@@ -160,6 +224,17 @@ final class SkyMapModel {
             // North America Nebula, about 10° across the narrow side.
             camera = SkyCamera(ra: 314.75, dec: 44.3, degreesPerPoint: 10.0 / 466)
             settings.alignmentDiagnostics = scene == "nan-diag"
+        case "nan-targets", "orion-targets", "veil-select":
+            // Phase D: every target big enough to show, ground off so the time of the CI run does not hide them.
+            switch scene {
+            case "nan-targets": camera = SkyCamera(ra: 313.5, dec: 43.5, degreesPerPoint: 12.0 / 466)
+            case "orion-targets": camera = SkyCamera(ra: 84.5, dec: -3, degreesPerPoint: 14.0 / 466)
+            default: camera = SkyCamera(ra: 312.8, dec: 31.0, degreesPerPoint: 5.0 / 466)
+            }
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .all
+            selectedID = scene == "veil-select" ? "NGC6992" : nil
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false

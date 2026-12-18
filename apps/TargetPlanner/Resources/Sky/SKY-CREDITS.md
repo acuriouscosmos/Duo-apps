@@ -2,6 +2,8 @@
 
 - `sky-stars.bin`: HYG Database v4.1 (David Nash, astronexus; https://codeberg.org/astronexus/hyg), CC BY-SA 4.0.
   Stars to visual magnitude 9, re-packed (tools/skymap/stars.py; format in that script). Shared under CC BY-SA 4.0.
+- `sky-star-names.json`: the proper names of HYG v4.1 stars to magnitude 3 (map labels), from the same file and
+  script, CC BY-SA 4.0.
 - `sky-constellation-lines.json`, `sky-constellation-bounds.json`: d3-celestial by Olaf Frohn
   (https://github.com/ofrohn/d3-celestial), BSD 3-Clause, Copyright (c) 2015, Olaf Frohn. Right ascension converted
   to 0..360 degrees (tools/skymap/constellations.py).

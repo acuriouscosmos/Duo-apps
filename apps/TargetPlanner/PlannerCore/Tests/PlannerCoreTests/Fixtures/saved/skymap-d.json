@@ -1,0 +1,31 @@
+{
+  "alignmentDiagnostics": false,
+  "brightness": 0.8,
+  "cacheCapMB": 1000,
+  "camera": {
+    "degreesPerPoint": 0.02,
+    "latitude": 44.3,
+    "longitude": 314.75,
+    "mode": "equatorial"
+  },
+  "cellularPacks": true,
+  "detailDownload": "accepted",
+  "showAltAzGrid": false,
+  "showConstellations": false,
+  "showEquatorialGrid": true,
+  "showGround": true,
+  "showHydrogen": false,
+  "showMeridian": true,
+  "showOxygen": true,
+  "showStarNames": false,
+  "showStars": true,
+  "showSulfur": true,
+  "surveyDetail": false,
+  "targetKinds": [
+    "emission",
+    "snr",
+    "someFutureKind"
+  ],
+  "targetSet": "all",
+  "version": 2
+}

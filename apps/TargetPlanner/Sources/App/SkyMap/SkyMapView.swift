@@ -4,7 +4,8 @@ import SwiftUI
 import UIKit
 
 /// The Metal map view with UIKit gestures: drag pans (the grabbed sky point stays under the finger), pinch zooms
-/// about the fingers and pans with them, double tap zooms in two times, a two-finger tap zooms out. Draws on demand.
+/// about the fingers and pans with them, double tap zooms in two times, a two-finger tap zooms out, a single tap
+/// selects a target by the tap rule (AppModel.mapTapped). Draws on demand.
 struct SkyMapView: UIViewRepresentable {
     let map: SkyMapModel
 
@@ -75,7 +76,9 @@ struct SkyMapView: UIViewRepresentable {
             doubleTap.numberOfTapsRequired = 2
             let twoFinger = UITapGestureRecognizer(target: self, action: #selector(onTwoFingerTap(_:)))
             twoFinger.numberOfTouchesRequired = 2
-            for g in [pan, pinch, doubleTap, twoFinger] as [UIGestureRecognizer] {
+            let tap = UITapGestureRecognizer(target: self, action: #selector(onTap(_:)))
+            tap.require(toFail: doubleTap)
+            for g in [pan, pinch, doubleTap, twoFinger, tap] as [UIGestureRecognizer] {
                 g.delegate = self
                 v.addGestureRecognizer(g)
             }
@@ -139,6 +142,11 @@ struct SkyMapView: UIViewRepresentable {
                 pinching = false
                 pinchStart = nil
             }
+        }
+
+        @objc func onTap(_ g: UITapGestureRecognizer) {
+            stopMomentum()
+            map.tapHandler?(point(g))
         }
 
         @objc func onDoubleTap(_ g: UITapGestureRecognizer) {

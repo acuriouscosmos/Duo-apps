@@ -40,6 +40,13 @@ struct TargetDetailView: View {
                     } label: {
                         Label(copied == "both" ? "Copied" : "Copy both", systemImage: "doc.on.doc")
                     }
+                    .buttonStyle(.borderless)
+                    Button {
+                        model.showOnMap(t.id)
+                    } label: {
+                        Label("Show on map", systemImage: "map")
+                    }
+                    .buttonStyle(.borderless)
                 }
                 .padding(.vertical, 4)
             } header: {

@@ -32,6 +32,8 @@ struct RootView: View {
                 tab = .map
             }
         }
+        // Show on map (target page or the map's search) opens the Map tab.
+        .onChange(of: model.skyMap.openMapRequest) { tab = .map }
         .safeAreaInset(edge: .top) { StorageBanner() }
         .tint(Color(red: 1.0, green: 0.84, blue: 0.47))
     }

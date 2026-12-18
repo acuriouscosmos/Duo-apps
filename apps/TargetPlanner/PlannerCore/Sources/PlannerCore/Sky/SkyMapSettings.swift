@@ -29,6 +29,11 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     /// equatorial grid, Jake 2026-12-18).
     public var version = SkyMapSettings.currentVersion
     public static let currentVersion = 2
+    /// Targets on the map (Phase D): which set, the kinds "All" draws, constellation figures and bright star names.
+    public var targetSet = MapTargetSet.tonightsBest
+    public var targetKinds = MapOverlay.defaultKinds
+    public var showConstellations = true
+    public var showStarNames = true
     /// Settings, Diagnostics, Map alignment: tile borders and numbers, frame time, tile counts.
     public var alignmentDiagnostics = false
 
@@ -60,6 +65,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     enum CodingKeys: String, CodingKey {
         case camera, showStars, showGround, showMeridian, showAltAzGrid, showEquatorialGrid, alignmentDiagnostics, version
         case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB
+        case targetSet, targetKinds, showConstellations, showStarNames
         case showEmission   // Phase B's single emission switch; read only
     }
 
@@ -86,6 +92,13 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         showMeridian = (try? c.decodeIfPresent(Bool.self, forKey: .showMeridian)) ?? d.showMeridian
         showAltAzGrid = (try? c.decodeIfPresent(Bool.self, forKey: .showAltAzGrid)) ?? d.showAltAzGrid
         showEquatorialGrid = (try? c.decodeIfPresent(Bool.self, forKey: .showEquatorialGrid)) ?? d.showEquatorialGrid
+        targetSet = (try? c.decodeIfPresent(MapTargetSet.self, forKey: .targetSet)) ?? d.targetSet
+        // Kinds by name, so a kind this build does not know is skipped rather than failing the file.
+        if let names = try? c.decodeIfPresent([String].self, forKey: .targetKinds) {
+            targetKinds = Set(names.compactMap(TargetKind.init(rawValue:)))
+        }
+        showConstellations = (try? c.decodeIfPresent(Bool.self, forKey: .showConstellations)) ?? d.showConstellations
+        showStarNames = (try? c.decodeIfPresent(Bool.self, forKey: .showStarNames)) ?? d.showStarNames
         alignmentDiagnostics = (try? c.decodeIfPresent(Bool.self, forKey: .alignmentDiagnostics))
             ?? d.alignmentDiagnostics
         // An older file gets the new opening view and grid once; its other switches stay.
@@ -116,6 +129,10 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         try c.encode(cellularPacks, forKey: .cellularPacks)
         try c.encode(surveyDetail, forKey: .surveyDetail)
         try c.encode(cacheCapMB, forKey: .cacheCapMB)
+        try c.encode(targetSet, forKey: .targetSet)
+        try c.encode(targetKinds.map(\.rawValue).sorted(), forKey: .targetKinds)
+        try c.encode(showConstellations, forKey: .showConstellations)
+        try c.encode(showStarNames, forKey: .showStarNames)
     }
 
     public static func load(from url: URL) -> SkyMapSettings {
