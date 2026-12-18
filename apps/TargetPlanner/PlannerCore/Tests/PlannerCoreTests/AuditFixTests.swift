@@ -65,22 +65,29 @@ import Testing
 
     // B20: the precomputed percentile matches a brute-force count.
     @Test func percentileIndexMatchesBruteForce() {
-        let targets = (0..<50).map { i in
-            Target(id: "T\(i)", kind: i % 2 == 0 ? .emission : .galaxy, raDeg: 0, decDeg: 0, majArcmin: 10,
-                   sbV: i % 2 == 0 ? nil : 20 + Double(i % 7) * 0.5, haR: i % 2 == 0 ? Double((i * 37) % 23) : nil,
-                   confidence: "catalog")
+        var targets: [Target] = []
+        for i in 0..<50 {
+            let line = i % 2 == 0
+            let ha: Double? = line ? Double((i * 37) % 23) : nil
+            let mu: Double? = line ? nil : 20 + Double(i % 7) * 0.5
+            let kind: TargetKind = line ? .emission : .galaxy
+            targets.append(Target(id: "T\(i)", kind: kind, raDeg: 0, decDeg: 0, majArcmin: 10, sbV: mu, haR: ha,
+                                  confidence: "catalog"))
         }
         let catalog = Catalog(targets: targets)
+        let lineValues: [Double] = targets.compactMap { (t: Target) -> Double? in t.lineIntensities?.haR }
         for t in targets {
-            let expected: Double?
+            var expected: Double?
             if let ha = t.haR {
-                let all = targets.compactMap { $0.lineIntensities?.haR }
-                expected = Double(all.filter { $0 < ha }.count) / Double(all.count)
-            } else {
-                let all = targets.filter { $0.kind == t.kind }.compactMap(\.sbV)
-                expected = Double(all.filter { $0 > t.sbV! }.count) / Double(all.count)
+                let below = lineValues.filter { (v: Double) -> Bool in v < ha }.count
+                expected = Double(below) / Double(lineValues.count)
+            } else if let mu = t.sbV {
+                let same: [Double] = targets.filter { (o: Target) -> Bool in o.kind == t.kind }.compactMap { (o: Target) -> Double? in o.sbV }
+                let fainter = same.filter { (v: Double) -> Bool in v > mu }.count
+                expected = Double(fainter) / Double(same.count)
             }
-            #expect(catalog.brightnessPercentile(of: t) == expected, "\(t.id)")
+            let got = catalog.brightnessPercentile(of: t)
+            #expect(got == expected, "\(t.id)")
         }
     }
 

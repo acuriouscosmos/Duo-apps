@@ -330,7 +330,7 @@ final class AppModel {
         let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast,
                                  precipitation: precipitation)
-            let planFilters = filters(moon: c.moonIllumination)
+            let planFilters = filters(c.moonIllumination)
             var candidates = activePool
             var seen = Set(candidates.map(\.id))
             let rigs = settings.rigs.map { rig in
@@ -379,7 +379,7 @@ final class AppModel {
                 let cloudFrom = max(now, (nc.times.sunset ?? nextDay).addingTimeInterval(-6 * 3600))
                 let feed = WidgetFeed.make(context: nc, forecast: forecast, now: now, activeRigID: settings.activeRigID,
                                            rigs: nrigs, cloudFrom: cloudFrom)
-                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, filters: filters(moon: nc.moonIllumination), in: nc,
+                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, filters: filters(nc.moonIllumination), in: nc,
                                                                                narrowbandMoonlight: moonlight,
                                                                                clearCloud: clearCloud),
                                                     steps: nc.steps, config: config) }
