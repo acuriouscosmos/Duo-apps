@@ -2,7 +2,7 @@
 
 # Sky map tile packs (skytiles-nsns-dr0.2-v1)
 
-Built 2026-12-18T10:43Z by `.github/workflows/sky-tiles.yml`: JPEG level 45, 73 files, 528 order-3 tiles in coverage.
+Built 2026-12-18T10:44Z by `.github/workflows/sky-tiles.yml`: JPEG level 45, 73 files, 528 order-3 tiles in coverage.
 
 | File | Orders | Tiles | MB | First download |
 |---|---|---|---|---|
