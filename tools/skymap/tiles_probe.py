@@ -258,7 +258,7 @@ def encode_test(tiles: dict, levels: dict) -> dict:
                     eb = np.sqrt(np.nanmean(blocks(e2), axis=2))
                     ratio = eb[ref["valid"]] / ref["den"][ref["valid"]]
                     score = float(np.sqrt(np.mean(ratio ** 2)))
-                    per_line[ln] = {"score": score, "worst_block": float(ratio.max()),,
+                    per_line[ln] = {"score": score, "worst_block": float(ratio.max()),
                                     "err": float(np.sqrt(np.nanmean(e2))), "sigma": t["sigma"].get(ln),
                                     "false_nodata": int(((b == 0) & m).sum()), "pass": score < 0.5}
                 rows.append({"order": key[0], "npix": key[1], "bytes": len(data), "encode_s": te,
@@ -689,7 +689,7 @@ def finish(decode_path: Path | None):
           f"{tuple(s['png_transform_from_fits'])}; packs are stored the same way, so one orientation serves both: "
           f"{tuple(s['tile_orientation']) if s['tile_orientation'] else 'NOT A SINGLE TRANSFORM'} "
           f"(hips.tile_rc semantics: swap axes, flip columns, flip rows).",
-          f"- Curve rounding alone (lossless 8-bit against float), median block score over tiles, in units of noise: "
+          "- Curve rounding alone (lossless 8-bit against float), median block score over tiles, in units of noise: "
           + ", ".join(f"{k} {v:.2f}" for k, v in s["curve_err_over_sigma"].items() if v is not None) + ".",
           "- Pixels clipped at the bottom code (value below the curve's floor): "
           + ", ".join(f"{k} {v * 100:.2f}%" for k, v in s["clipped_low_fraction"].items() if v is not None) + ".",
