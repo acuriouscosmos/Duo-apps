@@ -71,6 +71,7 @@ extension AppModel {
         let candidates: [(Target, ImagingFilter)] = onScreenIsTonight
             ? topTargets(25).compactMap { r in r.filter.map { (r.target, $0) } } : []
         let pinnedTargets: [Target] = pinned.compactMap { target($0) }
+        let from: Date? = fromNow ? Date.now : nil     // "From now" (audit F1): only the rest of tonight
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = forecastEntry?.forecast
         let precipitation = precip?.forecast
         let config = plannerConfig, moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
@@ -89,7 +90,7 @@ extension AppModel {
                 }
             } else {
                 // Rank tonight for the builder; pinned targets take tonight's filter too.
-                let tonight = NightTracks(context: c, targets: pool)
+                let tonight = NightTracks(context: c, targets: pool, from: from)
                 let ranked = tonight.ranked(rig: rig, flags: flags, minimumWindowMinutes: window,
                                             estimatePenalty: penalty, options: options)
                 list = ranked.prefix(25).compactMap { r in r.filter.map { (r.target, $0) } }
@@ -100,13 +101,16 @@ extension AppModel {
                     }
                 }
             }
+            let first = from.map { c.stepIndex(atOrAfter: $0) } ?? 0
             let tracks = NightTracks.planTracks(for: list.map(\.0), filters: list.map(\.1), in: c,
                                                 narrowbandMoonlight: moonlight, clearCloud: clearCloud)
+                .map { $0.sliced(from: first) }
+            let steps = Array(c.steps[min(first, c.steps.count)...])
             let step = NightContext.stepMinutes * 60
             let final = list
             return Planner.build(tracks: tracks, config: config).map { o in
                 PlanChoice(entries: o.order.map { (target: final[$0].0, filter: final[$0].1) },
-                           blocks: o.blocks.map { (start: c.steps[$0.start], end: c.steps[$0.end - 1].addingTimeInterval(step)) },
+                           blocks: o.blocks.map { (start: steps[$0.start], end: steps[$0.end - 1].addingTimeInterval(step)) },
                            value: o.value)
             }
         }.value
@@ -121,11 +125,12 @@ extension AppModel {
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = forecastEntry?.forecast
         let precipitation = precip?.forecast
         let config = plannerConfig
+        let from: Date? = fromNow ? Date.now : nil
         return await Task.detached(priority: .userInitiated) {
             let c = NightContext(site: site, day: day, limit: limit, forecast: forecast, precipitation: precipitation)
             return plan.timings(tracks: NightTracks.planTracks(for: targets, filters: filters, in: c, narrowbandMoonlight: moonlight,
                                                                    clearCloud: clearCloud),
-                                steps: c.steps, config: config)
+                                steps: c.steps, config: config, from: from.map { c.stepIndex(atOrAfter: $0) } ?? 0)
         }.value
     }
 

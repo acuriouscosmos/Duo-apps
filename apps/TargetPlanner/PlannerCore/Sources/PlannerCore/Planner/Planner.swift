@@ -12,15 +12,27 @@ public struct PlanTrack: Sendable {
     public let moonSeparation: [Double?]
     /// Step of meridian transit inside the night, if any.
     public let transitStep: Int?
+    /// Altitude weight alone (above the horizon profile when over 0), without cloud: for the times a target clears
+    /// and leaves the horizon (audit F8). Defaults to `usable`.
+    public let up: [Double]
 
     public init(targetID: String, value: [Double], usable: [Double], altitude: [Double] = [],
-                moonSeparation: [Double?] = [], transitStep: Int? = nil) {
+                moonSeparation: [Double?] = [], transitStep: Int? = nil, up: [Double] = []) {
         self.targetID = targetID
         self.value = value
         self.usable = usable
         self.altitude = altitude.isEmpty ? Array(repeating: 0, count: value.count) : altitude
         self.moonSeparation = moonSeparation.isEmpty ? Array(repeating: nil, count: value.count) : moonSeparation
         self.transitStep = transitStep
+        self.up = up.count == value.count ? up : usable
+    }
+
+    /// The same track from step `from` on, with steps renumbered from 0 ("From now", audit F1).
+    public func sliced(from: Int) -> PlanTrack {
+        let f = min(max(from, 0), value.count)
+        return PlanTrack(targetID: targetID, value: Array(value[f...]), usable: Array(usable[f...]),
+                         altitude: Array(altitude[f...]), moonSeparation: Array(moonSeparation[f...]),
+                         transitStep: transitStep.flatMap { $0 >= f ? $0 - f : nil }, up: Array(up[f...]))
     }
 
     public var usableMinutes: Double { usable.reduce(0, +) * NightContext.stepMinutes }

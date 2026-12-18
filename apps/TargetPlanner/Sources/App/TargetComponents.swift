@@ -148,7 +148,7 @@ struct TargetRow: View {
                     }
                 }
                 HStack(spacing: 10) {
-                    if let filter = row.filter { Text(filter.rawValue).bold() }
+                    // No filter here: the model's pick carried no information for emission targets (audit B11).
                     Text(String(format: "%.1f hours", row.usableHours))
                     Text("Transit \(model.time(row.track.transit))")
                     Text(String(format: "%.0f%% fill", row.fill * 100))
@@ -160,6 +160,12 @@ struct TargetRow: View {
                 }
                 .font(.caption.monospacedDigit())
                 FactorStrip(row: row)
+                let tags = LineTag.allCases.filter(row.target.lineTags.contains)
+                if !tags.isEmpty {
+                    Text(tags.map(\.label).joined(separator: " · "))
+                        .font(.caption.bold())
+                        .foregroundStyle(LineTagChip.color(tags[0]))
+                }
                 if let line = IntensityLine.text(row.target) {
                     Text(line)
                         .font(.caption.monospacedDigit())
@@ -207,4 +213,42 @@ enum IntensityLine {
     }
 
     static func fmt(_ r: Double) -> String { r >= 10 ? String(format: "%.0f", r) : String(format: "%.1f", r) }
+}
+
+/// "From now" (audit F1): rank and re-time only the rest of tonight. Off for other nights.
+struct FromNowToggle: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Toggle(isOn: $model.fromNow) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("From now")
+                Text("Count only the rest of tonight").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .disabled(model.nightOffset != 0)
+    }
+}
+
+/// What "From now" is counting, under the lists it changes.
+struct FromNowNote: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.fromNow, model.nightOffset == 0, let tracks = model.tracks {
+            let c = tracks.context
+            Label(text(tracks, c), systemImage: "clock.arrow.circlepath")
+                .font(.caption)
+                .foregroundStyle(.teal)
+        }
+    }
+
+    private func text(_ tracks: NightTracks, _ c: NightContext) -> String {
+        if tracks.startStep >= c.steps.count {
+            return "From now: tonight's dark window is over. Turn From now off to see the whole night."
+        }
+        if !tracks.isPartial { return "From now: it isn't dark yet, so the whole night counts." }
+        return "From now: counting \(model.time(c.steps[tracks.startStep])) to \(model.time(c.darkEnd)); updates every 10 minutes."
+    }
 }

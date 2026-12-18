@@ -61,8 +61,47 @@ final class AppModel {
         let steps: [Date]
         let tracks: [PlanTrack]
         let timings: [EntryTiming]
+        /// Tomorrow night's timings for the same plan (audit F8), astronomy only past the forecast.
+        var tomorrow: [EntryTiming] = []
+        /// Re-timed from this time on ("From now", audit F1); nil for the whole night.
+        var from: Date? = nil
 
         func timing(_ entryID: UUID) -> EntryTiming? { timings.first { $0.entryID == entryID } }
+        func tomorrowTiming(_ entryID: UUID) -> EntryTiming? { tomorrow.first { $0.entryID == entryID } }
+    }
+
+    /// "From now" (audit F1): tonight's ranking and the plan count only what is left of the night. Not saved: it
+    /// starts off each launch. While on, the list re-ranks every 10 minutes.
+    var fromNow = false {
+        didSet {
+            guard fromNow != oldValue else { return }
+            rebuildTracks(debounce: false)
+            fromNowTask?.cancel()
+            guard fromNow else { return }
+            fromNowTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(600))
+                    guard !Task.isCancelled, let self, self.fromNow else { return }
+                    self.rebuildTracks(debounce: false)
+                }
+            }
+        }
+    }
+    @ObservationIgnored private var fromNowTask: Task<Void, Never>?
+    /// The start time the ranking uses: now with "From now" on tonight, else nil (whole night).
+    var rankFrom: Date? { fromNow && nightOffset == 0 ? Date.now : nil }
+    /// Tonight's Moon times (audit F4), from the last publish.
+    private(set) var moonNight: MoonNight?
+
+    /// Percentiles among targets that frame on a rig (audit D8), built once per rig and catalog.
+    @ObservationIgnored private var rigIndexes: [String: BrightnessIndex] = [:]
+    func brightnessIndex(for rig: Rig) -> BrightnessIndex? {
+        guard let catalog else { return nil }
+        let key = "\(rig.id) \(rig.fovLongDeg) \(rig.fovShortDeg)"
+        if let index = rigIndexes[key] { return index }
+        let index = BrightnessIndex(targets: catalog.targets, rig: rig)
+        rigIndexes[key] = index
+        return index
     }
 
     /// Mosaics and the filters in the wheel, as the ranking uses them.
@@ -253,6 +292,7 @@ final class AppModel {
             switch result {
             case .success(let c):
                 catalog = c
+                rigIndexes = [:]
                 catalogIndex = Dictionary(c.targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                 rebuildTracks(debounce: false)
             case .failure(let e):
@@ -265,7 +305,7 @@ final class AppModel {
     func rebuildTracks(debounce: Bool) {
         guard let catalog else { return }
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(nightOffset)
-        let forecast = forecastEntry?.forecast
+        let forecast = forecastEntry?.forecast, from = rankFrom
         tracksDay = day
         // Spec: only targets that can clear the horizon (dec above latitude − 90° + lowest horizon point).
         let cut = site.observer.latitude - 90 + site.horizon.minimum - 1
@@ -276,7 +316,7 @@ final class AppModel {
             if debounce { try? await Task.sleep(for: .milliseconds(400)) }
             guard !Task.isCancelled else { return }
             let built = await Task.detached(priority: .userInitiated) {
-                NightTracks.timed(site: site, day: day, limit: limit, forecast: forecast, targets: targets)
+                NightTracks.timed(site: site, day: day, limit: limit, forecast: forecast, targets: targets, from: from)
             }.value
             guard !Task.isCancelled else { return }
             tracks = built.tracks
@@ -327,9 +367,11 @@ final class AppModel {
         let activePool = Array(rows.lazy.filter { $0.hidden == nil }.prefix(300).map(\.target))
         let previous = feed
         let now = Date.now
-        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double) in
+        let fromNow = fromNow
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double, MoonNight) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast,
                                  precipitation: precipitation)
+            let fromStep = fromNow ? c.stepIndex(atOrAfter: now) : 0
             let planFilters = filters(c.moonIllumination)
             var candidates = activePool
             var seen = Set(candidates.map(\.id))
@@ -355,8 +397,9 @@ final class AppModel {
             if let plan {
                 let tracks = NightTracks.planTracks(for: planTargets, filters: planFilters, in: c, narrowbandMoonlight: moonlight,
                                                     clearCloud: clearCloud)
-                let timings = plan.timings(tracks: tracks, steps: c.steps, config: config)
-                tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: tracks, timings: timings)
+                let timings = plan.timings(tracks: tracks, steps: c.steps, config: config, from: fromStep)
+                tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: tracks, timings: timings,
+                                      from: fromStep > 0 ? now : nil)
             }
             // The following nights the forecast reaches, so the widget moves on after sunrise by itself.
             var cal = Calendar(identifier: .gregorian)
@@ -385,13 +428,27 @@ final class AppModel {
                                                     steps: nc.steps, config: config) }
                 following.append((feed, timings, nc.moonIllumination))
             }
+            // Tomorrow's timings for the plan page (audit F8): the first following night, or astronomy only.
+            if let plan, tonight != nil {
+                if let t = following.first?.1 {
+                    tonight?.tomorrow = t
+                } else if let nextDay = cal.date(byAdding: .day, value: 1, to: day) {
+                    let nc = NightContext(site: settings.site, day: nextDay, limit: settings.darknessLimit, forecast: forecast,
+                                          precipitation: precipitation)
+                    tonight?.tomorrow = plan.timings(tracks: NightTracks.planTracks(for: planTargets, filters: filters(nc.moonIllumination),
+                                                                                    in: nc, narrowbandMoonlight: moonlight,
+                                                                                    clearCloud: clearCloud),
+                                                     steps: nc.steps, config: config)
+                }
+            }
             return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
-                    tonight, following, c.moonIllumination)
+                    tonight, following, c.moonIllumination, MoonNight(context: c))
         }.value
         guard publishRuns.isCurrent(generation) else { return }
         var made = result.0
         tonightPlan = result.1
         tonightMoon = result.3
+        moonNight = result.4
         if let plan, let tonight = result.1 {
             made.planName = plan.name
             made.plan = feedBlocks(plan, timings: tonight.timings, moon: result.3)

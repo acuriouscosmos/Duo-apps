@@ -54,9 +54,6 @@ struct TargetDetailView: View {
                 LabeledContent("Usable", value: String(format: "%.1f of %.1f hours up", row.usableHours, row.track.upMinutes / 60))
                 LabeledContent("Transit", value: model.time(row.track.transit))
                 LabeledContent("Highest", value: String(format: "%.0f°", row.track.maxAltitude))
-                if let filter = row.filter {
-                    LabeledContent("Suggested filter", value: filter.rawValue)
-                }
                 if let sky = row.track.skyMu {
                     LabeledContent("Mean sky", value: String(format: "%.2f mag/arcsec²", sky))
                 }
@@ -249,10 +246,10 @@ struct FramingPreview: View {
     }
 }
 
-/// Relative intensity at a glance (Jake, 2026-12-17: no hour estimates; relative intensities are enough):
-/// Hα, OIII and SII in rayleighs with their sources, where the target sits among comparable ones, and the
-/// survey's details (lines it didn't detect, outline coverage). One section (no "catalog estimate it
-/// replaces" row either): a separate survey section repeated the same numbers (Jake, 2026-12-17).
+/// Relative intensity at a glance (Jake, 2026-12-17: no hour estimates; relative intensities are enough).
+/// Audit package 3: the lines in words with tags (F5), four numbers per line where the survey measured the target
+/// (F6), a percentile per line among measured targets that frame on the active rig (D8), and the brightness ladder
+/// with Jake's own results beside known targets (F7, display only).
 struct BrightnessSection: View {
     @Environment(AppModel.self) private var model
     let target: Target
@@ -262,10 +259,22 @@ struct BrightnessSection: View {
     var body: some View {
         if target.lineIntensities != nil || target.sbV != nil {
             Section {
+                if let summary = target.lineSummary {
+                    Text(summary).font(.callout.weight(.semibold))
+                }
+                let tags = LineTag.allCases.filter(target.lineTags.contains)
+                if !tags.isEmpty {
+                    HStack(spacing: 6) { ForEach(tags) { LineTagChip(tag: $0) } }
+                }
                 if let l = target.lineIntensities {
-                    line("Hydrogen-alpha", l.haR, l.haSource, isLimit: l.haIsLimit, surveyLimit: survey?.haLimit)
-                    line("Oxygen III", l.oiiiR, l.oiiiSource, isLimit: l.oiiiIsLimit, surveyLimit: survey?.oiiiLimit)
-                    line("Sulfur II", l.siiR, l.siiSource, isLimit: l.siiIsLimit, surveyLimit: survey?.siiLimit)
+                    let stats = target.lineStatistics
+                    if stats.isEmpty {
+                        line(.hydrogen, l, surveyLimit: survey?.haLimit)
+                        line(.oxygen, l, surveyLimit: survey?.oiiiLimit)
+                        line(.sulfur, l, surveyLimit: survey?.siiLimit)
+                    } else {
+                        LineStatisticsGrid(stats: stats)
+                    }
                     if target.hasContinuum, let mu = target.sbV {
                         // Audit B10: also a reflection nebula. Shown only; ranking uses the line values.
                         LabeledContent("Reflected starlight", value: String(format: "about %.1f mag/arcsec²", mu))
@@ -274,9 +283,8 @@ struct BrightnessSection: View {
                     LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", mu)
                                    + (target.isBrightnessEstimate ? " (estimate)" : ""))
                 }
-                if let p = model.catalog?.brightnessPercentile(of: target) {
-                    Text(percentileText(p)).font(.callout)
-                }
+                percentiles
+                ladderRows
                 if let survey, survey.source == .nsns, let fill = survey.haFill {
                     LabeledContent("Outline above 5 rayleighs in hydrogen-alpha",
                                    value: fill.formatted(.percent.precision(.fractionLength(0))))
@@ -289,11 +297,57 @@ struct BrightnessSection: View {
         }
     }
 
+    /// One percentile per line among measured or published values of targets that frame on the rig (audit D8).
+    @ViewBuilder private var percentiles: some View {
+        if let index = model.brightnessIndex(for: model.rig) {
+            if target.lineIntensities != nil {
+                ForEach(EmissionLine.allCases, id: \.self) { line in
+                    if let p = index.percentile(of: target, line: line) {
+                        Text("Brighter in \(line.shortName) than \(Int((p * 100).rounded()))% of \(index.count(line).formatted()) measured nebulae that fit \(model.rig.id)")
+                            .font(.callout)
+                    }
+                }
+            } else if let p = index.percentile(of: target) {
+                Text("Brighter than \(Int((p * 100).rounded()))% of the catalog's \(target.kind.label.lowercased())s that fit \(model.rig.id)")
+                    .font(.callout)
+            }
+        }
+    }
+
+    /// Where the target sits among known targets, and the full ladder (audit F7).
+    @ViewBuilder private var ladderRows: some View {
+        if let rungs = BrightnessLadder.rungs(for: target, results: model.userLog.results, lookup: { model.target($0) }),
+           rungs.count > 1 {
+            let n = BrightnessLadder.neighbours(in: rungs)
+            if let text = neighbourText(n.brighter, n.fainter) {
+                Text(text).font(.callout)
+            }
+            NavigationLink {
+                BrightnessLadderView(target: target, rungs: rungs)
+            } label: {
+                Label("Brightness ladder", systemImage: "chart.bar.doc.horizontal")
+            }
+        }
+    }
+
+    private func neighbourText(_ brighter: LadderRung?, _ fainter: LadderRung?) -> String? {
+        func name(_ r: LadderRung) -> String { r.target.commonName ?? r.target.displayName }
+        switch (brighter, fainter) {
+        case let (b?, f?): return "Between \(name(b)) and \(name(f))"
+        case let (b?, nil): return "Fainter than every target on the ladder; next brighter: \(name(b))"
+        case let (nil, f?): return "Brighter than every target on the ladder; next fainter: \(name(f))"
+        default: return nil
+        }
+    }
+
     private var footer: String {
         guard target.lineIntensities != nil else {
             return "Mean surface brightness over the outline (V magnitudes per square arc-second; smaller is brighter)."
         }
-        let sources = "Mean over the outline in rayleighs. Survey values are measured; published values come from papers; estimates are by object type."
+        var sources = "Rayleighs. Survey values are measured; published values come from papers; \"about\" marks an estimate by object type and \"under\" the survey's limit where it didn't detect a line."
+        if !target.lineStatistics.isEmpty {
+            sources += " Outline: the mean inside the outline, which rows and ranking use; it includes the Milky Way's glow along the sight line. Above surroundings: that mean minus a ring just outside the outline. Typical: the median. Bright parts: the brightest tenth."
+        }
         guard let survey else { return sources }
         if target.isRadioRemnant {
             return sources + " Survey values here are the brightness above a ring around the outline, from the \(survey.source.label): most remnants in Green's catalogue are found in radio and sit on the Milky Way's diffuse hydrogen-alpha."
@@ -308,25 +362,117 @@ struct BrightnessSection: View {
         }
     }
 
-    /// One line's intensity and source. A survey upper limit reads "under X rayleighs (survey)"; an estimate
-    /// below a limit the survey set says both (audit B6, B7).
-    private func line(_ name: String, _ r: Double, _ source: RatioSource, isLimit: Bool, surveyLimit: Double?) -> some View {
-        var text = LineIntensities.value(r, source: source, isLimit: isLimit) + " rayleighs (\(source.shortLabel))"
-        if !isLimit, let surveyLimit {
-            text = LineIntensities.value(r, source: source, isLimit: false)
-                + " rayleighs (\(source.shortLabel); survey under " + rayleighs(surveyLimit) + ")"
+    /// One line's intensity and what it is. A survey upper limit reads "under X rayleighs (survey limit)"; an
+    /// estimate below a limit the survey set says both (audit B6, B7).
+    private func line(_ line: EmissionLine, _ l: LineIntensities, surveyLimit: Double?) -> some View {
+        let kind = l.kind(line), r = l.value(line)
+        var text = LineStatistics.text(r, kind: kind) + " rayleighs (\(kind.label))"
+        if kind != .limit, let surveyLimit {
+            text = LineStatistics.text(r, kind: kind) + " rayleighs (\(kind.label); survey under " + LineStatistics.text(surveyLimit) + ")"
         }
-        return LabeledContent(name, value: text).monospacedDigit()
+        return LabeledContent(line.name, value: text).monospacedDigit()
+    }
+}
+
+/// Outline, above surroundings, typical and bright parts per line (audit F6).
+struct LineStatisticsGrid: View {
+    let stats: [LineStatistics]
+
+    var body: some View {
+        Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 6) {
+            GridRow {
+                Text("Rayleighs").gridColumnAlignment(.leading)
+                Text("Outline")
+                Text("Above\nsurroundings")
+                Text("Typical")
+                Text("Bright\nparts")
+            }
+            .font(.caption2.bold())
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.trailing)
+            ForEach(stats) { s in
+                GridRow {
+                    Text(s.line.name).gridColumnAlignment(.leading)
+                    Text(LineStatistics.text(s.outline, kind: s.kind))
+                    Text(s.kind == .measured ? LineStatistics.text(s.aboveSurroundings, excess: true) : "—")
+                    Text(s.kind == .measured ? LineStatistics.text(s.typical) : "—")
+                    Text(s.kind == .measured ? LineStatistics.text(s.brightParts) : "—")
+                }
+            }
+        }
+        .font(.callout.monospacedDigit())
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
+        .padding(.vertical, 2)
+    }
+}
+
+struct LineTagChip: View {
+    let tag: LineTag
+
+    var body: some View {
+        Text(tag.label)
+            .font(.caption.bold())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Self.color(tag).opacity(0.2)))
+            .foregroundStyle(Self.color(tag))
     }
 
-    private func rayleighs(_ r: Double) -> String {
-        r >= 10 ? String(format: "%.0f", r) : String(format: "%.1f", r)
+    static func color(_ tag: LineTag) -> Color {
+        switch tag {
+        case .oxygenRich: .teal
+        case .sulfurRich: .orange
+        }
+    }
+}
+
+/// The target among known ones, brightest first, with Jake's finished integrations beside their targets
+/// (audit F7; Jake, 2026-12-17: display only, nothing is computed from them).
+struct BrightnessLadderView: View {
+    let target: Target
+    let rungs: [LadderRung]
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(rungs) { r in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(r.target.displayName).font(r.isCurrent ? .headline : .body)
+                            if let name = r.target.commonName {
+                                Text(name).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Text(value(r)).monospacedDigit()
+                        }
+                        ForEach(r.results.prefix(4)) { res in
+                            Text("Your \(res.rigID) with \(res.filter.rawValue): \(Scorer.formatHours(res.hours)), \(String(format: "%.1f", res.snrDB)) decibels, \(res.date.formatted(date: .abbreviated, time: .omitted))")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.teal)
+                        }
+                        if r.results.count > 4 {
+                            Text("and \(r.results.count - 4) more").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .listRowBackground(r.isCurrent ? Color.accentColor.opacity(0.18) : nil)
+                }
+            } footer: {
+                Text(BrightnessLadder.scale(for: target) == .surfaceBrightness
+                     ? "Mean surface brightness in V magnitudes per square arc-second; smaller is brighter. Your results are the signal-to-noise you logged from PixInsight, shown as a record only."
+                     : "Mean hydrogen-alpha inside the outline, in rayleighs. Known targets from the catalog, plus every target you logged a finished integration for. Your results are the signal-to-noise you logged from PixInsight, shown as a record only.")
+            }
+        }
+        .navigationTitle("Brightness ladder")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func percentileText(_ p: Double) -> String {
-        let pct = Int((p * 100).rounded())
-        return target.lineIntensities != nil
-            ? "Brighter in hydrogen-alpha than \(pct)% of the catalog's nebulae"
-            : "Brighter than \(pct)% of the catalog's \(target.kind.label.lowercased())s"
+    private func value(_ r: LadderRung) -> String {
+        switch BrightnessLadder.scale(for: target) {
+        case .surfaceBrightness?:
+            return String(format: "%.1f", r.value) + (r.kind == .estimate ? " (estimate)" : "")
+        default:
+            return LineStatistics.text(r.value, kind: r.kind) + " rayleighs"
+        }
     }
 }

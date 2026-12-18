@@ -31,11 +31,12 @@ extension Duration {
 
 extension NightTracks {
     /// Builds the night's tracks and reports how long it took.
+    /// `from`: "From now" (audit F1), nil for the whole night.
     public static func timed(site: Site, day: Date, limit: DarknessLimit, forecast: Forecast?,
-                             targets: [Target]) -> (tracks: NightTracks, seconds: Double) {
+                             targets: [Target], from: Date? = nil) -> (tracks: NightTracks, seconds: Double) {
         let start = ContinuousClock.now
         let tracks = NightTracks(context: NightContext(site: site, day: day, limit: limit, forecast: forecast),
-                                 targets: targets)
+                                 targets: targets, from: from)
         return (tracks, (ContinuousClock.now - start).seconds)
     }
 

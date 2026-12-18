@@ -18,6 +18,7 @@ struct TonightView: View {
                     NavigationStack {
                         List {
                             verdictSection
+                            outlookSection
                             darknessSection
                             forecastSection
                         }
@@ -40,6 +41,7 @@ struct TonightView: View {
                 NavigationStack {
                     List {
                         verdictSection
+                        outlookSection
                         planSection
                         topSection
                         darknessSection
@@ -65,8 +67,31 @@ struct TonightView: View {
         }
     }
 
+    /// Tonight and the next two nights the forecast reaches, for the active rig (audit F3).
+    @ViewBuilder private var outlookSection: some View {
+        let nights = model.feed?.outlook(rigID: model.settings.activeRigID, time: model.formatter.time) ?? []
+        if nights.count > 1 {
+            Section("Next nights on \(model.rig.id)") {
+                ForEach(Array(nights.enumerated()), id: \.element.id) { i, n in
+                    OutlookRow(title: i == 0 ? "Tonight" : dayName(n.night), night: n)
+                }
+            }
+        }
+    }
+
+    private func dayName(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.timeZone = model.timeZone
+        f.dateFormat = "EEEE"
+        return f.string(from: date)
+    }
+
     private var topSection: some View {
         Section {
+            if model.nightOffset == 0 {
+                FromNowToggle()
+                FromNowNote()
+            }
             if model.topTargets(5).isEmpty {
                 RankTimeReadout()
             }
@@ -92,7 +117,9 @@ struct TonightView: View {
                         Circle().fill(PlanTimeline.color(for: plan.entries.firstIndex(of: e) ?? 0)).frame(width: 8, height: 8)
                         Text("\(e.targetName) with \(model.filterTonight(e).rawValue)")
                         Spacer()
-                        if let d = t?.dropped {
+                        if t?.past == true, let s = t?.start, let end = t?.end {
+                            Text("Done \(model.time(s)) to \(model.time(end))").monospacedDigit().foregroundStyle(.secondary)
+                        } else if let d = t?.dropped {
                             Text(d == .notUp ? "Not tonight" : d == .goalMet ? "Hours reached" : "Dropped").foregroundStyle(.secondary)
                         } else if let s = t?.start, let end = t?.end {
                             Text("\(model.time(s)) to \(model.time(end))").monospacedDigit()
@@ -119,6 +146,11 @@ struct TonightView: View {
             }
             LabeledContent("Sunrise", value: model.time(model.night?.sunrise))
             LabeledContent("Moon", value: model.moonIllumination.map { "\(Int(($0 * 100).rounded()))% lit" } ?? "—")
+            // Audit F4: moonrise, moonset and the dark hours without the Moon, in clock times.
+            if let moon = model.moonNight {
+                LabeledContent("Moon tonight", value: moon.summary(time: model.formatter.time))
+                LabeledContent("Moonless dark", value: moon.moonlessSummary(time: model.formatter.time))
+            }
         }
     }
 
@@ -247,5 +279,32 @@ extension Color {
         if s.hasPrefix("#") { s.removeFirst() }
         guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
         self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}
+
+/// One night of the outlook: level, clear spell, good hours, rain and the Moon (audit F3).
+struct OutlookRow: View {
+    let title: String
+    let night: OutlookNight
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.headline)
+                Spacer()
+                Text(night.level?.rawValue ?? "No forecast")
+                    .font(.headline)
+                    .foregroundStyle(night.level?.color ?? .secondary)
+            }
+            if let clear = night.clear {
+                Text(clear + (night.level != nil ? " · " + Scorer.formatHours(night.goodHours) + " good" : ""))
+                    .font(.callout)
+            }
+            if let rain = night.rain {
+                Label(rain, systemImage: "cloud.rain").font(.caption).foregroundStyle(.orange)
+            }
+            Text("Moon \(Int((night.moonIllumination * 100).rounded()))% lit").font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
     }
 }

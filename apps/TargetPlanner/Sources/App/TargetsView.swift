@@ -53,6 +53,9 @@ struct TargetsView: View {
     @State private var showHidden = false
     @State private var minSize = 0.0
     @State private var mosaicsOnly = false
+    /// Audit F5: only targets with these tags, and a minimum measured hydrogen-alpha (rayleighs, 0 = any).
+    @State private var requiredTags: Set<LineTag> = []
+    @State private var minHydrogen = 0.0
     @State private var selection: String?
 
     var body: some View {
@@ -87,6 +90,8 @@ struct TargetsView: View {
             kinds.contains(KindGroup.of(row.target.kind))
                 && row.target.majArcmin >= minSize
                 && (!mosaicsOnly || row.mosaic || row.mosaicSpec != nil)
+                && (requiredTags.isEmpty || requiredTags.isSubset(of: row.target.lineTags))
+                && (minHydrogen <= 0 || (row.target.lineIntensities?.countedValue(.hydrogen) ?? 0) >= minHydrogen)
         }
         switch sort {
         case .score: break
@@ -156,6 +161,11 @@ struct TargetsView: View {
                     }
                 }
             }
+            FromNowNote()
+            if !requiredTags.isEmpty || minHydrogen > 0 {
+                Label(filterNote, systemImage: "line.3.horizontal.decrease.circle")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if !model.forecastCovers(model.nightOffset) {
                 Label("No forecast for this night: astronomy only", systemImage: "cloud.slash")
                     .font(.caption)
@@ -168,8 +178,17 @@ struct TargetsView: View {
         }
     }
 
+    private var filterNote: String {
+        var parts = LineTag.allCases.filter(requiredTags.contains).map(\.label)
+        if minHydrogen > 0 { parts.append("hydrogen-alpha at least \(Int(minHydrogen)) rayleighs (measured)") }
+        return "Showing only: " + parts.joined(separator: ", ")
+    }
+
     private var optionsMenu: some View {
-        Menu {
+        @Bindable var model = model
+        return Menu {
+            Toggle("From now: rest of tonight", isOn: $model.fromNow)
+                .disabled(model.nightOffset != 0)
             Picker("Sort", selection: $sort) {
                 ForEach(TargetSort.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -178,6 +197,19 @@ struct TargetsView: View {
                 Text("5′ or more").tag(5.0)
                 Text("15′ or more").tag(15.0)
                 Text("30′ or more").tag(30.0)
+            }
+            Section("Lines") {
+                ForEach(LineTag.allCases) { tag in
+                    Toggle("\(tag.label) only", isOn: Binding(
+                        get: { requiredTags.contains(tag) },
+                        set: { if $0 { requiredTags.insert(tag) } else { requiredTags.remove(tag) } }))
+                }
+                Picker("Minimum hydrogen-alpha", selection: $minHydrogen) {
+                    Text("Any hydrogen-alpha").tag(0.0)
+                    Text("Faint or brighter (15 rayleighs)").tag(HydrogenStrength.faintFrom)
+                    Text("Moderate or brighter (50)").tag(HydrogenStrength.moderateFrom)
+                    Text("Strong (200)").tag(HydrogenStrength.strongFrom)
+                }
             }
             Toggle("Show hidden", isOn: $showHidden)
             Toggle("Mosaic targets only", isOn: $mosaicsOnly)
