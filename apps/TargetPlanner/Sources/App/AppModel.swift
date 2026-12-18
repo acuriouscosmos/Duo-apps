@@ -17,6 +17,10 @@ final class AppModel {
             if settings.site != oldValue.site || settings.darknessLimit != oldValue.darknessLimit {
                 recomputeAstronomy()
                 rebuildTracks(debounce: true)
+                // A new location: the cached forecast is another site's, so fetch one as soon as the policy allows.
+                if settings.site.observer != oldValue.site.observer, entry?.isFor(site) == false {
+                    Task { await refresh(.foreground, quietWhenRefused: true) }
+                }
             } else {
                 rescore()
             }
@@ -31,11 +35,26 @@ final class AppModel {
         didSet {
             guard userLog != oldValue else { return }
             persist("userlog.json") { try userLog.save(to: Self.userLogURL) }
-            Task { await publishTonight() }
+            schedulePublish()
         }
     }
     /// The active plan re-timed for tonight.
     private(set) var tonightPlan: TonightPlan?
+    /// Tonight's Moon (night 0), from the last publish: plan filters for tonight use it whatever night is on screen.
+    private(set) var tonightMoon: Double?
+    /// Publishes in flight: only the newest one's results are kept (audit B14).
+    @ObservationIgnored private var publishRuns = RunGeneration()
+    @ObservationIgnored private var publishTask: Task<Void, Never>?
+
+    /// Coalesces rapid changes (every hour-stepper tap saves) into one publish 300 ms after the last (audit B14).
+    func schedulePublish() {
+        publishTask?.cancel()
+        publishTask = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await publishTonight()
+        }
+    }
 
     nonisolated struct TonightPlan: Sendable {
         let planID: UUID
@@ -48,7 +67,8 @@ final class AppModel {
 
     /// Mosaics and the filters in the wheel, as the ranking uses them.
     var estimateOptions: EstimateOptions {
-        EstimateOptions(mosaicRigIDs: settings.mosaicRigIDs, filters: settings.filtersInWheel)
+        EstimateOptions(mosaicRigIDs: settings.mosaicRigIDs, filters: settings.filtersInWheel,
+                        narrowbandMoonlight: settings.narrowbandMoonlight)
     }
 
     // Ranking
@@ -105,6 +125,8 @@ final class AppModel {
     func dismissStorageBanner() { storageProblems = []; saveError = nil }
 
     private(set) var entry: ForecastCache.Entry?
+    /// The cached forecast if it is for the current site; another site's forecast is never used (audit B15).
+    var forecastEntry: ForecastCache.Entry? { entry.flatMap { $0.isFor(site) ? $0 : nil } }
     private(set) var ledger: CreditLedger
     private(set) var hasKey: Bool
     private(set) var keyFingerprint: String?
@@ -134,9 +156,10 @@ final class AppModel {
         let loadedLog = UserLog.loadSafely(from: Self.userLogURL, keepIn: Self.backupsURL)
         settings = loadedSettings.value
         userLog = loadedLog.value
-        storageProblems = [loadedSettings.problem, loadedLog.problem].compactMap { $0 }
-        blockedSaves = Set(storageProblems.filter { $0.keptAs == nil }.map(\.file))
-        hadLoadProblem = !storageProblems.isEmpty
+        let problems = [loadedSettings.problem, loadedLog.problem].compactMap { $0 }
+        storageProblems = problems
+        blockedSaves = Set(problems.filter { $0.keptAs == nil }.map(\.file))
+        hadLoadProblem = !problems.isEmpty
         let dir = URL.applicationSupportDirectory.appending(path: "Forecast")
         let cache = ForecastCache(directory: dir)
         let keyStore = APIKeyStore()
@@ -210,7 +233,7 @@ final class AppModel {
 
     /// Whether the cached forecast reaches night `offset` at all.
     func forecastCovers(_ offset: Int) -> Bool {
-        guard let f = entry?.forecast else { return false }
+        guard let f = forecastEntry?.forecast else { return false }
         let evening = nightDay(offset).addingTimeInterval(9 * 3600)   // about 9 PM local
         return f.hourIndex(for: evening) != nil
     }
@@ -242,7 +265,7 @@ final class AppModel {
     func rebuildTracks(debounce: Bool) {
         guard let catalog else { return }
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(nightOffset)
-        let forecast = entry?.forecast
+        let forecast = forecastEntry?.forecast
         tracksDay = day
         // Spec: only targets that can clear the horizon (dec above latitude − 90° + lowest horizon point).
         let cut = site.observer.latitude - 90 + site.horizon.minimum - 1
@@ -285,14 +308,18 @@ final class AppModel {
     /// Tonight's verdict for every rig, the widget feed, the daily notifications and the change alert.
     /// Runs after every re-score; when another night is on screen, tonight's top targets carry over.
     func publishTonight() async {
-        let settings = settings, forecast = entry?.forecast, fetched = entry?.fetchedAt, day = nightDay(0)
+        // Audit B14: an older publish that finishes last must not overwrite a newer one's plan timings and feed.
+        let generation = publishRuns.next()
+        let settings = settings, forecast = forecastEntry?.forecast, fetched = forecastEntry?.fetchedAt, day = nightDay(0)
         let precipitation = precip?.forecast
         let options = estimateOptions
         let plan = userLog.activePlan
         let planTargets = plan?.entries.compactMap { catalogIndex[$0.targetID] } ?? []
-        let planFilters: [ImagingFilter?] = plan?.entries.compactMap { e in
-            catalogIndex[e.targetID].map { _ in filterTonight(e) }
-        } ?? []
+        // Each night's filters use that night's Moon, not the Moon of the night on screen (audit B12).
+        let planEntries = plan?.entries.filter { catalogIndex[$0.targetID] != nil } ?? []
+        let filters: @Sendable (Double) -> [ImagingFilter?] = { moon in
+            planEntries.map { $0.filterTonight(moonIllumination: moon) }
+        }
         let moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
         let tonightTracks = nightOffset == 0 ? tracks : nil
         let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
@@ -300,9 +327,10 @@ final class AppModel {
         let activePool = Array(rows.lazy.filter { $0.hidden == nil }.prefix(300).map(\.target))
         let previous = feed
         let now = Date.now
-        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?)]) in
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast,
                                  precipitation: precipitation)
+            let planFilters = filters(moon: c.moonIllumination)
             var candidates = activePool
             var seen = Set(candidates.map(\.id))
             let rigs = settings.rigs.map { rig in
@@ -333,7 +361,7 @@ final class AppModel {
             // The following nights the forecast reaches, so the widget moves on after sunrise by itself.
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = settings.site.timeZone
-            var following: [(WidgetFeed, [EntryTiming]?)] = []
+            var following: [(WidgetFeed, [EntryTiming]?, Double)] = []
             for k in 1...2 {
                 guard let nextDay = cal.date(byAdding: .day, value: k, to: day) else { break }
                 let nc = NightContext(site: settings.site, day: nextDay, limit: settings.darknessLimit, forecast: forecast,
@@ -351,26 +379,28 @@ final class AppModel {
                 let cloudFrom = max(now, (nc.times.sunset ?? nextDay).addingTimeInterval(-6 * 3600))
                 let feed = WidgetFeed.make(context: nc, forecast: forecast, now: now, activeRigID: settings.activeRigID,
                                            rigs: nrigs, cloudFrom: cloudFrom)
-                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, filters: planFilters, in: nc,
+                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, filters: filters(moon: nc.moonIllumination), in: nc,
                                                                                narrowbandMoonlight: moonlight,
                                                                                clearCloud: clearCloud),
                                                     steps: nc.steps, config: config) }
-                following.append((feed, timings))
+                following.append((feed, timings, nc.moonIllumination))
             }
             return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
-                    tonight, following)
+                    tonight, following, c.moonIllumination)
         }.value
+        guard publishRuns.isCurrent(generation) else { return }
         var made = result.0
         tonightPlan = result.1
+        tonightMoon = result.3
         if let plan, let tonight = result.1 {
             made.planName = plan.name
-            made.plan = feedBlocks(plan, timings: tonight.timings)
+            made.plan = feedBlocks(plan, timings: tonight.timings, moon: result.3)
         }
-        made.nextNights = result.2.map { feed, timings in
+        made.nextNights = result.2.map { feed, timings, moon in
             var f = feed
             if let plan, let timings {
                 f.planName = plan.name
-                f.plan = feedBlocks(plan, timings: timings)
+                f.plan = feedBlocks(plan, timings: timings, moon: moon)
             }
             return f
         }
@@ -398,11 +428,11 @@ final class AppModel {
     }
 
     /// The plan's entries as widget blocks for one night's timings.
-    private func feedBlocks(_ plan: Plan, timings: [EntryTiming]) -> [WidgetFeed.FeedBlock] {
+    private func feedBlocks(_ plan: Plan, timings: [EntryTiming], moon: Double) -> [WidgetFeed.FeedBlock] {
         plan.entries.map { e in
             let t = timings.first { $0.entryID == e.id }
             let p = progress(e, rigID: plan.rigID)
-            return WidgetFeed.FeedBlock(name: e.displayName, filter: filterTonight(e).rawValue, start: t?.start,
+            return WidgetFeed.FeedBlock(name: e.displayName, filter: e.filterTonight(moonIllumination: moon).rawValue, start: t?.start,
                                         end: t?.end, loggedHours: p.logged, goalHours: p.goal, dropped: t?.dropped?.label,
                                         filterHours: e.hoursByFilter.map {
                                             WidgetFeed.FilterHours(filter: $0.filter.rawValue, logged: $0.logged, goal: $0.goal)
@@ -414,8 +444,8 @@ final class AppModel {
     /// worded from the current forecast (its age is stated as of the delivery time). Each publish replaces them.
     private func scheduleDailyNotifications() async {
         await Notifier.cancelDaily()
-        guard settings.notificationsOn, let forecast = entry?.forecast else { return }
-        let settings = settings, fetched = entry?.fetchedAt, tz = timeZone, now = Date.now
+        guard settings.notificationsOn, let forecast = forecastEntry?.forecast else { return }
+        let settings = settings, fetched = forecastEntry?.fetchedAt, tz = timeZone, now = Date.now
         let precipitation = precip?.forecast
         let fires = Notifier.fireDates(hour: settings.notifyHour, minute: settings.notifyMinute, after: now, timeZone: tz)
         let tonight = nightDay(0), feed = feed
@@ -596,8 +626,8 @@ final class AppModel {
     }
 
     var forecastAge: String {
-        guard let entry else { return "No forecast yet" }
-        let minutes = Int(Date.now.timeIntervalSince(entry.fetchedAt) / 60)
+        guard let current = forecastEntry else { return entry == nil ? "No forecast yet" : "No forecast for this site yet" }
+        let minutes = Int(Date.now.timeIntervalSince(current.fetchedAt) / 60)
         return minutes < 60 ? "\(minutes) minutes old" : String(format: "%.1f hours old", Double(minutes) / 60)
     }
 }

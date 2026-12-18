@@ -128,10 +128,13 @@ public enum CatalogError: Error, CustomStringConvertible {
 public struct Catalog: Sendable {
     public let targets: [Target]
     public let attribution: String?
+    /// Sorted brightness values for the percentile, built once here (audit B20).
+    public let brightnessIndex: BrightnessIndex
 
     public init(targets: [Target], attribution: String? = nil) {
         self.targets = targets
         self.attribution = attribution
+        brightnessIndex = BrightnessIndex(targets)
     }
 
     /// Reads every row whose declination is at least `minDec`.

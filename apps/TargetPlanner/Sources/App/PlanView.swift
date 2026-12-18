@@ -489,6 +489,7 @@ struct PlanTimeline: View {
                 }
             }
             .frame(height: 200)
+            .environment(\.timeZone, model.timeZone)   // site time, not the phone's (audit B19)
             Text("Blocks: one colour per target. Dashed line: Moon altitude in degrees. Top strip: cloud, darker is cloudier. Shaded ends: twilight.")
                 .font(.caption2).foregroundStyle(.secondary)
         }

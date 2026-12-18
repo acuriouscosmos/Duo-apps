@@ -15,7 +15,7 @@ struct EstimateSection: View {
         } header: {
             Text("Planning")
         } footer: {
-            Text("Moonlight through D1 and D2 is how much of the Moon's sky brightening counts against a narrowband block when planning (100% treats them like broadband).")
+            Text("Moonlight through D1 and D2 is how much of the Moon's sky brightening counts against D1 and D2, in plans and in the ranked Targets list (100% treats them like broadband).")
         }
     }
 }

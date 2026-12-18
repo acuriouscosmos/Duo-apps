@@ -54,6 +54,19 @@ public struct SurveyEmission: Sendable, Hashable {
     /// Hα must be this well measured before a ratio against it means anything.
     public static let minHaSNRForRatio = 5.0
 
+    /// The survey's 3σ upper limit for a line it looked at but didn't detect (S/N under 3); nil when the line
+    /// was detected or not measured.
+    public static func upperLimit(_ value: Double?, snr: Double?) -> Double? {
+        guard let value, let snr, snr != 0, value != 0 else { return nil }
+        guard snr < minLineSNR || value <= 0 else { return nil }
+        return 3 * abs(value / snr)
+    }
+
+    /// Upper limits from the narrowband survey (Finkbeiner gives Hα only, and no noise).
+    public var haLimit: Double? { source == .nsns ? Self.upperLimit(haR, snr: haSNR) : nil }
+    public var oiiiLimit: Double? { source == .nsns ? Self.upperLimit(oiiiR, snr: oiiiSNR) : nil }
+    public var siiLimit: Double? { source == .nsns ? Self.upperLimit(siiR, snr: siiSNR) : nil }
+
     /// [SII]/Hα from the survey, when both lines are measured well enough (Jake, 2026-12-17: survey
     /// first, literature only where the survey's signal is too weak).
     public var siiRatio: Double? {

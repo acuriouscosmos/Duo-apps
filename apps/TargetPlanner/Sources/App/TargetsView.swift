@@ -82,24 +82,19 @@ struct TargetsView: View {
     }
 
     private var filtered: [ScoredTarget] {
-        let query = search.trimmingCharacters(in: .whitespaces)
-        var rows = model.rows.filter { row in
-            (showHidden || row.hidden == nil)
-                && kinds.contains(KindGroup.of(row.target.kind))
+        // With a search term, hidden rows show too, dimmed with their reason (audit B5).
+        var rows = TargetList.filter(model.rows, query: search, showHidden: showHidden) { row in
+            kinds.contains(KindGroup.of(row.target.kind))
                 && row.target.majArcmin >= minSize
                 && (!mosaicsOnly || row.mosaic || row.mosaicSpec != nil)
-        }
-        if !query.isEmpty {
-            let q = Catalog.fold(query)
-            rows = rows.filter { row in row.target.searchNames.contains { Catalog.fold($0).contains(q) } }
         }
         switch sort {
         case .score: break
         case .transit: rows.sort { ($0.track.transit ?? .distantFuture) < ($1.track.transit ?? .distantFuture) }
         case .hours: rows.sort { $0.track.usableMinutes > $1.track.usableMinutes }
-        case .hydrogen: rows.sort { ($0.target.lineIntensities?.haR ?? -1) > ($1.target.lineIntensities?.haR ?? -1) }
-        case .oxygen: rows.sort { ($0.target.lineIntensities?.oiiiR ?? -1) > ($1.target.lineIntensities?.oiiiR ?? -1) }
-        case .sulfur: rows.sort { ($0.target.lineIntensities?.siiR ?? -1) > ($1.target.lineIntensities?.siiR ?? -1) }
+        case .hydrogen: rows = TargetList.sorted(rows, by: .hydrogen)
+        case .oxygen: rows = TargetList.sorted(rows, by: .oxygen)
+        case .sulfur: rows = TargetList.sorted(rows, by: .sulfur)
         }
         return rows
     }
@@ -166,7 +161,10 @@ struct TargetsView: View {
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
-            RankTimeReadout()
+            // The timing readout moved to Settings, Debug (audit B21); a catalog error still shows here.
+            if let error = model.catalogError {
+                Text(error).font(.caption2).foregroundStyle(.red)
+            }
         }
     }
 

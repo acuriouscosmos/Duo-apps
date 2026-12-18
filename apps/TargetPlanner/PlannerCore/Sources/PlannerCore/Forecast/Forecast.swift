@@ -65,3 +65,24 @@ public struct Forecast: Sendable, Codable, Equatable {
 
     public func date(ofHour hour: Int) -> Date { utcStart.addingTimeInterval(Double(hour) * 3600) }
 }
+
+/// Forecast hours that fall on one local calendar day.
+public struct ForecastDay: Sendable, Equatable, Identifiable {
+    public var day: Date
+    public var hours: [Int]
+    public var id: Date { day }
+}
+
+extension Forecast {
+    /// The first `limit` hours grouped by local calendar day, for day breaks in the hourly list (audit B19).
+    public func hoursByDay(timeZone: TimeZone, limit: Int = .max) -> [ForecastDay] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        var out: [ForecastDay] = []
+        for hour in 0..<min(hourCount, limit) {
+            let day = cal.startOfDay(for: date(ofHour: hour))
+            if out.last?.day == day { out[out.count - 1].hours.append(hour) } else { out.append(ForecastDay(day: day, hours: [hour])) }
+        }
+        return out
+    }
+}

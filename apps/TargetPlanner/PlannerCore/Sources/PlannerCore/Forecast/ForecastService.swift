@@ -21,13 +21,20 @@ public actor ForecastService {
 
     public func cached() -> ForecastCache.Entry? { cache.load() }
 
-    public func decision(for trigger: RefreshTrigger) -> RefreshDecision {
+    /// A cached forecast for another site counts as no cache (audit B15).
+    func cacheFetchedAt(for site: Observer?) -> Date? {
+        guard let entry = cache.load() else { return nil }
+        if let site, !entry.isFor(site) { return nil }
+        return entry.fetchedAt
+    }
+
+    public func decision(for trigger: RefreshTrigger, site: Observer? = nil) -> RefreshDecision {
         let now = clock()
-        return policy.decide(trigger, now: now, cacheFetchedAt: cache.load()?.fetchedAt, ledger: cache.ledger(at: now))
+        return policy.decide(trigger, now: now, cacheFetchedAt: cacheFetchedAt(for: site), ledger: cache.ledger(at: now))
     }
 
     /// A new key gets fresh call limits for today (earlier failures were likely the old key's).
-    /// Booked credits are kept, so the 80-credit ceiling still holds.
+    /// Booked credits are kept, so the daily credit ceiling still holds.
     public func keyReplaced() {
         var ledger = cache.ledger(at: clock())
         ledger.calls = [:]
@@ -38,7 +45,7 @@ public actor ForecastService {
     public func refresh(_ trigger: RefreshTrigger, site: Observer) async throws(ForecastError) -> ForecastCache.Entry {
         let now = clock()
         var ledger = cache.ledger(at: now)
-        let decision = policy.decide(trigger, now: now, cacheFetchedAt: cache.load()?.fetchedAt, ledger: ledger)
+        let decision = policy.decide(trigger, now: now, cacheFetchedAt: cacheFetchedAt(for: site), ledger: ledger)
         guard decision.isAllowed else { throw .refused(decision) }
         guard let key = keyProvider(), !key.isEmpty else { throw .noAPIKey }
 
@@ -53,7 +60,7 @@ public actor ForecastService {
         } catch {
             // A refused key or request (400/401/403) returns no forecast, so it doesn't use up a
             // call: the user can fix the key and retry. Its credits stay booked, and the
-            // 80-credit ceiling still bounds retries.
+            // daily credit ceiling still bounds retries.
             switch error {
             case .unauthorized, .badRequest, .rateLimited:
                 ledger.calls[trigger, default: 1] -= 1
@@ -63,7 +70,7 @@ public actor ForecastService {
             throw error
         }
         do {
-            let entry = try cache.store(raw: raw, fetchedAt: clock())
+            let entry = try cache.store(raw: raw, fetchedAt: clock(), site: site)
             // The server's numbers replace the estimate.
             if let cost = entry.forecast.creditCost {
                 ledger.creditsUsed += cost - RefreshPolicy.estimatedCreditsPerCall

@@ -52,32 +52,60 @@ extension AppModel {
     /// The ranked filter for a target, else the first filter in the wheel that passes its light.
     func defaultFilter(for t: Target) -> ImagingFilter { row(for: t.id)?.filter ?? planFilters(for: t)[0] }
 
-    /// Moon illumination for the night on screen (now, before tracks exist).
-    var nightMoonIllumination: Double { tracks?.context.moonIllumination ?? moonIllumination ?? 0 }
+    /// Tonight's Moon (night 0) whatever night is on screen (audit B12).
+    var tonightMoonIllumination: Double {
+        tonightMoon ?? (nightOffset == 0 ? tracks?.context.moonIllumination : nil) ?? moonIllumination ?? 0
+    }
 
-    /// The filter an entry shoots tonight (its goal furthest from done; narrowband first under a bright Moon).
-    func filterTonight(_ e: PlanEntry) -> ImagingFilter { e.filterTonight(moonIllumination: nightMoonIllumination) }
+    /// The filter an entry shoots tonight (its goal furthest from done; narrowband first under a bright Moon),
+    /// with tonight's Moon (audit B12: it used the Moon of the night on screen).
+    func filterTonight(_ e: PlanEntry) -> ImagingFilter { e.filterTonight(moonIllumination: tonightMoonIllumination) }
 
     // MARK: Building
 
-    /// Best plan and two alternatives for tonight from the top 25 targets plus any pinned (spec, Building a plan).
+    /// Best plan and two alternatives for tonight from tonight's top 25 targets plus any pinned (spec, Building
+    /// a plan). With another night on screen, tonight is ranked here first (audit B13: the candidates came
+    /// from the list on screen, then the plan was built for tonight).
     func buildPlanChoices(pinned: [String] = []) async -> [PlanChoice] {
-        let top = topTargets(25)
-        var candidates: [(Target, ImagingFilter)] = top.compactMap { r in r.filter.map { (r.target, $0) } }
-        for id in pinned where !candidates.contains(where: { $0.0.id == id }) {
-            if let t = target(id), let f = row(for: id)?.filter { candidates.append((t, f)) }
-        }
-        let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = entry?.forecast
+        let onScreenIsTonight = nightOffset == 0
+        let candidates: [(Target, ImagingFilter)] = onScreenIsTonight
+            ? topTargets(25).compactMap { r in r.filter.map { (r.target, $0) } } : []
+        let pinnedTargets: [Target] = pinned.compactMap { target($0) }
+        let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = forecastEntry?.forecast
         let precipitation = precip?.forecast
         let config = plannerConfig, moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
-        let list = candidates
+        let rig = rig, flags = settings.flags, window = settings.minimumWindowMinutes
+        let penalty = settings.estimatePenalty, options = estimateOptions
+        let cut = site.observer.latitude - 90 + site.horizon.minimum - 1
+        let pool = onScreenIsTonight ? pinnedTargets : (catalog?.targets.filter { $0.decDeg > cut } ?? [])
+        let onScreenFilters: [String: ImagingFilter] = Dictionary(
+            pinned.compactMap { id in row(for: id)?.filter.map { (id, $0) } }, uniquingKeysWith: { a, _ in a })
         return await Task.detached(priority: .userInitiated) {
             let c = NightContext(site: site, day: day, limit: limit, forecast: forecast, precipitation: precipitation)
+            var list = candidates
+            if onScreenIsTonight {
+                for t in pool where !list.contains(where: { $0.0.id == t.id }) {
+                    if let f = onScreenFilters[t.id] { list.append((t, f)) }
+                }
+            } else {
+                // Rank tonight for the builder; pinned targets take tonight's filter too.
+                let tonight = NightTracks(context: c, targets: pool)
+                let ranked = tonight.ranked(rig: rig, flags: flags, minimumWindowMinutes: window,
+                                            estimatePenalty: penalty, options: options)
+                list = ranked.prefix(25).compactMap { r in r.filter.map { (r.target, $0) } }
+                for t in pinnedTargets where !list.contains(where: { $0.0.id == t.id }) {
+                    if let f = tonight.scored(t, rig: rig, flag: flags[t.id], minimumWindowMinutes: window,
+                                              estimatePenalty: penalty, options: options)?.filter {
+                        list.append((t, f))
+                    }
+                }
+            }
             let tracks = NightTracks.planTracks(for: list.map(\.0), filters: list.map(\.1), in: c,
                                                 narrowbandMoonlight: moonlight, clearCloud: clearCloud)
             let step = NightContext.stepMinutes * 60
+            let final = list
             return Planner.build(tracks: tracks, config: config).map { o in
-                PlanChoice(entries: o.order.map { (target: list[$0].0, filter: list[$0].1) },
+                PlanChoice(entries: o.order.map { (target: final[$0].0, filter: final[$0].1) },
                            blocks: o.blocks.map { (start: c.steps[$0.start], end: c.steps[$0.end - 1].addingTimeInterval(step)) },
                            value: o.value)
             }
@@ -90,7 +118,7 @@ extension AppModel {
         let targets = entries.compactMap { target($0.targetID) }
         let filters: [ImagingFilter?] = entries.compactMap { e in target(e.targetID).map { _ in filterTonight(e) } }
         let moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
-        let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = entry?.forecast
+        let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = forecastEntry?.forecast
         let precipitation = precip?.forecast
         let config = plannerConfig
         return await Task.detached(priority: .userInitiated) {

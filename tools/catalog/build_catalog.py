@@ -508,8 +508,8 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
     upper limit, since the survey shows it is that faint. Planetary nebulae under 1' keep their derived
     value (NSNS star removal can eat compact objects). Finkbeiner (south of NSNS) only for targets of 10'
     or more. [OIII]/Hα becomes the survey ratio when both lines are measured, or is capped at the 3 sigma
-    limit when [OIII] is not detected. [SII] stays raw: the app ranks it after the user's own measurement
-    and before literature (Jake, 2026-12-17). Green-only remnants use their excess over the ring background
+    limit when [OIII] is not detected. [SII] stays raw: the app takes the survey's ratio first, then
+    literature, then its class default (Jake, 2026-12-17). Green-only remnants use their excess over the ring background
     and keep the default when that excess is not detected; Finkbeiner's 6' map can't separate them at all.
     """
     counts = {"nsns detected": 0, "nsns upper limit": 0, "finkbeiner": 0, "kept catalog value": 0,

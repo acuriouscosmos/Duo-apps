@@ -16,7 +16,7 @@ struct TargetDetailView: View {
         if let row = model.row(for: id) {
             content(row)
         } else {
-            ContentUnavailableView("Not in tonight's list", systemImage: "scope",
+            ContentUnavailableView(model.nightOffset == 0 ? "Not in tonight's list" : "Not in this night's list", systemImage: "scope",
                                    description: Text("This target never clears your horizon from this site."))
         }
     }
@@ -46,7 +46,8 @@ struct TargetDetailView: View {
                 Text("Coordinates for the ASIAIR")
             }
 
-            Section("Tonight on \(model.rig.id)") {
+            // Labelled with the night the picker shows, not always "tonight" (audit B4).
+            Section("\(model.nightLabel(model.nightOffset)) on \(model.rig.id)") {
                 LabeledContent("Score", value: String(format: "%.0f", row.score))
                 FactorStrip(row: row)
                 Text(row.reason).font(.callout).foregroundStyle(row.hidden == nil ? Color.secondary : Color.orange)
@@ -86,7 +87,7 @@ struct TargetDetailView: View {
             IntegrationPanel(row: row)
 
             if let context = model.tracks?.context {
-                Section("Altitude tonight") {
+                Section(model.nightOffset == 0 ? "Altitude tonight" : "Altitude, night of \(model.nightLabel(model.nightOffset))") {
                     AltitudeChart(points: NightTracks.curve(for: t, in: context))
                         .environment(\.timeZone, model.timeZone)
                 }
@@ -196,11 +197,20 @@ struct AltitudeChart: View {
     private func clamp(_ v: Double) -> Double { min(max(v, 0), 90) }
 }
 
-/// The rig's field of view with the target ellipse to scale (schematic; no survey images).
+/// The rig's field of view with the target ellipse to scale (schematic; no survey images). The frame's long side
+/// is drawn across; the camera angle is the position angle of that side (north through east), so at the rigs'
+/// fixed 90° north is up and east left. Before 2026-12-18 the ellipse was turned 90° from this (the slider
+/// started at 0 but drew as 90). A target without a position angle is drawn along the long side (audit B3).
 struct FramingPreview: View {
     let rig: Rig
     let target: Target
-    @State private var angle = 0.0
+    @State private var angle: Double
+
+    init(rig: Rig, target: Target) {
+        self.rig = rig
+        self.target = target
+        _angle = State(initialValue: rig.cameraAngle)
+    }
 
     var body: some View {
         let tint = KindIcon.color(target.kind)
@@ -215,7 +225,9 @@ struct FramingPreview: View {
                                    width: fovW * scale, height: fovH * scale)
                 ctx.stroke(Path(frame), with: .color(.accentColor), lineWidth: 2)
                 let a = target.majArcmin * scale, b = target.minArcmin * scale
-                let rotation = ((target.paDeg ?? 0) - angle) * .pi / 180
+                // The ellipse is built with its major axis up; position angles turn counterclockwise on screen.
+                let pa = Mosaic.outlineAngle(target, gridAngle: angle)
+                let rotation = (pa - angle + 90) * .pi / 180
                 let transform = CGAffineTransform(translationX: c.x, y: c.y).rotated(by: -rotation)
                 let ellipse = Path(ellipseIn: CGRect(x: -b / 2, y: -a / 2, width: b, height: a)).applying(transform)
                 ctx.fill(ellipse, with: .color(tint.opacity(0.3)))
@@ -226,6 +238,10 @@ struct FramingPreview: View {
             Text(String(format: "Camera angle %.0f° · field %.2f° × %.2f°", angle, rig.fovLongDeg, rig.fovShortDeg))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
+            if target.paDeg == nil {
+                Text("Orientation unknown: the catalog has no position angle, so the outline is drawn along the frame.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }
@@ -244,11 +260,9 @@ struct BrightnessSection: View {
         if target.lineIntensities != nil || target.sbV != nil {
             Section {
                 if let l = target.lineIntensities {
-                    line("Hydrogen-alpha", l.haR, l.haSource, surveyValue: survey?.haR, snr: survey?.haSNR)
-                    line("Oxygen III", l.oiiiR, l.oiiiSource,
-                         surveyValue: survey?.source == .nsns ? survey?.oiiiR : nil, snr: survey?.oiiiSNR)
-                    line("Sulfur II", l.siiR, l.siiSource,
-                         surveyValue: survey?.source == .nsns ? survey?.siiR : nil, snr: survey?.siiSNR)
+                    line("Hydrogen-alpha", l.haR, l.haSource, isLimit: l.haIsLimit, surveyLimit: survey?.haLimit)
+                    line("Oxygen III", l.oiiiR, l.oiiiSource, isLimit: l.oiiiIsLimit, surveyLimit: survey?.oiiiLimit)
+                    line("Sulfur II", l.siiR, l.siiSource, isLimit: l.siiIsLimit, surveyLimit: survey?.siiLimit)
                 } else if let mu = target.sbV {
                     LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", mu)
                                    + (target.isBrightnessEstimate ? " (estimate)" : ""))
@@ -287,24 +301,15 @@ struct BrightnessSection: View {
         }
     }
 
-    /// One line's intensity and source. Where the survey looked but didn't detect the line, say so: as the
-    /// value when the survey's limit is what the catalog uses, else after the fallback value.
-    private func line(_ name: String, _ r: Double, _ source: RatioSource,
-                      surveyValue: Double?, snr: Double?) -> some View {
-        var text = rayleighs(r) + " rayleighs (\(source.shortLabel))"
-        if let limit = Self.surveyLimit(surveyValue, snr) {
-            text = source == .survey
-                ? "under " + rayleighs(r) + " rayleighs (survey)"
-                : rayleighs(r) + " rayleighs (\(source.shortLabel); survey under " + rayleighs(limit) + ")"
+    /// One line's intensity and source. A survey upper limit reads "under X rayleighs (survey)"; an estimate
+    /// below a limit the survey set says both (audit B6, B7).
+    private func line(_ name: String, _ r: Double, _ source: RatioSource, isLimit: Bool, surveyLimit: Double?) -> some View {
+        var text = LineIntensities.value(r, source: source, isLimit: isLimit) + " rayleighs (\(source.shortLabel))"
+        if !isLimit, let surveyLimit {
+            text = LineIntensities.value(r, source: source, isLimit: false)
+                + " rayleighs (\(source.shortLabel); survey under " + rayleighs(surveyLimit) + ")"
         }
         return LabeledContent(name, value: text).monospacedDigit()
-    }
-
-    /// The survey's 3σ upper limit for a line it measured but didn't detect; nil when detected or not measured.
-    private static func surveyLimit(_ value: Double?, _ snr: Double?) -> Double? {
-        guard let value, let snr, snr != 0, value != 0 else { return nil }
-        guard snr < SurveyEmission.minLineSNR || value <= 0 else { return nil }
-        return 3 * abs(value / snr)
     }
 
     private func rayleighs(_ r: Double) -> String {
