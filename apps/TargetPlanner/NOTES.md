@@ -191,3 +191,33 @@ percentile, OIII/SII medians stored. D3 MEASURE.md adds the background-subtracte
 D6 `sources/common-names.csv` (150 names; the curated name leads; placeholders like "Supernova remnant" give way).
 D7 `sources/supplementary-targets.csv`: Ou 4, HFG 1, Jones-Emberson 1 (Abell 85 is Green's G116.9+0.2, named).
 sii_ratio is left empty in the catalog (B21): the app resolves SII itself.
+
+## 2026-12-18 — Audit packages 3 and 4 (PR 10; audit https://claude.ai/artifact/JqrFDZ4yfcVnSdR1D2vKHT)
+**Package 3, brightness presentation** (Core `Imaging/BrightnessPresentation.swift`; display only, nothing feeds
+ranking). F5 `Target.lineSummary` ("Hydrogen-alpha strong, oxygen 4% of it, sulfur 26%"; under/about marks limits and
+estimates). Hα words by outline mean: strong ≥ 200 R, moderate ≥ 50, faint ≥ 15, very faint below (near the
+quartiles of the 1,000 survey-measured targets: 18.7, 53.2, 117.7 R). Tags `LineTag`: oxygen-rich [OIII]/Hα ≥ 0.25
+(top fifth of 578 survey ratios), sulfur-rich [SII]/Hα ≥ 0.35 (top tenth of 830); only measured or published ratios
+tag (a class default would tag every remnant). Targets list: menu filters for the tags and a minimum measured Hα.
+B11: "Suggested filter" gone from the target page, rows, the reason line ("Up X hours in a good window") and the
+widget's top targets; the model's filter still ranks and is still the default filter when adding to a plan.
+F6 `lineStatistics`: outline mean, above surroundings (mean − ring median), typical (median), bright parts (Hα 90th
+percentile) for survey-measured targets; radio remnants show no "above" (their values already are). D8
+`BrightnessIndex`: one sorted list per line, only measured or published values (type defaults and limits out, also in
+the whole-catalog index); the target page uses `BrightnessIndex(targets:rig:)` = targets that frame on the active rig
+(`Rig.frames`, the list's too-small/too-large rule), cached per rig in AppModel. F7 `BrightnessLadder`: 14 line
+references (M42 … HFG1, 9–1,955 R) or 6 galaxies by μV, plus every target with a logged result, brightest first;
+references with only a limit or estimate are left out. Target page: "Between X and Y" + a Brightness ladder page.
+Rows still mark values by words (plain = measured/published, "under", "about"); the page labels each kind.
+**Package 4, tonight in time** (Core `Planner/TonightInTime.swift`, Plan.swift). F1 "From now" (AppModel.fromNow, not
+saved, off at launch; toggles on Tonight, Targets menu and Plan): `NightTracks(context:targets:from:)` sums only steps
+starting at or after now (`NightContext.stepIndex`); a target with nothing left is hidden as `.notUpRestOfNight`;
+re-ranks every 10 minutes while on. `Plan.timings(…, from:)`: blocks that ended by now stay with their whole-night times
+as `past` (grey); the rest are re-timed on tracks sliced from now (`PlanTrack.sliced`), so blocks start at or after
+now. The plan builder and hand-built preview use the rest of the night too. After dawn everything not past is
+dropped. F3 `WidgetFeed.outlook`: tonight + the next two nights from the feed (level, clear spell, good hours, rain,
+Moon). F4 `MoonNight`: rise/set sunset→sunrise (upper limb, 10-minute scan + bisection) and moonless dark stretches
+from the context's Moon altitude. F8 `EntryTiming`: start/end altitude, meridian flip time (block spans transit,
+whether or not the 10 minutes are charged), `HorizonWindow` (clears/leaves the profile, from `PlanTrack.up`);
+`TonightPlan.tomorrow` (forecast night 1, else astronomy only); timeline draws each target's altitude in its colour and
+a line at now. Tests: AuditPackage3and4Tests.

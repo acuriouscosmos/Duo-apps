@@ -196,11 +196,13 @@ import Testing
         let from = steps.firstIndex { $0 >= handOff }! + 6
         let mid = plan.timings(tracks: tracks, steps: steps, config: config, from: from)
         #expect(mid[0].past && mid[0].start == whole[0].start && mid[0].end == whole[0].end)
-        #expect(!mid[1].past && (try #require(mid[1].start)) >= steps[from])
+        let restStart = try #require(mid[1].start)
+        #expect(!mid[1].past && restStart >= steps[from])
         #expect(mid[1].flip == steps[90])
         // During A's block: A is re-timed from now (still running), not past.
         let during = plan.timings(tracks: tracks, steps: steps, config: config, from: 10)
-        #expect(!during[0].past && (try #require(during[0].start)) >= steps[10])
+        let duringStart = try #require(during[0].start)
+        #expect(!during[0].past && duringStart >= steps[10])
 
         // After dawn: finished blocks stay past, nothing else is timed.
         let over = plan.timings(tracks: [PlannerTests.track("A", 0, 60), PlannerTests.track("B", 50, 120)], steps: steps,
