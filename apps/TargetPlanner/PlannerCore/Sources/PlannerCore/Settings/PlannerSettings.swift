@@ -42,31 +42,40 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = PlannerSettings()
-        site = try c.decodeIfPresent(Site.self, forKey: .site) ?? d.site
-        rigs = try c.decodeIfPresent([Rig].self, forKey: .rigs) ?? d.rigs
-        activeRigID = try c.decodeIfPresent(String.self, forKey: .activeRigID) ?? d.activeRigID
-        darknessLimit = try c.decodeIfPresent(DarknessLimit.self, forKey: .darknessLimit) ?? d.darknessLimit
-        minimumWindowMinutes = try c.decodeIfPresent(Double.self, forKey: .minimumWindowMinutes) ?? d.minimumWindowMinutes
-        flags = try c.decodeIfPresent([String: TargetFlag].self, forKey: .flags) ?? d.flags
-        rankGuessesLower = try c.decodeIfPresent(Bool.self, forKey: .rankGuessesLower) ?? d.rankGuessesLower
-        thresholds = try c.decodeIfPresent(Thresholds.self, forKey: .thresholds) ?? d.thresholds
-        notificationsOn = try c.decodeIfPresent(Bool.self, forKey: .notificationsOn) ?? d.notificationsOn
-        notifyHour = try c.decodeIfPresent(Int.self, forKey: .notifyHour) ?? d.notifyHour
-        notifyMinute = try c.decodeIfPresent(Int.self, forKey: .notifyMinute) ?? d.notifyMinute
-        meridianFlipLoss = try c.decodeIfPresent(Bool.self, forKey: .meridianFlipLoss) ?? d.meridianFlipLoss
-        mosaicRigIDs = try c.decodeIfPresent(Set<String>.self, forKey: .mosaicRigIDs) ?? d.mosaicRigIDs
-        narrowbandMoonlight = try c.decodeIfPresent(Double.self, forKey: .narrowbandMoonlight) ?? d.narrowbandMoonlight
+        // Strict reads throw on a bad value so the caller keeps the file; lenient reads (a recovery after a
+        // failed strict read, see SafeStore) take the default for anything that doesn't decode.
+        let l = decoder.isLenient
+        site = try c.field(Site.self, .site, lenient: l) ?? d.site
+        rigs = try c.list(Rig.self, .rigs, lenient: l).flatMap { $0.isEmpty ? nil : $0 } ?? d.rigs
+        activeRigID = try c.field(String.self, .activeRigID, lenient: l) ?? d.activeRigID
+        darknessLimit = try c.field(DarknessLimit.self, .darknessLimit, lenient: l) ?? d.darknessLimit
+        minimumWindowMinutes = try c.field(Double.self, .minimumWindowMinutes, lenient: l) ?? d.minimumWindowMinutes
+        flags = try c.dict(TargetFlag.self, .flags, lenient: l) ?? d.flags
+        rankGuessesLower = try c.field(Bool.self, .rankGuessesLower, lenient: l) ?? d.rankGuessesLower
+        thresholds = try c.field(Thresholds.self, .thresholds, lenient: l) ?? d.thresholds
+        notificationsOn = try c.field(Bool.self, .notificationsOn, lenient: l) ?? d.notificationsOn
+        notifyHour = try c.field(Int.self, .notifyHour, lenient: l) ?? d.notifyHour
+        notifyMinute = try c.field(Int.self, .notifyMinute, lenient: l) ?? d.notifyMinute
+        meridianFlipLoss = try c.field(Bool.self, .meridianFlipLoss, lenient: l) ?? d.meridianFlipLoss
+        mosaicRigIDs = try c.field(Set<String>.self, .mosaicRigIDs, lenient: l) ?? d.mosaicRigIDs
+        narrowbandMoonlight = try c.field(Double.self, .narrowbandMoonlight, lenient: l) ?? d.narrowbandMoonlight
         // Unknown filter names (a later version's) are skipped rather than failing the whole file.
-        if let names = try c.decodeIfPresent([String].self, forKey: .filtersInWheel) {
+        if let names = try c.field([String].self, .filtersInWheel, lenient: l) {
             filtersInWheel = Set(names.compactMap(ImagingFilter.init(rawValue:)))
         }
     }
 
-    /// Defaults when the file is missing or unreadable.
+    /// Defaults when the file is missing or unreadable. The app uses `loadSafely`, which keeps an unreadable file.
     public static func load(from url: URL) -> PlannerSettings {
         guard let data = try? Data(contentsOf: url),
               let s = try? JSONDecoder().decode(PlannerSettings.self, from: data) else { return PlannerSettings() }
         return s
+    }
+
+    /// Reads the file; a file that fails a strict read is copied to `keepIn` and reported (audit B1).
+    public static func loadSafely(from url: URL, keepIn: URL, now: Date = .now) -> LoadOutcome<PlannerSettings> {
+        SafeStore.load(PlannerSettings.self, from: url, keepIn: keepIn, empty: PlannerSettings(), now: now,
+                       dates: .deferredToDate)
     }
 
     public func save(to url: URL) throws {

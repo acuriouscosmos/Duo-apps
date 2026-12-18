@@ -40,6 +40,7 @@ struct SettingsView: View {
                 NotificationSection()
                 ThresholdsSection()
                 EstimateSection()
+                BackupSection()
 
                 Section {
                     LabeledContent("Flagged targets", value: "\(model.settings.flags.count)")

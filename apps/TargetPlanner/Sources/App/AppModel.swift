@@ -13,7 +13,7 @@ final class AppModel {
     var settings: PlannerSettings {
         didSet {
             guard settings != oldValue else { return }
-            try? settings.save(to: Self.settingsURL)
+            persist("settings.json") { try settings.save(to: Self.settingsURL) }
             if settings.site != oldValue.site || settings.darknessLimit != oldValue.darknessLimit {
                 recomputeAstronomy()
                 rebuildTracks(debounce: true)
@@ -30,7 +30,7 @@ final class AppModel {
     var userLog: UserLog {
         didSet {
             guard userLog != oldValue else { return }
-            try? userLog.save(to: Self.userLogURL)
+            persist("userlog.json") { try userLog.save(to: Self.userLogURL) }
             Task { await publishTonight() }
         }
     }
@@ -85,6 +85,24 @@ final class AppModel {
 
     static let settingsURL = URL.applicationSupportDirectory.appending(path: "Settings/settings.json")
     static let userLogURL = URL.applicationSupportDirectory.appending(path: "Settings/userlog.json")
+    /// Daily copies, kept-aside unreadable files and pre-import copies. In Documents, so they show in Files
+    /// (On My iPhone, Target Planner, Backups).
+    static let backupsURL = URL.documentsDirectory.appending(path: "Backups")
+
+    /// Saved files that failed to read at launch (audit B1): shown as a banner until dismissed.
+    var storageProblems: [LoadProblem] = []
+    /// The last failed save, shown in the banner.
+    private(set) var saveError: String?
+    /// Files whose unreadable original couldn't be copied aside: never saved over this session.
+    @ObservationIgnored private var blockedSaves: Set<String> = []
+    /// A launch read failed: no daily copy this session (it would hold defaults).
+    @ObservationIgnored private(set) var hadLoadProblem = false
+
+    func isSaveBlocked(_ file: String) -> Bool { blockedSaves.contains(file) }
+    func unblockSaves() { blockedSaves = []; hadLoadProblem = false }
+    func clearSaveError() { if saveError != nil { saveError = nil } }
+    func recordSaveError(_ text: String) { saveError = text }
+    func dismissStorageBanner() { storageProblems = []; saveError = nil }
 
     private(set) var entry: ForecastCache.Entry?
     private(set) var ledger: CreditLedger
@@ -112,8 +130,13 @@ final class AppModel {
     static let precipMaxAgeMinutes = 60.0
 
     init() {
-        settings = PlannerSettings.load(from: Self.settingsURL)
-        userLog = UserLog.load(from: Self.userLogURL)
+        let loadedSettings = PlannerSettings.loadSafely(from: Self.settingsURL, keepIn: Self.backupsURL)
+        let loadedLog = UserLog.loadSafely(from: Self.userLogURL, keepIn: Self.backupsURL)
+        settings = loadedSettings.value
+        userLog = loadedLog.value
+        storageProblems = [loadedSettings.problem, loadedLog.problem].compactMap { $0 }
+        blockedSaves = Set(storageProblems.filter { $0.keptAs == nil }.map(\.file))
+        hadLoadProblem = !storageProblems.isEmpty
         let dir = URL.applicationSupportDirectory.appending(path: "Forecast")
         let cache = ForecastCache(directory: dir)
         let keyStore = APIKeyStore()
@@ -442,6 +465,7 @@ final class AppModel {
 
     /// Foreground refresh: silent when the policy says no (cache fresh, budget).
     func appBecameActive() async {
+        writeDailyBackup()
         recomputeAstronomy()
         if settings.notificationsOn { await Notifier.requestAuthorization() }
         scheduleBackgroundRefresh()

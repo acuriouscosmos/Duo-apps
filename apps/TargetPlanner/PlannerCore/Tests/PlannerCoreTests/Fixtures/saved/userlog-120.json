@@ -1,0 +1,106 @@
+{
+  "manualHours": {
+    "NGC7000": 6
+  },
+  "plans": [
+    {
+      "created": "2026-12-13T18:04:11Z",
+      "entries": [
+        {
+          "filter": "D1",
+          "goal": "clean",
+          "hourGoals": {
+            "D1": 10,
+            "D2": 5
+          },
+          "id": "00000000-0000-4000-8000-000000000002",
+          "logs": [
+            {
+              "hours": 2.5,
+              "night": "2026-12-13T17:00:00Z"
+            },
+            {
+              "hours": 1.75,
+              "night": "2026-12-14T17:00:00Z"
+            },
+            {
+              "filter": "D2",
+              "hours": 1.0,
+              "night": "2026-12-15T17:00:00Z"
+            }
+          ],
+          "targetID": "NGC6888",
+          "targetName": "NGC 6888"
+        },
+        {
+          "filter": "L-Quad",
+          "goal": "deep",
+          "id": "00000000-0000-4000-8000-000000000003",
+          "logs": [],
+          "targetID": "M31",
+          "targetName": "M 31"
+        },
+        {
+          "filter": "D1",
+          "goal": "clean",
+          "hourGoals": {
+            "D1": 12
+          },
+          "id": "00000000-0000-4000-8000-000000000005",
+          "logs": [
+            {
+              "filter": "D1",
+              "hours": 1.5,
+              "night": "2026-12-15T17:00:00Z",
+              "panel": 0
+            },
+            {
+              "filter": "D1",
+              "hours": 1.0,
+              "night": "2026-12-15T17:00:00Z",
+              "panel": 1
+            }
+          ],
+          "mosaic": {
+            "angle": 90,
+            "columns": 2,
+            "overlap": 0.15,
+            "rows": 1
+          },
+          "targetID": "NGC7000",
+          "targetName": "NGC 7000"
+        }
+      ],
+      "firstNight": "2026-12-13T17:00:00Z",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "keepUntilGoals": true,
+      "name": "Cygnus week",
+      "nights": 5,
+      "rigID": "FRA400",
+      "status": "active"
+    },
+    {
+      "created": "2026-12-12T18:00:00Z",
+      "entries": [],
+      "firstNight": "2026-12-12T17:00:00Z",
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Old plan",
+      "nights": 3,
+      "rigID": "RC6",
+      "status": "finished"
+    }
+  ],
+  "results": [
+    {
+      "date": "2026-12-16T12:00:00Z",
+      "filter": "D1",
+      "hours": 4.25,
+      "id": "00000000-0000-4000-8000-000000000007",
+      "note": "Crescent, 600 s subs",
+      "rigID": "FRA400",
+      "snrDB": 31.4,
+      "targetID": "NGC6888",
+      "targetName": "NGC 6888"
+    }
+  ]
+}
