@@ -8,11 +8,23 @@ public struct ForecastCache: Sendable {
         public let fetchedAt: Date
         public let raw: Data
         public let forecast: Forecast
+        /// Where the forecast is for (nil in caches written before 2026-12-18).
+        public var latitude: Double? = nil
+        public var longitude: Double? = nil
+
+        /// Whether this forecast is for `site` (within about 1 km). A cache without coordinates is taken to
+        /// match, so an update doesn't force a fresh call. Audit B15: a site change makes the cache stale.
+        public func isFor(_ site: Observer) -> Bool {
+            guard let latitude, let longitude else { return true }
+            return abs(latitude - site.latitude) < 0.01 && abs(longitude - site.longitude) < 0.01
+        }
     }
 
     private struct Meta: Codable {
         var fetchedAt: Date
         var ledger: CreditLedger?
+        var latitude: Double?
+        var longitude: Double?
     }
 
     public let directory: URL
@@ -24,20 +36,23 @@ public struct ForecastCache: Sendable {
     private var rawURL: URL { directory.appending(path: "forecast-raw.json") }
     private var metaURL: URL { directory.appending(path: "forecast-meta.json") }
 
-    public func store(raw: Data, fetchedAt: Date) throws -> Entry {
+    public func store(raw: Data, fetchedAt: Date, site: Observer? = nil) throws -> Entry {
         let forecast = try ForecastDecoder.decode(raw)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try raw.write(to: rawURL, options: .atomic)
         var meta = (try? readMeta()) ?? Meta(fetchedAt: fetchedAt)
         meta.fetchedAt = fetchedAt
+        meta.latitude = site?.latitude
+        meta.longitude = site?.longitude
         try writeMeta(meta)
-        return Entry(fetchedAt: fetchedAt, raw: raw, forecast: forecast)
+        return Entry(fetchedAt: fetchedAt, raw: raw, forecast: forecast, latitude: site?.latitude, longitude: site?.longitude)
     }
 
     public func load() -> Entry? {
         guard let raw = try? Data(contentsOf: rawURL), let meta = try? readMeta(),
               let forecast = try? ForecastDecoder.decode(raw) else { return nil }
-        return Entry(fetchedAt: meta.fetchedAt, raw: raw, forecast: forecast)
+        return Entry(fetchedAt: meta.fetchedAt, raw: raw, forecast: forecast, latitude: meta.latitude,
+                     longitude: meta.longitude)
     }
 
     public func ledger(at now: Date) -> CreditLedger {

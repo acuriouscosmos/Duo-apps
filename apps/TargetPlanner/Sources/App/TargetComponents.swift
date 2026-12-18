@@ -195,13 +195,11 @@ struct RankTimeReadout: View {
     }
 }
 
-/// Line intensities on a row: "Hydrogen-alpha 650 · oxygen 45 · sulfur 60 rayleighs (survey)".
+/// Line intensities on a row: "Hydrogen-alpha 650 · oxygen under 3.2 · sulfur about 60 rayleighs". Each value
+/// is marked for what it is: plain = measured or published, "under" = survey limit, "about" = estimate (audit B7).
 enum IntensityLine {
     static func text(_ t: Target) -> String? {
-        if let l = t.lineIntensities {
-            let tag = l.haSource == .survey ? "survey" : l.haSource.shortLabel
-            return "Hydrogen-alpha \(fmt(l.haR)) · oxygen \(fmt(l.oiiiR)) · sulfur \(fmt(l.siiR)) rayleighs (\(tag))"
-        }
+        if let l = t.lineIntensities { return l.rowText }
         if let mu = t.sbV, !t.kind.isCluster {
             return String(format: "Surface brightness %.1f", mu) + (t.isBrightnessEstimate ? " (estimate)" : "")
         }

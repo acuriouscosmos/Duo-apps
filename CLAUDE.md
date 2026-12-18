@@ -71,8 +71,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   https://claude.ai/artifact/DykLXFaehB1xQYw2q6SfVA ; sky map plan https://claude.ai/artifact/8pbUypKQDpbdzNFUY9PWnU .
   **Full history and technical notes: `apps/TargetPlanner/NOTES.md`** (read the relevant entry before touching a
   feature). Sky map Phase 2 handoff: `apps/TargetPlanner/SKYMAP-PHASE2.md`.
-  Current state (2026-12-17): all spec phases built and merged (PRs 2–7). PR 8 (sky map Phase 0/1: NSNS-measured
-  emission, NSNS discoveries, Green SNRs; no hour estimates shown; integration SNR results log) open, Jake merges.
+  Current state (2026-12-18): spec phases and sky map Phase 0/1 merged (PRs 2–8). PR 9 = audit packages 0–2
+  (safe reads + backups, small fixes, catalog data pass); next: packages 3, 4, sky map Phase 2, then 5–8.
+  The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure → build → review table).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
   - Network hosts: Astrospheric v2 GetForecastData (key in Keychain), api.weather.gov (rain, US only), HiPS survey

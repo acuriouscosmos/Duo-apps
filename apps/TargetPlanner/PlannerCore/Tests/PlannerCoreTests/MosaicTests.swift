@@ -50,10 +50,35 @@ import Testing
         #expect(Mosaic.suggest(for: small, rig: .fra400)?.panels == 1)
         let huge = Target(id: "Z", kind: .emission, raDeg: 0, decDeg: 0, majArcmin: 1500, minArcmin: 1500)
         #expect(Mosaic.suggest(for: huge, rig: .fra400) == nil)
-        // A long thin target along north-south gets its long side turned to match.
+        // A long thin target along north-south: with a camera that can rotate, the long side turns to match.
         let thin = Target(id: "W", kind: .snr, raDeg: 0, decDeg: 0, majArcmin: 500, minArcmin: 60, paDeg: 0)
-        let t = try #require(Mosaic.suggest(for: thin, rig: .fra400))
+        let t = try #require(Mosaic.suggest(for: thin, rig: .fra400, canRotate: true))
         #expect(t.rows == 1 && t.columns == 2 && abs(t.angle) < 1e-9)
+        // Fixed camera at 90° (Jake's rigs): panels stack north-south at 90°, four of them.
+        let fixed = try #require(Mosaic.suggest(for: thin, rig: .fra400))
+        #expect(fixed.rows == 4 && fixed.columns == 1 && fixed.angle == 90)
+        #expect(Mosaic.covers(fixed, rig: .fra400, target: thin))
+    }
+
+    /// Audit B2: the drawing and the list number panels the same way (shooting order, western first).
+    @Test func panelNumbersFollowShootingOrder() {
+        let center = Equatorial(ra: 314.7, dec: 44.3)
+        let panels = Mosaic.panels(MosaicSpec(rows: 2, columns: 2, angle: 90), rig: .fra400, center: center)
+        let numbers = Mosaic.shootingNumbers(panels, center: center)
+        let order = Mosaic.shootingOrder(panels, center: center)
+        #expect(order.enumerated().allSatisfy { numbers[$1.index] == $0 + 1 })
+        // Grid order is row by row; shooting order is column by column: panels 2 and 3 differ.
+        #expect(numbers[1] != 2 && numbers[2] != 3)
+    }
+
+    /// Audit B3: without a position angle, the outline lies along the grid, as the coverage test assumes.
+    @Test func unknownAngleFollowsTheGrid() {
+        let t = Target(id: "U", kind: .emission, raDeg: 0, decDeg: 0, majArcmin: 300, minArcmin: 60)
+        let outline = Mosaic.ellipseOutline(t, gridAngle: 90, points: 4)
+        // First point is the end of the major axis: due east (ξ > 0, η = 0) for a grid at 90°.
+        #expect(abs(outline[0].xi - 2.5) < 1e-9 && abs(outline[0].eta) < 1e-9)
+        let spec = MosaicSpec(rows: 1, columns: 2, angle: 90)
+        #expect(Mosaic.covers(spec, rig: .fra400, target: t))
     }
 }
 

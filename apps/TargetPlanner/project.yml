@@ -48,6 +48,9 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)       # CI sets run_number.run_attempt
         SharedKeychainGroup: $(SHARED_KEYCHAIN_GROUP)
         UILaunchScreen: {}
+        # Backups folder (Documents) shows in Files, On My iPhone, Target Planner.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

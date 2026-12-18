@@ -36,6 +36,10 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
     public static let rc6 = Rig(id: "RC6", name: "RC6 + reducer", focalLengthMM: 936, apertureMM: 152, obstruction: 0.5)
     public static let defaults = [fra400, rc6]
 
+    /// Position angle of the frame's long side, degrees from north through east. Fixed at 90 (long side
+    /// east to west) on both rigs: no rotator yet (Jake, 2026-12-17). Audit package 7 makes it a setting.
+    public var cameraAngle: Double { 90 }
+
     /// Arc-seconds per pixel.
     public var pixelScale: Double { 206.265 * pixelMicrons / focalLengthMM }
     /// Field of view in degrees.

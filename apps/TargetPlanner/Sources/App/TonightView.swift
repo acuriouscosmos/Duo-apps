@@ -109,8 +109,14 @@ struct TonightView: View {
     private var darknessSection: some View {
         Section("Darkness") {
             LabeledContent("Sunset", value: model.time(model.night?.sunset))
-            LabeledContent("Astronomical dusk", value: model.time(model.night?.astronomicalDusk))
-            LabeledContent("Astronomical dawn", value: model.time(model.night?.astronomicalDawn))
+            // The darkness limit in use (audit B19: always listed astronomical times, also when the limit was nautical).
+            if model.settings.darknessLimit == .nautical {
+                LabeledContent("Nautical dusk", value: model.time(model.night?.nauticalDusk))
+                LabeledContent("Nautical dawn", value: model.time(model.night?.nauticalDawn))
+            } else {
+                LabeledContent("Astronomical dusk", value: model.time(model.night?.astronomicalDusk))
+                LabeledContent("Astronomical dawn", value: model.time(model.night?.astronomicalDawn))
+            }
             LabeledContent("Sunrise", value: model.time(model.night?.sunrise))
             LabeledContent("Moon", value: model.moonIllumination.map { "\(Int(($0 * 100).rounded()))% lit" } ?? "—")
         }
@@ -119,7 +125,7 @@ struct TonightView: View {
     private var forecastSection: some View {
         Section("Forecast") {
             LabeledContent("Age", value: model.forecastAge)
-            if let run = model.entry?.forecast.modelTime { LabeledContent("Forecast run", value: run) }
+            if let run = model.forecastEntry?.forecast.modelTime { LabeledContent("Forecast run", value: run) }
             CreditMeter(ledger: model.ledger)
             if !model.hasKey {
                 Text("Add your Astrospheric API key in Settings.").foregroundStyle(.orange)
@@ -154,21 +160,36 @@ struct HourlyConditionsList: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let f = model.entry?.forecast {
+        if let f = model.forecastEntry?.forecast {
             List {
                 Section {
-                    HourColumns()
-                    ForEach(0..<min(f.hourCount, 81), id: \.self) { hour in
-                        HourRow(forecast: f, hour: hour, time: model.time(f.date(ofHour: hour)))
+                    Text("Cloud in percent, transparency (lower is better), seeing 1 to 5 (higher is better; the dot is Astrospheric's colour), wind in miles per hour")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                // One section per local day (audit B19: 81 hours with no day breaks).
+                ForEach(f.hoursByDay(timeZone: model.timeZone, limit: 81)) { group in
+                    Section(dayTitle(group.day)) {
+                        HourColumns()
+                        ForEach(group.hours, id: \.self) { hour in
+                            HourRow(forecast: f, hour: hour, time: model.time(f.date(ofHour: hour)))
+                        }
                     }
-                } header: {
-                    Text("Cloud in percent, transparency (lower is better), seeing 1 to 5 (higher is better; the dot is Astrospheric's colour), wind in metres per second")
                 }
             }
         } else {
             ContentUnavailableView("No forecast yet", systemImage: "cloud.moon",
                                    description: Text("Add your API key in Settings, then pull to refresh on Tonight."))
         }
+    }
+}
+
+extension HourlyConditionsList {
+    /// "Thursday 18 December".
+    func dayTitle(_ day: Date) -> String {
+        let f = DateFormatter()
+        f.timeZone = model.timeZone
+        f.dateFormat = "EEEE d MMMM"
+        return f.string(from: day)
     }
 }
 
@@ -209,7 +230,9 @@ struct HourRow: View {
                 Text(fmt(forecast.seeing(hour: hour), "%.0f"))
             }
             .frame(width: HourColumns.seeing, alignment: .trailing)
-            Text(fmt(forecast.value(.windSpeed, hour: hour), "%.1f")).frame(maxWidth: .infinity, alignment: .trailing)
+            // Miles per hour, like the wind alerts and Settings (audit B19; the forecast is in metres per second).
+            Text(forecast.value(.windSpeed, hour: hour).map { "\(VerdictText.mph($0))" } ?? "—")
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.footnote.monospacedDigit())
     }

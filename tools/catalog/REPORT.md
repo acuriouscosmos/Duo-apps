@@ -12,40 +12,57 @@ Downloaded 2026-12-13T16:37Z by .github/workflows/catalog-sources.yml
 | LDN | 1,787 |
 | NSNS discoveries | 112 |
 | Green SNRs | 310 |
+| Supplementary | 3 |
 
-Merged objects: 15,606; dropped without a size: 172; written: 15,434
-File size: 3.18 MB
+Merged objects: 15,604; dropped without a size: 172; written: 15,432
+File size: 3.52 MB
 
 | Primary family | Rows |
 |---|---|
 | Abell | 69 |
 | Green | 305 |
 | IC | 4,336 |
-| LBN | 903 |
+| LBN | 899 |
 | LDN | 1,744 |
 | M | 109 |
-| NGC | 7,512 |
+| NGC | 7,511 |
 | NSNS | 112 |
 | Sh2 | 275 |
+| Supp | 3 |
 | other | 58 |
 | vdB | 11 |
 
 | Kind | Rows |
 |---|---|
-| cluster_neb | 61 |
+| cluster_neb | 58 |
 | dark | 1,745 |
-| emission | 1,172 |
+| emission | 1,163 |
 | galaxy | 10,792 |
 | globular | 208 |
 | open_cluster | 637 |
-| pn | 199 |
-| reflection | 302 |
+| pn | 201 |
+| reflection | 310 |
 | snr | 318 |
 
 | Survey Hα (emission kinds) | Rows |
 |---|---|
-| nsns detected | 1,006 |
-| nsns upper limit | 78 |
-| finkbeiner | 126 |
-| kept catalog value | 417 |
+| nsns detected | 1,008 |
+| nsns upper limit | 76 |
+| finkbeiner | 125 |
+| kept catalog value | 416 |
 | remnant not separable (default kept) | 123 |
+| vdB rows of emission kinds | 20 |
+| now reflection | 8 |
+| continuum and line | 12 |
+
+| Names and outlines | Rows |
+|---|---|
+| names applied | 151 |
+| new common names | 121 |
+| aliases added | 23 |
+| unmatched keys | 0 |
+| fits read | 868 |
+| good fits | 389 |
+| angles from fit | 137 |
+
+Sizes taken from a larger merged entry (audit B9): 62

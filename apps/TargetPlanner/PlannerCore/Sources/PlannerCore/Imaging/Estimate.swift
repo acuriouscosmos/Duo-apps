@@ -39,16 +39,22 @@ public enum SIIRatio {
         }
     }
 
-    /// The ratio and its source.
-    public static func resolve(_ t: Target) -> (ratio: Double, source: RatioSource) {
-        if let s = t.survey?.siiRatio { return (s, .survey) }
-        if let lit = SIILiterature.value(for: t) { return (lit.ratio, .literature) }
-        return (typeDefault(t), .typeDefault)
+    /// The ratio, its source, and whether it is the survey's upper limit. Where the survey looked and didn't
+    /// detect sulfur, a published or class ratio is capped at the survey's 3σ limit (audit B6: 108 larger
+    /// targets showed more than 1.5 times that ceiling); the capped value counts as the survey's ("under").
+    public static func resolve(_ t: Target) -> (ratio: Double, source: RatioSource, isLimit: Bool) {
+        if let s = t.survey?.siiRatio { return (s, .survey, false) }
+        let fallback: (ratio: Double, source: RatioSource) = SIILiterature.value(for: t).map { ($0.ratio, .literature) }
+            ?? (typeDefault(t), .typeDefault)
+        if let limit = t.survey?.siiLimit, let ha = t.haR, ha > 0, fallback.ratio * ha > limit {
+            return (limit / ha, .survey, true)
+        }
+        return (fallback.ratio, fallback.source, false)
     }
 }
 
-/// Everything besides the sky that changes an estimate: overhead, mosaics, filters in the wheel.
-/// Hα, OIII and SII in rayleighs with their sources (see `Target.lineIntensities`).
+/// Hα, OIII and SII in rayleighs with their sources (see `Target.lineIntensities`). A value can be the survey's
+/// upper limit where it looked and didn't detect the line (audit B6, B7, B18).
 public struct LineIntensities: Sendable, Equatable {
     public var haR: Double
     public var oiiiR: Double
@@ -56,8 +62,41 @@ public struct LineIntensities: Sendable, Equatable {
     public var haSource: RatioSource
     public var oiiiSource: RatioSource
     public var siiSource: RatioSource
+    public var haIsLimit: Bool
+    public var oiiiIsLimit: Bool
+    public var siiIsLimit: Bool
+
+    public init(haR: Double, oiiiR: Double, siiR: Double, haSource: RatioSource, oiiiSource: RatioSource,
+                siiSource: RatioSource, haIsLimit: Bool = false, oiiiIsLimit: Bool = false, siiIsLimit: Bool = false) {
+        self.haR = haR
+        self.oiiiR = oiiiR
+        self.siiR = siiR
+        self.haSource = haSource
+        self.oiiiSource = oiiiSource
+        self.siiSource = siiSource
+        self.haIsLimit = haIsLimit
+        self.oiiiIsLimit = oiiiIsLimit
+        self.siiIsLimit = siiIsLimit
+    }
+
+    /// One value as shown: plain when measured or published, "under X" for a survey limit, "about X" for an
+    /// estimate by type (audit B7).
+    public static func value(_ r: Double, source: RatioSource, isLimit: Bool) -> String {
+        let n = r >= 10 ? String(format: "%.0f", r) : String(format: "%.1f", r)
+        if isLimit { return "under " + n }
+        return source == .typeDefault ? "about " + n : n
+    }
+
+    /// "Hydrogen-alpha 650 · oxygen under 3.2 · sulfur about 60 rayleighs" (Targets rows).
+    public var rowText: String {
+        "Hydrogen-alpha " + Self.value(haR, source: haSource, isLimit: haIsLimit)
+            + " · oxygen " + Self.value(oiiiR, source: oiiiSource, isLimit: oiiiIsLimit)
+            + " · sulfur " + Self.value(siiR, source: siiSource, isLimit: siiIsLimit) + " rayleighs"
+    }
 }
 
+/// Everything besides the sky that changes the ranking: overhead, mosaics, filters in the wheel, moonlight
+/// through the narrowband filters.
 public struct EstimateOptions: Sendable, Equatable {
     /// Fraction of the time on target that ends up in the stack (spec 0.85 × 0.90).
     public var framesKept: Double
@@ -66,12 +105,29 @@ public struct EstimateOptions: Sendable, Equatable {
     public var mosaicRigIDs: Set<String>
     /// Filters in the wheel; estimates and the ranking use only these (nil: all).
     public var filters: Set<ImagingFilter>?
+    /// Share of moonlight that counts through D1 and D2 (Settings; plans and the Targets list, audit B8).
+    public var narrowbandMoonlight: Double
 
     public init(framesKept: Double = SNRModel.defaultFramesKept, mosaicRigIDs: Set<String> = [],
-                filters: Set<ImagingFilter>? = nil) {
+                filters: Set<ImagingFilter>? = nil, narrowbandMoonlight: Double = Scorer.narrowbandMoonlight) {
         self.filters = filters
         self.framesKept = framesKept
         self.mosaicRigIDs = mosaicRigIDs
+        self.narrowbandMoonlight = narrowbandMoonlight
+    }
+}
+
+/// [OIII]/Hα as shown and ranked: the catalog's ratio (the survey's where it measured both lines), capped at
+/// the survey's 3σ limit where it didn't detect oxygen. The catalog build already caps targets whose Hα S/N
+/// is 5 or more; this applies the same ceiling to the rest.
+public enum OIIIRatio {
+    public static func resolve(_ t: Target) -> (ratio: Double, source: RatioSource, isLimit: Bool) {
+        let ratio = t.oiiiRatio ?? 0
+        if t.survey?.oiiiRatio != nil { return (ratio, .survey, false) }
+        if let limit = t.survey?.oiiiLimit, let ha = t.haR, ha > 0, ratio * ha >= limit * 0.99 {
+            return (min(ratio, limit / ha), .survey, true)
+        }
+        return (ratio, .typeDefault, false)
     }
 }
 
@@ -92,7 +148,7 @@ extension Target {
     /// app shows no hour estimates (Jake, 2026-12-17: relative intensities are enough).
     public func signal(options: EstimateOptions) -> TargetSignal {
         guard let typical = typicalHaR else { return signal }
-        return TargetSignal(haR: typical, oiiiRatio: oiiiRatio ?? 0, siiRatio: SIIRatio.resolve(self).ratio,
+        return TargetSignal(haR: typical, oiiiRatio: OIIIRatio.resolve(self).ratio, siiRatio: SIIRatio.resolve(self).ratio,
                             typical: true)
     }
 
@@ -100,17 +156,24 @@ extension Target {
     /// from their ratios, and where each came from. Nil for continuum targets.
     public var lineIntensities: LineIntensities? {
         guard let ha = haR else { return nil }
-        let sii = SIIRatio.resolve(self)
-        let surveyOIII = survey?.oiiiRatio != nil
-        return LineIntensities(haR: ha, oiiiR: ha * (oiiiRatio ?? 0), siiR: ha * sii.ratio,
+        let sii = SIIRatio.resolve(self), oiii = OIIIRatio.resolve(self)
+        return LineIntensities(haR: ha, oiiiR: ha * oiii.ratio, siiR: ha * sii.ratio,
                                haSource: isSurveyMeasured ? .survey : (isBrightnessEstimate ? .typeDefault : .literature),
-                               oiiiSource: surveyOIII ? .survey : .typeDefault, siiSource: sii.source)
+                               oiiiSource: oiii.source, siiSource: sii.source,
+                               haIsLimit: haIsUpperLimit, oiiiIsLimit: oiii.isLimit, siiIsLimit: sii.isLimit)
     }
+
+    /// Hα is the survey's 3σ upper limit: the survey looked and didn't detect it (audit B18; 78 targets).
+    public var haIsUpperLimit: Bool { isSurveyMeasured && survey?.haLimit != nil }
+
+    /// Brightness the ranking should trust less: a type default, or only an upper limit.
+    public var isBrightnessUncertain: Bool { isBrightnessEstimate || haIsUpperLimit }
 
     /// One short phrase for a target's brightness: "hydrogen-alpha 650 rayleighs (survey)",
     /// "surface brightness 22.1 (estimate)".
     public var brightnessPhrase: String? {
         if let l = lineIntensities {
+            if l.haIsLimit { return String(format: "hydrogen-alpha under %.0f rayleighs (survey)", l.haR) }
             return String(format: "hydrogen-alpha %.0f rayleighs", l.haR) + " (\(l.haSource.shortLabel))"
         }
         if let mu = sbV {
@@ -125,13 +188,16 @@ extension Target {
 
 extension SNRModel {
     /// Hours for every filter that passes the target's light, at one level, with the options applied.
+    /// `narrowbandSkyMu`: the sky D1 and D2 see (less moonlight); nil = `skyMu` for every filter.
     public static func hoursByFilter(level: ResultLevel, rig: Rig, target: Target, skyMu: Double,
+                                     narrowbandSkyMu: Double? = nil,
                                      signalTransmission: Double = 1, options: EstimateOptions) -> [ImagingFilter: Double] {
         let signal = target.signal(options: options)
         var out: [ImagingFilter: Double] = [:]
         for f in candidateFilters(emission: signal.isEmission, available: options.filters) {
+            let sky = f.isNarrowband ? (narrowbandSkyMu ?? skyMu) : skyMu
             if let h = hours(level: level, rig: rig, filter: f, majorArcmin: target.majArcmin, signal: signal,
-                             skyMu: skyMu, signalTransmission: signalTransmission, framesKept: options.framesKept) {
+                             skyMu: sky, signalTransmission: signalTransmission, framesKept: options.framesKept) {
                 out[f] = h
             }
         }
@@ -146,14 +212,41 @@ extension Catalog {
     /// Share of comparable targets that `t` outshines: emission kinds by Hα (outline mean), galaxies and other
     /// continuum targets of its kind by surface brightness (lower is brighter). Nil without a value.
     public func brightnessPercentile(of t: Target) -> Double? {
-        if let ha = t.haR {
-            let all = targets.compactMap { $0.lineIntensities?.haR }
-            guard all.count > 1 else { return nil }
-            return Double(all.filter { $0 < ha }.count) / Double(all.count)
+        brightnessIndex.percentile(of: t)
+    }
+}
+
+/// Sorted brightness values, built once when the catalog loads (audit B20: the percentile was recomputed over
+/// every target on each redraw). Hα upper limits are left out and get no percentile (audit B18).
+public struct BrightnessIndex: Sendable {
+    let ha: [Double]
+    let sbByKind: [TargetKind: [Double]]
+
+    init(_ targets: [Target]) {
+        ha = targets.compactMap { t in t.haIsUpperLimit ? nil : t.lineIntensities?.haR }.sorted()
+        var sb: [TargetKind: [Double]] = [:]
+        for t in targets { if let mu = t.sbV { sb[t.kind, default: []].append(mu) } }
+        sbByKind = sb.mapValues { $0.sorted() }
+    }
+
+    /// Number of sorted values strictly below `x`.
+    static func countBelow(_ x: Double, in a: [Double]) -> Int {
+        var lo = 0, hi = a.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if a[mid] < x { lo = mid + 1 } else { hi = mid }
         }
-        guard let mu = t.sbV else { return nil }
-        let all = targets.filter { $0.kind == t.kind }.compactMap(\.sbV)
-        guard all.count > 1 else { return nil }
-        return Double(all.filter { $0 > mu }.count) / Double(all.count)
+        return lo
+    }
+
+    public func percentile(of t: Target) -> Double? {
+        if let ha = t.haR {
+            guard !t.haIsUpperLimit, ha.isFinite, self.ha.count > 1 else { return nil }
+            return Double(Self.countBelow(ha, in: self.ha)) / Double(self.ha.count)
+        }
+        guard let mu = t.sbV, let all = sbByKind[t.kind], all.count > 1 else { return nil }
+        // Fainter (larger) surface brightness counts: all minus those at or below mu.
+        let atOrBelow = Self.countBelow(mu.nextUp, in: all)
+        return Double(all.count - atOrBelow) / Double(all.count)
     }
 }

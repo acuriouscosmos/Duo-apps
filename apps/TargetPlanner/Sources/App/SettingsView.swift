@@ -40,6 +40,7 @@ struct SettingsView: View {
                 NotificationSection()
                 ThresholdsSection()
                 EstimateSection()
+                BackupSection()
 
                 Section {
                     LabeledContent("Flagged targets", value: "\(model.settings.flags.count)")
@@ -206,7 +207,7 @@ struct SiteSection: View {
         } header: {
             Text("Site and ranking")
         } footer: {
-            Text("Nautical darkness suits narrowband. Targets above your horizon for less than the minimum window are hidden from the list. Guessed brightness: most dark nebulae, faint LBN and Abell PNe have only a type default; when this is on their brightness factor is halved, so measured targets lead.")
+            Text("Nautical darkness suits narrowband. Targets above your horizon for less than the minimum window are hidden from the list. Guessed brightness: most dark nebulae, faint LBN and Abell PNe have only a type default, and some nebulae the survey didn't detect have only an upper limit; when this is on their brightness factor is halved, so measured targets lead.")
         }
     }
 }

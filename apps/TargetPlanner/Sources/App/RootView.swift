@@ -17,6 +17,7 @@ struct RootView: View {
                 SettingsView()
             }
         }
+        .safeAreaInset(edge: .top) { StorageBanner() }
         .tint(Color(red: 1.0, green: 0.84, blue: 0.47))
     }
 }

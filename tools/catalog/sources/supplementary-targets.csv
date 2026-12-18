@@ -1,0 +1,4 @@
+id,kind,ra,dec,maj_arcmin,min_arcmin,pa_deg,common_name,aliases,source
+Ou4,emission,21 11 45.6,+59 59 00,70,12,0,Squid Nebula,Outters 4,"Corradi et al. 2014 (arXiv:1407.4617): symmetry centre and lobe size 1.16 x 0.20 deg; axis roughly north-south (slits at PA 340-20 deg), so PA 0 is approximate. Lies inside Sh2-129; never merged with it."
+HFG1,pn,03 02 58.6,+64 50 11,10,10,,,PK136+05.1;V664 Cas nebula,"Position of the central star V664 Cas (Wikipedia, SIMBAD); size about 10 arcmin is approximate (Boumis et al. 2009, MNRAS 396, 1186, arXiv:0903.2852: shell plus a long faint tail)."
+JnEr1,pn,07 57 51.6,+53 25 17,6.7,6.7,,Headphone Nebula,Jones-Emberson 1;PK164+31.1,"Wikipedia (SIMBAD position); 400 arcsec in V."

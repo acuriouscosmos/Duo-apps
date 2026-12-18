@@ -9,6 +9,18 @@ public struct HorizonProfile: Codable, Sendable, Equatable {
         self.altitudes = altitudes.map { min(max($0, 0), 90) }
     }
 
+    enum CodingKeys: String, CodingKey { case altitudes }
+
+    /// A saved profile without exactly 36 points would crash the subscript later, so it fails the read instead.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let a = try c.decode([Double].self, forKey: .altitudes)
+        guard a.count == 36 else {
+            throw DecodingError.dataCorruptedError(forKey: .altitudes, in: c, debugDescription: "Horizon needs 36 points, found \(a.count)")
+        }
+        self.init(altitudes: a)
+    }
+
     public static func flat(_ alt: Double) -> HorizonProfile { HorizonProfile(altitudes: Array(repeating: alt, count: 36)) }
 
     public subscript(index: Int) -> Double {

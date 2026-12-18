@@ -47,12 +47,21 @@ public struct Target: Sendable, Identifiable, Hashable {
     public let constellation: String?
     /// Measured line brightness from an all-sky survey, when the catalog build had one.
     public let survey: SurveyEmission?
+    /// Also a reflection nebula: it carries a broadband surface brightness (sbV) beside its line values
+    /// (audit B10; Jake, 2026-12-17: a target may carry both).
+    public let hasContinuum: Bool
+    /// Where the position angle came from: nil for a catalog value, "survey fit" when the catalog had none and the
+    /// outline fitted to the survey's Hα gave it (audit D1).
+    public let paSource: String?
+    /// The outline fitted to the survey's Hα, when the catalog build made one (targets of 10′ or more).
+    public let fittedOutline: FittedOutline?
 
     public init(id: String, aliases: [String] = [], commonName: String? = nil, otherNames: [String] = [],
                 kind: TargetKind, raDeg: Double, decDeg: Double, majArcmin: Double, minArcmin: Double? = nil,
                 paDeg: Double? = nil, vmag: Double? = nil, bmag: Double? = nil, sbV: Double? = nil, haR: Double? = nil,
                 oiiiRatio: Double? = nil, siiRatio: Double? = nil, brightClass: Int? = nil, confidence: String? = nil,
-                constellation: String? = nil, survey: SurveyEmission? = nil) {
+                constellation: String? = nil, survey: SurveyEmission? = nil, hasContinuum: Bool = false,
+                paSource: String? = nil, fittedOutline: FittedOutline? = nil) {
         self.id = id
         self.aliases = aliases
         self.commonName = commonName
@@ -73,7 +82,13 @@ public struct Target: Sendable, Identifiable, Hashable {
         self.confidence = confidence
         self.constellation = constellation
         self.survey = survey
+        self.hasContinuum = hasContinuum
+        self.paSource = paSource
+        self.fittedOutline = fittedOutline
     }
+
+    /// The framing angle is the survey fit's, not a catalog's.
+    public var isAngleFromSurvey: Bool { paSource == "survey fit" && paDeg != nil }
 
     /// "NGC6888" → "NGC 6888"; Messier, Sh2 and short prefixes stay as they are.
     public var displayName: String { Self.display(id) }
@@ -128,10 +143,13 @@ public enum CatalogError: Error, CustomStringConvertible {
 public struct Catalog: Sendable {
     public let targets: [Target]
     public let attribution: String?
+    /// Sorted brightness values for the percentile, built once here (audit B20).
+    public let brightnessIndex: BrightnessIndex
 
     public init(targets: [Target], attribution: String? = nil) {
         self.targets = targets
         self.attribution = attribution
+        brightnessIndex = BrightnessIndex(targets)
     }
 
     /// Reads every row whose declination is at least `minDec`.
@@ -141,13 +159,14 @@ public struct Catalog: Sendable {
             throw CatalogError.open(url.lastPathComponent)
         }
         defer { sqlite3_close(db) }
-        let surveyColumns = ["survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R", "survey_ha_snr",
-                             "survey_oiii_snr", "survey_sii_snr", "survey_ha_fill", "catalog_ha_R", "survey_ha_median"]
-        let hasSurvey = Self.columns(db, table: "target").contains("survey_ha_median")
+        // Columns after the fixed 19 are optional, so older catalog files still load (each build adds some).
+        let have = Self.columns(db, table: "target")
+        let optional = Self.optionalColumns.filter(have.contains)
+        let at = Dictionary(uniqueKeysWithValues: optional.enumerated().map { ($1, Int32(19 + $0)) })
         let sql = """
         SELECT id, aliases, common_name, other_names, kind, ra_deg, dec_deg, maj_arcmin, min_arcmin, pa_deg,
                vmag, bmag, sb_v, ha_R, oiii_ratio, sii_ratio, bright_class, confidence, constellation\
-        \(hasSurvey ? ", " + surveyColumns.joined(separator: ", ") : "")
+        \(optional.isEmpty ? "" : ", " + optional.joined(separator: ", "))
         FROM target WHERE dec_deg >= ?
         """
         var stmt: OpaquePointer?
@@ -168,11 +187,25 @@ public struct Catalog: Sendable {
             (text(i) ?? "").split(separator: "|").map(String.init)
         }
 
+        func number(_ name: String) -> Double? { at[name].flatMap { real($0) } }
+        func string(_ name: String) -> String? { at[name].flatMap { text($0) } }
+
         func survey() -> SurveyEmission? {
-            guard let source = text(19).flatMap(SurveyEmission.Source.init(rawValue:)) else { return nil }
-            return SurveyEmission(source: source, haR: real(20), oiiiR: real(21), siiR: real(22), haSNR: real(23),
-                                  oiiiSNR: real(24), siiSNR: real(25), haFill: real(26), catalogHaR: real(27),
-                                  haMedianR: real(28))
+            guard let source = string("survey_source").flatMap(SurveyEmission.Source.init(rawValue:)) else { return nil }
+            return SurveyEmission(source: source, haR: number("survey_ha_R"), oiiiR: number("survey_oiii_R"),
+                                  siiR: number("survey_sii_R"), haSNR: number("survey_ha_snr"),
+                                  oiiiSNR: number("survey_oiii_snr"), siiSNR: number("survey_sii_snr"),
+                                  haFill: number("survey_ha_fill"), catalogHaR: number("catalog_ha_R"),
+                                  haMedianR: number("survey_ha_median"),
+                                  haBackgroundR: number("survey_ha_bg"), oiiiBackgroundR: number("survey_oiii_bg"),
+                                  siiBackgroundR: number("survey_sii_bg"), haP90R: number("survey_ha_p90"),
+                                  oiiiMedianR: number("survey_oiii_median"), siiMedianR: number("survey_sii_median"))
+        }
+        func fitted() -> FittedOutline? {
+            guard let quality = string("fit_quality").flatMap(FittedOutline.Quality.init(rawValue:)),
+                  let maj = number("fit_maj_arcmin") else { return nil }
+            return FittedOutline(majArcmin: maj, minArcmin: number("fit_min_arcmin") ?? maj, paDeg: number("fit_pa_deg"),
+                                 quality: quality)
         }
 
         var rows: [Target] = []
@@ -184,7 +217,8 @@ public struct Catalog: Sendable {
                                raDeg: ra, decDeg: dec, majArcmin: maj, minArcmin: real(8), paDeg: real(9),
                                vmag: real(10), bmag: real(11), sbV: real(12), haR: real(13), oiiiRatio: real(14),
                                siiRatio: real(15), brightClass: real(16).map { Int($0) }, confidence: text(17),
-                               constellation: text(18), survey: hasSurvey ? survey() : nil))
+                               constellation: text(18), survey: survey(), hasContinuum: (number("continuum") ?? 0) > 0,
+                               paSource: string("pa_source"), fittedOutline: fitted()))
         }
 
         var attribution: String?
@@ -198,6 +232,15 @@ public struct Catalog: Sendable {
     }
 
     public func target(id: String) -> Target? { targets.first { $0.id == id } }
+
+    /// Optional catalog columns, read by name when the file has them.
+    static let optionalColumns = [
+        "survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R", "survey_ha_snr", "survey_oiii_snr",
+        "survey_sii_snr", "survey_ha_fill", "catalog_ha_R", "survey_ha_median",
+        // Audit package 2 (D2, D1, B10).
+        "survey_ha_bg", "survey_oiii_bg", "survey_sii_bg", "survey_ha_p90", "survey_oiii_median", "survey_sii_median",
+        "pa_source", "continuum", "fit_maj_arcmin", "fit_min_arcmin", "fit_pa_deg", "fit_quality",
+    ]
 
     /// Column names of a table, so older catalog files without the survey columns still load.
     static func columns(_ db: OpaquePointer, table: String) -> Set<String> {
@@ -220,5 +263,22 @@ public struct Catalog: Sendable {
 
     public static func fold(_ s: String) -> String {
         s.lowercased().filter { !$0.isWhitespace && $0 != "-" }
+    }
+}
+
+/// An outline fitted to the survey's hydrogen-alpha (audit D1). Stored for every fitted target; only a good
+/// fit's angle is used, and only where the catalogs gave none.
+public struct FittedOutline: Sendable, Hashable {
+    public enum Quality: String, Sendable { case good, poor }
+    public let majArcmin: Double
+    public let minArcmin: Double
+    public let paDeg: Double?
+    public let quality: Quality
+
+    public init(majArcmin: Double, minArcmin: Double, paDeg: Double?, quality: Quality) {
+        self.majArcmin = majArcmin
+        self.minArcmin = minArcmin
+        self.paDeg = paDeg
+        self.quality = quality
     }
 }

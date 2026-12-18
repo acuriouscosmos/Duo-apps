@@ -51,6 +51,14 @@ public struct TrackSummary: Sendable {
     public let maxAltitude: Double
     /// Meridian transit nearest the middle of the night.
     public let transit: Date?
+
+    /// Mean sky with only `moonScale` of the Moon's added light (both means are flux means over the same
+    /// weights, so this is exact). D1 and D2 use `narrowbandMoonlight` of it, like plans (audit B8).
+    public func skyMu(moonScale: Double) -> Double? {
+        guard let withMoon = skyMu, let noMoon = skyMuNoMoon else { return skyMu }
+        let fm = pow(10, -0.4 * withMoon), fn = pow(10, -0.4 * noMoon)
+        return -2.5 * log10(fn + min(max(moonScale, 0), 1) * max(fm - fn, 0))
+    }
 }
 
 /// One row of the ranked list for the active rig.
@@ -158,7 +166,9 @@ public enum Scorer {
         var rankHours: Double?
         var byFilter: [ImagingFilter: Double] = [:]
         if let sky = track.skyMu {
+            // D1 and D2 see only part of the moonlight, as in plans (audit B8, Jake 2026-12-17).
             byFilter = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
+                                              narrowbandSkyMu: track.skyMu(moonScale: options.narrowbandMoonlight),
                                               signalTransmission: track.transmission, options: options)
             if let mosaicSpec { byFilter = byFilter.mapValues { $0 * Double(mosaicSpec.panels) } }
             // Fewest hours wins; ties keep the order D1, D2, UV/IR cut, L-Quad. Only filters in the wheel.
@@ -175,7 +185,8 @@ public enum Scorer {
         } else {
             c = 0
         }
-        if target.isBrightnessEstimate { c *= estimatePenalty }
+        // Type defaults and survey upper limits (audit B18: a limit is not a measurement) rank lower alike.
+        if target.isBrightnessUncertain { c *= estimatePenalty }
         let s: Double = (isSeeingLimited(rig) && target.majArcmin < 10 && track.seeing != nil)
             ? seeingFactor(track.seeing!) : 1
         let h = flag == .inProgress ? 0.15 : 0
@@ -189,7 +200,7 @@ public enum Scorer {
 
         let value = score(t: t, f: f, c: c, s: s, h: h)
         let reason = reasonLine(target: target, track: track, t: t, f: f, c: c, s: s, fill: fill,
-                                estimatePenalty: estimatePenalty,
+                                estimatePenalty: estimatePenalty, narrowbandMoonlight: options.narrowbandMoonlight,
                                 mosaic: framed?.mosaic ?? false, filter: filter, cleanHours: clean,
                                 moonIllumination: moonIllumination, hidden: hidden)
         var row = ScoredTarget(target: target, track: track, score: value, t: t, f: f, c: c, s: s, h: h, fill: fill,
@@ -201,12 +212,15 @@ public enum Scorer {
 
     /// One line from the weakest factor (spec, Row display).
     static func reasonLine(target: Target, track: TrackSummary, t: Double, f: Double, c: Double, s: Double,
-                           fill: Double, estimatePenalty: Double, mosaic: Bool, filter: ImagingFilter?, cleanHours: Double?,
+                           fill: Double, estimatePenalty: Double, narrowbandMoonlight: Double = 1, mosaic: Bool,
+                           filter: ImagingFilter?, cleanHours: Double?,
                            moonIllumination: Double, hidden: HiddenReason?) -> String {
         if let hidden { return hidden.label }
         let hours = String(format: "%.1f hours", track.usableMinutes / 60)
         let moonUp = track.moonSeparation != nil
-        let moonMatters = moonUp && (track.skyMuNoMoon ?? 0) - (track.skyMu ?? 0) > 0.25
+        // The Moon as the chosen filter sees it (audit B8): D1 and D2 count only part of it.
+        let skyForFilter = filter?.isNarrowband == true ? track.skyMu(moonScale: narrowbandMoonlight) : track.skyMu
+        let moonMatters = moonUp && (track.skyMuNoMoon ?? 0) - (skyForFilter ?? 0) > 0.25
         let moon = moonMatters
             ? String(format: "Moon %.0f%% at %.0f° away", moonIllumination * 100, track.moonSeparation ?? 0) : nil
 
@@ -235,6 +249,9 @@ public enum Scorer {
             }
             if target.isBrightnessEstimate && estimatePenalty < 1 {
                 return "Brightness is a type default, not measured; ranked lower"
+            }
+            if target.haIsUpperLimit && estimatePenalty < 1 {
+                return "Survey didn't detect it, so brightness is only an upper limit; ranked lower"
             }
             if let phrase = target.brightnessPhrase {
                 return "Faint for this sky: \(phrase)"

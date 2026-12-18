@@ -45,9 +45,16 @@ SHARPLESS_HA = {1: 40.0, 2: 120.0, 3: 300.0}
 class Target:
     def __init__(self, row):
         (self.id, self.kind, self.ra, self.dec, maj, mn, pa, self.bright_class) = row
+        self.outline = outline_key(maj, mn, pa)
         self.maj = maj or 2.0
         self.min = mn or self.maj
         self.pa = pa or 0.0
+
+
+def outline_key(maj, mn, pa) -> str:
+    """The catalog outline a row was measured with, as stored in the CSV (maj/min/pa, arcmin and degrees)."""
+    f = lambda v: "" if v in (None, "") else f"{float(v):.4g}"
+    return f"{f(maj)}/{f(mn)}/{f(pa)}"
 
 
 def choose_order(t: Target, max_order: int) -> int:
@@ -93,6 +100,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=DEFAULT_CSV)
     ap.add_argument("--limit", type=int, default=0, help="measure only the first N targets (testing)")
     ap.add_argument("--all", action="store_true", help="re-measure targets already in the CSV")
+    ap.add_argument("--baseline-db", type=Path, help="catalog the CSV rows without an outline were measured from")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
@@ -115,8 +123,18 @@ def main() -> None:
     if args.out.exists() and not args.all:
         with args.out.open() as f:
             previous = {r["id"]: r for r in csv.DictReader(f)}
-    targets = [t for t in all_targets if t.id not in previous][: args.limit or None]
-    log.info("%d already measured; measuring %d", len(previous), len(targets))
+    # Rows written before the outline was recorded take it from the catalog they were measured with.
+    if args.baseline_db and args.baseline_db.exists():
+        old = {r[0]: outline_key(*r[1:]) for r in sqlite3.connect(args.baseline_db).execute(
+            "select id, maj_arcmin, min_arcmin, pa_deg from target")}
+        for k, r in previous.items():
+            if not r.get("outline") and k in old:
+                r["outline"] = old[k]
+    # Audit D1/B9/B16: a target whose outline changed since it was measured is measured again.
+    changed = [t for t in all_targets if t.id in previous and previous[t.id].get("outline")
+               and previous[t.id]["outline"] != t.outline]
+    targets = [t for t in all_targets if t.id not in previous or t in changed][: args.limit or None]
+    log.info("%d already measured (%d with a changed outline); measuring %d", len(previous), len(changed), len(targets))
     log.info("%d targets, max order %d, orientation %s", len(targets), max_order, orient)
 
     # Work out every tile first, then download them in parallel (politely: 6 at a time).
@@ -156,13 +174,13 @@ def main() -> None:
                 out[m] = data[rows_[m], cols[m]]
         return out
 
-    fields = ["id", "source", "order", "coverage"]
+    fields = ["id", "source", "order", "coverage", "outline"]
     for n in LINES:
         fields += [f"{n}_mean", f"{n}_median", f"{n}_p90", f"{n}_bg", f"{n}_snr"]
     fields += ["halpha_fill5", "finkbeiner_mean"]
     results = []
     for i, (t, order, ra, dec, inside, ring, area, use_nsns) in enumerate(plan):
-        row = {"id": t.id, "order": order}
+        row = {"id": t.id, "order": order, "outline": t.outline}
         fk = fink.sample(ra[inside], dec[inside])
         row["finkbeiner_mean"] = float(np.nanmean(fk)) if np.isfinite(fk).any() else math.nan
         coverage = 0.0
@@ -197,7 +215,7 @@ def main() -> None:
         w.writeheader()
         for key in sorted(merged):
             w.writerow(merged[key])
-    full = [{k: (v if k in ("id", "source") else (float(v) if v not in ("", None) else math.nan)) for k, v in r.items()}
+    full = [{k: (v if k in ("id", "source", "outline") else (float(v) if v not in ("", None) else math.nan)) for k, v in r.items()}
             for r in merged.values()]
     write_report(full, all_targets, len(needed), time.time() - t0, new=len(results))
 
@@ -223,11 +241,17 @@ def write_report(results, targets, ntiles, seconds, new: int) -> None:
     lines.append("")
 
     lines += ["## [SII]/Hα against the literature values", "",
-              "| Target | Literature | Survey mean ratio | Hα mean (R) | [SII] S/N |", "|---|---|---|---|---|"]
+              "Audit D3: the excess ratio takes each line's ring background off first, so the sight line's own "
+              "emission doesn't pull every ratio toward the Galactic average.", "",
+              "| Target | Literature | Survey mean ratio | Excess ratio | Hα mean (R) | [SII] S/N |",
+              "|---|---|---|---|---|---|"]
     for r in results:
         if r["id"] in LITERATURE_SII and r["source"] == "nsns":
             ratio = r["sii_mean"] / r["halpha_mean"] if r["halpha_mean"] else math.nan
-            lines.append(f"| {r['id']} | {LITERATURE_SII[r['id']]} | {ratio:.2f} | {r['halpha_mean']:.0f} | {r['sii_snr']:.0f} |")
+            ha_x, sii_x = r["halpha_mean"] - r.get("halpha_bg", math.nan), r["sii_mean"] - r.get("sii_bg", math.nan)
+            excess = sii_x / ha_x if ha_x and ha_x > 0 else math.nan
+            lines.append(f"| {r['id']} | {LITERATURE_SII[r['id']]} | {ratio:.2f} | {excess:.2f} | "
+                         f"{r['halpha_mean']:.0f} | {r['sii_snr']:.0f} |")
     lines.append("")
 
     lines += ["## NSNS against Finkbeiner for large targets (major axis ≥ 30′)", ""]

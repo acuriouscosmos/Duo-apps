@@ -29,10 +29,20 @@ public struct SurveyEmission: Sendable, Hashable {
     /// Median Hα inside the outline: the target's typical brightness, which the hour model uses (Jake,
     /// 2026-12-17). For a radio remnant it is the excess over the ring around the outline.
     public let haMedianR: Double?
+    /// Median of each line in the ring around the outline (audit D2): the sight line's own emission.
+    public let haBackgroundR: Double?
+    public let oiiiBackgroundR: Double?
+    public let siiBackgroundR: Double?
+    /// 90th percentile of Hα inside the outline: the bright parts.
+    public let haP90R: Double?
+    public let oiiiMedianR: Double?
+    public let siiMedianR: Double?
 
     public init(source: Source, haR: Double? = nil, oiiiR: Double? = nil, siiR: Double? = nil,
                 haSNR: Double? = nil, oiiiSNR: Double? = nil, siiSNR: Double? = nil, haFill: Double? = nil,
-                catalogHaR: Double? = nil, haMedianR: Double? = nil) {
+                catalogHaR: Double? = nil, haMedianR: Double? = nil, haBackgroundR: Double? = nil,
+                oiiiBackgroundR: Double? = nil, siiBackgroundR: Double? = nil, haP90R: Double? = nil,
+                oiiiMedianR: Double? = nil, siiMedianR: Double? = nil) {
         self.source = source
         self.haR = haR
         self.oiiiR = oiiiR
@@ -43,6 +53,18 @@ public struct SurveyEmission: Sendable, Hashable {
         self.haFill = haFill
         self.catalogHaR = catalogHaR
         self.haMedianR = haMedianR
+        self.haBackgroundR = haBackgroundR
+        self.oiiiBackgroundR = oiiiBackgroundR
+        self.siiBackgroundR = siiBackgroundR
+        self.haP90R = haP90R
+        self.oiiiMedianR = oiiiMedianR
+        self.siiMedianR = siiMedianR
+    }
+
+    /// Hα above the ring around the outline, when the survey measured both.
+    public var haExcessR: Double? {
+        guard let ha = haR, let bg = haBackgroundR else { return nil }
+        return ha - bg
     }
 
     /// NSNS [SII] is calibrated only to about ±30% (stars, not WHAM). One global factor, set from
@@ -53,6 +75,19 @@ public struct SurveyEmission: Sendable, Hashable {
     public static let minLineSNR = 3.0
     /// Hα must be this well measured before a ratio against it means anything.
     public static let minHaSNRForRatio = 5.0
+
+    /// The survey's 3σ upper limit for a line it looked at but didn't detect (S/N under 3); nil when the line
+    /// was detected or not measured.
+    public static func upperLimit(_ value: Double?, snr: Double?) -> Double? {
+        guard let value, let snr, snr != 0, value != 0 else { return nil }
+        guard snr < minLineSNR || value <= 0 else { return nil }
+        return 3 * abs(value / snr)
+    }
+
+    /// Upper limits from the narrowband survey (Finkbeiner gives Hα only, and no noise).
+    public var haLimit: Double? { source == .nsns ? Self.upperLimit(haR, snr: haSNR) : nil }
+    public var oiiiLimit: Double? { source == .nsns ? Self.upperLimit(oiiiR, snr: oiiiSNR) : nil }
+    public var siiLimit: Double? { source == .nsns ? Self.upperLimit(siiR, snr: siiSNR) : nil }
 
     /// [SII]/Hα from the survey, when both lines are measured well enough (Jake, 2026-12-17: survey
     /// first, literature only where the survey's signal is too weak).

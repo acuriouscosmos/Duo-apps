@@ -192,9 +192,11 @@ public struct UserLog: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        plans = try c.decodeIfPresent([Plan].self, forKey: .plans) ?? []
-        manualHours = try c.decodeIfPresent([String: Double].self, forKey: .manualHours) ?? [:]
-        results = try c.decodeIfPresent([IntegrationResult].self, forKey: .results) ?? []
+        // Lenient reads (recovery after a failed strict read, see SafeStore) drop the plans or results that fail.
+        let l = decoder.isLenient
+        plans = try c.list(Plan.self, .plans, lenient: l) ?? []
+        manualHours = try c.dict(Double.self, .manualHours, lenient: l) ?? [:]
+        results = try c.list(IntegrationResult.self, .results, lenient: l) ?? []
     }
 
     /// Hours logged in plans for a target with one filter (manual hours carry no filter).
@@ -230,11 +232,15 @@ public struct UserLog: Codable, Sendable, Equatable {
         }
     }
 
+    /// Empty when the file is missing or unreadable. The app uses `loadSafely`, which keeps an unreadable file.
     public static func load(from url: URL) -> UserLog {
         guard let data = try? Data(contentsOf: url) else { return UserLog() }
-        let d = JSONDecoder()
-        d.dateDecodingStrategy = .iso8601
-        return (try? d.decode(UserLog.self, from: data)) ?? UserLog()
+        return (try? SafeStore.decoder(lenient: false).decode(UserLog.self, from: data)) ?? UserLog()
+    }
+
+    /// Reads the file; a file that fails a strict read is copied to `keepIn` and reported (audit B1).
+    public static func loadSafely(from url: URL, keepIn: URL, now: Date = .now) -> LoadOutcome<UserLog> {
+        SafeStore.load(UserLog.self, from: url, keepIn: keepIn, empty: UserLog(), now: now)
     }
 
     public func save(to url: URL) throws {

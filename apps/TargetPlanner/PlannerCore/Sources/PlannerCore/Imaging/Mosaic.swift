@@ -88,27 +88,38 @@ public enum Mosaic {
         }
     }
 
+    /// Panel index → its 1-based number in shooting order, so the drawing and the list agree (audit B2).
+    public static func shootingNumbers(_ panels: [MosaicPanel], center: Equatorial) -> [Int: Int] {
+        Dictionary(uniqueKeysWithValues: shootingOrder(panels, center: center).enumerated().map { ($1.index, $0 + 1) })
+    }
+
+    /// The angle a target's outline is drawn and tested at: its position angle, or, when the catalog has
+    /// none, the grid's own angle (audit B3: one rule everywhere; the view says "orientation unknown").
+    public static func outlineAngle(_ target: Target, gridAngle: Double) -> Double { target.paDeg ?? gridAngle }
+
     /// Whether the grid covers the target ellipse (with a 5% margin) at this angle.
     public static func covers(_ spec: MosaicSpec, rig: Rig, target: Target) -> Bool {
         let cov = spec.coverage(rig: rig)
         // Half-extents of the ellipse along the panel axes.
         let a = target.majArcmin / 120 * 1.05, b = target.minArcmin / 120 * 1.05
-        let phi = (target.paDeg ?? spec.angle) - spec.angle       // major axis relative to the long side
+        let phi = outlineAngle(target, gridAngle: spec.angle) - spec.angle   // major axis relative to the long side
         let cp = AstroMath.cosd(phi), sp = AstroMath.sind(phi)
         let halfLong = (a * a * cp * cp + b * b * sp * sp).squareRoot()
         let halfShort = (a * a * sp * sp + b * b * cp * cp).squareRoot()
         return halfLong * 2 <= cov.long + 1e-9 && halfShort * 2 <= cov.short + 1e-9
     }
 
-    /// Spec: the smallest grid that covers the target at the chosen overlap, long side along the
-    /// target's major axis (or across it, when that needs fewer panels). Nil above `maxPanels`.
+    /// The smallest grid that covers the target at the chosen overlap. With a fixed camera (Jake, 2026-12-17:
+    /// no rotator, camera at 90°) every grid is at the rig's camera angle; with `canRotate`, the long side may
+    /// also lie along or across the target's major axis (the spec's rule). Nil above `maxPanels`.
     public static func suggest(for target: Target, rig: Rig, overlap: Double = MosaicSpec.defaultOverlap,
-                               maxPanels: Int = 9) -> MosaicSpec? {
-        let pa = target.paDeg ?? 90
+                               maxPanels: Int = 9, canRotate: Bool = false) -> MosaicSpec? {
+        let pa = target.paDeg ?? rig.cameraAngle
+        let angles = canRotate ? [pa, pa + 90] : [rig.cameraAngle]
         var best: MosaicSpec?
         for n in 1...maxPanels {
             for columns in 1...n where n % columns == 0 {
-                for angle in [pa, pa + 90] {
+                for angle in angles {
                     let spec = MosaicSpec(rows: n / columns, columns: columns, overlap: overlap,
                                           angle: AstroMath.norm360(angle).truncatingRemainder(dividingBy: 180))
                     if covers(spec, rig: rig, target: target) {
@@ -144,9 +155,10 @@ extension Mosaic {
 }
 
 extension Mosaic {
-    /// Outline of the target ellipse on the tangent plane, (ξ east, η north) in degrees.
-    public static func ellipseOutline(_ t: Target, points: Int = 72) -> [(xi: Double, eta: Double)] {
-        let pa = t.paDeg ?? 0
+    /// Outline of the target ellipse on the tangent plane, (ξ east, η north) in degrees. Without a position
+    /// angle it lies along the grid (`gridAngle`), the same rule `covers` uses (audit B3).
+    public static func ellipseOutline(_ t: Target, gridAngle: Double, points: Int = 72) -> [(xi: Double, eta: Double)] {
+        let pa = outlineAngle(t, gridAngle: gridAngle)
         let m = (AstroMath.sind(pa), AstroMath.cosd(pa)), n = (AstroMath.cosd(pa), -AstroMath.sind(pa))
         let a = t.majArcmin / 120, b = t.minArcmin / 120
         return (0...points).map { i in

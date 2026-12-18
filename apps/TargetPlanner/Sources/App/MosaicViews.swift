@@ -16,7 +16,8 @@ struct MosaicEditorSheet: View {
         self.target = target
         self.filter = filter
         // A target that fits one frame starts at two panels side by side; one too big for nine panels at 3 × 3.
-        let angle = target.paDeg ?? 90
+        // Grids start at the rig's fixed camera angle (Jake, 2026-12-17: no rotator).
+        let angle = rig.cameraAngle
         let suggested = Mosaic.suggest(for: target, rig: rig)
             .map { $0.panels > 1 ? $0 : MosaicSpec(rows: 1, columns: 2, angle: angle) }
             ?? MosaicSpec(rows: 3, columns: 3, angle: angle)
@@ -38,6 +39,10 @@ struct MosaicEditorSheet: View {
                         .font(.callout.monospacedDigit())
                     if !covers {
                         Text("This grid doesn't cover the whole target.").font(.callout).foregroundStyle(.orange)
+                    }
+                    if target.paDeg == nil {
+                        Text("Orientation unknown: the catalog has no position angle, so the outline is drawn along the grid.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                     Button("Use the smallest grid that covers it", systemImage: "wand.and.stars") {
                         if let s = Mosaic.suggest(for: target, rig: rig, overlap: spec.overlap) { spec = s }
@@ -122,16 +127,17 @@ struct MosaicPreview: View {
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
             func point(_ xi: Double, _ eta: Double) -> CGPoint { CGPoint(x: c.x - xi * k, y: c.y - eta * k) }
 
-            // Target ellipse.
+            // Target ellipse (along the grid when the catalog has no position angle, audit B3).
             var ellipse = Path()
-            for (i, q) in Mosaic.ellipseOutline(target).enumerated() {
+            for (i, q) in Mosaic.ellipseOutline(target, gridAngle: spec.angle).enumerated() {
                 let p = point(q.xi, q.eta)
                 i == 0 ? ellipse.move(to: p) : ellipse.addLine(to: p)
             }
             ctx.fill(ellipse, with: .color(tint.opacity(0.3)))
             ctx.stroke(ellipse, with: .color(tint), lineWidth: 1)
 
-            // Panels.
+            // Panels, numbered in shooting order like the list below (audit B2).
+            let numbers = Mosaic.shootingNumbers(panels, center: Equatorial(ra: target.raDeg, dec: target.decDeg))
             for p in panels {
                 var rect = Path()
                 for (i, corner) in Mosaic.corners(p, spec: spec, rig: rig).enumerated() {
@@ -140,7 +146,7 @@ struct MosaicPreview: View {
                 }
                 rect.closeSubpath()
                 ctx.stroke(rect, with: .color(.accentColor), lineWidth: 1.5)
-                ctx.draw(Text("\(p.index + 1)").font(.caption2.bold()).foregroundColor(.accentColor), at: point(p.xi, p.eta))
+                ctx.draw(Text("\(numbers[p.index] ?? p.index + 1)").font(.caption2.bold()).foregroundColor(.accentColor), at: point(p.xi, p.eta))
             }
             ctx.draw(Text("North").font(.caption2).foregroundColor(.secondary), at: CGPoint(x: c.x, y: 8))
             ctx.draw(Text("East").font(.caption2).foregroundColor(.secondary), at: CGPoint(x: 18, y: c.y))
