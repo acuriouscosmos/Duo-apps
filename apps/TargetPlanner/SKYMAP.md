@@ -10,7 +10,8 @@ dated NOTES.md entry and an update here.
 - Merged: PRs 8 and 9 (sky Phase 0/1, audit 0–2), PR 10 (audit 3–4, build 135.1).
 - Merged: PR 11 (Phase A, tile data; release published), PR 12 (Phase B, map foundation + horizon mode).
 - Merged: PR 13 (north-facing start view), PR 14 (Phase C, detail and layers).
-- PR 15: Phase D (targets on the map). Next: Phase E (photo and dust).
+- Merged: PR 15 (Phase D, targets on the map).
+- PR 16: Phase E (photo and dust). Next: audit packages 5–8, then Phases F and G.
 
 ## Decisions in force (don't re-ask)
 - Jake, 2026-12-17 (framework "Answers"): (1) publish the re-tiled NSNS packs as a public GitHub release on Duo-apps
@@ -109,7 +110,7 @@ What exists now (details in NOTES.md, "Sky map Phase C"):
   region under the camera.
 - Left to tune on the Duo: `TileSelector.pixelRule` (1.5) and the Brightness range.
 
-## Phase D — targets on the map (PR 15)
+## Phase D — targets on the map (PR 15, merged)
 What exists now (details in NOTES.md, "Sky map Phase D"):
 - PlannerCore `Sky/MapOverlay.swift`: `MapTargetSet` (off, tonightsBest, all), `MapTargetTier` (selected, planned,
   ranked, other), `MapTargetIndex` (catalog vectors, largest first), `MapOverlay.candidates` (selected and active plan
@@ -134,9 +135,23 @@ What exists now (details in NOTES.md, "Sky map Phase D"):
 - Not built: Frame on the card (Phase F); favourites (the app has none). Left to tune on the Duo: label density
   (60), the 24-point rule, label width estimate (6.6 points a character, caption font).
 
-## Phase E — photo and dust (next)
-Framework "Phases" row E. The Layers panel's Photo and Dust rows go in `MapPanel` beside "Layers"; LDN outlines can
-reuse `MapOverlay` (dark nebulae are already a kind, off by default in All until the dust layer lands).
+## Phase E — photo and dust (PR 16)
+What exists now (details in NOTES.md, "Sky map Phase E"):
+- PlannerCore `Sky/ImageSurveys.swift`: `ImageSurvey` (`dss2`, `panSTARRS`, `planckDust`: CDS hosts with the
+  alaskybis mirror, tile bits, orders drawn, frame, Pan-STARRS south limit −30°, `covers`, `wholeSky`, cache names),
+  `SkyFrame` (equatorial, galactic), `PhotoLayer` (none, DSS2 colour, Pan-STARRS colour), `ImageDisplay` (dust
+  stretch, tint, opacities). `SkyLayer` gains dss2, panSTARRS, dust. `TileSelector.order(tileBits:)` and
+  `visible(toLayer:)` (cone in the survey's frame). `MapOverlay.Input.darkNebulae`. Tests: `SkyLayerTests`.
+- `SkyMapSettings` gains `photo`, `photoOpacity` (0.8), `showDust`, `dustOpacity` (0.7), `darkNebulaOutlines`,
+  `showsDarkNebulae` (fixture `saved/skymap-e.json`).
+- App: `photoFragment` and `dustFragment` in Shaders.metal; `SkyMapEngine.drawImages` (photo, then dust, then emission
+  with a max blend), per-layer texture budgets (96 / 64 / 32), meshes in each survey's frame; `TileLoader.loadImage`
+  (JPEG → rgba8 through an sRGB context) and `prefetch`; `SurveyTileFetcher.fetch(_:key:)` (same cache);
+  `SkyMapModel.imageTrouble` and dust prefetch on first use; Layers "Photo and dust" section; badge; Storage's
+  cache section renamed "On-demand tiles"; credits (DSS2, Pan-STARRS, Planck, CDS, Lynds).
+- Scenes: `m31-dss`, `m31-panstarrs`, `polaris-dust`, `taurus-photo`, `taurus-dust`, `orion-photo`.
+- Left to tune on the Duo: dust stretch and tint, default opacities, whether emission over the photo should be
+  dimmer by default.
 
 ## Phases E to G
 See the framework's "Phases" table. Phase G already has horizon mode, the horizon profile, the meridian and the map
