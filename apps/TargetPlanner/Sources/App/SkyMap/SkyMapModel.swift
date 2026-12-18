@@ -122,8 +122,8 @@ final class SkyMapModel {
                 packStatus = .downloading(done: 0, total: base.bytes)
                 let total = base.bytes
                 try await PackStore.install(base, from: SkyTileRelease.url(base.name, tag: m.tag), into: dir,
-                                            transport: URLSessionPackTransport()) { done in
-                    Task { @MainActor [weak self] in self?.packStatus = .downloading(done: min(done, total), total: total) }
+                                            transport: URLSessionPackTransport()) { [weak self] done in
+                    Task { @MainActor in self?.packStatus = .downloading(done: min(done, total), total: total) }
                 }
             }
             // Every verified pack opens (region packs arrive in Phase C).

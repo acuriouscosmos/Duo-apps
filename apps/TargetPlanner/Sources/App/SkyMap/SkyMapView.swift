@@ -151,11 +151,11 @@ struct SkyMapView: UIViewRepresentable {
         // MARK: Flick
 
         private func startMomentum(_ v: SIMD2<Double>) {
-            guard (v * v).sum().squareRoot() > 150, let view else { return }
+            guard (v * v).sum().squareRoot() > 150, view != nil else { return }
             velocity = v
             lastTick = CACurrentMediaTime()
-            let link = view.window?.windowScene?.screen.displayLink(withTarget: self, selector: #selector(tick))
-                ?? CADisplayLink(target: self, selector: #selector(tick))
+            let link = CADisplayLink(target: self, selector: #selector(tick))
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
             link.add(to: .main, forMode: .common)
             momentum = link
         }

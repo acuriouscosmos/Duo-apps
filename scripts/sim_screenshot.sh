@@ -65,5 +65,13 @@ if [[ -f "$scenes" ]]; then
     xcrun simctl launch "$udid" "$bundle_id" $args >/dev/null
     sleep "$wait"
     shoot "scene-${scene}"
+    # Small JPEG copies in the log ("SHOT <file> <base64 line>"), for readers who can fetch logs but not artifacts.
+    for f in "$out_dir"/scene-"${scene}"*.png; do
+      [[ -f "$f" ]] || continue
+      small="$out_dir/small-$(basename "${f%.png}").jpg"
+      if sips -Z 640 -s format jpeg -s formatOptions 55 "$f" --out "$small" >/dev/null 2>&1; then
+        base64 -i "$small" | fold -w 120 | sed "s|^|SHOT $(basename "$small") |"
+      fi
+    done
   done < "$scenes"
 fi
