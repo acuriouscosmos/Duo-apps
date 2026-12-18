@@ -379,8 +379,7 @@ def apply_names(rows: list[dict]) -> dict[str, int]:
                     counts["new common names"] += 1
             # The table's name leads: it is the name imagers use (IC 443 is the Jellyfish Nebula, not "Gem A").
             if lead:
-                names.remove(lead)
-                names.insert(0, lead)
+                names = [lead] + [n for n in names if _fold(n) != _fold(lead)]
             r["common_name"] = names[0] if names else None
             r["other_names"] = "|".join(names[1:]) or None
             aliases = [a for a in (r["aliases"] or "").split("|") if a]
