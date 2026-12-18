@@ -570,6 +570,7 @@ private func v(_ p: [Double]) -> SkyVector { SkyFrames.vector(ra: p[0], dec: p[1
         // A Phase B file has no camera mode: its camera gives way to the horizon start view, its switches stay.
         #expect(saved.camera == .start && saved.camera.mode == .horizon)
         #expect(saved.showStars == false && saved.alignmentDiagnostics == true && saved.showGround)
+        #expect(saved.camera.longitude == 0 && saved.showEquatorialGrid && saved.version == SkyMapSettings.currentVersion)
         let b2 = try JSONDecoder().decode(SkyMapSettings.self, from: Fixture.data("saved/skymap-b2.json"))
         #expect(b2.camera == SkyCamera(azimuth: 135, altitude: 20, degreesPerPoint: 0.1))
         #expect(b2.showAltAzGrid && b2.showEquatorialGrid && !b2.showMeridian && !b2.showGround)
