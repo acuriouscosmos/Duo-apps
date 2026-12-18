@@ -30,13 +30,13 @@ struct MapDiagnosticsCanvas: View {
                 }
             }
         }
-        .overlay(alignment: .bottomLeading) {
+        .overlay(alignment: .topLeading) {
             Text("Order \(info.order) · drawn \(info.drawn) (\(info.fallback) from a parent) · loading \(info.loading) · \(String(format: "%.1f", info.milliseconds)) ms")
                 .font(.caption2.monospacedDigit())
                 .padding(6)
                 .background(.black.opacity(0.6))
                 .foregroundStyle(.yellow)
-                .padding(.bottom, 70)
+                .padding(.top, 110)
                 .padding(.leading, 12)
         }
     }

@@ -281,3 +281,12 @@ blob (~900 MB, the toolchain) extracted to /tmp/swiftroot gives a working `swift
 symlinks PlannerCore's sources and tests (plus a SQLite3 modulemap, a small CryptoKit SHA256 stand-in, and
 `import FoundationNetworking` copies of the two forecast files) ran 128 PlannerCore tests; it caught three Swift 6
 errors and a pan-solver bug before the first CI run. ImageIO, UIKit and Metal still need the Mac runner.
+**CI** (runs 140–142 on the branch): 194 PlannerCore tests pass on the Mac runner (the ImageIO decode of a published
+tile included). Xcode 27 on the runner has no Metal compiler until `xcodebuild -downloadComponent MetalToolchain`;
+build.yml now fetches it for any app with a `.metal` file. Artifacts can't be downloaded from the sandbox (the blob
+host is blocked), so `sim_screenshot.sh` also prints each scene as a 640 px JPEG in base64 (`SHOT <file> <line>`
+lines; join and decode from the job log). In the Duo simulator the app runs on the outer display (display 1); the
+inner display stays blank. Run 142's scenes looked right: whole sky with the Cygnus Milky Way, the North America
+Nebula centred at 20h 59m +44° 18′ with the Pelican to its right and no seams under the order-2 tile borders, Orion
+with the Lambda Orionis ring above, Barnard's Loop and the Rosette to the east (left). Copies in the project files,
+`sky-map/phase-b/`.
