@@ -299,6 +299,12 @@ def summarize(results: dict, counts: dict[int, int]) -> dict:
     return summary
 
 
+def nearest_level(summary: dict, codec: str, target_kb: float) -> str:
+    """The level of a codec whose mean tile size is closest to target_kb."""
+    keys = [k for k in summary if k.startswith(codec + ":")]
+    return min(keys, key=lambda k: abs(summary[k]["mean_bytes"] / 1024 - target_kb))
+
+
 def pick_levels(summary: dict, field: str = "pass") -> dict[str, str | None]:
     """Per lossy codec: the smallest-size level where every tile-line passes the noise test."""
     picks = {}
@@ -539,7 +545,8 @@ def probe(cache: Path):
     for codec, spec in tc.CODECS.items():
         for level in spec["levels"]:
             key = f"{codec}:{level}"
-            if codec != "png" and key not in picks.values() and level not in (spec["levels"][0], spec["levels"][-1]):
+            wanted = {nearest_level(summary, codec, 60), nearest_level(summary, codec, 120)} if codec != "png" else {key}
+            if key not in wanted and key not in picks.values():
                 continue
             for k in sample_keys:
                 data = tc.encode_image(tiles[k]["img"], codec, level)
@@ -550,7 +557,9 @@ def probe(cache: Path):
                                  "level": level, "width": 512, "height": 1536})
     (SAMPLES / "samples.json").write_text(json.dumps(manifest, indent=1))
 
-    # Contact sheets.
+    # Contact sheets: lossless beside each codec at the level nearest 60 KB a tile, and JPEG at about twice that.
+    sheet_levels = [("jpeg", nearest_level(summary, "jpeg", 60)), ("jpeg", nearest_level(summary, "jpeg", 120)),
+                    ("avif", nearest_level(summary, "avif", 60)), ("jxl", nearest_level(summary, "jxl", 60))]
     sheets = []
     for slug, title, ra, dec, order in SHEETS:
         k = (order, tile_of(order, ra, dec))
@@ -560,12 +569,10 @@ def probe(cache: Path):
         inner = inner_of(order, ra, dec)
         r, c = tile_rc(np.array([inner]), o_png or FITS_ORIENT)
         variants = []
-        for codec in ("jpeg", "avif", "jxl"):
-            pk = picks.get(codec) or f"{codec}:{tc.CODECS[codec]['levels'][-1]}"
-            lvl = pk.split(":")[1]
+        for codec, key in sheet_levels:
+            lvl = key.split(":")[1]
             data = tc.encode_image(tiles[k]["img"], codec, lvl)
-            variants.append((f"{codec.upper()} {lvl} ({len(data) / 1024:.0f} KB)",
-                             tc.decode_image(data, codec)))
+            variants.append((f"{codec.upper()} {lvl} ({len(data) / 1024:.0f} KB)", tc.decode_image(data, codec)))
         png_kb = len(tc.encode_image(tiles[k]["img"], "png")) / 1024
         contact_sheet(OUT / "sheets" / f"{slug}.png",
                       f"{title}: order {order} tile {k[1]}, {CROP} px crop. Lossless PNG is {png_kb:.0f} KB.",
@@ -586,6 +593,7 @@ def probe(cache: Path):
         "clipped_low_fraction": {ln: (c[0] / c[1] if c[1] else None) for ln, c in clip.items()},
         "ohs8": ohs_check,
         "sheets": sheets,
+        "sheet_levels": [k for _, k in sheet_levels],
         "tiles": [{"order": k[0], "npix": k[1], "name": t["name"], "sigma": t["sigma"], "sigma_var": t["sigma_var"]}
                   for k, t in sorted(tiles.items())],
         "sample_tiles": [list(k) for k in sample_keys],
@@ -616,41 +624,54 @@ def finish(decode_path: Path | None):
     summary, picks = s["summary"], s["picks"]
     counts = {int(k): v for k, v in s["coverage_tiles_per_order"].items()}
 
-    def best(pk: dict) -> tuple | None:
-        cands = []
-        for codec, key in pk.items():
-            if key is None:
-                continue
-            d = by_codec.get(codec)
-            if d is not None and d["ok"] and np.nanmedian(d["ms"]) < 10.0:
-                cands.append((summary[key]["mean_bytes"], codec, key))
-        return min(cands) if cands else None
-
     s["decode"] = {k: {"ok": v["ok"], "median_ms": float(np.nanmedian(v["ms"])), "max_diff": v["max_diff"],
                        "formats": sorted(v["notes"])} for k, v in by_codec.items()}
     mb = 1024 ** 2
-    lines = []
-    s["chosen"] = None
-    for test, pk in (("noise test", picks),):
-        b = best(pk)
-        if not b:
-            lines.append(f"- {test}: no codec level passes on every tile and line (and decodes in ImageIO).")
-            continue
-        key = b[2]
-        est = {int(k): v for k, v in summary[key]["pack_bytes_to_order"].items()}
-        fits = est[5] <= 700 * mb
-        lines.append(f"- {test}: {key.replace(':', ' level ')}, mean {b[0] / 1024:.0f} KB a tile; packs to order 5 "
-                     f"about {est[5] / mb:,.0f} MB ({'within' if fits else 'over'} the ~700 MB budget), to order 4 "
-                     f"{est[4] / mb:,.0f} MB.")
-        if s["chosen"] is None:
-            s["chosen"] = {"codec": b[1], "level": key.split(":")[1], "key": key, "test": test,
-                           "packs_to": 5 if fits else 4, "bytes_to_order": est}
-    if s["chosen"]:
-        c = s["chosen"]
+    budget = 700 * mb
+
+    def fast(codec: str) -> bool:
+        d = s["decode"].get(codec)
+        return bool(d and d["ok"] and d["median_ms"] < 10.0)
+
+    # The choice: among codecs that ImageIO decodes exactly (within 1 code) in under 10 ms a tile, the best-quality
+    # level whose packs to order 5 fit the ~700 MB budget; if none fits, the same for order 4 (decision 2).
+    # Every level's noise score is reported; the framework's noise test is recorded as passed or not.
+    lines, chosen = [], None
+    for top in (5, 4):
+        cands = []
+        for key, v in summary.items():
+            codec = key.split(":")[0]
+            est = {int(k): x for k, x in v["pack_bytes_to_order"].items()}
+            if codec == "png" or not fast(codec) or est[top] > budget:
+                continue
+            cands.append((v["mean_bytes"], v["median_err_over_sigma"] or 0, codec, key, est))
+        if cands:
+            best_size = max(c[0] for c in cands)
+            # Same size class (within 15 %): prefer the lower noise score.
+            pool = [c for c in cands if c[0] >= 0.85 * best_size]
+            c = min(pool, key=lambda c: c[1])
+            v = summary[c[3]]
+            chosen = {"codec": c[2], "level": c[3].split(":")[1], "key": c[3], "packs_to": top,
+                      "bytes_to_order": c[4], "mean_bytes": c[0], "noise_score_median": v["median_err_over_sigma"],
+                      "noise_test_passed": v["pass"] == v["checks"], "decode_ms": s["decode"][c[2]]["median_ms"]}
+            break
+    s["chosen"] = chosen
+    slow = [k for k in ("avif", "jxl") if k in s["decode"] and not fast(k)]
+    if chosen:
+        c = chosen
         head = (f"**Pack size to order {c['packs_to']}: about {c['bytes_to_order'][c['packs_to']] / mb:,.0f} MB with "
-                f"{c['codec'].upper()} level {c['level']} (passes the {c['test']}).**")
+                f"{c['codec'].upper()} level {c['level']} ({c['mean_bytes'] / 1024:.0f} KB a tile; ImageIO decodes a tile "
+                f"in {c['decode_ms']:.1f} ms on the Mac runner). Framework noise test: "
+                f"{'passed' if c['noise_test_passed'] else 'NOT met'} (median score {c['noise_score_median']:.2f}).**")
+        lines.append(f"- To order 4 with the same setting: {c['bytes_to_order'][4] / mb:,.0f} MB.")
     else:
-        head = "**No codec level passed; see the tables.**"
+        head = "**No codec level decodes fast enough and fits the budget; see the tables.**"
+    if slow:
+        lines.append("- Too slow to decode on the Mac runner (over 10 ms a tile): " + ", ".join(
+            f"{k.upper()} {s['decode'][k]['median_ms']:.0f} ms" for k in slow) + ".")
+    passing = [k for k, v in summary.items() if v["checks"] and v["pass"] == v["checks"] and not k.startswith("png")]
+    lines.append("- Levels that pass the framework's noise test on every tile and line: "
+                 + (", ".join(passing) if passing else "none, lossless PNG aside") + ".")
     lines = [head, ""] + lines
     (OUT / "encoding.json").write_text(json.dumps(s, indent=1))
 
@@ -662,6 +683,10 @@ def finish(decode_path: Path | None):
                  "Acceptance (framework): mean size 60 KB a tile or less; codec error in rayleighs under half the "
                  "tile's own noise on every tile and line; no visible loss on the contact sheets; ImageIO decodes "
                  "it in under 10 ms a tile on the Mac runner.", "",
+                 "How the codec is chosen here: among codecs ImageIO decodes within one code of the encoder's own "
+                 "decoder in under 10 ms a tile, the best-quality level whose packs to order 5 fit about 700 MB "
+                 "(else order 4, Jake's decision 2). The noise test is reported for every level, and the contact "
+                 "sheets are the check by eye.", "",
                  "How the noise test works: each line of each tile is cut into 32 x 32 pixel blocks. In each block the "
                  "reference is the survey's own noise there (robust spread of neighbour-pixel differences in its float "
                  "tile, so it follows the brightness) or, where the 8-bit curve's rounding is coarser, that rounding. "
@@ -675,7 +700,7 @@ def finish(decode_path: Path | None):
         bo = {int(k): x for k, x in v["mean_bytes_by_order"].items()}
         est = {int(k): x for k, x in v["pack_bytes_to_order"].items()}
         f = lambda o: f"{bo[o] / 1024:.0f}" if o in bo else ""
-        mark = " **(picked)**" if key in picks.values() else ""
+        mark = " **(chosen)**" if s.get("chosen") and key == s["chosen"]["key"] else ""
         L.append(f"| {key.replace(':', ' ')}{mark} | {v['mean_bytes'] / 1024:.0f} | {f(3)} | {f(4)} | {f(5)} | {f(6)} | "
                  f"{v['pass']}/{v['checks']} | {v['median_err_over_sigma'] or 0:.2f} | {v['worst_err_over_sigma'] or 0:.2f} | "
                  f"{est[5] / mb:,.0f} MB | {est[4] / mb:,.0f} MB |")

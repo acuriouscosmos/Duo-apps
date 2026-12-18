@@ -61,6 +61,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet $PIP
+      - name: Tile cache (probe sample only)
+        uses: actions/cache@v4
+        with:
+          path: /tmp/hips
+          key: skytiles-probe-v1-${{ github.run_id }}
+          restore-keys: skytiles-probe-v1-
       - name: Probe
         run: python tools/skymap/tiles_probe.py probe --cache /tmp/hips 2>&1 | grep -v ' hips WARNING'
       - uses: actions/upload-artifact@v4
@@ -103,7 +109,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install --quiet numpy
+      - run: pip install --quiet $PIP
       - uses: actions/download-artifact@v4
         with:
           name: probe-out
@@ -133,7 +139,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install --quiet numpy
+      - run: pip install --quiet $PIP
       - id: p
         run: |
           pixels=$(python tools/skymap/build_packs.py shards --codec "${{ inputs.codec || 'png' }}")
@@ -201,7 +207,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install --quiet numpy
+      - run: pip install --quiet $PIP
       - uses: actions/download-artifact@v4
         with:
           path: /tmp/artifacts
@@ -228,7 +234,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install --quiet numpy
+      - run: pip install --quiet $PIP
       - uses: actions/download-artifact@v4
         with:
           path: /tmp/artifacts

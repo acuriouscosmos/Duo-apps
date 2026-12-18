@@ -66,7 +66,7 @@ def unstack(img: np.ndarray) -> dict[str, np.ndarray]:
 # Codecs. "level" means: JPEG quality 1..100, AVIF quality 0..100, JPEG XL distance (lower = better).
 CODECS = {
     "png": {"ext": "png", "levels": [None]},
-    "jpeg": {"ext": "jpg", "levels": [50, 60, 70, 80, 85, 90, 94, 97]},
+    "jpeg": {"ext": "jpg", "levels": [40, 45, 50, 55, 60, 70, 80, 90, 94, 97]},
     "avif": {"ext": "avif", "levels": [40, 50, 60, 70, 80, 88, 94]},
     "jxl": {"ext": "jxl", "levels": [4.0, 3.0, 2.0, 1.5, 1.0, 0.6, 0.3]},
 }
