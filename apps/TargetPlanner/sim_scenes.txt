@@ -1,0 +1,5 @@
+# Sky map screenshot scenes (scripts/sim_screenshot.sh): name, seconds to wait, launch arguments.
+# The first map scene also downloads the base sky pack (about 7 MB) from the release.
+whole 40 -skymapScene whole
+nan-diag 12 -skymapScene nan-diag
+orion 12 -skymapScene orion
