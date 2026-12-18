@@ -221,3 +221,39 @@ from the context's Moon altitude. F8 `EntryTiming`: start/end altitude, meridian
 whether or not the 10 minutes are charged), `HorizonWindow` (clears/leaves the profile, from `PlanTrack.up`);
 `TonightPlan.tomorrow` (forecast night 1, else astronomy only); timeline draws each target's altitude in its colour and
 a line at now. Tests: AuditPackage3and4Tests.
+
+## 2026-12-18 — Sky map Phase A: tile data (framework https://claude.ai/artifact/QGoW2L3XF1AaTYF27zSM8B)
+Started from the Fable 5.2 framework (phases A–G replace the plan's Phase 2–4; handoff now `SKYMAP.md`). Its size
+finding stands: the plan's "~400 MB to order 5" is ~5.0 GB lossless (measured: lossless PNG of the stacked
+three-line tile averages 468 KB over 61 tiles; coverage to order 5 is 10,728 tiles: 12/36/136/528/2,016/8,000).
+**Encoding test** (`tools/skymap/out/ENCODING.md`, sky-tiles run 50223400390): the framework's noise test (codec error
+< ½ the survey's own noise per tile and line) is met by no lossy level at any useful size; even JPEG 97 / AVIF 94 /
+JPEG XL 0.3 (280–360 KB a tile) pass only half the tile-lines. NSNS tiles are noise-dominated at orders 5–6, and
+coding noise faithfully costs about 1 bit a pixel (≈100 KB a tile) before any structure, so the test and the 60 KB
+target cannot both hold. ImageIO on the Mac runner: JPEG 4.7 ms a tile (exact within 1 code), PNG 14 ms, AVIF 121 ms,
+JPEG XL 94 ms, so only JPEG meets the 10 ms rule. Chosen by rule (fast decode, best quality within ~700 MB to order 5):
+greyscale JPEG quality 45, 58 KB a tile, ~653 MB to order 5 (~162 MB to order 4). By eye (sheets and 3× zooms): the
+Veil's filaments, Sh2-240 and the Squid's [OIII] survive at every ~50–60 KB setting; what changes is the noise
+texture (JPEG shows 8×8 blocks in empty sky under a hard stretch at 3×; AVIF is smoother). Jake was asked to pick.
+Other facts: survey PNG tiles = FITS tile flipped vertically, so packs are stored that way and one orientation
+(swap axes, no flips, in hips.tile_rc terms) serves packs and order-6 PNG tiles. ohs8 is NOT the three single-line
+8-bit tiles (0 of 61 equal), so order 6 costs three requests a tile. Clipping at the curve's floor: [SII] 2.9 % of
+pixels, [OIII] 0.5 %, hydrogen-alpha 0 % (noise below −0.6 R; a small upward bias in the faintest [SII]).
+**Packs**: `build_packs.py` encodes several codec levels from one crawl (JPEG 45 main, JPEG 80 and AVIF 50 as
+variants) so Jake's choice needs no second crawl of GAVO; order 5 sits in its own file per region so decision 2
+(order 4 first) is a manifest flag, not a rebuild.
+**Bundled files and fixtures** (made in the sandbox): 83,479 HYG stars to magnitude 9 (the framework's "~120,000"
+was HYG's whole table), 1.0 MB; d3-celestial lines (149 polylines) and bounds (88 rings). Fixtures: healpy agrees
+with astropy-healpix on all 500 points at orders 0/3/6/15 (exact face-edge ties removed: libraries break them
+differently); astropy TAN matches `Mosaic.deproject` to 1e-10°.
+Also: `build.yml` now builds every app only when `build.yml` or `scripts/` change (other workflows build nothing).
+Scripts live in `tools/skymap/` (not `tools/skydata/`) because sky-data.yml's push filter is `tools/skydata/*.py`.
+**Built and published** (sky-tiles runs 50225723869 build, 50278705637 publish; release `skytiles-nsns-dr0.2-v1`,
+https://github.com/acuriouscosmos/Duo-apps/releases/tag/skytiles-nsns-dr0.2-v1): Jake picked JPEG 45 (card). Real
+sizes run above the 61-tile sample: order 5 averages 77 KB a tile (sample 63), orders 3–4 68 KB, base 30 KB. Packs
+to order 5: 780 MB (8,000 order-5 tiles = 605 MB); to order 4: 175 MB (base 7.3 MB + 168 MB). 780 MB is over the
+~700 MB budget, so by Jake's decision 2 the manifest sets `first_download_to_order: 4` and order 5 comes by region
+(`region-NN-o5.sqlite`, 36 files). Flipping to order 5 first is only that manifest flag (re-run publish with
+`budget_mb=800`), no rebuild. The build took 6 h (GAVO gives ~0.3 MB/s a connection; 36 shards, six at a time).
+Verified from the sandbox: base.sqlite and region-00-o5.sqlite download from the release and match the manifest's
+SHA-256; all 12 order-0 tiles decode with data (south filled from Finkbeiner).

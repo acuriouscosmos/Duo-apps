@@ -1,0 +1,1411 @@
+{
+ "format_version": 1,
+ "survey": "NSNS DR0.2",
+ "codec": "jpeg",
+ "level": "45",
+ "curve": {
+  "formula": "code = base + span * asinh(R / knee) / asinh(top / knee); clamp 1..255; 0 = no data",
+  "base": 16,
+  "span": 239,
+  "top": 5000.0,
+  "knee": {
+   "halpha": 2.0,
+   "oiii": 1.0,
+   "sii": 1.0
+  },
+  "lines": [
+   "halpha",
+   "oiii",
+   "sii"
+  ],
+  "tile_width": 512
+ },
+ "tile_orientation": [
+  true,
+  false,
+  false
+ ],
+ "orientation_note": "hips.tile_rc semantics (swap axes, flip columns, flip rows) from the nested sub-index (x even bits, y odd bits) to (row, col); same as the survey PNG tiles",
+ "tag": "skytiles-nsns-dr0.2-v1",
+ "created": "2026-12-18T10:44Z",
+ "first_download_to_order": 4,
+ "bytes_to_order": {
+  "4": 183312384,
+  "5": 817500160
+ },
+ "coverage_order3": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78,
+  79,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  124,
+  125,
+  126,
+  127,
+  128,
+  129,
+  130,
+  131,
+  132,
+  133,
+  134,
+  135,
+  136,
+  137,
+  138,
+  139,
+  140,
+  141,
+  142,
+  143,
+  144,
+  145,
+  146,
+  147,
+  148,
+  149,
+  150,
+  151,
+  152,
+  153,
+  154,
+  155,
+  156,
+  157,
+  158,
+  159,
+  160,
+  161,
+  162,
+  163,
+  164,
+  165,
+  166,
+  167,
+  168,
+  169,
+  170,
+  171,
+  172,
+  173,
+  174,
+  175,
+  176,
+  177,
+  178,
+  179,
+  180,
+  181,
+  182,
+  183,
+  184,
+  185,
+  186,
+  187,
+  188,
+  189,
+  190,
+  191,
+  192,
+  193,
+  194,
+  195,
+  196,
+  197,
+  198,
+  199,
+  200,
+  201,
+  202,
+  203,
+  204,
+  205,
+  206,
+  207,
+  208,
+  209,
+  210,
+  211,
+  212,
+  213,
+  214,
+  215,
+  216,
+  217,
+  218,
+  219,
+  220,
+  221,
+  222,
+  223,
+  224,
+  225,
+  226,
+  227,
+  228,
+  229,
+  230,
+  231,
+  232,
+  233,
+  234,
+  235,
+  236,
+  237,
+  238,
+  239,
+  240,
+  241,
+  242,
+  243,
+  244,
+  245,
+  246,
+  247,
+  248,
+  249,
+  250,
+  251,
+  252,
+  253,
+  254,
+  255,
+  261,
+  262,
+  263,
+  265,
+  266,
+  267,
+  268,
+  269,
+  270,
+  271,
+  272,
+  273,
+  274,
+  275,
+  276,
+  277,
+  278,
+  279,
+  280,
+  281,
+  282,
+  283,
+  284,
+  285,
+  286,
+  287,
+  288,
+  289,
+  290,
+  291,
+  292,
+  293,
+  294,
+  295,
+  296,
+  297,
+  298,
+  299,
+  300,
+  301,
+  302,
+  303,
+  304,
+  305,
+  306,
+  307,
+  308,
+  309,
+  310,
+  311,
+  312,
+  313,
+  314,
+  315,
+  316,
+  317,
+  318,
+  319,
+  325,
+  326,
+  327,
+  329,
+  330,
+  331,
+  332,
+  333,
+  334,
+  335,
+  336,
+  337,
+  338,
+  339,
+  340,
+  341,
+  342,
+  343,
+  344,
+  345,
+  346,
+  347,
+  348,
+  349,
+  350,
+  351,
+  352,
+  353,
+  354,
+  355,
+  356,
+  357,
+  358,
+  359,
+  360,
+  361,
+  362,
+  363,
+  364,
+  365,
+  366,
+  367,
+  368,
+  369,
+  370,
+  371,
+  372,
+  373,
+  374,
+  375,
+  376,
+  377,
+  378,
+  379,
+  380,
+  381,
+  382,
+  383,
+  389,
+  390,
+  391,
+  393,
+  394,
+  395,
+  396,
+  397,
+  398,
+  399,
+  400,
+  401,
+  402,
+  403,
+  404,
+  405,
+  406,
+  407,
+  408,
+  409,
+  410,
+  411,
+  412,
+  413,
+  414,
+  415,
+  416,
+  417,
+  418,
+  419,
+  420,
+  421,
+  422,
+  423,
+  424,
+  425,
+  426,
+  427,
+  428,
+  429,
+  430,
+  431,
+  432,
+  433,
+  434,
+  435,
+  436,
+  437,
+  438,
+  439,
+  440,
+  441,
+  442,
+  443,
+  444,
+  445,
+  446,
+  447,
+  453,
+  454,
+  455,
+  457,
+  458,
+  459,
+  460,
+  461,
+  462,
+  463,
+  464,
+  465,
+  466,
+  467,
+  468,
+  469,
+  470,
+  471,
+  472,
+  473,
+  474,
+  475,
+  476,
+  477,
+  478,
+  479,
+  480,
+  481,
+  482,
+  483,
+  484,
+  485,
+  486,
+  487,
+  488,
+  489,
+  490,
+  491,
+  492,
+  493,
+  494,
+  495,
+  496,
+  497,
+  498,
+  499,
+  500,
+  501,
+  502,
+  503,
+  504,
+  505,
+  506,
+  507,
+  508,
+  509,
+  510,
+  511,
+  565,
+  566,
+  567,
+  569,
+  570,
+  571,
+  572,
+  573,
+  574,
+  575,
+  629,
+  630,
+  631,
+  633,
+  634,
+  635,
+  636,
+  637,
+  638,
+  639,
+  693,
+  694,
+  695,
+  697,
+  698,
+  699,
+  700,
+  701,
+  702,
+  703,
+  757,
+  758,
+  759,
+  761,
+  762,
+  763,
+  764,
+  765,
+  766,
+  767
+ ],
+ "licence": "CC BY-NC-SA 4.0; see LICENSE-NSNS.txt",
+ "credit": "Northern Sky Narrowband Survey DR0.2, Stefan Ziegenbalg (simg.de); Finkbeiner (2003)",
+ "files": [
+  {
+   "name": "base.sqlite",
+   "bytes": 7639040,
+   "sha256": "42c6eb2e3012e632135ec57e50490fcf672615d15fa5e26e41637d79d9f380d6",
+   "tiles": 252,
+   "orders": [
+    0,
+    1,
+    2
+   ],
+   "region_order1_pixel": null,
+   "first_download": true
+  },
+  {
+   "name": "region-00-o5.sqlite",
+   "bytes": 20299776,
+   "sha256": "c9c0664d826237d0be1852193629364e5782683033a19ea893c20f434464db4e",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 0,
+   "first_download": false
+  },
+  {
+   "name": "region-00.sqlite",
+   "bytes": 5533696,
+   "sha256": "1ee99e5bc4003d8a779dc95b26c18608565b456fa817af7fee923df41f48beed",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 0,
+   "first_download": true
+  },
+  {
+   "name": "region-01-o5.sqlite",
+   "bytes": 22323200,
+   "sha256": "10800a615f657c28af36e621159eef853d76b1bf2436fb65b1fde7fa66caaca2",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 1,
+   "first_download": false
+  },
+  {
+   "name": "region-01.sqlite",
+   "bytes": 6262784,
+   "sha256": "3e383f09a23f2b796f200eee269cabddd4463cc57b8844982cc440540e09783a",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 1,
+   "first_download": true
+  },
+  {
+   "name": "region-02-o5.sqlite",
+   "bytes": 20803584,
+   "sha256": "ff8f4449fee6be5084c7d84a907de331285105c6cd3b6dae13f656ba97230046",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 2,
+   "first_download": false
+  },
+  {
+   "name": "region-02.sqlite",
+   "bytes": 5791744,
+   "sha256": "3faa7794e8e582e65d0ee295bced414519c8bbb36137d72bddda1445d0cf6cdf",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 2,
+   "first_download": true
+  },
+  {
+   "name": "region-03-o5.sqlite",
+   "bytes": 23588864,
+   "sha256": "cb7549a1858b7efa7ffb2e8dc632dbcd3098a6cf3b5ab7870e807e050208518a",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 3,
+   "first_download": false
+  },
+  {
+   "name": "region-03.sqlite",
+   "bytes": 6332416,
+   "sha256": "4c723809bbda58bbd931c341692d80a5ef7253b4f887aa1ce67c9de5231a40c6",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 3,
+   "first_download": true
+  },
+  {
+   "name": "region-04-o5.sqlite",
+   "bytes": 18726912,
+   "sha256": "dac4dc9573d117c2be688f9b9faab9fc3d58e8ae44cc374ddece3bc3560ddf93",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 4,
+   "first_download": false
+  },
+  {
+   "name": "region-04.sqlite",
+   "bytes": 5099520,
+   "sha256": "c123c856b68e435a7fd7c632db1f3a2a404c207279584ee1bf59f047d5913732",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 4,
+   "first_download": true
+  },
+  {
+   "name": "region-05-o5.sqlite",
+   "bytes": 16592896,
+   "sha256": "bf170a77286466b34eb5ea42f67e1fa6ae974344d4b3a3cd8a5f7b90627abd4f",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 5,
+   "first_download": false
+  },
+  {
+   "name": "region-05.sqlite",
+   "bytes": 4395008,
+   "sha256": "ff1f2998bc7b5d04eba618da4b8cb74be8a822f7e4db3c518349d0f29dcef7bc",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 5,
+   "first_download": true
+  },
+  {
+   "name": "region-06-o5.sqlite",
+   "bytes": 20402176,
+   "sha256": "19a16a104af7375c94f729ad3e0e9e8dfde7b533b806e7fbb28134b6b9d4c17c",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 6,
+   "first_download": false
+  },
+  {
+   "name": "region-06.sqlite",
+   "bytes": 5640192,
+   "sha256": "64797de1dd813aaa342dbef30e17243aed80250df652af7170de4d85fe91b752",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 6,
+   "first_download": true
+  },
+  {
+   "name": "region-07-o5.sqlite",
+   "bytes": 16662528,
+   "sha256": "d202db59c539394b188cb278d9ded0b8e2600582988f176b2a9eb80bfcdd224a",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 7,
+   "first_download": false
+  },
+  {
+   "name": "region-07.sqlite",
+   "bytes": 4456448,
+   "sha256": "d5e97e75474d356a0d9e8b5a8bf1fdc1c2492c2bf9e18aea7a5efbd73bcd9014",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 7,
+   "first_download": true
+  },
+  {
+   "name": "region-08-o5.sqlite",
+   "bytes": 17256448,
+   "sha256": "26420809374b11d8d8d523c671e15f1574795cceaca4cde94199103e80a6888b",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 8,
+   "first_download": false
+  },
+  {
+   "name": "region-08.sqlite",
+   "bytes": 4706304,
+   "sha256": "8afe5c5f36c0f38ef9b636a411118ca23df6ec7e76f2180287450315cac90a10",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 8,
+   "first_download": true
+  },
+  {
+   "name": "region-09-o5.sqlite",
+   "bytes": 17735680,
+   "sha256": "42a7d53361398bf026ba5336c0c215cb5726daa575bb4809015070d9eae72aec",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 9,
+   "first_download": false
+  },
+  {
+   "name": "region-09.sqlite",
+   "bytes": 4820992,
+   "sha256": "d5366df950ec729c26be8f336f1b7263f8d63784362f1476a484376f1e79f117",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 9,
+   "first_download": true
+  },
+  {
+   "name": "region-10-o5.sqlite",
+   "bytes": 14561280,
+   "sha256": "f4b7cd1d171db0ec64a446d400ec314280e8c8a00bd19244f71d44950df2d210",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 10,
+   "first_download": false
+  },
+  {
+   "name": "region-10.sqlite",
+   "bytes": 3903488,
+   "sha256": "f92866b26180f11451a306a6bdab6ffd3ed0de9fe98150643d3bf92cf1b4e458",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 10,
+   "first_download": true
+  },
+  {
+   "name": "region-11-o5.sqlite",
+   "bytes": 16691200,
+   "sha256": "d5050934edd1b701b9089d4079f7a9b0690da80ed15095f350b4f5f750bf03e3",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 11,
+   "first_download": false
+  },
+  {
+   "name": "region-11.sqlite",
+   "bytes": 4403200,
+   "sha256": "0bb35b9ee0abe57c58903144b605f8a6111610a1530003a361d5a597915443a1",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 11,
+   "first_download": true
+  },
+  {
+   "name": "region-12-o5.sqlite",
+   "bytes": 24440832,
+   "sha256": "8dbe39db3b20ff8d389a8650335f02e909e1ce95dc220c3c74a1fd2293c38fe4",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 12,
+   "first_download": false
+  },
+  {
+   "name": "region-12.sqlite",
+   "bytes": 6918144,
+   "sha256": "b2c769c4edbb9e6306bef88ec9073e950695abdf9a04a73488967a2bec370b33",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 12,
+   "first_download": true
+  },
+  {
+   "name": "region-13-o5.sqlite",
+   "bytes": 22110208,
+   "sha256": "d952ed3562a8c85c6d204453165af64fc8885d71eb0faa81310209e132e745ef",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 13,
+   "first_download": false
+  },
+  {
+   "name": "region-13.sqlite",
+   "bytes": 6242304,
+   "sha256": "6af37865feb60c61607f2b445c8b79de1d2686d333d4bd6ef40e14b529c73c76",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 13,
+   "first_download": true
+  },
+  {
+   "name": "region-14-o5.sqlite",
+   "bytes": 22302720,
+   "sha256": "15cac588537b457846030943ce40c14a9c15bddc38cb1ef6fa494ba4d69a13c9",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 14,
+   "first_download": false
+  },
+  {
+   "name": "region-14.sqlite",
+   "bytes": 6418432,
+   "sha256": "17c94767ec23ad308a7262cf38fb918eac10975f6728004237acf125723a0abc",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 14,
+   "first_download": true
+  },
+  {
+   "name": "region-15-o5.sqlite",
+   "bytes": 19046400,
+   "sha256": "a29fc0e0a489a70ece1ba6054de05f69bd0a4f611a30edd87a6eda5069c004f7",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 15,
+   "first_download": false
+  },
+  {
+   "name": "region-15.sqlite",
+   "bytes": 5238784,
+   "sha256": "c6b17b6eca9575fd1f8f17594e2731c289c1fa09034f06989d556405886f2425",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 15,
+   "first_download": true
+  },
+  {
+   "name": "region-16-o5.sqlite",
+   "bytes": 8286208,
+   "sha256": "3508f6ca0e3fca2647c33cd4dabfd71d2b19aa3aa329b33cca799e69c83993db",
+   "tiles": 105,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 16,
+   "first_download": false
+  },
+  {
+   "name": "region-16.sqlite",
+   "bytes": 2342912,
+   "sha256": "cab652e0916b352d7f76f6ecca8ea8fcfe92f5d6fdf54707b37ed1b00a3c99b0",
+   "tiles": 38,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 16,
+   "first_download": true
+  },
+  {
+   "name": "region-17-o5.sqlite",
+   "bytes": 20971520,
+   "sha256": "878d384fb2d9946ea40603a6205f72808e14d4abce609fb710db440f2dab893a",
+   "tiles": 255,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 17,
+   "first_download": false
+  },
+  {
+   "name": "region-17.sqlite",
+   "bytes": 5722112,
+   "sha256": "57f69fab131583e68e330a36e52b0df006353ea9056b897ff2f00a278858e348",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 17,
+   "first_download": true
+  },
+  {
+   "name": "region-18-o5.sqlite",
+   "bytes": 21958656,
+   "sha256": "2fccde7577c604571f5a1ce270152a832724f67ede756168d5ec328f06be737f",
+   "tiles": 255,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 18,
+   "first_download": false
+  },
+  {
+   "name": "region-18.sqlite",
+   "bytes": 6090752,
+   "sha256": "a676a49d35b0e50dfc1f737a542ff5e084e6f552470509804c423f43c69fddab",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 18,
+   "first_download": true
+  },
+  {
+   "name": "region-19-o5.sqlite",
+   "bytes": 18776064,
+   "sha256": "69ba2ee3de26de1b1f1e69b8e833dc247db45fc442528443414b488e7abb0e64",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 19,
+   "first_download": false
+  },
+  {
+   "name": "region-19.sqlite",
+   "bytes": 5099520,
+   "sha256": "da3b2cb4232749b1a602e65a1bbaf7fe40c6fe9810119d91f9253ff50a1b5192",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 19,
+   "first_download": true
+  },
+  {
+   "name": "region-20-o5.sqlite",
+   "bytes": 6316032,
+   "sha256": "e614bdb12fbb9a2f4d52cf9112137a486cee40e251d0272f4bfc4ca346b29c73",
+   "tiles": 105,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 20,
+   "first_download": false
+  },
+  {
+   "name": "region-20.sqlite",
+   "bytes": 1835008,
+   "sha256": "a9222e416557db31d00dc2c12818f17329f0a9e120084812b603de6b892fe1c3",
+   "tiles": 38,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 20,
+   "first_download": true
+  },
+  {
+   "name": "region-21-o5.sqlite",
+   "bytes": 23142400,
+   "sha256": "c8535ed384c66b10024f3f71cd60d6417e7b1e60b6e376bcf615ce386e5dbe0a",
+   "tiles": 255,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 21,
+   "first_download": false
+  },
+  {
+   "name": "region-21.sqlite",
+   "bytes": 6639616,
+   "sha256": "b66912933afd7931a33ef88910d03492adee8ddf1fc2de3c2f491b00b98c7b45",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 21,
+   "first_download": true
+  },
+  {
+   "name": "region-22-o5.sqlite",
+   "bytes": 18763776,
+   "sha256": "0eb94f7a579d4494456b8fcf7a54a63930073e4c056bdb6b1d50a5355ae751ff",
+   "tiles": 255,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 22,
+   "first_download": false
+  },
+  {
+   "name": "region-22.sqlite",
+   "bytes": 5136384,
+   "sha256": "0057f0773b5a06a8ab5f5c40853acd9fd1b63873263e608febe18f30cf79e2f0",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 22,
+   "first_download": true
+  },
+  {
+   "name": "region-23-o5.sqlite",
+   "bytes": 21483520,
+   "sha256": "b456fa0b3662f40b56f2b0ab6b7acb2b875c7262583bbfe9c11ec1d9911107e5",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 23,
+   "first_download": false
+  },
+  {
+   "name": "region-23.sqlite",
+   "bytes": 6033408,
+   "sha256": "7e2fa9d77e54d55455cfc3f511eaee5a7159a8f54d2204ebb35de28e43f9750e",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 23,
+   "first_download": true
+  },
+  {
+   "name": "region-24-o5.sqlite",
+   "bytes": 7512064,
+   "sha256": "46059916a7a2a9d8b5b69ff1b2bf0a74bb0c0a01ebe1339581c43ab95d781a4e",
+   "tiles": 105,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 24,
+   "first_download": false
+  },
+  {
+   "name": "region-24.sqlite",
+   "bytes": 2117632,
+   "sha256": "dd271ffa828c104262559ebde52e2e3dbe477c881307cb81abbe54cf2009dbb0",
+   "tiles": 38,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 24,
+   "first_download": true
+  },
+  {
+   "name": "region-25-o5.sqlite",
+   "bytes": 18661376,
+   "sha256": "6de3a1a697b66833b327c8ac054ec8e0e157963bcd1212dc8d2b10155aa3ec1b",
+   "tiles": 255,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 25,
+   "first_download": false
+  },
+  {
+   "name": "region-25.sqlite",
+   "bytes": 5115904,
+   "sha256": "84a87d834b33fdd117b80a5fba878f7c814f1dceeb9d67a8eb91cfd57db9e9e5",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 25,
+   "first_download": true
+  },
+  {
+   "name": "region-26-o5.sqlite",
+   "bytes": 19136512,
+   "sha256": "04e01e858fd1ffbc792d92ca1a9da4564f365ef99ea6816f38e797134edfd7f0",
+   "tiles": 255,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 26,
+   "first_download": false
+  },
+  {
+   "name": "region-26.sqlite",
+   "bytes": 5259264,
+   "sha256": "dd8eb68650b80129f80a225569df74c8b5f8219e176e7dcf5ffab80303246020",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 26,
+   "first_download": true
+  },
+  {
+   "name": "region-27-o5.sqlite",
+   "bytes": 14979072,
+   "sha256": "d1608ecb052a8ba6d95aeabb71fb9f05509c00613ad251b315dd0273fe37b9d4",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 27,
+   "first_download": false
+  },
+  {
+   "name": "region-27.sqlite",
+   "bytes": 4075520,
+   "sha256": "e7ccb3458c5f25028270916c9055132422cb48bdba036ce9a21cf61e9ff7bd3b",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 27,
+   "first_download": true
+  },
+  {
+   "name": "region-28-o5.sqlite",
+   "bytes": 9781248,
+   "sha256": "bded3d8147165b361670d33661d91c6d8e6024fe417cb98271739da001ae290f",
+   "tiles": 105,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 28,
+   "first_download": false
+  },
+  {
+   "name": "region-28.sqlite",
+   "bytes": 2760704,
+   "sha256": "5bf29a629107fbea07d40ff7f5bebe2a5288d4d3e48646089b1b3e6b08c3c439",
+   "tiles": 38,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 28,
+   "first_download": true
+  },
+  {
+   "name": "region-29-o5.sqlite",
+   "bytes": 27045888,
+   "sha256": "060db2f14ce16c67718a25e339614c7ce70e2bad353304e0bae3f22593c05348",
+   "tiles": 255,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 29,
+   "first_download": false
+  },
+  {
+   "name": "region-29.sqlite",
+   "bytes": 7680000,
+   "sha256": "580679d290c3b3ff411bece4c492e44a2ca90added68964648068d763f9c57a3",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 29,
+   "first_download": true
+  },
+  {
+   "name": "region-30-o5.sqlite",
+   "bytes": 23117824,
+   "sha256": "439f6f0cf8d58a2e683ffba2c9705a33b6e84385ff62dbc7af48ee1d29060c2f",
+   "tiles": 255,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 30,
+   "first_download": false
+  },
+  {
+   "name": "region-30.sqlite",
+   "bytes": 6381568,
+   "sha256": "3b7b8aeed519f8ac977f094137a6c0a286bf4be89c4e736560bc33eee52ac6dc",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 30,
+   "first_download": true
+  },
+  {
+   "name": "region-31-o5.sqlite",
+   "bytes": 25432064,
+   "sha256": "f457dcc2dd92473a199bd7497211b04a6be651a0461f2ca72a52c16947fab4a9",
+   "tiles": 256,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 31,
+   "first_download": false
+  },
+  {
+   "name": "region-31.sqlite",
+   "bytes": 7172096,
+   "sha256": "9677bd968a9f772b55e9f7541c256a367dd5b114ace82601474c84e87a7fda79",
+   "tiles": 80,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 31,
+   "first_download": true
+  },
+  {
+   "name": "region-35-o5.sqlite",
+   "bytes": 6819840,
+   "sha256": "e249ecbeed8d212175fc9ae5b1341bdefe24ce296b19d5a7f5afee23d211d88d",
+   "tiles": 105,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 35,
+   "first_download": false
+  },
+  {
+   "name": "region-35.sqlite",
+   "bytes": 1945600,
+   "sha256": "9316496ecf00d48014077fd4ae5d83e3d3e45962c4852d46bff2399836b0c301",
+   "tiles": 38,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 35,
+   "first_download": true
+  },
+  {
+   "name": "region-39-o5.sqlite",
+   "bytes": 8916992,
+   "sha256": "bd9f472941885442a0fb51d2c778a60c3b6c55fc04cdf47ade49b6d8aa1b5a14",
+   "tiles": 105,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 39,
+   "first_download": false
+  },
+  {
+   "name": "region-39.sqlite",
+   "bytes": 2600960,
+   "sha256": "2192743ffd563df156a0c722f77b34e741e6f096a459426c14b98fc6c0b893b6",
+   "tiles": 38,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 39,
+   "first_download": true
+  },
+  {
+   "name": "region-43-o5.sqlite",
+   "bytes": 9220096,
+   "sha256": "269fdaba8e783695e6dffda71c414b8ad9b256b0005e219c4cbb85a4a81d4eaa",
+   "tiles": 105,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 43,
+   "first_download": false
+  },
+  {
+   "name": "region-43.sqlite",
+   "bytes": 2588672,
+   "sha256": "44e6e9a2f8418056980e2628ebacc189751da4b3ecbefa5c81590d697d556792",
+   "tiles": 38,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 43,
+   "first_download": true
+  },
+  {
+   "name": "region-47-o5.sqlite",
+   "bytes": 10321920,
+   "sha256": "c151da5f3a3700ccea0fef2096b5147fa80767b076429ff162e95c1823512cc4",
+   "tiles": 105,
+   "orders": [
+    5
+   ],
+   "region_order1_pixel": 47,
+   "first_download": false
+  },
+  {
+   "name": "region-47.sqlite",
+   "bytes": 2912256,
+   "sha256": "d0812fd9e0617088827dcbbc03364415f81578da7719bbf904e315df9382cb33",
+   "tiles": 38,
+   "orders": [
+    3,
+    4
+   ],
+   "region_order1_pixel": 47,
+   "first_download": true
+  }
+ ]
+}
