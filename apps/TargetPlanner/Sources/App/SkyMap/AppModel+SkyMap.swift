@@ -15,7 +15,8 @@ extension AppModel {
             set: s.targetSet, kinds: s.targetKinds, selected: map.selectedID.flatMap { target($0) }, planned: planned,
             ranked: ranked, toHorizon: s.showGround ? map.viewpoint.toHorizon : nil,
             starNames: s.showStars && s.showStarNames ? map.starNames : [],
-            constellationLines: s.showConstellations ? map.constellationLines : [])
+            constellationLines: s.showConstellations ? map.constellationLines : [],
+            darkNebulae: s.showsDarkNebulae)
     }
 
     /// The overlay for a map view of `size` points, as drawn (the canvas and the tap rule use the same frame).

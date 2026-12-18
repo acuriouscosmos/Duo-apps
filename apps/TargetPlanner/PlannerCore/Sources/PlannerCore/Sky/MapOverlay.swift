@@ -166,7 +166,8 @@ public enum MapOverlay {
     /// Label size estimate for the caption font: points per character and line height.
     public static let labelCharWidth = 6.6
     public static let labelHeight = 15.0
-    /// "All" starts with every kind but dark nebulae (their outlines come with the dust layer, Phase E).
+    /// "All" starts with every kind but dark nebulae: their outlines come with the photo and dust layers (Phase E,
+    /// `Input.darkNebulae`).
     public static let defaultKinds: Set<TargetKind> = Set(TargetKind.allCases).subtracting([.dark])
 
     public struct Input: Sendable {
@@ -182,10 +183,15 @@ public enum MapOverlay {
         /// Bright star names to label; empty when star names are off.
         public var starNames: [NamedStar]
         public var constellationLines: [[SkyVector]]
+        /// Dark nebulae at least `minimumOutlinePoints` across, whatever the target set (on while the photo or the
+        /// dust shows, SkyMapSettings.showsDarkNebulae).
+        public var darkNebulae: Bool
 
         public init(set: MapTargetSet = .tonightsBest, kinds: Set<TargetKind> = MapOverlay.defaultKinds,
                     selected: Target? = nil, planned: [Target] = [], ranked: [Target] = [],
-                    toHorizon: SkyMatrix? = nil, starNames: [NamedStar] = [], constellationLines: [[SkyVector]] = []) {
+                    toHorizon: SkyMatrix? = nil, starNames: [NamedStar] = [], constellationLines: [[SkyVector]] = [],
+                    darkNebulae: Bool = false) {
+            self.darkNebulae = darkNebulae
             self.set = set
             self.kinds = kinds
             self.selected = selected
@@ -248,6 +254,13 @@ public enum MapOverlay {
         if input.set == .all, let index {
             let minDeg = minimumOutlinePoints * view.degreesPerPoint
             for e in index.atLeast(minDeg) where input.kinds.contains(e.target.kind) {
+                if out.count >= maxItems { break }
+                add(e.target, .other, vector: e.vector)
+            }
+        }
+        if input.darkNebulae, let index {
+            let minDeg = minimumOutlinePoints * view.degreesPerPoint
+            for e in index.atLeast(minDeg) where e.target.kind == .dark {
                 if out.count >= maxItems { break }
                 add(e.target, .other, vector: e.vector)
             }

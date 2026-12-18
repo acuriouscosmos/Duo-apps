@@ -8,6 +8,12 @@ struct MapOverlayCanvas: View {
 
     nonisolated static let selectedColour = Color(red: 1.0, green: 0.84, blue: 0.47)
     nonisolated static let plannedColour = Color(red: 0.55, green: 0.95, blue: 0.62)
+    /// Dark nebula outlines that come with the photo and dust (Phase E): dust brown, apart from the rest of All.
+    nonisolated static let darkColour = Color(red: 0.95, green: 0.72, blue: 0.48)
+
+    nonisolated static func colour(_ item: OverlayFrame.Item) -> Color {
+        item.tier == .other && item.kind == .dark ? darkColour : colour(item.tier)
+    }
 
     nonisolated static func colour(_ tier: MapTargetTier) -> Color {
         switch tier {
@@ -53,7 +59,7 @@ struct MapOverlayCanvas: View {
 
         // Outlines, lowest priority first so the selected target is drawn on top.
         for item in frame.items.reversed() {
-            let tint = colour(item.tier)
+            let tint = colour(item)
             let width: CGFloat = item.tier == .selected ? 2 : item.tier == .other ? 1 : 1.3
             let style = StrokeStyle(lineWidth: width, dash: item.dashed ? [5, 4] : [])
             ctx.stroke(path(item.outline), with: .color(tint.opacity(item.tier == .other ? 0.75 : 0.95)), style: style)
@@ -68,7 +74,7 @@ struct MapOverlayCanvas: View {
         // Names on a dark backing so they read over bright nebulae.
         for item in frame.items {
             guard let r = item.labelRect else { continue }
-            label(item.label, in: r, colour: Self.colour(item.tier), bold: item.tier == .selected, ctx: &ctx)
+            label(item.label, in: r, colour: Self.colour(item), bold: item.tier == .selected, ctx: &ctx)
         }
         for star in frame.starLabels {
             label(star.name, in: star.rect, colour: Color(white: 0.85), bold: false, italic: true, ctx: &ctx)

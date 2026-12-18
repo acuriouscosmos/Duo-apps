@@ -1,13 +1,12 @@
 # Sky map screenshot scenes (scripts/sim_screenshot.sh): name, seconds to wait, launch arguments.
-# The first map scene also downloads the base sky pack (about 7 MB) from the release. The nan and veil scenes fetch
-# the region packs under the camera (orders 3–5, about 30 MB each region) and the veil scenes order-6 survey tiles.
+# The first map scene also downloads the base sky pack (about 7 MB) from the release. Phase E scenes fetch photo
+# and dust tiles from CDS (the dust scene the whole Planck sky, about 4 MB). Earlier phases' scenes are in git
+# history (Phase C: nan-diag, nan-sho, veil, veil-oxygen, veil-diag; Phase D: nan-targets, orion-targets, veil-select).
 south 40 -skymapScene south
-nan-diag 50 -skymapScene nan-diag
-nan-sho 15 -skymapScene nan-sho
-veil 60 -skymapScene veil
-veil-oxygen 20 -skymapScene veil-oxygen
-veil-diag 15 -skymapScene veil-diag
-nan-targets 15 -skymapScene nan-targets
-orion-targets 15 -skymapScene orion-targets
-veil-select 20 -skymapScene veil-select
+m31-dss 40 -skymapScene m31-dss
+m31-panstarrs 40 -skymapScene m31-panstarrs
+polaris-dust 40 -skymapScene polaris-dust
+taurus-photo 40 -skymapScene taurus-photo
+taurus-dust 20 -skymapScene taurus-dust
+orion-photo 40 -skymapScene orion-photo
 nan-select 20 -skymapScene nan-select

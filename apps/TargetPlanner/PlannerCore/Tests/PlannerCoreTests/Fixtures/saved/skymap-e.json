@@ -1,0 +1,32 @@
+{
+  "alignmentDiagnostics": false,
+  "brightness": 0.5,
+  "cacheCapMB": 500,
+  "camera": {
+    "degreesPerPoint": 0.05,
+    "latitude": 26,
+    "longitude": 68,
+    "mode": "equatorial"
+  },
+  "cellularPacks": false,
+  "darkNebulaOutlines": false,
+  "detailDownload": "accepted",
+  "dustOpacity": 0.3,
+  "photo": "panSTARRS",
+  "photoOpacity": 1.7,
+  "showAltAzGrid": false,
+  "showConstellations": true,
+  "showDust": true,
+  "showEquatorialGrid": true,
+  "showGround": false,
+  "showHydrogen": true,
+  "showMeridian": true,
+  "showOxygen": true,
+  "showStarNames": true,
+  "showStars": true,
+  "showSulfur": false,
+  "surveyDetail": true,
+  "targetKinds": ["emission"],
+  "targetSet": "tonightsBest",
+  "version": 2
+}

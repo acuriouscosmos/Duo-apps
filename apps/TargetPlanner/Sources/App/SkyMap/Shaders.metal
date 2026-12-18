@@ -80,6 +80,34 @@ fragment float4 emissionFragment(TileOut in [[stage_in]],
     return float4(min(rgb, float3(1.0)), 1.0);
 }
 
+// Photo and dust (Phase E): CDS colour tiles (rgba8, display-encoded) on the same tile meshes. The CPU twin of
+// the dust arithmetic is ImageDisplay in PlannerCore.
+struct ImageUniforms {
+    float4 params;     // x: opacity; dust: y black, z white, w gamma (on the tile's brightness)
+    float4 tint;       // dust colour (rgb)
+    float4 weights;    // brightness weights for the dust tile's rgb
+};
+
+// The photo goes down first, at its opacity, over the black sky.
+fragment float4 photoFragment(TileOut in [[stage_in]],
+                              texture2d<float> tex [[texture(0)]],
+                              sampler s [[sampler(0)]],
+                              constant ImageUniforms& u [[buffer(0)]]) {
+    float3 rgb = tex.sample(s, in.uv).rgb;
+    return float4(rgb * u.params.x, 1.0);
+}
+
+// Dust: a tinted glow from the Planck colour's brightness, premultiplied, over the photo.
+fragment float4 dustFragment(TileOut in [[stage_in]],
+                             texture2d<float> tex [[texture(0)]],
+                             sampler s [[sampler(0)]],
+                             constant ImageUniforms& u [[buffer(0)]]) {
+    float l = dot(tex.sample(s, in.uv).rgb, u.weights.rgb);
+    float x = clamp((l - u.params.y) / (u.params.z - u.params.y), 0.0, 1.0);
+    float a = pow(x, u.params.w) * u.params.x;
+    return float4(u.tint.rgb * a, a);
+}
+
 // Stars: one point per star, brightest first; the CPU draws the first N for the zoom.
 struct StarVertex {
     float4 position;   // J2000 unit vector, w = magnitude

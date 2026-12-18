@@ -34,6 +34,13 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var targetKinds = MapOverlay.defaultKinds
     public var showConstellations = true
     public var showStarNames = true
+    /// Photo and dust under the emission (Phase E): a colour survey with its opacity, Planck dust with its opacity,
+    /// and Lynds dark nebula outlines, drawn while either is on.
+    public var photo = PhotoLayer.none
+    public var photoOpacity = ImageDisplay.defaultPhotoOpacity
+    public var showDust = false
+    public var dustOpacity = ImageDisplay.defaultDustOpacity
+    public var darkNebulaOutlines = true
     /// Settings, Diagnostics, Map alignment: tile borders and numbers, frame time, tile counts.
     public var alignmentDiagnostics = false
 
@@ -46,6 +53,9 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     }
 
     public init() {}
+
+    /// Dark nebula outlines show with the photo or the dust, where the dark patches are.
+    public var showsDarkNebulae: Bool { darkNebulaOutlines && (photo != .none || showDust) }
 
     public var lines: Set<EmissionLine> {
         get {
@@ -66,6 +76,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         case camera, showStars, showGround, showMeridian, showAltAzGrid, showEquatorialGrid, alignmentDiagnostics, version
         case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB
         case targetSet, targetKinds, showConstellations, showStarNames
+        case photo, photoOpacity, showDust, dustOpacity, darkNebulaOutlines
         case showEmission   // Phase B's single emission switch; read only
     }
 
@@ -99,6 +110,11 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         }
         showConstellations = (try? c.decodeIfPresent(Bool.self, forKey: .showConstellations)) ?? d.showConstellations
         showStarNames = (try? c.decodeIfPresent(Bool.self, forKey: .showStarNames)) ?? d.showStarNames
+        photo = (try? c.decodeIfPresent(PhotoLayer.self, forKey: .photo)) ?? d.photo
+        photoOpacity = Self.unit((try? c.decodeIfPresent(Double.self, forKey: .photoOpacity)) ?? nil, d.photoOpacity)
+        showDust = (try? c.decodeIfPresent(Bool.self, forKey: .showDust)) ?? d.showDust
+        dustOpacity = Self.unit((try? c.decodeIfPresent(Double.self, forKey: .dustOpacity)) ?? nil, d.dustOpacity)
+        darkNebulaOutlines = (try? c.decodeIfPresent(Bool.self, forKey: .darkNebulaOutlines)) ?? d.darkNebulaOutlines
         alignmentDiagnostics = (try? c.decodeIfPresent(Bool.self, forKey: .alignmentDiagnostics))
             ?? d.alignmentDiagnostics
         // An older file gets the new opening view and grid once; its other switches stay.
@@ -133,6 +149,17 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         try c.encode(targetKinds.map(\.rawValue).sorted(), forKey: .targetKinds)
         try c.encode(showConstellations, forKey: .showConstellations)
         try c.encode(showStarNames, forKey: .showStarNames)
+        try c.encode(photo, forKey: .photo)
+        try c.encode(photoOpacity, forKey: .photoOpacity)
+        try c.encode(showDust, forKey: .showDust)
+        try c.encode(dustOpacity, forKey: .dustOpacity)
+        try c.encode(darkNebulaOutlines, forKey: .darkNebulaOutlines)
+    }
+
+    /// A saved 0…1 value, or the default when missing or not a number.
+    private static func unit(_ v: Double?, _ fallback: Double) -> Double {
+        guard let v, v.isFinite else { return fallback }
+        return min(1, max(0, v))
     }
 
     public static func load(from url: URL) -> SkyMapSettings {

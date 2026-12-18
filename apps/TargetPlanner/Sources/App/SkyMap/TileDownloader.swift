@@ -85,7 +85,7 @@ nonisolated enum SurveyFetch: Sendable {
     case failed
 }
 
-/// Order-6 survey tiles over URLSession with a cache in Library/Caches/SkyTiles/ (framework host rules: HTTPS only,
+/// Order-6 survey tiles, photos and dust over URLSession with a cache in Library/Caches/SkyTiles/ (framework host rules: HTTPS only,
 /// four connections at most, a generic User-Agent, cached without expiry, a 404 remembered as missing).
 nonisolated struct SurveyTileFetcher: Sendable {
     static let session: URLSession = {
@@ -113,6 +113,32 @@ nonisolated struct SurveyTileFetcher: Sendable {
         for host in SurveyTiles.hosts.indices {
             do {
                 let (data, response) = try await Self.session.data(from: SurveyTiles.url(line, pixel: pixel, host: host))
+                let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+                if code == 404 { return .missing }
+                guard code == 200, !data.isEmpty else { continue }
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                try? data.write(to: file, options: .atomic)
+                return .data(data)
+            } catch {
+                if Task.isCancelled { return .failed }
+                continue
+            }
+        }
+        return .failed
+    }
+
+    /// A photo or dust tile (Phase E): cache first, then CDS and its mirror. Same host rules as the emission tiles.
+    @concurrent
+    func fetch(_ survey: ImageSurvey, key: TileKey) async -> SurveyFetch {
+        let dir = Self.cacheDirectory
+        let file = dir.appending(path: survey.cacheName(key))
+        if let data = try? Data(contentsOf: file) {
+            try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
+            return .data(data)
+        }
+        for host in survey.hosts.indices {
+            do {
+                let (data, response) = try await Self.session.data(from: survey.url(key, host: host))
                 let code = (response as? HTTPURLResponse)?.statusCode ?? 0
                 if code == 404 { return .missing }
                 guard code == 200, !data.isEmpty else { continue }

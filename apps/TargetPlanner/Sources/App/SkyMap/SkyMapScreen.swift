@@ -261,6 +261,9 @@ struct PackStatusBadge: View {
             if map.surveyTrouble {
                 badge("Finest detail needs a connection; showing the packs.", systemImage: "wifi.slash")
             }
+            if map.imageTrouble, map.settings.photo != .none || map.settings.showDust {
+                badge("Photo and dust need a connection; showing what is saved.", systemImage: "wifi.slash")
+            }
         }
     }
 
@@ -344,6 +347,24 @@ struct MapPanel: View {
                 Text(EmissionDisplay.paletteDescription(map.settings.lines))
             }
             Section {
+                Picker("Photo", selection: $map.settings.photo) {
+                    ForEach(PhotoLayer.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                if map.settings.photo != .none {
+                    opacitySlider("Photo opacity", value: $map.settings.photoOpacity)
+                }
+                Toggle("Dust (Planck)", isOn: $map.settings.showDust)
+                if map.settings.showDust {
+                    opacitySlider("Dust opacity", value: $map.settings.dustOpacity)
+                }
+                Toggle("Dark nebula outlines (Lynds)", isOn: $map.settings.darkNebulaOutlines)
+                    .disabled(map.settings.photo == .none && !map.settings.showDust)
+            } header: {
+                Text("Photo and dust")
+            } footer: {
+                Text("Under the emission lines; turn every line off to see the photo alone. Tiles load from CDS as you look around and stay in the cache (Storage). Pan-STARRS covers declination −30° and north. Dust is thermal emission at 353 to 857 gigahertz, in brown. Dark nebula outlines show with the photo or dust, at least \(Int(MapOverlay.minimumOutlinePoints)) points across.")
+            }
+            Section {
                 Picker("Targets", selection: $map.settings.targetSet) {
                     Text("Off").tag(MapTargetSet.off)
                     Text("Tonight's best").tag(MapTargetSet.tonightsBest)
@@ -401,6 +422,13 @@ struct MapPanel: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done", action: done)
             }
+        }
+    }
+
+    private func opacitySlider(_ title: String, value: Binding<Double>) -> some View {
+        VStack(alignment: .leading) {
+            Text("\(title) \(Int((value.wrappedValue * 100).rounded()))%")
+            Slider(value: value, in: 0...1) { Text(title) }
         }
     }
 
