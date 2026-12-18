@@ -66,6 +66,7 @@ struct SkyMapView: UIViewRepresentable {
             v.onLayout = { [weak self, weak v] in
                 guard let self, let v else { return }
                 self.map.viewSize = SIMD2(Double(v.bounds.width), Double(v.bounds.height))
+                self.map.viewScale = Double(v.contentScaleFactor)
             }
             let pan = UIPanGestureRecognizer(target: self, action: #selector(onPan(_:)))
             pan.maximumNumberOfTouches = 1
@@ -187,7 +188,7 @@ struct SkyMapView: UIViewRepresentable {
         func draw(in view: MTKView) {
             guard let engine = map.engine else { return }
             let s = map.settings
-            let layers = SkyMapEngine.Layers(emission: s.showEmission, stars: s.showStars, ground: s.showGround,
+            let layers = SkyMapEngine.Layers(lines: s.lines, brightness: s.brightness, stars: s.showStars, ground: s.showGround,
                                              meridian: s.showMeridian, altAzGrid: s.showAltAzGrid,
                                              equatorialGrid: s.showEquatorialGrid)
             let info = engine.draw(in: view, camera: map.camera, viewpoint: map.viewpoint, horizon: map.horizon,

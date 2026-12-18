@@ -32,7 +32,7 @@ struct MapDiagnosticsCanvas: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            Text("Order \(info.order) · drawn \(info.drawn) (\(info.fallback) from a parent) · loading \(info.loading) · \(String(format: "%.1f", info.milliseconds)) ms")
+            Text("Order \(info.order) · drawn \(info.drawn) (\(info.fallback) from a parent, \(info.survey) from the survey) · loading \(info.loading) · \(String(format: "%.1f", info.milliseconds)) ms")
                 .font(.caption2.monospacedDigit())
                 .padding(6)
                 .background(.black.opacity(0.6))

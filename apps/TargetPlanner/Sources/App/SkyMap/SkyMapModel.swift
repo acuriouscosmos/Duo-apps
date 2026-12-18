@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Observation
 import PlannerCore
 import UIKit
@@ -7,6 +8,14 @@ import UIKit
 /// last frame's diagnostics. Saved to Application Support/skymap.json (not PlannerSettings: a pan must not re-rank).
 @MainActor @Observable
 final class SkyMapModel {
+    /// The detail download across region files (Phase C).
+    enum DetailStatus: Equatable {
+        case idle
+        case downloading(DetailProgress)
+        case waitingForWiFi
+        case failed(String)
+    }
+
     enum PackStatus: Equatable {
         case idle
         case downloading(done: Int64, total: Int64)
@@ -21,6 +30,10 @@ final class SkyMapModel {
         didSet {
             guard settings != oldValue else { return }
             scheduleSave()
+            applyToEngine()
+            if settings.detailDownload != oldValue.detailDownload || settings.cellularPacks != oldValue.cellularPacks {
+                startDetail()
+            }
             requestDraw()
         }
     }
@@ -28,6 +41,7 @@ final class SkyMapModel {
         didSet {
             guard camera != oldValue else { return }
             scheduleSave()
+            scheduleFineCheck()
             requestDraw()
         }
     }
@@ -43,16 +57,32 @@ final class SkyMapModel {
     private(set) var timeIsNow = true
     private(set) var timeZone = TimeZone.current
     private(set) var packStatus: PackStatus = .idle
+    private(set) var detail: DetailStatus = .idle
+    /// True while order-6 survey tiles fail on the network (the map says detail is unavailable and keeps working).
+    private(set) var surveyTrouble = false
     private(set) var manifest: PackManifest?
+    /// Names of the pack files verified on disk.
+    private(set) var verified: Set<String> = []
     /// The last frame, published only while the alignment diagnostic is on.
     var frameInfo = MapFrameInfo()
-    /// Size of the map view in points, set by the view.
+    /// Size of the map view in points and device pixels per point, set by the view.
     var viewSize = SIMD2<Double>(1, 1)
+    @ObservationIgnored var viewScale = 3.0
 
     /// Set by the map view: draw again (the view is paused and draws on demand).
     @ObservationIgnored var drawHook: (() -> Void)?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var detailTask: Task<Void, Never>?
+    @ObservationIgnored private var fineCheck: Task<Void, Never>?
+    /// Order-5 files asked for by zooming in, fetched ahead of the rest.
+    @ObservationIgnored private var fineWanted: [PackManifest.File] = []
+    /// Screenshot scenes fetch only the packs of the region under the camera.
+    @ObservationIgnored private var sceneDetail = false
+    @ObservationIgnored private let pathMonitor = NWPathMonitor()
+    /// Network: any connection, and one that is not cellular or a hotspot.
+    @ObservationIgnored private var online = true
+    @ObservationIgnored private var unmetered = true
 
     static let settingsURL = URL.applicationSupportDirectory.appending(path: "Settings/skymap.json")
     static var packDirectory: URL { PackStore.directory(in: .applicationSupportDirectory) }
@@ -61,6 +91,11 @@ final class SkyMapModel {
         let saved = SkyMapSettings.load(from: Self.settingsURL)
         settings = saved
         camera = saved.camera
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let online = path.status == .satisfied, unmetered = online && !path.isExpensive
+            Task { @MainActor in self?.networkChanged(online: online, unmetered: unmetered) }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "SkyMap.path"))
     }
 
     var engine: SkyMapEngine? { SkyMapEngine.shared }
@@ -111,6 +146,16 @@ final class SkyMapModel {
         case "east":
             camera = SkyCamera(azimuth: 90, altitude: 20, degreesPerPoint: 0.12)
             settings.alignmentDiagnostics = false
+        case "veil", "veil-oxygen", "veil-diag":
+            // Eastern Veil at about 2° across: order 6 from the survey over the region's packs.
+            camera = SkyCamera(ra: 313.9, dec: 31.4, degreesPerPoint: 2.0 / 466)
+            settings.alignmentDiagnostics = scene == "veil-diag"
+            settings.lines = scene == "veil-oxygen" ? [.oxygen] : [.hydrogen, .oxygen]
+        case "nan-sho":
+            // North America Nebula from the region packs (order 5), all three lines.
+            camera = SkyCamera(ra: 314.75, dec: 44.3, degreesPerPoint: 6.0 / 466)
+            settings.alignmentDiagnostics = false
+            settings.lines = Set(EmissionLine.allCases)
         case "nan", "nan-diag":
             // North America Nebula, about 10° across the narrow side.
             camera = SkyCamera(ra: 314.75, dec: 44.3, degreesPerPoint: 10.0 / 466)
@@ -121,11 +166,16 @@ final class SkyMapModel {
         default:
             break
         }
+        let detailScenes: Set = ["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]
+        if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene) { settings.lines = [.hydrogen, .oxygen] }
+        // These scenes fetch the packs of the region under the camera (not the whole detail download).
+        sceneDetail = detailScenes.contains(scene)
     }
 
     // MARK: Tile packs
 
-    /// First open of the Map tab: the manifest and the base pack (orders 0–2, about 7 MB) without asking.
+    /// First open of the Map tab: the manifest and the base pack (orders 0–2, about 7 MB) without asking, then the
+    /// detail download if it was accepted (it resumes after a force-quit).
     func start() async {
         guard !started else { return }
         started = true
@@ -134,12 +184,23 @@ final class SkyMapModel {
             return
         }
         engine.onTileArrived = { [weak self] in self?.requestDraw() }
+        engine.onSurveyTrouble = { [weak self] trouble in
+            if self?.surveyTrouble != trouble { self?.surveyTrouble = trouble }
+        }
+        applyToEngine()
+        Task.detached(priority: .utility) { [cap = Int64(settings.cacheCapMB) << 20] in SurveyTileFetcher.trim(cap: cap) }
         await loadPacks(engine)
     }
 
     func retry() async {
         guard let engine else { return }
         await loadPacks(engine)
+    }
+
+    private func applyToEngine() {
+        guard let engine else { return }
+        engine.surveyEnabled = settings.surveyDetail
+        engine.cacheCap = Int64(settings.cacheCapMB) << 20
     }
 
     private func loadPacks(_ engine: SkyMapEngine) async {
@@ -164,20 +225,175 @@ final class SkyMapModel {
                     Task { @MainActor in self?.packStatus = .downloading(done: min(done, total), total: total) }
                 }
             }
-            // Every verified pack opens (region packs arrive in Phase C).
-            let verified = m.files.filter { PackStore.state(of: $0, in: dir) == .verified }
-                .map { dir.appending(path: $0.name) }
-            await engine.openPacks(verified)
+            await openVerified()
             packStatus = .ready
+            startDetail()
         } catch {
             packStatus = .failed(error.localizedDescription)
         }
         requestDraw()
     }
 
+    /// Opens every verified pack file and tells the engine what they cover.
+    private func openVerified() async {
+        guard let m = manifest, let engine else { return }
+        let dir = Self.packDirectory
+        verified = Set(m.files.filter { PackStore.state(of: $0, in: dir) == .verified }.map(\.name))
+        let refs = m.files.filter { verified.contains($0.name) }
+            .map { PackRef(url: dir.appending(path: $0.name), region: $0.regionOrder1Pixel.map(Int64.init)) }
+        await engine.setPacks(refs, coverage: PackCoverage(manifest: m, verified: verified))
+    }
+
+    // MARK: Detail download
+
+    /// Files to fetch now: order-5 files you zoomed into first, then the accepted detail (nearest first).
+    private func detailQueue() -> [PackManifest.File] {
+        guard let m = manifest else { return [] }
+        let centre = camera.centre(viewpoint)
+        var files: [PackManifest.File]
+        if sceneDetail {
+            let r = DetailPlan.region(of: centre)
+            files = DetailPlan.files(m, region: r, fine: false) + DetailPlan.files(m, region: r, fine: true)
+        } else if settings.detailDownload.downloads {
+            files = fineWanted + DetailPlan.queue(m, verified: verified, near: centre,
+                                                  fine: settings.detailDownload == .everything)
+        } else {
+            files = []
+        }
+        var seen = Set<String>()
+        return files.filter { !verified.contains($0.name) && seen.insert($0.name).inserted }
+    }
+
+    /// Starts (or restarts) the detail download when there is something to fetch and a connection allowed for it.
+    func startDetail() {
+        guard packStatus == .ready, detailTask == nil, manifest != nil else { return }
+        let queue = detailQueue()
+        guard !queue.isEmpty else {
+            if case .downloading = detail { detail = .idle }
+            return
+        }
+        guard online, unmetered || settings.cellularPacks || sceneDetail else {
+            detail = .waitingForWiFi
+            return
+        }
+        detailTask = Task { [weak self] in
+            await self?.runDetail()
+            self?.detailTask = nil
+        }
+    }
+
+    private func runDetail() async {
+        guard let m = manifest else { return }
+        let dir = Self.packDirectory
+        let transport = URLSessionPackTransport(allowsCellular: settings.cellularPacks || sceneDetail)
+        var queue = detailQueue()
+        var count = queue.count
+        var finished = 0
+        var doneBytes: Int64 = 0
+        var total = DetailPlan.bytes(queue)
+        detail = .downloading(DetailProgress(file: 1, files: count, done: 0, total: total))
+        while !queue.isEmpty, !Task.isCancelled {
+            let file = queue.removeFirst()
+            let base = doneBytes
+            let (index, files, sum) = (finished + 1, count, total)
+            do {
+                try await PackStore.install(file, from: SkyTileRelease.url(file.name, tag: m.tag), into: dir,
+                                            transport: transport) { [weak self] n in
+                    Task { @MainActor in
+                        guard let self, case .downloading = self.detail else { return }
+                        self.detail = .downloading(DetailProgress(file: index, files: files, done: base + n, total: sum))
+                    }
+                }
+            } catch {
+                if Task.isCancelled { break }
+                detail = online && (unmetered || settings.cellularPacks) ? .failed(error.localizedDescription) : .waitingForWiFi
+                return
+            }
+            finished += 1
+            doneBytes += file.bytes
+            fineWanted.removeAll { $0.name == file.name }
+            await openVerified()
+            // Files asked for by zooming in while this ran join at the front.
+            let fresh = detailQueue().filter { f in !queue.contains { $0.name == f.name } && f.name != file.name }
+            if !fresh.isEmpty {
+                queue = fresh + queue
+                count += fresh.count
+                total += DetailPlan.bytes(fresh)
+            }
+            detail = .downloading(DetailProgress(file: min(finished + 1, count), files: count, done: doneBytes, total: total))
+        }
+        if !Task.isCancelled { detail = .idle }
+    }
+
+    private func networkChanged(online: Bool, unmetered: Bool) {
+        self.online = online
+        self.unmetered = unmetered
+        switch detail {
+        case .waitingForWiFi, .failed: startDetail()
+        default: break
+        }
+    }
+
+    /// After the camera settles: when the view draws at order 5 or deeper, fetch that region's order-5 pack.
+    private func scheduleFineCheck() {
+        fineCheck?.cancel()
+        fineCheck = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled, let self else { return }
+            self.checkFine()
+        }
+    }
+
+    private func checkFine() {
+        guard settings.detailDownload.downloads, let m = manifest, viewSize.x > 1 else { return }
+        let state = camera.view(size: viewSize, viewpoint: viewpoint)
+        let order = TileSelector.order(for: state, devicePixelsPerPoint: viewScale, maxOrder: m.deepestOrder)
+        let wanted = DetailPlan.fineQueue(m, verified: verified, view: state, order: order)
+            .filter { f in !fineWanted.contains { $0.name == f.name } }
+        guard !wanted.isEmpty else { return }
+        fineWanted = wanted + fineWanted
+        startDetail()
+    }
+
+    // MARK: Storage
+
     /// Bytes of tile packs on disk.
     var packBytesOnDisk: Int64 {
         guard let m = manifest else { return 0 }
-        return m.files.filter { PackStore.state(of: $0, in: Self.packDirectory) == .verified }.reduce(0) { $0 + $1.bytes }
+        return m.files.filter { verified.contains($0.name) }.reduce(0) { $0 + $1.bytes }
+    }
+
+    /// Detail (orders 3–4) and finest (order 5) region files: on the phone, in all, and their bytes.
+    func regionCounts(fine: Bool) -> (have: Int, all: Int, bytes: Int64, allBytes: Int64) {
+        guard let m = manifest else { return (0, 0, 0, 0) }
+        let files = fine ? DetailPlan.fineFiles(m) : DetailPlan.detailFiles(m)
+        let have = files.filter { verified.contains($0.name) }
+        return (have.count, files.count, DetailPlan.bytes(have), DetailPlan.bytes(files))
+    }
+
+    /// Deletes every region pack (and any part file); the whole-sky base pack stays. Stops the download first.
+    func deleteDetail() async {
+        detailTask?.cancel()
+        detailTask = nil
+        fineWanted = []
+        settings.detailDownload = .declined
+        detail = .idle
+        guard let m = manifest else { return }
+        let dir = Self.packDirectory
+        let regionFiles = m.files.filter { $0.regionOrder1Pixel != nil }
+        // Close the readers before the files go.
+        verified.subtract(regionFiles.map(\.name))
+        let refs = m.files.filter { verified.contains($0.name) }
+            .map { PackRef(url: dir.appending(path: $0.name), region: $0.regionOrder1Pixel.map(Int64.init)) }
+        await engine?.setPacks(refs, coverage: PackCoverage(manifest: m, verified: verified))
+        for f in regionFiles {
+            try? FileManager.default.removeItem(at: dir.appending(path: f.name))
+            try? FileManager.default.removeItem(at: PackStore.partURL(f, in: dir))
+        }
+        requestDraw()
+    }
+
+    func clearSurveyCache() {
+        SurveyTileFetcher.clear()
     }
 }

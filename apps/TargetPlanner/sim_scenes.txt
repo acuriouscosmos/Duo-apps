@@ -1,5 +1,9 @@
 # Sky map screenshot scenes (scripts/sim_screenshot.sh): name, seconds to wait, launch arguments.
-# The first map scene also downloads the base sky pack (about 7 MB) from the release.
+# The first map scene also downloads the base sky pack (about 7 MB) from the release. The nan and veil scenes fetch
+# the region packs under the camera (orders 3–5, about 30 MB each region) and the veil scenes order-6 survey tiles.
 south 40 -skymapScene south
-south-grids 12 -skymapScene south-grids
-nan-diag 12 -skymapScene nan-diag
+nan-diag 50 -skymapScene nan-diag
+nan-sho 15 -skymapScene nan-sho
+veil 60 -skymapScene veil
+veil-oxygen 20 -skymapScene veil-oxygen
+veil-diag 15 -skymapScene veil-diag

@@ -54,6 +54,8 @@ struct MapFrameInfo: Equatable {
     var drawn = 0
     var fallback = 0
     var loading = 0
+    /// Order-6 tiles drawn from the survey this frame.
+    var survey = 0
     var milliseconds = 0.0
 }
 
@@ -86,14 +88,28 @@ final class SkyMapEngine {
     private var meshUsed: [TileKey: UInt64] = [:]
     private var pending: Set<TileKey> = []
     private var missing: Set<TileKey> = []
+    /// Order-6 tiles that failed on the network, and when to try again.
+    private var retryAfter: [TileKey: Date] = [:]
     private var frameCounter: UInt64 = 0
 
-    /// Deepest order the open packs hold; -1 until a pack is open.
-    private(set) var maxOrder = -1
+    /// What the packs on the phone hold, by region.
+    private(set) var coverage = PackCoverage.none
     var orientation: TileOrientation = .pack
-    var curve: EmissionCurve = .nsns
+    var curve: EmissionCurve = .nsns {
+        didSet { if curve != oldValue { surveyRemap = surveyLUT.map(Self.remapTables(curve)) } }
+    }
+    /// Order 6 from the survey when zoomed in past the packs (Storage switch).
+    var surveyEnabled = true
+    /// On-demand cache cap, bytes.
+    var cacheCap: Int64 = Int64(TileCache.defaultCapMB) << 20
     /// Called when a tile arrives, so the paused view draws again.
     var onTileArrived: (() -> Void)?
+    /// Called with true when order-6 tiles fail on the network, false when one arrives again.
+    var onSurveyTrouble: ((Bool) -> Void)?
+    /// Order-6 tiles requested at once (three requests each; the session allows four connections a host).
+    static let surveyInFlight = 4
+    private let surveyLUT: SurveyLUT?
+    private var surveyRemap: [EmissionLine: [UInt8]]?
 
     static let shared: SkyMapEngine? = SkyMapEngine()
 
@@ -173,6 +189,15 @@ final class SkyMapEngine {
             starBuffer = nil
         }
         loader = TileLoader(device: MetalDevice(device: device))
+        let lut = Bundle.main.url(forResource: "sky-survey-lut", withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(SurveyLUT.self, from: $0) }
+        surveyLUT = lut
+        surveyRemap = lut.map(Self.remapTables(.nsns))
+    }
+
+    /// Survey code → pack code, per line.
+    static func remapTables(_ curve: EmissionCurve) -> (SurveyLUT) -> [EmissionLine: [UInt8]] {
+        { lut in Dictionary(uniqueKeysWithValues: EmissionLine.allCases.map { ($0, lut.remap($0, to: curve)) }) }
     }
 
     /// Approximate star colour from B−V: blue-white, white, yellow, orange.
@@ -190,12 +215,11 @@ final class SkyMapEngine {
 
     // MARK: Packs and tiles
 
-    func openPacks(_ urls: [URL]) async {
-        let deepest = await loader.open(urls)
-        textures.removeAll()
-        lastUsed.removeAll()
-        missing.removeAll()
-        maxOrder = deepest
+    /// Opens exactly these packs (readers already open stay open, so textures stay valid) and redraws.
+    func setPacks(_ refs: [PackRef], coverage: PackCoverage) async {
+        await loader.setPacks(refs)
+        self.coverage = coverage
+        missing = missing.filter { $0.order == SurveyTiles.order }
         onTileArrived?()
     }
 
@@ -206,21 +230,49 @@ final class SkyMapEngine {
         meshUsed.removeAll()
     }
 
+    private var surveyPending: Int { pending.lazy.filter { $0.order == SurveyTiles.order }.count }
+
+    /// Loads a tile: orders 0–5 from the packs, order 6 from the survey.
     private func request(_ key: TileKey) {
         guard !pending.contains(key), !missing.contains(key), textures[key] == nil else { return }
-        pending.insert(key)
-        Task { [weak self, loader] in
-            let tex = await loader.load(key)
-            guard let self else { return }
-            self.pending.remove(key)
-            if let tex {
-                self.textures[key] = tex
-                self.lastUsed[key] = self.frameCounter
-            } else {
-                self.missing.insert(key)
+        let survey = key.order == SurveyTiles.order
+        if survey {
+            guard let remap = surveyRemap, surveyPending < Self.surveyInFlight else { return }
+            if let t = retryAfter[key], t > Date() { return }
+            pending.insert(key)
+            let lines = curve.lines.compactMap(EmissionLine.init(packKey:))
+            let cap = cacheCap
+            Task { [weak self, loader] in
+                let result = await loader.loadSurvey(key, lines: lines.count == 3 ? lines : [.hydrogen, .oxygen, .sulfur],
+                                                     remap: remap, cacheCap: cap)
+                self?.arrived(key, result)
             }
-            self.onTileArrived?()
+        } else {
+            pending.insert(key)
+            Task { [weak self, loader] in
+                let result = await loader.load(key)
+                self?.arrived(key, result)
+            }
         }
+    }
+
+    private func arrived(_ key: TileKey, _ result: TileLoad) {
+        pending.remove(key)
+        switch result {
+        case .texture(let tex):
+            textures[key] = tex
+            lastUsed[key] = frameCounter
+            if key.order == SurveyTiles.order {
+                retryAfter[key] = nil
+                onSurveyTrouble?(false)
+            }
+        case .missing:
+            missing.insert(key)
+        case .failed:
+            retryAfter[key] = Date().addingTimeInterval(20)
+            onSurveyTrouble?(true)
+        }
+        onTileArrived?()
     }
 
     private func evict(keep: Set<TileKey>) {
@@ -231,6 +283,36 @@ final class SkyMapEngine {
             textures[k] = nil
             lastUsed[k] = nil
         }
+    }
+
+    /// What to draw for `key`: the survey's own tile at order 6, else the deepest pack tile on the phone for its
+    /// area, else the deepest loaded ancestor while those load. Requests what is missing, nearest first.
+    private func source(for key: TileKey, info: inout MapFrameInfo) -> (TileTexture?, TextureRect) {
+        // Order 6 from the survey, inside its footprint.
+        if key.order == SurveyTiles.order, surveyEnabled, coverage.surveyCovers(key), !missing.contains(key) {
+            if let t = textures[key] {
+                info.survey += 1
+                return (t, .whole)
+            }
+            request(key)
+        }
+        // The deepest pack order held for this area, stepping past tiles a pack lacks.
+        var o = coverage.deepestOrder(for: key)
+        while o >= 0, missing.contains(key.ancestor(at: o)) { o -= 1 }
+        if o >= 0 {
+            let src = key.ancestor(at: o)
+            if let t = textures[src] {
+                return (t, src == key ? .whole : HiPS.rect(of: key, in: src, orientation: orientation))
+            }
+            request(src)
+        }
+        if let fb = TileSelector.fallback(for: key, orientation: orientation, isLoaded: { textures[$0] != nil }) {
+            info.fallback += 1
+            return (textures[fb.tile], fb.rect)
+        }
+        // Nothing loaded above it yet: ask for its order-1 ancestor too, so the area fills fast.
+        if key.order > 1 { request(key.ancestor(at: 1)) }
+        return (nil, .whole)
     }
 
     /// The tile's 17 × 17 vertices on its true boundary: J2000 unit vectors and its own texture coordinates.
@@ -270,7 +352,8 @@ final class SkyMapEngine {
     // MARK: Drawing
 
     struct Layers {
-        var emission = true
+        var lines: Set<EmissionLine> = [.hydrogen, .oxygen]
+        var brightness = EmissionDisplay.defaultBrightness
         var stars = true
         var ground = true
         var meridian = true
@@ -299,32 +382,22 @@ final class SkyMapEngine {
         var frame = FrameUniforms(right: f4(m.r0), up: f4(m.r1), forward: f4(m.r2),
                                   scale: SIMD4(Float(2 * k / size.x), Float(2 * k / size.y), Float(scale), 0))
 
-        if layers.emission, maxOrder >= 0 {
+        let packDeepest = coverage.deepestAnywhere
+        if !layers.lines.isEmpty, packDeepest >= 0 {
+            let maxOrder = surveyEnabled && surveyRemap != nil ? SurveyTiles.order : packDeepest
             let order = TileSelector.order(for: state, devicePixelsPerPoint: scale, maxOrder: maxOrder,
-                                           minOrder: min(TileSelector.minimumOrder, maxOrder))
+                                           minOrder: min(TileSelector.minimumOrder, packDeepest))
             let keys = TileSelector.visible(state, order: order)
             info.order = order
             info.tiles = keys
-            var emission = emissionUniforms()
+            var emission = emissionUniforms(layers)
             enc.setRenderPipelineState(tilePipeline)
             enc.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
             enc.setFragmentBytes(&emission, length: MemoryLayout<EmissionUniforms>.stride, index: 0)
             enc.setFragmentSamplerState(sampler, index: 0)
             var used = Set<TileKey>()
             for key in keys {
-                var tex = textures[key]
-                var rect = TextureRect.whole
-                if tex == nil {
-                    request(key)
-                    if let fb = TileSelector.fallback(for: key, orientation: orientation, isLoaded: { textures[$0] != nil }) {
-                        tex = textures[fb.tile]
-                        rect = fb.rect
-                        info.fallback += 1
-                    } else {
-                        // Nothing loaded above it yet: ask for its order-1 ancestor too, so the area fills fast.
-                        if key.order > 1 { request(key.ancestor(at: 1)) }
-                    }
-                }
+                let (tex, rect) = source(for: key, info: &info)
                 guard let tex, let mesh = mesh(key) else { continue }
                 used.insert(tex.key)
                 lastUsed[tex.key] = frameCounter
@@ -389,31 +462,25 @@ final class SkyMapEngine {
         return horizonBuffer
     }
 
-    /// Curve from the manifest, display stretch and the HOO palette (Phase C adds line switches and Brightness).
-    private func emissionUniforms() -> EmissionUniforms {
+    /// Curve from the manifest, the Brightness stretch and the palette for the lines that are on.
+    private func emissionUniforms(_ layers: Layers) -> EmissionUniforms {
         let lines: [EmissionLine] = [.hydrogen, .oxygen, .sulfur]
         // Slices follow the manifest's line order; uniforms are indexed by slice.
         let order = curve.lines.compactMap(EmissionLine.init(packKey:))
         let bySlice = order.count == 3 ? order : lines
+        let stretch = Dictionary(uniqueKeysWithValues: lines.map { ($0, EmissionDisplay.stretch($0, brightness: layers.brightness)) })
+        let palette = EmissionDisplay.palette(layers.lines)
         func slice(_ f: (EmissionLine) -> Double) -> SIMD4<Float> {
             SIMD4(Float(f(bySlice[0])), Float(f(bySlice[1])), Float(f(bySlice[2])), 0)
         }
-        let stretch = Self.stretch
         func colour(_ i: Int) -> SIMD4<Float> {
-            let c = Self.hoo[bySlice[i]] ?? .zero
-            return SIMD4(c.x, c.y, c.z, c == .zero ? 0 : 1)
+            guard let c = palette[bySlice[i]] else { return .zero }
+            return SIMD4(Float(c.x), Float(c.y), Float(c.z), 1)
         }
         return EmissionUniforms(knee: slice { curve.knee($0) }, asinhTop: slice { curve.scale($0) },
                                 baseSpan: SIMD4(Float(curve.base), Float(curve.span), 0, 0),
-                                black: slice { stretch[$0]?.black ?? 0 }, white: slice { stretch[$0]?.white ?? 100 },
-                                soft: slice { stretch[$0]?.soft ?? 3 },
+                                black: slice { stretch[$0]!.black }, white: slice { stretch[$0]!.white },
+                                soft: slice { stretch[$0]!.soft },
                                 colour0: colour(0), colour1: colour(1), colour2: colour(2))
     }
-
-    /// Display stretch per line in rayleighs (tuned on the base pack: Cygnus and Orion).
-    static let stretch: [EmissionLine: (black: Double, white: Double, soft: Double)] = [
-        .hydrogen: (2, 800, 8), .oxygen: (0.5, 80, 3), .sulfur: (0.5, 80, 3),
-    ]
-    /// HOO: hydrogen-alpha red, oxygen green and blue; sulfur off.
-    static let hoo: [EmissionLine: SIMD3<Float>] = [.hydrogen: SIMD3(1, 0, 0), .oxygen: SIMD3(0, 1, 1)]
 }

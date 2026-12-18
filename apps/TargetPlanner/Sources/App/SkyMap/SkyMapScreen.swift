@@ -136,7 +136,10 @@ struct MapControls: View {
             }
             Spacer(minLength: 0)
             HStack(alignment: .bottom) {
-                PackStatusBadge(map: map)
+                VStack(alignment: .leading, spacing: 8) {
+                    DetailOfferCard(map: map)
+                    PackStatusBadge(map: map)
+                }
                 Spacer(minLength: 0)
                 Button {
                     showPanel.toggle()
@@ -168,20 +171,40 @@ struct PackStatusBadge: View {
     let map: SkyMapModel
 
     var body: some View {
-        switch map.packStatus {
-        case .idle, .ready:
-            EmptyView()
-        case .downloading(let done, let total):
-            badge("Downloading the sky \(Int(Double(done) / Double(max(total, 1)) * 100))%", systemImage: "arrow.down.circle")
-        case .failed(let message):
-            Button {
-                Task { await map.retry() }
-            } label: {
-                badge("Sky download failed. Tap to retry. \(message)", systemImage: "exclamationmark.triangle")
+        VStack(alignment: .leading, spacing: 6) {
+            switch map.packStatus {
+            case .idle, .ready:
+                EmptyView()
+            case .downloading(let done, let total):
+                badge("Downloading the sky \(Int(Double(done) / Double(max(total, 1)) * 100))%", systemImage: "arrow.down.circle")
+            case .failed(let message):
+                Button {
+                    Task { await map.retry() }
+                } label: {
+                    badge("Sky download failed. Tap to retry. \(message)", systemImage: "exclamationmark.triangle")
+                }
+                .buttonStyle(.plain)
+            case .unavailable(let message):
+                badge(message, systemImage: "exclamationmark.triangle")
             }
-            .buttonStyle(.plain)
-        case .unavailable(let message):
-            badge(message, systemImage: "exclamationmark.triangle")
+            switch map.detail {
+            case .idle:
+                EmptyView()
+            case .downloading(let p):
+                badge("Sky detail \(Int(p.fraction * 100))% · file \(p.file) of \(p.files)", systemImage: "arrow.down.circle")
+            case .waitingForWiFi:
+                badge("Sky detail waits for Wi-Fi (Storage can allow cellular)", systemImage: "wifi")
+            case .failed(let message):
+                Button {
+                    map.startDetail()
+                } label: {
+                    badge("Sky detail download stopped. Tap to retry. \(message)", systemImage: "exclamationmark.triangle")
+                }
+                .buttonStyle(.plain)
+            }
+            if map.surveyTrouble {
+                badge("Finest detail needs a connection; showing the packs.", systemImage: "wifi.slash")
+            }
         }
     }
 
@@ -195,7 +218,37 @@ struct PackStatusBadge: View {
     }
 }
 
-/// Layers and status. Phase C adds the line switches, palette and Brightness; Phase D the targets picker.
+/// Offered once the whole sky is in: the detail download with its real size.
+struct DetailOfferCard: View {
+    @Bindable var map: SkyMapModel
+
+    var body: some View {
+        if map.packStatus == .ready, map.settings.detailDownload == .notAsked, map.manifest != nil {
+            let detail = map.regionCounts(fine: false)
+            let fine = map.regionCounts(fine: true)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Sky detail").font(.headline)
+                Text("Download the survey area down to 26″ a pixel: \(mb(detail.allBytes - detail.bytes)), on Wi-Fi. The finest detail (13″, about \(mb(fine.allBytes / Int64(max(fine.all, 1)))) a region) then downloads where you zoom in.")
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button("Download") { map.settings.detailDownload = .accepted }
+                        .buttonStyle(.borderedProminent)
+                    Button("Not now") { map.settings.detailDownload = .declined }
+                        .buttonStyle(.bordered)
+                }
+                .font(.callout)
+            }
+            .padding(12)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .frame(maxWidth: 340, alignment: .leading)
+        }
+    }
+
+    private func mb(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+}
+
+/// Layers and status: view, line switches and Brightness, lines, tiles and storage. Phase D adds the targets picker.
 struct MapPanel: View {
     @Bindable var map: SkyMapModel
     @Binding var showPanel: Bool
@@ -214,8 +267,26 @@ struct MapPanel: View {
                 Text(map.camera.mode == .horizon ? "Zenith up, as you see the sky from your site."
                                                  : "North up and east left, as in the ASIAIR atlas.")
             }
+            Section {
+                Toggle("Hydrogen-alpha", isOn: $map.settings.showHydrogen)
+                Toggle("Oxygen III", isOn: $map.settings.showOxygen)
+                Toggle("Sulfur II", isOn: $map.settings.showSulfur)
+                VStack(alignment: .leading) {
+                    Text("Brightness")
+                    Slider(value: $map.settings.brightness, in: 0...1) {
+                        Text("Brightness")
+                    } minimumValueLabel: {
+                        Image(systemName: "sun.min")
+                    } maximumValueLabel: {
+                        Image(systemName: "sun.max")
+                    }
+                }
+            } header: {
+                Text("Emission lines")
+            } footer: {
+                Text(EmissionDisplay.paletteDescription(map.settings.lines))
+            }
             Section("Layers") {
-                Toggle("Emission (hydrogen-alpha red, oxygen green and blue)", isOn: $map.settings.showEmission)
                 Toggle("Stars (to magnitude 9)", isOn: $map.settings.showStars)
             }
             Section {
@@ -233,10 +304,11 @@ struct MapPanel: View {
                 LabeledContent("On this phone", value: ByteCountFormatter.string(fromByteCount: map.packBytesOnDisk,
                                                                                     countStyle: .file))
                 if let m = map.manifest { LabeledContent("Survey", value: m.survey) }
+                NavigationLink("Storage") { SkyStorageView(map: map) }
             } header: {
                 Text("Sky tiles")
             } footer: {
-                Text("The whole sky downloads once on first open. Detail packs come in a later update.")
+                Text("The whole sky downloads once on first open. Detail downloads by region; Storage has the sizes.")
             }
             Section("Diagnostics") {
                 Toggle("Map alignment", isOn: $map.settings.alignmentDiagnostics)

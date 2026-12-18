@@ -8,8 +8,8 @@ dated NOTES.md entry and an update here.
 
 ## Where things stand
 - Merged: PRs 8 and 9 (sky Phase 0/1, audit 0–2), PR 10 (audit 3–4, build 135.1).
-- Merged: PR 11 (Phase A, tile data; release published).
-- Phase B (map foundation) is its own PR. See its section. Phases C to G follow, one PR each.
+- Merged: PR 11 (Phase A, tile data; release published), PR 12 (Phase B, map foundation + horizon mode).
+- PR 13: north-facing start view. PR 14: Phase C (detail and layers), built on 13. Next: Phase D.
 
 ## Decisions in force (don't re-ask)
 - Jake, 2026-12-17 (framework "Answers"): (1) publish the re-tiled NSNS packs as a public GitHub release on Duo-apps
@@ -59,7 +59,7 @@ Workflow `sky-tiles.yml` (by hand; also runs the probe on a push of its own file
   points), `tiles.json` (tile, x/y, FITS and pack row/col), `tangent.json` (astropy TAN, matches Mosaic.deproject to
   1e-10°; frame corners at declination 0/60/85/−30), `frames.json` (galactic, precession to date).
 
-## Phase B — map foundation (this PR)
+## Phase B — map foundation (PR 12, merged)
 What exists now (details and decisions in NOTES.md, "Sky map Phase B"):
 - PlannerCore `Sky/`: `SkyFrames` (unit vectors, `SkyMatrix`, galactic, precession and horizon matrices),
   `TangentPlane` (Mosaic.deproject now calls it), `HEALPix` (nested; continuous face position → vector, pixel of a
@@ -86,19 +86,34 @@ What exists now (details and decisions in NOTES.md, "Sky map Phase B"):
   `MapLabelsCanvas` writes North/East/South/West. Readout: azimuth, altitude, J2000 centre, field and map time.
 - Screenshot scenes: `-skymapScene whole | nan | nan-diag | orion | south | south-grids | east`;
   `apps/TargetPlanner/sim_scenes.txt`.
-- Display stretch (rayleighs, black/white/soft): hydrogen-alpha 2/800/8, oxygen and sulfur 0.5/80/3, tuned on the
-  base pack in Cygnus and Orion. Phase C replaces the fixed values with the Brightness slider.
+- Display stretch (rayleighs, black/white/soft) at mid Brightness: hydrogen-alpha 2/800/8, oxygen and sulfur 0.5/80/3, tuned on the
+  base pack in Cygnus and Orion. Now `EmissionDisplay.base`; Phase C scales them with Brightness.
 
-## Phase C — detail and layers (next)
-Framework "Phases" row C. Start from: `PackStore.install` (already resumes and verifies one file; add the region
-card, progress across files, nearest-first order and the Storage screen), `SkyMapModel.loadPacks` (opens every
-verified file; the engine's `maxOrder` follows), `TileSelector` + `PackManifest.covers` (pass `covers` as the
-`covered` filter once orders 3+ draw, so tiles outside the survey are not requested), `EmissionCurve` (add the survey
-lookup tables from `tools/skymap/out/lut.json` for order 6), `SkyMapEngine.emissionUniforms` (line switches and
-Brightness replace `stretch` and `hoo`). On-demand order 6 needs a cache folder (Library/Caches/SkyTiles/) and the
-host rules in the framework. Tune `TileSelector.pixelRule` on the Duo.
+## Phase C — detail and layers (PR 14)
+What exists now (details in NOTES.md, "Sky map Phase C"):
+- PlannerCore `Sky/SkyDetail.swift`: `PackCoverage` (deepest pack order on the phone per order-1 region; survey
+  footprint at order 3), `DetailPlan` (detail = first-download region files, orders 3–4; fine = order-5 files; queue
+  with the region under the view first, then by distance; `fineQueue` for a view at order ≥ 5), `DetailProgress`,
+  `TileCache.victims` (oldest used first under a cap). `Sky/SurveyTiles.swift`: order-6 URLs (GAVO, simg.de),
+  `SurveyLUT` (bundled `Resources/Sky/sky-survey-lut.json`, from Phase A's lut.json "rayleigh") remapping survey
+  codes onto the pack curve, `EmissionDisplay` (palette per set of lines, Brightness → stretch).
+- `SkyMapSettings` gains line switches, brightness, `detailDownload` (notAsked / accepted / everything / declined),
+  `cellularPacks`, `surveyDetail`, `cacheCapMB` (fixture `saved/skymap-c.json`; Phase B's `showEmission` is read only).
+- App: `TileLoader` keeps readers per region and fetches order 6 (three PNGs, remapped, one slice each);
+  `SkyMapEngine.source(for:)` draws survey tile → deepest pack tile for the area → any loaded parent; at most 4
+  order-6 tiles in flight, failures retry after 20 s. `SkyMapModel` runs the detail queue (NWPathMonitor: Wi-Fi unless
+  cellular is allowed; zooming to order 5 queues that region's order-5 file at the front). `DetailOfferCard`,
+  `PackStatusBadge` (detail progress, Wi-Fi wait, survey trouble), `SkyStorageView` (Settings, About, and Layers).
+- Scenes: `nan-diag`, `nan-sho` (region packs), `veil`, `veil-oxygen`, `veil-diag` (order 6). Scenes fetch only the packs of the
+  region under the camera.
+- Left to tune on the Duo: `TileSelector.pixelRule` (1.5) and the Brightness range.
 
-## Phases D to G
+## Phase D — targets on the map (next)
+Framework "Phases" row D and the audit's gate (outlines line up with nebulae). Start from `MapOverlay`/`MapHitTest`
+(not yet written), `SkyMapScreen` (panel and the hinge split already work), `MapLabelsCanvas` (labels drawn in the
+same pass as the map).
+
+## Phases E to G
 See the framework's "Phases" table. Phase G already has horizon mode, the horizon profile, the meridian and the map
 time rule (above); left for G: the altitude 30° line, the time scrubber across tonight and the Moon. Notes: Phase D carries the audit's gate (outlines line up with nebulae); Phase F
 absorbs audit B17 (true mosaic frames); Dobashi joins E only if a source is reachable from CI.

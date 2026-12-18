@@ -76,8 +76,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   **Full history and technical notes: `apps/TargetPlanner/NOTES.md`** (read the relevant entry before touching a
   feature). Sky map handoff, one section per phase: `apps/TargetPlanner/SKYMAP.md`.
   Current state (2026-12-18): spec phases, sky map Phase 0/1, audit packages 0–4 and sky map Phase A (tile data,
-  packs on release `skytiles-nsns-dr0.2-v1`) merged (PRs 2–11). Sky map Phase B (map foundation: PlannerCore `Sky/`,
-  Metal map, Map tab, base pack download) on its own PR; next: phases C–E, then audit packages 5–8, then F, G.
+  packs on release `skytiles-nsns-dr0.2-v1`) and Phase B (map foundation, horizon mode) merged (PRs 2–12). Phase C
+  (detail packs, order 6 from the survey, line switches, Brightness) on PR 14; next: phases D–E, then audit packages
+  5–8, then F, G.
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure → build → review table).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
