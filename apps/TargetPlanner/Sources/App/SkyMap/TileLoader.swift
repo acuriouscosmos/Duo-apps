@@ -21,36 +21,127 @@ nonisolated struct MetalDevice: @unchecked Sendable {
     let device: MTLDevice
 }
 
-/// Reads, decodes and uploads tiles off the main actor: pack → ImageIO → texture. Owns the pack readers.
+/// One pack file to open: its path and, for a region pack, its order-1 pixel.
+nonisolated struct PackRef: Sendable, Equatable {
+    let url: URL
+    let region: Int64?
+}
+
+/// What a tile request came to.
+nonisolated enum TileLoad: Sendable {
+    case texture(TileTexture)
+    /// No data for this tile (not in the pack, or not on the survey): remembered.
+    case missing
+    /// Network trouble (order 6 only): try again later.
+    case failed
+}
+
+/// Reads, decodes and uploads tiles off the main actor: pack or survey → ImageIO → texture. Owns the pack readers.
 actor TileLoader {
     private let device: MetalDevice
-    private var readers: [(orders: Set<Int>, reader: TilePackReader)] = []
+    private var base: [(orders: Set<Int>, url: URL, reader: TilePackReader)] = []
+    private var regions: [Int64: [(orders: Set<Int>, url: URL, reader: TilePackReader)]] = [:]
+    private let fetcher = SurveyTileFetcher()
+    private var cacheWrites: Int64 = 0
 
     init(device: MetalDevice) {
         self.device = device
     }
 
-    /// Opens verified pack files; returns the deepest order they hold.
-    func open(_ urls: [URL]) -> Int {
-        readers = urls.compactMap { url in
-            guard let r = try? TilePackReader(url: url) else { return nil }
-            return (Set(r.orders()), r)
+    /// Makes the open packs exactly `refs`: keeps readers already open, opens new ones, closes the rest.
+    func setPacks(_ refs: [PackRef]) {
+        let wanted = Set(refs.map(\.url))
+        base.removeAll { !wanted.contains($0.url) }
+        for r in regions.keys { regions[r]?.removeAll { !wanted.contains($0.url) } }
+        let open = Set(base.map(\.url) + regions.values.flatMap { $0.map(\.url) })
+        for ref in refs where !open.contains(ref.url) {
+            guard let reader = try? TilePackReader(url: ref.url) else { continue }
+            let entry = (orders: Set(reader.orders()), url: ref.url, reader: reader)
+            if let r = ref.region { regions[r, default: []].append(entry) } else { base.append(entry) }
         }
-        return readers.flatMap(\.orders).max() ?? -1
     }
 
-    func load(_ key: TileKey) -> TileTexture? {
-        guard let entry = readers.first(where: { $0.orders.contains(key.order) }),
-              let data = entry.reader.tile(order: key.order, pixel: key.pixel) else { return nil }
-        return Self.texture(from: data, key: key, device: device.device)
+    /// A pack tile (orders 0–5).
+    func load(_ key: TileKey) -> TileLoad {
+        let candidates = key.order < 3 ? base : (regions[key.ancestor(at: 1).pixel] ?? [])
+        guard let entry = candidates.first(where: { $0.orders.contains(key.order) }),
+              let data = entry.reader.tile(order: key.order, pixel: key.pixel),
+              let tex = Self.texture(from: data, key: key, device: device.device) else { return .missing }
+        return .texture(tex)
     }
 
-    /// Decodes a stacked 512 × 1536 greyscale tile straight into the three slices of a texture array.
-    nonisolated static func texture(from data: Data, key: TileKey, device: MTLDevice) -> TileTexture? {
+    /// An order-6 tile from the survey: three 8-bit PNGs (one per line) through the lookup tables onto the pack
+    /// curve, one slice each in `lines` order. A line the survey lacks stays "no data".
+    func loadSurvey(_ key: TileKey, lines: [EmissionLine], remap: [EmissionLine: [UInt8]], cacheCap: Int64) async -> TileLoad {
+        let f = fetcher, pixel = key.pixel
+        async let a = f.fetch(lines[0], pixel: pixel)
+        async let b = f.fetch(lines[1], pixel: pixel)
+        async let c = f.fetch(lines[2], pixel: pixel)
+        let results = await [a, b, c]
+        if results.contains(where: { if case .failed = $0 { true } else { false } }) { return .failed }
         let w = HiPS.tileWidth
+        var planes: [[UInt8]] = []
+        var any = false
+        for (i, r) in results.enumerated() {
+            guard case .data(let data) = r, let grey = Self.grey(data, width: w, height: w),
+                  let table = remap[lines[i]] else {
+                planes.append([UInt8](repeating: 0, count: w * w))
+                continue
+            }
+            any = true
+            planes.append(grey.map { table[Int($0)] })
+            cacheWrites += Int64(data.count)
+        }
+        guard any, let tex = Self.texture(planes: planes, key: key, device: device.device) else { return .missing }
+        // Trim the cache now and then (every 20 MB fetched).
+        if cacheWrites > 20 << 20 {
+            cacheWrites = 0
+            SurveyTileFetcher.trim(cap: cacheCap)
+        }
+        return .texture(tex)
+    }
+
+    /// 8-bit grey bytes of an image, row by row (raw when ImageIO gives grey; else drawn in grey).
+    nonisolated static func grey(_ data: Data, width w: Int, height h: Int) -> [UInt8]? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
-              img.width == w, img.height == 3 * w else { return nil }
+              img.width == w, img.height == h else { return nil }
+        if img.bitsPerComponent == 8, img.bitsPerPixel == 8, img.colorSpace?.model == .monochrome,
+           let cf = img.dataProvider?.data, let p = CFDataGetBytePtr(cf) {
+            let row = img.bytesPerRow
+            var out = [UInt8](repeating: 0, count: w * h)
+            out.withUnsafeMutableBufferPointer { dst in
+                for y in 0..<h { (dst.baseAddress! + y * w).update(from: p + y * row, count: w) }
+            }
+            return out
+        }
+        var buf = [UInt8](repeating: 0, count: w * h)
+        let space = img.colorSpace?.model == .monochrome ? img.colorSpace! : CGColorSpaceCreateDeviceGray()
+        let drawn: Bool = buf.withUnsafeMutableBytes { raw in
+            guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: space, bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        return drawn ? buf : nil
+    }
+
+    /// A three-slice r8 texture array from three 512 × 512 planes.
+    nonisolated static func texture(planes: [[UInt8]], key: TileKey, device: MTLDevice) -> TileTexture? {
+        let w = HiPS.tileWidth
+        guard planes.count == 3, let tex = makeArray(device) else { return nil }
+        let region = MTLRegionMake2D(0, 0, w, w)
+        for (slice, plane) in planes.enumerated() {
+            plane.withUnsafeBytes { raw in
+                tex.replace(region: region, mipmapLevel: 0, slice: slice, withBytes: raw.baseAddress!,
+                            bytesPerRow: w, bytesPerImage: w * w)
+            }
+        }
+        return TileTexture(key: key, texture: tex)
+    }
+
+    nonisolated static func makeArray(_ device: MTLDevice) -> MTLTexture? {
+        let w = HiPS.tileWidth
         let desc = MTLTextureDescriptor()
         desc.textureType = .type2DArray
         desc.pixelFormat = .r8Unorm
@@ -59,7 +150,16 @@ actor TileLoader {
         desc.arrayLength = 3
         desc.usage = .shaderRead
         desc.storageMode = .shared
-        guard let tex = device.makeTexture(descriptor: desc) else { return nil }
+        return device.makeTexture(descriptor: desc)
+    }
+
+    /// Decodes a stacked 512 × 1536 greyscale tile straight into the three slices of a texture array.
+    nonisolated static func texture(from data: Data, key: TileKey, device: MTLDevice) -> TileTexture? {
+        let w = HiPS.tileWidth
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
+              img.width == w, img.height == 3 * w else { return nil }
+        guard let tex = makeArray(device) else { return nil }
         let region = MTLRegionMake2D(0, 0, w, w)
 
         // Raw bytes when ImageIO hands back 8-bit grey (the measured case: exact to one code); otherwise draw

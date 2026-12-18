@@ -61,6 +61,7 @@ struct SettingsView: View {
                 }
 
                 Section("About") {
+                    NavigationLink("Sky map storage") { SkyStorageView(map: model.skyMap) }
                     NavigationLink("Sky map credits") { SkyCreditsView() }
                 }
             }
