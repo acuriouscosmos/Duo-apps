@@ -29,6 +29,8 @@ struct SkyMapView: UIViewRepresentable {
         // Reading these registers the view for their changes; any change draws again.
         _ = map.settings
         _ = map.packStatus
+        _ = map.viewpoint
+        _ = map.horizon
         view.setNeedsDisplay()
     }
 
@@ -104,14 +106,14 @@ struct SkyMapView: UIViewRepresentable {
             switch g.state {
             case .began:
                 stopMomentum()
-                panGrab = map.camera.view(size: size).sky(at: p)
+                panGrab = map.camera.view(size: size, viewpoint: map.viewpoint).sky(at: p)
             case .changed:
                 guard !pinching else { panGrab = nil; return }
                 guard let grab = panGrab else {
-                    panGrab = map.camera.view(size: size).sky(at: p)
+                    panGrab = map.camera.view(size: size, viewpoint: map.viewpoint).sky(at: p)
                     return
                 }
-                map.camera = map.camera.panned(keeping: grab, at: p, size: size)
+                map.camera = map.camera.panned(keeping: grab, at: p, size: size, viewpoint: map.viewpoint)
             case .ended:
                 panGrab = nil
                 let v = g.velocity(in: view)
@@ -127,11 +129,11 @@ struct SkyMapView: UIViewRepresentable {
             case .began:
                 stopMomentum()
                 pinching = true
-                pinchStart = (map.camera, map.camera.view(size: size).sky(at: mid))
+                pinchStart = (map.camera, map.camera.view(size: size, viewpoint: map.viewpoint).sky(at: mid))
             case .changed:
                 guard let s = pinchStart, g.numberOfTouches >= 2 else { return }
                 map.camera = SkyCamera.pinched(from: s.camera, grabbed: s.grab, scale: Double(g.scale), midpoint: mid,
-                                               size: size)
+                                               size: size, viewpoint: map.viewpoint)
             default:
                 pinching = false
                 pinchStart = nil
@@ -140,12 +142,12 @@ struct SkyMapView: UIViewRepresentable {
 
         @objc func onDoubleTap(_ g: UITapGestureRecognizer) {
             stopMomentum()
-            map.camera = map.camera.zoomed(by: 2, about: point(g), size: size)
+            map.camera = map.camera.zoomed(by: 2, about: point(g), size: size, viewpoint: map.viewpoint)
         }
 
         @objc func onTwoFingerTap(_ g: UITapGestureRecognizer) {
             stopMomentum()
-            map.camera = map.camera.zoomed(by: 0.5, about: point(g), size: size)
+            map.camera = map.camera.zoomed(by: 0.5, about: point(g), size: size, viewpoint: map.viewpoint)
         }
 
         // MARK: Flick
@@ -172,8 +174,8 @@ struct SkyMapView: UIViewRepresentable {
             velocity *= exp(-4.5 * dt)
             guard (velocity * velocity).sum().squareRoot() > 20 else { stopMomentum(); return }
             let c = size / 2
-            let grab = map.camera.view(size: size).sky(at: c)
-            map.camera = map.camera.panned(keeping: grab, at: c + velocity * dt, size: size)
+            let grab = map.camera.view(size: size, viewpoint: map.viewpoint).sky(at: c)
+            map.camera = map.camera.panned(keeping: grab, at: c + velocity * dt, size: size, viewpoint: map.viewpoint)
         }
 
         // MARK: MTKViewDelegate
@@ -184,8 +186,12 @@ struct SkyMapView: UIViewRepresentable {
 
         func draw(in view: MTKView) {
             guard let engine = map.engine else { return }
-            let layers = SkyMapEngine.Layers(emission: map.settings.showEmission, stars: map.settings.showStars)
-            let info = engine.draw(in: view, camera: map.camera, layers: layers)
+            let s = map.settings
+            let layers = SkyMapEngine.Layers(emission: s.showEmission, stars: s.showStars, ground: s.showGround,
+                                             meridian: s.showMeridian, altAzGrid: s.showAltAzGrid,
+                                             equatorialGrid: s.showEquatorialGrid)
+            let info = engine.draw(in: view, camera: map.camera, viewpoint: map.viewpoint, horizon: map.horizon,
+                                   layers: layers)
             if map.settings.alignmentDiagnostics, info != map.frameInfo { map.frameInfo = info }
         }
     }

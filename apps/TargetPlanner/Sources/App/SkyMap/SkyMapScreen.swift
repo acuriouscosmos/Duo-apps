@@ -33,6 +33,12 @@ struct SkyMapScreen: View {
                 SkyMapView(map: map)
                     .frame(width: mapFrame.width, height: mapFrame.height)
                     .offset(x: mapFrame.minX, y: mapFrame.minY)
+                if map.settings.showGround {
+                    MapLabelsCanvas(map: map)
+                        .frame(width: mapFrame.width, height: mapFrame.height)
+                        .offset(x: mapFrame.minX, y: mapFrame.minY)
+                        .allowsHitTesting(false)
+                }
                 if map.settings.alignmentDiagnostics {
                     MapDiagnosticsCanvas(map: map)
                         .frame(width: mapFrame.width, height: mapFrame.height)
@@ -62,9 +68,23 @@ struct SkyMapScreen: View {
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.4)))
         }
         .task { await map.start() }
+        .task {
+            // Map time and site: now at night, otherwise the middle of tonight's dark window.
+            while !Task.isCancelled {
+                refreshViewpoint()
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
+        .onAppear { refreshViewpoint() }
+        .onChange(of: model.settings.site) { refreshViewpoint() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             map.engine?.memoryWarning()
         }
+    }
+
+    private func refreshViewpoint() {
+        model.skyMap.refreshViewpoint(observer: model.site, horizon: model.settings.site.horizon, night: model.night,
+                                      timeZone: model.timeZone)
     }
 
     private func controlInsets(full: CGSize, insets: EdgeInsets, split: Bool, landscape: Bool,
@@ -89,7 +109,7 @@ struct MapControls: View {
         VStack(alignment: .leading) {
             HStack(alignment: .top) {
                 Button {
-                    let c = map.camera
+                    let c = centre
                     UIPasteboard.general.string = "\(CoordinateFormat.ra(c.ra)) \(CoordinateFormat.dec(c.dec))"
                     copied = true
                     Task {
@@ -98,9 +118,12 @@ struct MapControls: View {
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Right ascension \(CoordinateFormat.ra(map.camera.ra))")
-                        Text("Declination \(CoordinateFormat.dec(map.camera.dec))")
-                        Text(copied ? "Copied (J2000)" : "Field \(fieldText) · J2000")
+                        if map.camera.mode == .horizon {
+                            Text("Azimuth \(Int(map.camera.longitude.rounded()) % 360)° \(Compass.point(azimuth: map.camera.longitude)) · Altitude \(Int(map.camera.latitude.rounded()))°")
+                        }
+                        Text("Right ascension \(CoordinateFormat.ra(centre.ra))")
+                        Text("Declination \(CoordinateFormat.dec(centre.dec))")
+                        Text(copied ? "Copied (J2000)" : "Field \(fieldText) · J2000 · \(timeText)")
                             .foregroundStyle(.secondary)
                     }
                     .font(.caption.monospacedDigit())
@@ -125,6 +148,14 @@ struct MapControls: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    /// J2000 right ascension and declination of the centre (copied for the ASIAIR).
+    private var centre: Equatorial { SkyFrames.equatorial(map.camera.centre(map.viewpoint)) }
+
+    private var timeText: String {
+        let t = map.viewpoint.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: map.timeZone))
+        return map.timeIsNow ? "Sky now" : "Sky at \(t) tonight"
     }
 
     private var fieldText: String {
@@ -171,9 +202,31 @@ struct MapPanel: View {
 
     var body: some View {
         List {
+            Section {
+                Picker("View", selection: Binding(get: { map.camera.mode }, set: { map.setMode($0) })) {
+                    Text("Horizon").tag(SkyMapMode.horizon)
+                    Text("Equatorial").tag(SkyMapMode.equatorial)
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("View")
+            } footer: {
+                Text(map.camera.mode == .horizon ? "Zenith up, as you see the sky from your site."
+                                                 : "North up and east left, as in the ASIAIR atlas.")
+            }
             Section("Layers") {
                 Toggle("Emission (hydrogen-alpha red, oxygen green and blue)", isOn: $map.settings.showEmission)
                 Toggle("Stars (to magnitude 9)", isOn: $map.settings.showStars)
+            }
+            Section {
+                Toggle("Ground, horizon and compass points", isOn: $map.settings.showGround)
+                Toggle("Meridian", isOn: $map.settings.showMeridian)
+                Toggle("Altitude and azimuth grid", isOn: $map.settings.showAltAzGrid)
+                Toggle("Equatorial grid (J2000)", isOn: $map.settings.showEquatorialGrid)
+            } header: {
+                Text("Lines")
+            } footer: {
+                Text("The shaded band above the ground is your horizon from Settings, Site. The time is now at night; in the day the map shows the middle of tonight's dark hours.")
             }
             Section {
                 LabeledContent("Status", value: statusText)

@@ -10,9 +10,10 @@ struct MapDiagnosticsCanvas: View {
     var body: some View {
         let info = map.frameInfo
         let camera = map.camera
+        let viewpoint = map.viewpoint
         Canvas { ctx, size in
             let s = SIMD2(Double(size.width), Double(size.height))
-            let view = camera.clamped(size: s).view(size: s)
+            let view = camera.clamped(size: s).view(size: s, viewpoint: viewpoint)
             for key in info.tiles.prefix(200) {
                 let ring = HEALPix.boundary(pixel: key.pixel, order: key.order, steps: 8)
                 var path = Path()
@@ -38,6 +39,28 @@ struct MapDiagnosticsCanvas: View {
                 .foregroundStyle(.yellow)
                 .padding(.top, 110)
                 .padding(.leading, 12)
+        }
+    }
+}
+
+/// Compass points on the horizon (North, East, South, West), drawn just above the horizon line.
+struct MapLabelsCanvas: View {
+    let map: SkyMapModel
+
+    var body: some View {
+        let camera = map.camera
+        let viewpoint = map.viewpoint
+        Canvas { ctx, size in
+            let s = SIMD2(Double(size.width), Double(size.height))
+            let view = camera.clamped(size: s).view(size: s, viewpoint: viewpoint)
+            for c in Compass.cardinals {
+                let v = viewpoint.vector(azimuth: c.azimuth, altitude: 0)
+                // Only the half of the sky in front of the viewer (the far side maps to huge distances).
+                guard view.matrix.r2.dot(v) > -0.2, let p = view.screen(of: v),
+                      p.x > -60, p.y > -30, p.x < s.x + 60, p.y < s.y + 30 else { continue }
+                let label = Text(c.name).font(.headline).foregroundStyle(Color(red: 0.6, green: 1, blue: 0.6))
+                ctx.draw(label, at: CGPoint(x: p.x, y: p.y - 4), anchor: .bottom)
+            }
         }
     }
 }

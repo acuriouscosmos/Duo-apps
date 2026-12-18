@@ -31,6 +31,17 @@ final class SkyMapModel {
             requestDraw()
         }
     }
+    /// Site and map time for the horizon mode, the ground and the meridian (refreshed by the screen every minute).
+    private(set) var viewpoint = SkyViewpoint(observer: Site.home.observer, date: .now) {
+        didSet { if viewpoint != oldValue { requestDraw() } }
+    }
+    /// Your horizon (Settings, Site), shaded and drawn on the map.
+    private(set) var horizon: HorizonProfile = Site.home.horizon {
+        didSet { if horizon != oldValue { requestDraw() } }
+    }
+    /// True while the map time is now; false when it is the middle of tonight's dark window (daytime).
+    private(set) var timeIsNow = true
+    private(set) var timeZone = TimeZone.current
     private(set) var packStatus: PackStatus = .idle
     private(set) var manifest: PackManifest?
     /// The last frame, published only while the alignment diagnostic is on.
@@ -67,11 +78,38 @@ final class SkyMapModel {
         }
     }
 
+    /// The framework's map time (now at night, otherwise the middle of tonight's dark window) for the site.
+    func refreshViewpoint(observer: Observer, horizon: HorizonProfile, night: NightTimes?, timeZone: TimeZone,
+                          now: Date = .now) {
+        self.timeZone = timeZone
+        let t = SkyViewpoint.mapTime(now: now, night: night)
+        timeIsNow = t == now
+        // Re-use the old viewpoint within a few seconds so a resize does not shift the sky.
+        if viewpoint.observer != observer || abs(viewpoint.date.timeIntervalSince(t)) > 5 {
+            viewpoint = SkyViewpoint(observer: observer, date: t)
+        }
+        self.horizon = horizon
+    }
+
+    /// Switches between horizon (zenith up) and equatorial (north up), keeping the centre.
+    func setMode(_ mode: SkyMapMode) {
+        camera = camera.converted(to: mode, viewpoint: viewpoint)
+    }
+
     /// Applies a screenshot scene from the `-skymapScene` launch argument (CI and the alignment check).
     func apply(scene: String) {
         switch scene {
         case "whole":
             camera = SkyCamera(ra: 300, dec: 35, degreesPerPoint: 0.19)
+            settings.alignmentDiagnostics = false
+        case "south", "south-grids":
+            // Horizon mode facing south, the whole outer display; grids on for the second shot.
+            camera = SkyCamera(azimuth: 180, altitude: 30, degreesPerPoint: 0.2)
+            settings.alignmentDiagnostics = false
+            settings.showAltAzGrid = scene == "south-grids"
+            settings.showEquatorialGrid = scene == "south-grids"
+        case "east":
+            camera = SkyCamera(azimuth: 90, altitude: 20, degreesPerPoint: 0.12)
             settings.alignmentDiagnostics = false
         case "nan", "nan-diag":
             // North America Nebula, about 10° across the narrow side.

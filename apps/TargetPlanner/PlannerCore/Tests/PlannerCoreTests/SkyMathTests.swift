@@ -259,12 +259,12 @@ private func v(_ p: [Double]) -> SkyVector { SkyFrames.vector(ra: p[0], dec: p[1
             let back = view.screen(of: view.sky(at: p))!
             #expect(((back - p) * (back - p)).sum().squareRoot() < 1e-6)
             // Centre on screen centre; north is up (smaller y); greater right ascension is further left.
-            let c = view.screen(of: SkyFrames.vector(cam.centre))!
+            let c = view.screen(of: cam.centre(nil))!
             #expect(abs(c.x - size.x / 2) < 1e-6 && abs(c.y - size.y / 2) < 1e-6)
             let step = cam.degreesPerPoint * 20
-            let north = view.screen(of: SkyFrames.vector(ra: cam.ra, dec: cam.dec + step))!
+            let north = view.screen(of: SkyFrames.vector(ra: cam.longitude, dec: cam.latitude + step))!
             #expect(north.y < c.y - 10 && abs(north.x - c.x) < 1)
-            let east = view.screen(of: SkyFrames.vector(ra: cam.ra + step / AstroMath.cosd(cam.dec), dec: cam.dec))!
+            let east = view.screen(of: SkyFrames.vector(ra: cam.longitude + step / AstroMath.cosd(cam.latitude), dec: cam.latitude))!
             #expect(east.x < c.x - 10)
         }
     }
@@ -278,7 +278,7 @@ private func v(_ p: [Double]) -> SkyVector { SkyFrames.vector(ra: p[0], dec: p[1
         let deneb = view.screen(of: SkyFrames.vector(ra: 310.358, dec: 45.280))!
         #expect(pelican.x > nan.x + 50 && deneb.x > pelican.x + 50)
         #expect(deneb.y < nan.y)
-        #expect(CoordinateFormat.ra(cam.ra).hasPrefix("20h 59m"))
+        #expect(CoordinateFormat.ra(cam.longitude).hasPrefix("20h 59m"))
     }
 
     @Test func coneHoldsTheScreen() {
@@ -320,9 +320,9 @@ private func v(_ p: [Double]) -> SkyVector { SkyFrames.vector(ra: p[0], dec: p[1
             let drag = SIMD2(Double.random(in: -150...150, using: &rng), Double.random(in: -150...150, using: &rng))
             var moved = cam
             for i in 1...10 { moved = moved.panned(keeping: grabbed, at: start + drag * Double(i) / 10, size: size) }
-            #expect(moved.ra.isFinite && moved.dec.isFinite && abs(moved.dec) <= 90)
+            #expect(moved.longitude.isFinite && moved.latitude.isFinite && abs(moved.latitude) <= 90)
             let reach = moved.view(size: size).cone.radius * AstroMath.r2d
-            guard max(abs(cam.dec), abs(moved.dec)) + reach < 88 else { continue }
+            guard max(abs(cam.latitude), abs(moved.latitude)) + reach < 88 else { continue }
             tested += 1
             worst = max(worst, dist(moved.view(size: size).screen(of: grabbed), start + drag))
         }
@@ -344,7 +344,7 @@ private func v(_ p: [Double]) -> SkyVector { SkyFrames.vector(ra: p[0], dec: p[1
             let limits = SkyCamera.scaleLimits(size: size)
             #expect(limits.contains(pinched.degreesPerPoint))
             let reach = max(cam.view(size: size).cone.radius, pinched.view(size: size).cone.radius) * AstroMath.r2d
-            if max(abs(cam.dec), abs(pinched.dec)) + reach < 88 {
+            if max(abs(cam.latitude), abs(pinched.latitude)) + reach < 88 {
                 worst = max(worst, dist(pinched.view(size: size).screen(of: grabbed), mid))
             }
         }
@@ -362,6 +362,121 @@ private func v(_ p: [Double]) -> SkyVector { SkyFrames.vector(ra: p[0], dec: p[1
         let z = cam.zoomed(by: 2, about: p, size: size)
         #expect(abs(z.degreesPerPoint - 0.01) < 1e-12)
         #expect(dist(z.view(size: size).screen(of: grabbed), p) < 0.5)
+    }
+}
+
+/// Horizon mode (Jake's ask on build 144): zenith up, azimuth growing to the right, no rotation.
+@Suite struct SkyHorizonTests {
+    let size = SIMD2<Double>(466, 678)
+
+    private func viewpoint(_ rng: inout SplitMix) -> SkyViewpoint {
+        let date = Date(timeIntervalSince1970: .random(in: 1.7e9...1.9e9, using: &rng))
+        return SkyViewpoint(observer: Observer(latitude: .random(in: -60...65, using: &rng),
+                                               longitude: .random(in: -180...180, using: &rng)), date: date)
+    }
+
+    @Test func horizonFrameMatchesHorizonMath() {
+        var rng = SplitMix(21)
+        for _ in 0..<200 {
+            let vp = viewpoint(&rng)
+            let p = Equatorial(ra: .random(in: 0..<360, using: &rng), dec: .random(in: -85...85, using: &rng))
+            let got = vp.horizontal(SkyFrames.vector(p))
+            let want = HorizonMath.horizontal(Precession.fromJ2000(p, to: AstroTime(vp.date)), time: AstroTime(vp.date),
+                                              observer: vp.observer)
+            #expect(AstroMath.separation(lon1: got.az, lat1: got.alt, lon2: want.az, lat2: want.alt) < 1e-4)
+            let back = vp.horizontal(vp.vector(azimuth: want.az, altitude: want.alt))
+            #expect(AstroMath.separation(lon1: back.az, lat1: back.alt, lon2: want.az, lat2: want.alt) < 1e-6)
+        }
+    }
+
+    @Test func zenithUpAzimuthRight() {
+        var rng = SplitMix(22)
+        for _ in 0..<200 {
+            let vp = viewpoint(&rng)
+            let cam = SkyCamera(azimuth: .random(in: 0..<360, using: &rng), altitude: .random(in: -60...80, using: &rng),
+                                degreesPerPoint: .random(in: 0.001...0.15, using: &rng))
+            let view = cam.view(size: size, viewpoint: vp)
+            let c = view.screen(of: vp.vector(azimuth: cam.longitude, altitude: cam.latitude))!
+            #expect(abs(c.x - size.x / 2) < 1e-6 && abs(c.y - size.y / 2) < 1e-6)
+            let step = cam.degreesPerPoint * 20
+            let up = view.screen(of: vp.vector(azimuth: cam.longitude, altitude: cam.latitude + step))!
+            #expect(up.y < c.y - 10 && abs(up.x - c.x) < 1e-6)
+            let right = view.screen(of: vp.vector(azimuth: cam.longitude + step / AstroMath.cosd(cam.latitude),
+                                                  altitude: cam.latitude))!
+            #expect(right.x > c.x + 10)
+        }
+        // Facing south from the north: east (azimuth 90) is on the left, west on the right.
+        let vp = SkyViewpoint(observer: Observer(latitude: 41.8, longitude: -71.4), date: Date(timeIntervalSince1970: 1.8e9))
+        let view = SkyCamera(azimuth: 180, altitude: 0, degreesPerPoint: 0.5).view(size: size, viewpoint: vp)
+        #expect(view.screen(of: vp.vector(azimuth: 135, altitude: 0))!.x < size.x / 2)
+        #expect(view.screen(of: vp.vector(azimuth: 225, altitude: 0))!.x > size.x / 2)
+    }
+
+    @Test func modeSwitchKeepsTheCentre() {
+        var rng = SplitMix(23)
+        for _ in 0..<100 {
+            let vp = viewpoint(&rng)
+            let eq = SkyCamera(ra: .random(in: 0..<360, using: &rng), dec: .random(in: -80...80, using: &rng),
+                               degreesPerPoint: 0.05)
+            let hor = eq.converted(to: .horizon, viewpoint: vp)
+            #expect(hor.mode == .horizon && hor.degreesPerPoint == eq.degreesPerPoint)
+            #expect(SkyFrames.angle(hor.centre(vp), eq.centre(vp)) < 1e-9)
+            let back = hor.converted(to: .equatorial, viewpoint: vp)
+            #expect(SkyFrames.angle(back.centre(nil), eq.centre(nil)) < 1e-9)
+        }
+    }
+
+    @Test func horizonPanKeepsTheGrabbedPoint() {
+        var rng = SplitMix(24)
+        var worst = 0.0, tested = 0
+        for _ in 0..<200 {
+            let vp = viewpoint(&rng)
+            let cam = SkyCamera(azimuth: .random(in: 0..<360, using: &rng), altitude: .random(in: -40...70, using: &rng),
+                                degreesPerPoint: .random(in: 0.001...0.1, using: &rng))
+            let start = SIMD2(Double.random(in: 50...(size.x - 50), using: &rng),
+                              Double.random(in: 50...(size.y - 50), using: &rng))
+            let grabbed = cam.view(size: size, viewpoint: vp).sky(at: start)
+            let drag = SIMD2(Double.random(in: -150...150, using: &rng), Double.random(in: -150...150, using: &rng))
+            var moved = cam
+            for i in 1...10 {
+                moved = moved.panned(keeping: grabbed, at: start + drag * Double(i) / 10, size: size, viewpoint: vp)
+            }
+            #expect(moved.mode == .horizon && moved.latitude.isFinite && abs(moved.latitude) <= 90)
+            let reach = moved.view(size: size, viewpoint: vp).cone.radius * AstroMath.r2d
+            guard max(abs(cam.latitude), abs(moved.latitude)) + reach < 88 else { continue }
+            tested += 1
+            let p = moved.view(size: size, viewpoint: vp).screen(of: grabbed)!
+            worst = max(worst, ((p - start - drag) * (p - start - drag)).sum().squareRoot())
+        }
+        #expect(tested > 80)
+        #expect(worst < 0.5, "grabbed point drifted \(worst) points")
+    }
+
+    @Test func compassWords() {
+        #expect(Compass.point(azimuth: 0) == "North" && Compass.point(azimuth: 359) == "North")
+        #expect(Compass.point(azimuth: 200) == "South" && Compass.point(azimuth: 215) == "Southwest")
+        #expect(Compass.point(azimuth: -90) == "West")
+    }
+
+    @Test func gridSteps() {
+        #expect(SkyGrid.step(degreesPerPoint: 0.19, from: SkyGrid.angleSteps) == 15)
+        #expect(SkyGrid.step(degreesPerPoint: 0.01, from: SkyGrid.angleSteps) == 1)
+        #expect(SkyGrid.step(degreesPerPoint: 0.0003, from: SkyGrid.angleSteps) == 0.25)
+        #expect(SkyGrid.step(degreesPerPoint: 1, from: SkyGrid.hourSteps) == 30)
+        #expect(SkyGrid.step(degreesPerPoint: 0.05, from: SkyGrid.hourSteps) == 5)
+    }
+
+    @Test func mapTimeIsNowAtNightElseMidDark() {
+        let t0 = Date(timeIntervalSince1970: 1.8e9)
+        let n = NightTimes(sunset: t0, nauticalDusk: t0 + 3_600, astronomicalDusk: t0 + 5_400,
+                           astronomicalDawn: t0 + 30_000, nauticalDawn: t0 + 32_000, sunrise: t0 + 36_000)
+        #expect(SkyViewpoint.mapTime(now: t0 + 100, night: n) == t0 + 100)
+        #expect(SkyViewpoint.mapTime(now: t0 - 7_200, night: n) == t0 + 17_700)
+        var light = n
+        light.astronomicalDusk = nil
+        light.astronomicalDawn = nil
+        #expect(SkyViewpoint.mapTime(now: t0 - 7_200, night: light) == t0 + 17_800)
+        #expect(SkyViewpoint.mapTime(now: t0, night: nil) == t0)
     }
 }
 
@@ -452,12 +567,16 @@ private func v(_ p: [Double]) -> SkyVector { SkyFrames.vector(ra: p[0], dec: p[1
 @Suite struct SkyMapSettingsTests {
     @Test func savedFileAndDefaults() throws {
         let saved = try JSONDecoder().decode(SkyMapSettings.self, from: Fixture.data("saved/skymap-b.json"))
-        #expect(saved.camera == SkyCamera(ra: 314.75, dec: 44.3, degreesPerPoint: 0.0105))
-        #expect(saved.showStars == false && saved.alignmentDiagnostics == true)
+        // A Phase B file has no camera mode: its camera gives way to the horizon start view, its switches stay.
+        #expect(saved.camera == .start && saved.camera.mode == .horizon)
+        #expect(saved.showStars == false && saved.alignmentDiagnostics == true && saved.showGround)
+        let b2 = try JSONDecoder().decode(SkyMapSettings.self, from: Fixture.data("saved/skymap-b2.json"))
+        #expect(b2.camera == SkyCamera(azimuth: 135, altitude: 20, degreesPerPoint: 0.1))
+        #expect(b2.showAltAzGrid && b2.showEquatorialGrid && !b2.showMeridian && !b2.showGround)
         let empty = try JSONDecoder().decode(SkyMapSettings.self, from: Data("{}".utf8))
         #expect(empty == SkyMapSettings())
         let bad = try JSONDecoder().decode(SkyMapSettings.self,
-                                           from: Data(#"{"camera":{"ra":1,"dec":2,"degreesPerPoint":-1}}"#.utf8))
+                                           from: Data(#"{"camera":{"mode":"horizon","longitude":1,"latitude":2,"degreesPerPoint":-1}}"#.utf8))
         #expect(bad.camera == .start)
         var s = SkyMapSettings()
         s.camera = SkyCamera(ra: 10, dec: 20, degreesPerPoint: 0.01)

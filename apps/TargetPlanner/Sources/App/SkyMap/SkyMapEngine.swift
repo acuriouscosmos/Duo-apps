@@ -29,6 +29,19 @@ struct EmissionUniforms {
     var colour2: SIMD4<Float>
 }
 
+/// Orientation overlay (Shaders.metal `OverlayUniforms`).
+struct OverlayUniforms {
+    var viewToHorizon0: SIMD4<Float>
+    var viewToHorizon1: SIMD4<Float>
+    var viewToHorizon2: SIMD4<Float>
+    var viewToJ20000: SIMD4<Float>
+    var viewToJ20001: SIMD4<Float>
+    var viewToJ20002: SIMD4<Float>
+    var screen: SIMD4<Float>
+    var steps: SIMD4<Float>
+    var flags: SIMD4<Float>
+}
+
 struct StarVertex {
     var position: SIMD4<Float>
     var colour: SIMD4<Float>
@@ -52,6 +65,9 @@ final class SkyMapEngine {
     let queue: MTLCommandQueue
     private let tilePipeline: MTLRenderPipelineState
     private let starPipeline: MTLRenderPipelineState
+    private let overlayPipeline: MTLRenderPipelineState
+    private var horizonBuffer: MTLBuffer?
+    private var horizonProfile: HorizonProfile?
     private let sampler: MTLSamplerState
     private let indexBuffer: MTLBuffer
     private let indexCount: Int
@@ -87,7 +103,8 @@ final class SkyMapEngine {
         self.device = device
         self.queue = queue
 
-        func pipeline(_ vertex: String, _ fragment: String, additive: Bool) -> MTLRenderPipelineState? {
+        func pipeline(_ vertex: String, _ fragment: String, additive: Bool,
+                      over: Bool = false) -> MTLRenderPipelineState? {
             let d = MTLRenderPipelineDescriptor()
             d.vertexFunction = library.makeFunction(name: vertex)
             d.fragmentFunction = library.makeFunction(name: fragment)
@@ -102,12 +119,24 @@ final class SkyMapEngine {
                 c.sourceAlphaBlendFactor = .one
                 c.destinationAlphaBlendFactor = .one
             }
+            if over {
+                // Premultiplied colour over what is drawn.
+                c.isBlendingEnabled = true
+                c.rgbBlendOperation = .add
+                c.alphaBlendOperation = .add
+                c.sourceRGBBlendFactor = .one
+                c.destinationRGBBlendFactor = .oneMinusSourceAlpha
+                c.sourceAlphaBlendFactor = .one
+                c.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            }
             return try? device.makeRenderPipelineState(descriptor: d)
         }
         guard let tp = pipeline("tileVertex", "emissionFragment", additive: false),
-              let sp = pipeline("starVertex", "starFragment", additive: true) else { return nil }
+              let sp = pipeline("starVertex", "starFragment", additive: true),
+              let op = pipeline("overlayVertex", "overlayFragment", additive: false, over: true) else { return nil }
         tilePipeline = tp
         starPipeline = sp
+        overlayPipeline = op
 
         let sd = MTLSamplerDescriptor()
         sd.minFilter = .linear
@@ -243,11 +272,18 @@ final class SkyMapEngine {
     struct Layers {
         var emission = true
         var stars = true
+        var ground = true
+        var meridian = true
+        var altAzGrid = false
+        var equatorialGrid = false
+
+        var anyOverlay: Bool { ground || meridian || altAzGrid || equatorialGrid }
     }
 
     /// Draws one frame into `view`'s drawable. Returns what was drawn.
     @discardableResult
-    func draw(in view: MTKView, camera: SkyCamera, layers: Layers) -> MapFrameInfo {
+    func draw(in view: MTKView, camera: SkyCamera, viewpoint: SkyViewpoint, horizon: HorizonProfile,
+              layers: Layers) -> MapFrameInfo {
         let t0 = CACurrentMediaTime()
         frameCounter &+= 1
         var info = MapFrameInfo()
@@ -255,7 +291,7 @@ final class SkyMapEngine {
         guard size.x > 1, size.y > 1, let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable, let cb = queue.makeCommandBuffer(),
               let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return info }
-        let state = camera.clamped(size: size).view(size: size)
+        let state = camera.clamped(size: size).view(size: size, viewpoint: viewpoint)
         let scale = Double(view.contentScaleFactor)
         let k = state.pointsPerRadian
         let m = state.matrix
@@ -315,6 +351,25 @@ final class SkyMapEngine {
             if count > 0 { enc.drawPrimitives(type: .point, vertexStart: 0, vertexCount: count) }
         }
 
+        if layers.anyOverlay, let hb = horizonBuffer(for: horizon) {
+            let vt = m.transposed                     // view → J2000
+            let vh = viewpoint.toHorizon * vt         // view → horizon
+            let dpp = state.degreesPerPoint
+            let angleStep = Float(SkyGrid.step(degreesPerPoint: dpp, from: SkyGrid.angleSteps) * .pi / 180)
+            let hourStep = Float(SkyGrid.step(degreesPerPoint: dpp, from: SkyGrid.hourSteps) * .pi / 180)
+            var ou = OverlayUniforms(
+                viewToHorizon0: f4(vh.r0), viewToHorizon1: f4(vh.r1), viewToHorizon2: f4(vh.r2),
+                viewToJ20000: f4(vt.r0), viewToJ20001: f4(vt.r1), viewToJ20002: f4(vt.r2),
+                screen: SIMD4(Float(size.x), Float(size.y), Float(k), Float(scale)),
+                steps: SIMD4(angleStep, angleStep, angleStep, hourStep),
+                flags: SIMD4(layers.ground ? 1 : 0, layers.meridian ? 1 : 0, layers.altAzGrid ? 1 : 0,
+                             layers.equatorialGrid ? 1 : 0))
+            enc.setRenderPipelineState(overlayPipeline)
+            enc.setFragmentBytes(&ou, length: MemoryLayout<OverlayUniforms>.stride, index: 0)
+            enc.setFragmentBuffer(hb, offset: 0, index: 1)
+            enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
+
         enc.endEncoding()
         // presentsWithTransaction: present in the same main-thread pass as the SwiftUI overlay.
         cb.commit()
@@ -323,6 +378,15 @@ final class SkyMapEngine {
         info.loading = pending.count
         info.milliseconds = (CACurrentMediaTime() - t0) * 1000
         return info
+    }
+
+    /// Your horizon profile per degree of azimuth, radians (the shader interpolates between degrees).
+    private func horizonBuffer(for profile: HorizonProfile) -> MTLBuffer? {
+        if profile == horizonProfile, let horizonBuffer { return horizonBuffer }
+        let values = (0..<360).map { Float(profile.altitude(atAzimuth: Double($0)) * (Double.pi / 180)) }
+        horizonBuffer = device.makeBuffer(bytes: values, length: values.count * MemoryLayout<Float>.stride)
+        horizonProfile = profile
+        return horizonBuffer
     }
 
     /// Curve from the manifest, display stretch and the HOO palette (Phase C adds line switches and Brightness).

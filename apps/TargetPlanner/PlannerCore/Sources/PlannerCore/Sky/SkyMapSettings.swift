@@ -7,12 +7,18 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var camera: SkyCamera = .start
     public var showStars = true
     public var showEmission = true
+    /// Ground below the horizon, the horizon line, your horizon profile and the cardinal points.
+    public var showGround = true
+    public var showMeridian = true
+    public var showAltAzGrid = false
+    public var showEquatorialGrid = false
     /// Settings, Diagnostics, Map alignment: tile borders and numbers, frame time, tile counts.
     public var alignmentDiagnostics = false
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case camera, showStars, showEmission, alignmentDiagnostics }
+    enum CodingKeys: String, CodingKey { case camera, showStars, showEmission, showGround, showMeridian, showAltAzGrid, showEquatorialGrid,
+                                     alignmentDiagnostics }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -20,10 +26,14 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         camera = (try? c.decodeIfPresent(SkyCamera.self, forKey: .camera)) ?? d.camera
         showStars = (try? c.decodeIfPresent(Bool.self, forKey: .showStars)) ?? d.showStars
         showEmission = (try? c.decodeIfPresent(Bool.self, forKey: .showEmission)) ?? d.showEmission
+        showGround = (try? c.decodeIfPresent(Bool.self, forKey: .showGround)) ?? d.showGround
+        showMeridian = (try? c.decodeIfPresent(Bool.self, forKey: .showMeridian)) ?? d.showMeridian
+        showAltAzGrid = (try? c.decodeIfPresent(Bool.self, forKey: .showAltAzGrid)) ?? d.showAltAzGrid
+        showEquatorialGrid = (try? c.decodeIfPresent(Bool.self, forKey: .showEquatorialGrid)) ?? d.showEquatorialGrid
         alignmentDiagnostics = (try? c.decodeIfPresent(Bool.self, forKey: .alignmentDiagnostics))
             ?? d.alignmentDiagnostics
-        // A camera saved with a bad value falls back to the start view rather than an unusable map.
-        if !camera.ra.isFinite || !camera.dec.isFinite || !(camera.degreesPerPoint > 0) { camera = d.camera }
+        // A camera saved with a bad value, or from before the horizon mode (no mode), falls back to the start view.
+        if !camera.longitude.isFinite || !camera.latitude.isFinite || !(camera.degreesPerPoint > 0) { camera = d.camera }
     }
 
     public static func load(from url: URL) -> SkyMapSettings {

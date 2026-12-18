@@ -1,0 +1,15 @@
+{
+  "alignmentDiagnostics" : false,
+  "camera" : {
+    "degreesPerPoint" : 0.1,
+    "latitude" : 20,
+    "longitude" : 135,
+    "mode" : "horizon"
+  },
+  "showAltAzGrid" : true,
+  "showEmission" : true,
+  "showEquatorialGrid" : true,
+  "showGround" : false,
+  "showMeridian" : false,
+  "showStars" : true
+}
