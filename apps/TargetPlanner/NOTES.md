@@ -302,3 +302,24 @@ pixel ÷ the stereographic angle per pixel, (1 + z)/(2k)); your 36-point horizon
 per-degree altitudes. Ground is geometric (no refraction). Fine azimuth and right ascension lines stop 10° from the
 zenith/pole; 15° multiples continue. Tests: horizon frame vs HorizonMath with precession (< 0.4″), zenith up and
 azimuth right, mode switch keeps the centre, horizon pan bound, map time, grid steps, compass words.
+
+## 2026-12-18 — Sky map Phase C: detail and layers (PR 14; framework row C)
+Built from SKYMAP.md "Phase C" on top of PR 13; what exists is listed in SKYMAP.md "Phase C".
+**Choices**: the region holding the view centre downloads first, then the rest by angle from the view (an order-1
+pixel's centre can be nearer a neighbour's, so "nearest centre" alone put the wrong region first). Order-6 survey
+tiles are remapped on the CPU (256-entry table per line: survey code → rayleighs from Phase A's lookup table → pack
+code), so the shader and the texture format stay the same for packs and survey tiles; survey code 0 is treated as
+faint data, since the table was measured on finite pixels and code 0 holds most of the faint hydrogen-alpha. Each
+tile draws from the deepest pack on the phone for its own region, so a mixed view (one region at order 5, the next at
+order 2) is sharp where it can be. Brightness: gain 4^(2b−1) (¼ to 4), white and softening ÷ gain, black ÷ √gain.
+Palette for pairs with sulfur (not in the framework): sulfur red plus hydrogen-alpha green, or oxygen green-blue.
+"Download the finest detail everywhere" (order 5, 634 MB more) is in Storage for dark sites without a signal; the
+default stays order 5 by region (decision 2). Deleting detail sets the choice back to "declined" so it does not
+re-download. Pack downloads follow NWPathMonitor (Wi-Fi = not expensive) and set allowsCellularAccess per request.
+**Local tests**: the Swift 6.1 toolchain recipe from Phase B works; the scratch package needs Security-free sources
+(skip APIKeyStore, SharedFeedStore) and only the sky test files. 43 sky tests pass there (the star file test fails
+only because of the scratch path).
+**CI** (run 151 on PR 14): 209 PlannerCore tests pass on the Mac runner; the simulator build succeeds with no new
+warnings. Scenes: the North America Nebula from the downloaded region pack at order 4 (10° field) with tile numbers,
+the same area in SHO at 6°, the eastern Veil at 2° in HOO and oxygen alone; the detail card shows the remaining
+size. Copies in the project files, `sky-map/phase-c/`.

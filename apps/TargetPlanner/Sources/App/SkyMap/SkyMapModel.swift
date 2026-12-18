@@ -146,11 +146,11 @@ final class SkyMapModel {
         case "east":
             camera = SkyCamera(azimuth: 90, altitude: 20, degreesPerPoint: 0.12)
             settings.alignmentDiagnostics = false
-        case "veil", "veil-oxygen":
+        case "veil", "veil-oxygen", "veil-diag":
             // Eastern Veil at about 2° across: order 6 from the survey over the region's packs.
             camera = SkyCamera(ra: 313.9, dec: 31.4, degreesPerPoint: 2.0 / 466)
-            settings.alignmentDiagnostics = false
-            settings.lines = scene == "veil" ? [.hydrogen, .oxygen] : [.oxygen]
+            settings.alignmentDiagnostics = scene == "veil-diag"
+            settings.lines = scene == "veil-oxygen" ? [.oxygen] : [.hydrogen, .oxygen]
         case "nan-sho":
             // North America Nebula from the region packs (order 5), all three lines.
             camera = SkyCamera(ra: 314.75, dec: 44.3, degreesPerPoint: 6.0 / 466)
@@ -166,8 +166,8 @@ final class SkyMapModel {
         default:
             break
         }
-        let detailScenes: Set = ["veil", "veil-oxygen", "nan-sho", "nan-diag"]
-        if !["veil", "veil-oxygen", "nan-sho"].contains(scene) { settings.lines = [.hydrogen, .oxygen] }
+        let detailScenes: Set = ["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]
+        if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene) { settings.lines = [.hydrogen, .oxygen] }
         // These scenes fetch the packs of the region under the camera (not the whole detail download).
         sceneDetail = detailScenes.contains(scene)
     }
