@@ -323,3 +323,5 @@ only because of the scratch path).
 warnings. Scenes: the North America Nebula from the downloaded region pack at order 4 (10° field) with tile numbers,
 the same area in SHO at 6°, the eastern Veil at 2° in HOO and oxygen alone; the detail card shows the remaining
 size. Copies in the project files, `sky-map/phase-c/`.
+Run 153 (TestFlight 153.2; attempt 1 got no Mac runner): `veil-diag` shows order 6 with 23 of 23 tiles from the
+survey in the simulator, so the GAVO fetch, PNG decode and lookup-table remap work end to end.
