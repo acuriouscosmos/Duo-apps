@@ -53,6 +53,70 @@ public enum SIIRatio {
     }
 }
 
+/// Hα, OIII and SII in rayleighs with their sources (see `Target.lineIntensities`). A value can be the survey's
+/// upper limit where it looked and didn't detect the line (audit B6, B7, B18).
+public struct LineIntensities: Sendable, Equatable {
+    public var haR: Double
+    public var oiiiR: Double
+    public var siiR: Double
+    public var haSource: RatioSource
+    public var oiiiSource: RatioSource
+    public var siiSource: RatioSource
+    public var haIsLimit: Bool
+    public var oiiiIsLimit: Bool
+    public var siiIsLimit: Bool
+
+    public init(haR: Double, oiiiR: Double, siiR: Double, haSource: RatioSource, oiiiSource: RatioSource,
+                siiSource: RatioSource, haIsLimit: Bool = false, oiiiIsLimit: Bool = false, siiIsLimit: Bool = false) {
+        self.haR = haR
+        self.oiiiR = oiiiR
+        self.siiR = siiR
+        self.haSource = haSource
+        self.oiiiSource = oiiiSource
+        self.siiSource = siiSource
+        self.haIsLimit = haIsLimit
+        self.oiiiIsLimit = oiiiIsLimit
+        self.siiIsLimit = siiIsLimit
+    }
+
+    /// One value as shown: plain when measured or published, "under X" for a survey limit, "about X" for an
+    /// estimate by type (audit B7).
+    public static func value(_ r: Double, source: RatioSource, isLimit: Bool) -> String {
+        let n = r >= 10 ? String(format: "%.0f", r) : String(format: "%.1f", r)
+        if isLimit { return "under " + n }
+        return source == .typeDefault ? "about " + n : n
+    }
+
+    /// "Hydrogen-alpha 650 · oxygen under 3.2 · sulfur about 60 rayleighs" (Targets rows).
+    public var rowText: String {
+        "Hydrogen-alpha " + Self.value(haR, source: haSource, isLimit: haIsLimit)
+            + " · oxygen " + Self.value(oiiiR, source: oiiiSource, isLimit: oiiiIsLimit)
+            + " · sulfur " + Self.value(siiR, source: siiSource, isLimit: siiIsLimit) + " rayleighs"
+    }
+}
+
+/// Everything besides the sky that changes the ranking: overhead, mosaics, filters in the wheel, moonlight
+/// through the narrowband filters.
+public struct EstimateOptions: Sendable, Equatable {
+    /// Fraction of the time on target that ends up in the stack (spec 0.85 × 0.90).
+    public var framesKept: Double
+    /// Rigs with mosaics turned on (spec, Rigs: Mosaics off by default). Their oversized targets are
+    /// scored on the suggested mosaic's fill, with hours for every panel.
+    public var mosaicRigIDs: Set<String>
+    /// Filters in the wheel; estimates and the ranking use only these (nil: all).
+    public var filters: Set<ImagingFilter>?
+    /// Share of moonlight that counts through D1 and D2 (Settings; plans and the Targets list, audit B8).
+    public var narrowbandMoonlight: Double
+
+    public init(framesKept: Double = SNRModel.defaultFramesKept, mosaicRigIDs: Set<String> = [],
+                filters: Set<ImagingFilter>? = nil, narrowbandMoonlight: Double = Scorer.narrowbandMoonlight) {
+        self.filters = filters
+        self.framesKept = framesKept
+        self.mosaicRigIDs = mosaicRigIDs
+        self.narrowbandMoonlight = narrowbandMoonlight
+    }
+}
+
 /// [OIII]/Hα as shown and ranked: the catalog's ratio (the survey's where it measured both lines), capped at
 /// the survey's 3σ limit where it didn't detect oxygen. The catalog build already caps targets whose Hα S/N
 /// is 5 or more; this applies the same ceiling to the rest.
