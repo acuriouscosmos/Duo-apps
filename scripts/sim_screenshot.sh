@@ -40,12 +40,38 @@ sleep 8
 displays=$(xcrun simctl io "$udid" screenshot "$out_dir/probe.png" 2>&1 \
   | sed -nE 's/.*--display=([0-9]+) +(.*)$/\1 \2/p' || true)
 rm -f "$out_dir/probe.png"
-if [[ -z "$displays" ]]; then
-  xcrun simctl io "$udid" screenshot "$out_dir/duo.png" && echo "Saved $out_dir/duo.png"
-  exit 0
+# shoot <prefix>: one screenshot per display (or one when simctl lists none).
+shoot() {
+  local prefix="$1"
+  if [[ -z "$displays" ]]; then
+    xcrun simctl io "$udid" screenshot "$out_dir/${prefix}.png" && echo "Saved $out_dir/${prefix}.png"
+    return 0
+  fi
+  while read -r id desc; do
+    name=$(tr -c 'A-Za-z0-9\n' '_' <<< "$desc")
+    xcrun simctl io "$udid" screenshot --display="$id" "$out_dir/${prefix}-display${id}-${name}.png" \
+      && echo "Saved display $id ($desc)"
+  done <<< "$displays"
+}
+shoot duo
+
+# Optional fixed scenes: apps/<App>/sim_scenes.txt, one per line: <name> <seconds to wait> <launch arguments...>
+scenes="${APP_DIR:-}/sim_scenes.txt"
+if [[ -f "$scenes" ]]; then
+  while read -r scene wait args; do
+    [[ -z "$scene" || "$scene" == \#* ]] && continue
+    xcrun simctl terminate "$udid" "$bundle_id" >/dev/null 2>&1 || true
+    # shellcheck disable=SC2086
+    xcrun simctl launch "$udid" "$bundle_id" $args >/dev/null
+    sleep "$wait"
+    shoot "scene-${scene}"
+    # Small JPEG copies in the log ("SHOT <file> <base64 line>"), for readers who can fetch logs but not artifacts.
+    for f in "$out_dir"/scene-"${scene}"*.png; do
+      [[ -f "$f" ]] || continue
+      small="$out_dir/small-$(basename "${f%.png}").jpg"
+      if sips -Z 640 -s format jpeg -s formatOptions 55 "$f" --out "$small" >/dev/null 2>&1; then
+        base64 -i "$small" | fold -w 120 | sed "s|^|SHOT $(basename "$small") |"
+      fi
+    done
+  done < "$scenes"
 fi
-while read -r id desc; do
-  name=$(tr -c 'A-Za-z0-9\n' '_' <<< "$desc")
-  xcrun simctl io "$udid" screenshot --display="$id" "$out_dir/duo-display${id}-${name}.png" \
-    && echo "Saved display $id ($desc)"
-done <<< "$displays"

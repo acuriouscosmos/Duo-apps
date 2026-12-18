@@ -1,20 +1,35 @@
 import SwiftUI
 
-/// Four tabs per the spec. On the Duo's outer display the system draws the tab bar on the side.
+enum AppTab: Hashable { case tonight, targets, map, plan, settings }
+
+/// The spec's four tabs plus the sky map. On the Duo's outer display the system draws the tab bar on the side.
 struct RootView: View {
+    @Environment(AppModel.self) private var model
+    @State private var tab = AppTab.tonight
+
     var body: some View {
-        TabView {
-            Tab("Tonight", systemImage: "moon.stars") {
+        TabView(selection: $tab) {
+            Tab("Tonight", systemImage: "moon.stars", value: AppTab.tonight) {
                 TonightView()
             }
-            Tab("Targets", systemImage: "scope") {
+            Tab("Targets", systemImage: "scope", value: AppTab.targets) {
                 TargetsView()
             }
-            Tab("Plan", systemImage: "calendar.day.timeline.left") {
+            Tab("Map", systemImage: "map", value: AppTab.map) {
+                SkyMapScreen()
+            }
+            Tab("Plan", systemImage: "calendar.day.timeline.left", value: AppTab.plan) {
                 PlanView()
             }
-            Tab("Settings", systemImage: "gearshape") {
+            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
                 SettingsView()
+            }
+        }
+        .onAppear {
+            // Launch argument -skymapScene <name>: opens the map on a fixed camera (CI screenshots).
+            if let scene = UserDefaults.standard.string(forKey: "skymapScene") {
+                model.skyMap.apply(scene: scene)
+                tab = .map
             }
         }
         .safeAreaInset(edge: .top) { StorageBanner() }

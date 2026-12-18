@@ -6,6 +6,8 @@ Writes apps/TargetPlanner/PlannerCore/Tests/PlannerCoreTests/Fixtures/sky/:
                 orientation and in the pack / survey PNG orientation (tools/skymap/out/encoding.json)
   tangent.json  gnomonic project/deproject and camera frame corners at declinations 0, 60, 85 and -30
   frames.json   galactic -> J2000 and J2000 -> mean equinox of date (FK5, as Meeus), as matrices and points
+  curve.json    the pack curve (tilecodec.py): rayleighs -> code and code -> rayleighs per line
+  pack-sample.sqlite  two tiles of the published base pack with its meta table (only with --pack base.sqlite)
 Runs in the cloud sandbox (pip install numpy astropy astropy-healpix). Commit the output before the Swift code
 that has to match it.
 """
@@ -189,11 +191,46 @@ def frames_fixture() -> dict:
     return out
 
 
+def curve_fixture() -> dict:
+    sys.path.insert(0, str(HERE))
+    import tilecodec as tc
+    r = [-2.0, -0.5, 0.0, 0.1, 0.5, 1.0, 2.0, 3.7, 10.0, 25.0, 60.0, 150.0, 400.0, 1200.0, 5000.0, 9000.0]
+    out = {"note": "tools/skymap/tilecodec.py encode_line / decode_line", "curve": tc.curve_dict(), "encode": [], "decode": []}
+    for line in tc.LINES:
+        codes = tc.encode_line(np.array(r), line)
+        out["encode"] += [{"line": line, "rayleighs": a, "code": int(c)} for a, c in zip(r, codes)]
+        cs = np.array([1, 2, 15, 16, 17, 40, 100, 200, 254, 255])
+        out["decode"] += [{"line": line, "code": int(c), "rayleighs": round(float(v), 9)}
+                          for c, v in zip(cs, tc.decode_line(cs, line))]
+    return out
+
+
+def sample_pack(base: Path):
+    """Two tiles of the published base pack (order 0 pixel 4, order 2 pixel 100) with its meta table."""
+    import sqlite3
+    dst = OUT / "pack-sample.sqlite"
+    dst.unlink(missing_ok=True)
+    src = sqlite3.connect(base)
+    db = sqlite3.connect(dst)
+    for (sql,) in src.execute("SELECT sql FROM sqlite_master WHERE type = 'table'"):
+        db.execute(sql)
+    db.executemany("INSERT INTO meta VALUES (?, ?)", src.execute("SELECT key, value FROM meta"))
+    db.executemany("INSERT INTO tiles VALUES (?, ?, ?)",
+                   src.execute("SELECT ord, ipix, data FROM tiles WHERE (ord, ipix) IN ((0, 4), (2, 100))"))
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
+    log.info("%s: %d bytes", dst.name, dst.stat().st_size)
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     OUT.mkdir(parents=True, exist_ok=True)
+    if "--pack" in sys.argv:
+        sample_pack(Path(sys.argv[sys.argv.index("--pack") + 1]))
     for name, fn in (("healpix.json", healpix_fixture), ("tiles.json", tiles_fixture),
-                     ("tangent.json", tangent_fixture), ("frames.json", frames_fixture)):
+                     ("tangent.json", tangent_fixture), ("frames.json", frames_fixture),
+                     ("curve.json", curve_fixture)):
         doc = fn()
         (OUT / name).write_text(json.dumps(doc, separators=(",", ":")))
         log.info("%s: %d bytes", name, (OUT / name).stat().st_size)

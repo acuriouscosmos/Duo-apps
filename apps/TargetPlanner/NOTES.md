@@ -2,7 +2,7 @@
 
 Moved from CLAUDE.md on 2026-12-17 to keep that file short. Dated entries in order; **later entries supersede
 earlier ones** (e.g. calibration and shown hour estimates were later removed). Current state and rules are in
-CLAUDE.md; the sky map Phase 2 handoff is `SKYMAP-PHASE2.md`.
+CLAUDE.md; the sky map handoff is `SKYMAP.md`.
 
 **TargetPlanner** (`io.github.acuriouscosmos.TargetPlanner` + `.Widgets`; App Store Connect name
 "Target Planner Astro"; started 2026-12-12) — deep-sky target planner: ranked targets for tonight, plan my
@@ -257,3 +257,48 @@ to order 5: 780 MB (8,000 order-5 tiles = 605 MB); to order 4: 175 MB (base 7.3 
 `budget_mb=800`), no rebuild. The build took 6 h (GAVO gives ~0.3 MB/s a connection; 36 shards, six at a time).
 Verified from the sandbox: base.sqlite and region-00-o5.sqlite download from the release and match the manifest's
 SHA-256; all 12 order-0 tiles decode with data (south filled from Finkbeiner).
+
+## 2026-12-18 — Sky map Phase B: map foundation (framework https://claude.ai/artifact/QGoW2L3XF1AaTYF27zSM8B)
+Built from SKYMAP.md and the framework's Phase B row; what exists is listed in SKYMAP.md "Phase B".
+**Checked before any Swift**: a Python prototype of the HEALPix maths (continuous face position → vector via the
+HEALPix projection plane; healpy's ang2pix) matched every fixture (0 wrong pixels, 0.004″ on corners and meshes) and
+agreed with itself forward and backward on 3,000 random tile points; rendering the published base pack with it put the
+North America Nebula at the centre of a 20h 59m +44° view, the gamma Cygni region lower right, Barnard's Loop and the
+Lambda Orionis ring where they belong. `tiles.json` was regenerated with the pack orientation (it had `null` from
+before the probe); the HEALPix, tangent and frames fixtures came out byte-identical.
+**Choices**: the map state is its own file (`skymap.json`) because any PlannerSettings change re-scores the target
+list; the live camera is a separate observed property so a pan does not re-render views that read switches.
+Textures are r8 2D arrays (a slice per line) rather than one RGBA texture: no CPU interleave and no bleeding between
+the stacked bands. Order 1 is the coarsest order drawn (an order-0 tile is 58° wide for one 16 × 16 mesh). The pan
+solve is a rotation step then Newton on the centre; with the pole on screen north-up cannot always keep the grabbed
+point exactly (tests leave those views out of the bound but require a usable camera). Display stretch for HOO tuned
+on the base pack (SKYMAP.md). The base pack opens with every other verified file, so region packs from Phase C draw
+without further wiring.
+**Local Swift toolchain** (new this phase): the sandbox can't reach download.swift.org, but Docker Hub can be read
+with curl: token from `auth.docker.io/token?service=registry.docker.io&scope=repository:library/swift:pull`,
+manifest `registry-1.docker.io/v2/library/swift/manifests/6.1-noble` (pick the amd64 digest), then the biggest layer
+blob (~900 MB, the toolchain) extracted to /tmp/swiftroot gives a working `swift` 6.1.3. A scratch package that
+symlinks PlannerCore's sources and tests (plus a SQLite3 modulemap, a small CryptoKit SHA256 stand-in, and
+`import FoundationNetworking` copies of the two forecast files) ran 128 PlannerCore tests; it caught three Swift 6
+errors and a pan-solver bug before the first CI run. ImageIO, UIKit and Metal still need the Mac runner.
+**CI** (runs 140–142 on the branch): 194 PlannerCore tests pass on the Mac runner (the ImageIO decode of a published
+tile included). Xcode 27 on the runner has no Metal compiler until `xcodebuild -downloadComponent MetalToolchain`;
+build.yml now fetches it for any app with a `.metal` file. Artifacts can't be downloaded from the sandbox (the blob
+host is blocked), so `sim_screenshot.sh` also prints each scene as a 640 px JPEG in base64 (`SHOT <file> <line>`
+lines; join and decode from the job log). In the Duo simulator the app runs on the outer display (display 1); the
+inner display stays blank. Run 142's scenes looked right: whole sky with the Cygnus Milky Way, the North America
+Nebula centred at 20h 59m +44° 18′ with the Pelican to its right and no seams under the order-2 tile borders, Orion
+with the Lambda Orionis ring above, Barnard's Loop and the Rosette to the east (left). Copies in the project files,
+`sky-map/phase-b/`.
+**Horizon mode on the same PR** (Jake on build 144, 2026-12-18: "change to alt az, much easier for me to control",
+plus meridian, cardinal points, toggleable equatorial and alt-az grids, ground/horizon line). Horizon (zenith up) is
+the default and equatorial (north up) a View switch in Layers; this pulls part of framework Phase G forward (no
+decision needed: the framework already says "north, or the zenith, stays up"). The camera keeps its centre in its own
+frame (azimuth/altitude or J2000), so the pan solve is unchanged apart from doing the rotation step in that frame;
+azimuth enters the basis negated so growing azimuth is to the right. Map time follows the framework rule (now from
+sunset to sunrise, else the middle of tonight's dark window) and refreshes every 30 s, so at night the sky drifts
+under a fixed azimuth/altitude like a planetarium. Lines are one full-screen fragment pass (angular distance per
+pixel ÷ the stereographic angle per pixel, (1 + z)/(2k)); your 36-point horizon profile goes to the shader as 360
+per-degree altitudes. Ground is geometric (no refraction). Fine azimuth and right ascension lines stop 10° from the
+zenith/pole; 15° multiples continue. Tests: horizon frame vs HorizonMath with precession (< 0.4″), zenith up and
+azimuth right, mode switch keeps the centre, horizon pan bound, map time, grid steps, compass words.

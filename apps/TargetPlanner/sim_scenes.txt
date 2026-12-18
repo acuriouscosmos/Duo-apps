@@ -1,0 +1,5 @@
+# Sky map screenshot scenes (scripts/sim_screenshot.sh): name, seconds to wait, launch arguments.
+# The first map scene also downloads the base sky pack (about 7 MB) from the release.
+south 40 -skymapScene south
+south-grids 12 -skymapScene south-grids
+nan-diag 12 -skymapScene nan-diag

@@ -1,0 +1,419 @@
+import Metal
+import MetalKit
+import PlannerCore
+import UIKit
+
+/// Uniform layouts shared with Shaders.metal (float4 only, so no padding rules differ).
+struct FrameUniforms {
+    var right: SIMD4<Float>
+    var up: SIMD4<Float>
+    var forward: SIMD4<Float>
+    var scale: SIMD4<Float>
+}
+
+struct TileVertex {
+    var position: SIMD4<Float>
+    var uv: SIMD2<Float>
+    var pad: SIMD2<Float> = .zero
+}
+
+struct EmissionUniforms {
+    var knee: SIMD4<Float>
+    var asinhTop: SIMD4<Float>
+    var baseSpan: SIMD4<Float>
+    var black: SIMD4<Float>
+    var white: SIMD4<Float>
+    var soft: SIMD4<Float>
+    var colour0: SIMD4<Float>
+    var colour1: SIMD4<Float>
+    var colour2: SIMD4<Float>
+}
+
+/// Orientation overlay (Shaders.metal `OverlayUniforms`).
+struct OverlayUniforms {
+    var viewToHorizon0: SIMD4<Float>
+    var viewToHorizon1: SIMD4<Float>
+    var viewToHorizon2: SIMD4<Float>
+    var viewToJ20000: SIMD4<Float>
+    var viewToJ20001: SIMD4<Float>
+    var viewToJ20002: SIMD4<Float>
+    var screen: SIMD4<Float>
+    var steps: SIMD4<Float>
+    var flags: SIMD4<Float>
+}
+
+struct StarVertex {
+    var position: SIMD4<Float>
+    var colour: SIMD4<Float>
+}
+
+/// What one frame drew, for the alignment diagnostic.
+struct MapFrameInfo: Equatable {
+    var order = 0
+    var tiles: [TileKey] = []
+    var drawn = 0
+    var fallback = 0
+    var loading = 0
+    var milliseconds = 0.0
+}
+
+/// One per process: Metal device, pipelines, tile and mesh caches, the tile loader and the star buffer. Every map
+/// view (and later the framing previews) shares it.
+@MainActor
+final class SkyMapEngine {
+    let device: MTLDevice
+    let queue: MTLCommandQueue
+    private let tilePipeline: MTLRenderPipelineState
+    private let starPipeline: MTLRenderPipelineState
+    private let overlayPipeline: MTLRenderPipelineState
+    private var horizonBuffer: MTLBuffer?
+    private var horizonProfile: HorizonProfile?
+    private let sampler: MTLSamplerState
+    private let indexBuffer: MTLBuffer
+    private let indexCount: Int
+    private let starBuffer: MTLBuffer?
+    private let stars: StarCatalog?
+    let loader: TileLoader
+
+    /// Mesh cells per tile edge (framework: a 16 × 16 mesh on the true HEALPix boundary).
+    static let meshCells = 16
+    /// Textures kept (1 MB… 0.75 MB each); halved on a memory warning.
+    private(set) var textureBudget = 96
+
+    private var textures: [TileKey: TileTexture] = [:]
+    private var lastUsed: [TileKey: UInt64] = [:]
+    private var meshes: [TileKey: MTLBuffer] = [:]
+    private var meshUsed: [TileKey: UInt64] = [:]
+    private var pending: Set<TileKey> = []
+    private var missing: Set<TileKey> = []
+    private var frameCounter: UInt64 = 0
+
+    /// Deepest order the open packs hold; -1 until a pack is open.
+    private(set) var maxOrder = -1
+    var orientation: TileOrientation = .pack
+    var curve: EmissionCurve = .nsns
+    /// Called when a tile arrives, so the paused view draws again.
+    var onTileArrived: (() -> Void)?
+
+    static let shared: SkyMapEngine? = SkyMapEngine()
+
+    private init?() {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
+              let library = device.makeDefaultLibrary() else { return nil }
+        self.device = device
+        self.queue = queue
+
+        func pipeline(_ vertex: String, _ fragment: String, additive: Bool,
+                      over: Bool = false) -> MTLRenderPipelineState? {
+            let d = MTLRenderPipelineDescriptor()
+            d.vertexFunction = library.makeFunction(name: vertex)
+            d.fragmentFunction = library.makeFunction(name: fragment)
+            let c = d.colorAttachments[0]!
+            c.pixelFormat = .bgra8Unorm
+            if additive {
+                c.isBlendingEnabled = true
+                c.rgbBlendOperation = .add
+                c.alphaBlendOperation = .add
+                c.sourceRGBBlendFactor = .one
+                c.destinationRGBBlendFactor = .one
+                c.sourceAlphaBlendFactor = .one
+                c.destinationAlphaBlendFactor = .one
+            }
+            if over {
+                // Premultiplied colour over what is drawn.
+                c.isBlendingEnabled = true
+                c.rgbBlendOperation = .add
+                c.alphaBlendOperation = .add
+                c.sourceRGBBlendFactor = .one
+                c.destinationRGBBlendFactor = .oneMinusSourceAlpha
+                c.sourceAlphaBlendFactor = .one
+                c.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            }
+            return try? device.makeRenderPipelineState(descriptor: d)
+        }
+        guard let tp = pipeline("tileVertex", "emissionFragment", additive: false),
+              let sp = pipeline("starVertex", "starFragment", additive: true),
+              let op = pipeline("overlayVertex", "overlayFragment", additive: false, over: true) else { return nil }
+        tilePipeline = tp
+        starPipeline = sp
+        overlayPipeline = op
+
+        let sd = MTLSamplerDescriptor()
+        sd.minFilter = .linear
+        sd.magFilter = .linear
+        sd.sAddressMode = .clampToEdge
+        sd.tAddressMode = .clampToEdge
+        guard let sampler = device.makeSamplerState(descriptor: sd) else { return nil }
+        self.sampler = sampler
+
+        let n = Self.meshCells
+        var idx: [UInt16] = []
+        for j in 0..<n {
+            for i in 0..<n {
+                let a = UInt16(j * (n + 1) + i), b = a + 1, c = a + UInt16(n + 1), d = c + 1
+                idx += [a, b, c, b, d, c]
+            }
+        }
+        indexCount = idx.count
+        guard let ib = device.makeBuffer(bytes: idx, length: idx.count * 2) else { return nil }
+        indexBuffer = ib
+
+        let cat = Bundle.main.url(forResource: "sky-stars", withExtension: "bin")
+            .flatMap { try? Data(contentsOf: $0) }.flatMap { try? StarCatalog(data: $0) }
+        stars = cat
+        if let cat {
+            let verts = cat.stars.map { s in
+                let v = SkyFrames.vector(ra: Double(s.ra), dec: Double(s.dec))
+                let c = Self.starColour(s.colourIndex)
+                return StarVertex(position: SIMD4(Float(v.x), Float(v.y), Float(v.z), s.magnitude),
+                                  colour: SIMD4(c.x, c.y, c.z, 1))
+            }
+            starBuffer = device.makeBuffer(bytes: verts, length: verts.count * MemoryLayout<StarVertex>.stride)
+        } else {
+            starBuffer = nil
+        }
+        loader = TileLoader(device: MetalDevice(device: device))
+    }
+
+    /// Approximate star colour from B−V: blue-white, white, yellow, orange.
+    static func starColour(_ bv: Float?) -> SIMD3<Float> {
+        let stops: [(Float, SIMD3<Float>)] = [(-0.3, SIMD3(0.65, 0.75, 1)), (0.3, SIMD3(1, 1, 1)),
+                                               (1.0, SIMD3(1, 0.88, 0.65)), (1.8, SIMD3(1, 0.7, 0.45))]
+        let x = min(1.8, max(-0.3, bv ?? 0.6))
+        for k in 1..<stops.count where x <= stops[k].0 {
+            let (x0, c0) = stops[k - 1], (x1, c1) = stops[k]
+            let t = (x - x0) / (x1 - x0)
+            return c0 + (c1 - c0) * t
+        }
+        return stops.last!.1
+    }
+
+    // MARK: Packs and tiles
+
+    func openPacks(_ urls: [URL]) async {
+        let deepest = await loader.open(urls)
+        textures.removeAll()
+        lastUsed.removeAll()
+        missing.removeAll()
+        maxOrder = deepest
+        onTileArrived?()
+    }
+
+    func memoryWarning() {
+        textureBudget = max(24, textureBudget / 2)
+        evict(keep: [])
+        meshes.removeAll()
+        meshUsed.removeAll()
+    }
+
+    private func request(_ key: TileKey) {
+        guard !pending.contains(key), !missing.contains(key), textures[key] == nil else { return }
+        pending.insert(key)
+        Task { [weak self, loader] in
+            let tex = await loader.load(key)
+            guard let self else { return }
+            self.pending.remove(key)
+            if let tex {
+                self.textures[key] = tex
+                self.lastUsed[key] = self.frameCounter
+            } else {
+                self.missing.insert(key)
+            }
+            self.onTileArrived?()
+        }
+    }
+
+    private func evict(keep: Set<TileKey>) {
+        guard textures.count > textureBudget else { return }
+        let victims = textures.keys.filter { !keep.contains($0) }
+            .sorted { (lastUsed[$0] ?? 0) < (lastUsed[$1] ?? 0) }
+        for k in victims.prefix(textures.count - textureBudget) {
+            textures[k] = nil
+            lastUsed[k] = nil
+        }
+    }
+
+    /// The tile's 17 × 17 vertices on its true boundary: J2000 unit vectors and its own texture coordinates.
+    private func mesh(_ key: TileKey) -> MTLBuffer? {
+        if let m = meshes[key] {
+            meshUsed[key] = frameCounter
+            return m
+        }
+        let n = Self.meshCells
+        let (face, ix, iy) = HEALPix.faceXY(pixel: key.pixel, order: key.order)
+        let ns = Double(HEALPix.nside(key.order))
+        var verts: [TileVertex] = []
+        verts.reserveCapacity((n + 1) * (n + 1))
+        for j in 0...n {
+            for i in 0...n {
+                let x = Double(i) / Double(n), y = Double(j) / Double(n)
+                let v = HEALPix.vector(face: face, x: (Double(ix) + x) / ns, y: (Double(iy) + y) / ns)
+                let uv = orientation.texture(x: x, y: y)
+                verts.append(TileVertex(position: SIMD4(Float(v.x), Float(v.y), Float(v.z), 0),
+                                        uv: SIMD2(Float(uv.x), Float(uv.y))))
+            }
+        }
+        guard let buf = device.makeBuffer(bytes: verts, length: verts.count * MemoryLayout<TileVertex>.stride) else {
+            return nil
+        }
+        meshes[key] = buf
+        meshUsed[key] = frameCounter
+        if meshes.count > 400 {
+            for k in meshes.keys.sorted(by: { (meshUsed[$0] ?? 0) < (meshUsed[$1] ?? 0) }).prefix(100) {
+                meshes[k] = nil
+                meshUsed[k] = nil
+            }
+        }
+        return buf
+    }
+
+    // MARK: Drawing
+
+    struct Layers {
+        var emission = true
+        var stars = true
+        var ground = true
+        var meridian = true
+        var altAzGrid = false
+        var equatorialGrid = false
+
+        var anyOverlay: Bool { ground || meridian || altAzGrid || equatorialGrid }
+    }
+
+    /// Draws one frame into `view`'s drawable. Returns what was drawn.
+    @discardableResult
+    func draw(in view: MTKView, camera: SkyCamera, viewpoint: SkyViewpoint, horizon: HorizonProfile,
+              layers: Layers) -> MapFrameInfo {
+        let t0 = CACurrentMediaTime()
+        frameCounter &+= 1
+        var info = MapFrameInfo()
+        let size = SIMD2(Double(view.bounds.width), Double(view.bounds.height))
+        guard size.x > 1, size.y > 1, let pass = view.currentRenderPassDescriptor,
+              let drawable = view.currentDrawable, let cb = queue.makeCommandBuffer(),
+              let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return info }
+        let state = camera.clamped(size: size).view(size: size, viewpoint: viewpoint)
+        let scale = Double(view.contentScaleFactor)
+        let k = state.pointsPerRadian
+        let m = state.matrix
+        func f4(_ v: SkyVector) -> SIMD4<Float> { SIMD4(Float(v.x), Float(v.y), Float(v.z), 0) }
+        var frame = FrameUniforms(right: f4(m.r0), up: f4(m.r1), forward: f4(m.r2),
+                                  scale: SIMD4(Float(2 * k / size.x), Float(2 * k / size.y), Float(scale), 0))
+
+        if layers.emission, maxOrder >= 0 {
+            let order = TileSelector.order(for: state, devicePixelsPerPoint: scale, maxOrder: maxOrder,
+                                           minOrder: min(TileSelector.minimumOrder, maxOrder))
+            let keys = TileSelector.visible(state, order: order)
+            info.order = order
+            info.tiles = keys
+            var emission = emissionUniforms()
+            enc.setRenderPipelineState(tilePipeline)
+            enc.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
+            enc.setFragmentBytes(&emission, length: MemoryLayout<EmissionUniforms>.stride, index: 0)
+            enc.setFragmentSamplerState(sampler, index: 0)
+            var used = Set<TileKey>()
+            for key in keys {
+                var tex = textures[key]
+                var rect = TextureRect.whole
+                if tex == nil {
+                    request(key)
+                    if let fb = TileSelector.fallback(for: key, orientation: orientation, isLoaded: { textures[$0] != nil }) {
+                        tex = textures[fb.tile]
+                        rect = fb.rect
+                        info.fallback += 1
+                    } else {
+                        // Nothing loaded above it yet: ask for its order-1 ancestor too, so the area fills fast.
+                        if key.order > 1 { request(key.ancestor(at: 1)) }
+                    }
+                }
+                guard let tex, let mesh = mesh(key) else { continue }
+                used.insert(tex.key)
+                lastUsed[tex.key] = frameCounter
+                var tu = SIMD4<Float>(Float(rect.offset.x), Float(rect.offset.y), Float(rect.scale), 0)
+                enc.setVertexBuffer(mesh, offset: 0, index: 0)
+                enc.setVertexBytes(&tu, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
+                enc.setFragmentTexture(tex.texture, index: 0)
+                enc.drawIndexedPrimitives(type: .triangle, indexCount: indexCount, indexType: .uint16,
+                                          indexBuffer: indexBuffer, indexBufferOffset: 0)
+                info.drawn += 1
+            }
+            evict(keep: used)
+        }
+
+        if layers.stars, let starBuffer, let stars {
+            let limit = StarCatalog.limitingMagnitude(fieldDegrees: camera.fieldWidth(size: size),
+                                                      fileLimit: Double(stars.magnitudeLimit))
+            let count = stars.count(toMagnitude: limit)
+            var su = SIMD4<Float>(Float(limit), Float(scale), 1, 0)
+            enc.setRenderPipelineState(starPipeline)
+            enc.setVertexBuffer(starBuffer, offset: 0, index: 0)
+            enc.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
+            enc.setVertexBytes(&su, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
+            if count > 0 { enc.drawPrimitives(type: .point, vertexStart: 0, vertexCount: count) }
+        }
+
+        if layers.anyOverlay, let hb = horizonBuffer(for: horizon) {
+            let vt = m.transposed                     // view → J2000
+            let vh = viewpoint.toHorizon * vt         // view → horizon
+            let dpp = state.degreesPerPoint
+            let angleStep = Float(SkyGrid.step(degreesPerPoint: dpp, from: SkyGrid.angleSteps) * .pi / 180)
+            let hourStep = Float(SkyGrid.step(degreesPerPoint: dpp, from: SkyGrid.hourSteps) * .pi / 180)
+            var ou = OverlayUniforms(
+                viewToHorizon0: f4(vh.r0), viewToHorizon1: f4(vh.r1), viewToHorizon2: f4(vh.r2),
+                viewToJ20000: f4(vt.r0), viewToJ20001: f4(vt.r1), viewToJ20002: f4(vt.r2),
+                screen: SIMD4(Float(size.x), Float(size.y), Float(k), Float(scale)),
+                steps: SIMD4(angleStep, angleStep, angleStep, hourStep),
+                flags: SIMD4(layers.ground ? 1 : 0, layers.meridian ? 1 : 0, layers.altAzGrid ? 1 : 0,
+                             layers.equatorialGrid ? 1 : 0))
+            enc.setRenderPipelineState(overlayPipeline)
+            enc.setFragmentBytes(&ou, length: MemoryLayout<OverlayUniforms>.stride, index: 0)
+            enc.setFragmentBuffer(hb, offset: 0, index: 1)
+            enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
+
+        enc.endEncoding()
+        // presentsWithTransaction: present in the same main-thread pass as the SwiftUI overlay.
+        cb.commit()
+        cb.waitUntilScheduled()
+        drawable.present()
+        info.loading = pending.count
+        info.milliseconds = (CACurrentMediaTime() - t0) * 1000
+        return info
+    }
+
+    /// Your horizon profile per degree of azimuth, radians (the shader interpolates between degrees).
+    private func horizonBuffer(for profile: HorizonProfile) -> MTLBuffer? {
+        if profile == horizonProfile, let horizonBuffer { return horizonBuffer }
+        let values = (0..<360).map { Float(profile.altitude(atAzimuth: Double($0)) * (Double.pi / 180)) }
+        horizonBuffer = device.makeBuffer(bytes: values, length: values.count * MemoryLayout<Float>.stride)
+        horizonProfile = profile
+        return horizonBuffer
+    }
+
+    /// Curve from the manifest, display stretch and the HOO palette (Phase C adds line switches and Brightness).
+    private func emissionUniforms() -> EmissionUniforms {
+        let lines: [EmissionLine] = [.hydrogen, .oxygen, .sulfur]
+        // Slices follow the manifest's line order; uniforms are indexed by slice.
+        let order = curve.lines.compactMap(EmissionLine.init(packKey:))
+        let bySlice = order.count == 3 ? order : lines
+        func slice(_ f: (EmissionLine) -> Double) -> SIMD4<Float> {
+            SIMD4(Float(f(bySlice[0])), Float(f(bySlice[1])), Float(f(bySlice[2])), 0)
+        }
+        let stretch = Self.stretch
+        func colour(_ i: Int) -> SIMD4<Float> {
+            let c = Self.hoo[bySlice[i]] ?? .zero
+            return SIMD4(c.x, c.y, c.z, c == .zero ? 0 : 1)
+        }
+        return EmissionUniforms(knee: slice { curve.knee($0) }, asinhTop: slice { curve.scale($0) },
+                                baseSpan: SIMD4(Float(curve.base), Float(curve.span), 0, 0),
+                                black: slice { stretch[$0]?.black ?? 0 }, white: slice { stretch[$0]?.white ?? 100 },
+                                soft: slice { stretch[$0]?.soft ?? 3 },
+                                colour0: colour(0), colour1: colour(1), colour2: colour(2))
+    }
+
+    /// Display stretch per line in rayleighs (tuned on the base pack: Cygnus and Orion).
+    static let stretch: [EmissionLine: (black: Double, white: Double, soft: Double)] = [
+        .hydrogen: (2, 800, 8), .oxygen: (0.5, 80, 3), .sulfur: (0.5, 80, 3),
+    ]
+    /// HOO: hydrogen-alpha red, oxygen green and blue; sulfur off.
+    static let hoo: [EmissionLine: SIMD3<Float>] = [.hydrogen: SIMD3(1, 0, 0), .oxygen: SIMD3(0, 1, 1)]
+}

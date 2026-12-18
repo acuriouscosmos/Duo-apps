@@ -26,7 +26,12 @@ targets:
     platform: iOS
     sources:
       - Sources/App
-      - Resources
+      - path: Resources
+        excludes:
+          - Sky/SKY-CREDITS.md
+      # Markdown is not copied by default; the credits screen reads it from the bundle.
+      - path: Resources/Sky/SKY-CREDITS.md
+        buildPhase: resources
     dependencies:
       - package: PlannerCore
       - target: TargetPlannerWidgets

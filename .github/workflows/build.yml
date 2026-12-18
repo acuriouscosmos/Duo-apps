@@ -129,6 +129,15 @@ jobs:
           brew install xcodegen
           cd "$APP_DIR" && xcodegen generate
 
+      # Xcode 26+ ships the Metal compiler as a separate component; fetch it only for apps with shaders.
+      - name: Metal toolchain
+        run: |
+          if find "$APP_DIR" -name '*.metal' | grep -q .; then
+            xcodebuild -downloadComponent MetalToolchain 2>&1 | tail -3
+          else
+            echo "No Metal shaders in $APP"
+          fi
+
       - name: Simulator build (unsigned)
         run: |
           cd "$APP_DIR"

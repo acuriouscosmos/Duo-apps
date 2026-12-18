@@ -14,7 +14,8 @@ where the phone can reach it: this file (canonical) and the claude.ai project do
 - `scripts/asc_prepare.py` — registers bundle ID(s), checks the App Store Connect app record exists.
   Optional `apps/<Name>/asc.json`: `bundleIdSuffixes` (e.g. `.Widgets` for an extension) and
   `capabilities` to enable on every ID.
-- `scripts/sim_screenshot.sh` — iPhone Duo simulator screenshot when the runner's Xcode has one
+- `scripts/sim_screenshot.sh` — iPhone Duo simulator screenshot when the runner's Xcode has one; optional
+  `apps/<Name>/sim_scenes.txt` relaunches with arguments per scene (name, wait seconds, args) and shoots each.
 - `.github/workflows/build.yml` — `plan` job picks the apps: every `apps/<Name>` folder the push/PR
   touched (all apps if `build.yml` or `scripts/` changed; other workflows and docs-only pushes build nothing);
   manual run builds the `app` input. Then a matrix `build` job per app on runner `xcode-27`:
@@ -26,6 +27,8 @@ where the phone can reach it: this file (canonical) and the claude.ai project do
   must not depend on the accurate model being available.
 - `apps/<Name>/PlannerCore/Package.swift` (optional) — a local Swift package; the logic-test step also
   runs `swift test` on it (Swift Testing works). Either kind of test failing blocks the upload.
+  The cloud sandbox can run most PlannerCore tests on Linux with Swift 6.1 from Docker Hub's `swift` image
+  (recipe: `apps/TargetPlanner/NOTES.md`, sky map Phase B); catches Swift 6 errors before a CI round.
 
 Bundle ID = `io.github.<owner>.<AppFolder>`. CI passes `BUNDLE_ID_PREFIX=io.github.<owner>` (not
 PRODUCT_BUNDLE_IDENTIFIER, which would give an extension the app's ID); each target's project.yml
@@ -72,9 +75,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   sky map framework (phases A–G, supersedes the plan's build sections) https://claude.ai/artifact/QGoW2L3XF1AaTYF27zSM8B .
   **Full history and technical notes: `apps/TargetPlanner/NOTES.md`** (read the relevant entry before touching a
   feature). Sky map handoff, one section per phase: `apps/TargetPlanner/SKYMAP.md`.
-  Current state (2026-12-18): spec phases, sky map Phase 0/1 and audit packages 0–4 merged (PRs 2–10). Sky map
-  Phase A (tile data: `sky-tiles` workflow, packs on a GitHub release) on its own PR; next: phases B–E, then audit
-  packages 5–8, then F, G (Jake's order).
+  Current state (2026-12-18): spec phases, sky map Phase 0/1, audit packages 0–4 and sky map Phase A (tile data,
+  packs on release `skytiles-nsns-dr0.2-v1`) merged (PRs 2–11). Sky map Phase B (map foundation: PlannerCore `Sky/`,
+  Metal map, Map tab, base pack download) on its own PR; next: phases C–E, then audit packages 5–8, then F, G.
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure → build → review table).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.

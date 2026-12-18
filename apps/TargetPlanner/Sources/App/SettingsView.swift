@@ -55,6 +55,13 @@ struct SettingsView: View {
                 Section("Debug") {
                     NavigationLink("Last raw forecast") { RawForecastView() }
                     RankTimeReadout()
+                    Toggle("Map alignment diagnostic", isOn: Binding(
+                        get: { model.skyMap.settings.alignmentDiagnostics },
+                        set: { model.skyMap.settings.alignmentDiagnostics = $0 }))
+                }
+
+                Section("About") {
+                    NavigationLink("Sky map credits") { SkyCreditsView() }
                 }
             }
             .navigationTitle("Settings")

@@ -26,6 +26,9 @@ final class AppModel {
             }
         }
     }
+    /// The sky map's camera, layers and tile packs (Map tab). Lives here so it outlives any view.
+    let skyMap = SkyMapModel()
+
     var site: Observer { settings.site.observer }
     var timeZone: TimeZone { settings.site.timeZone }
     var rig: Rig { settings.activeRig }
