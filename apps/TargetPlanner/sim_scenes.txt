@@ -3,10 +3,8 @@
 # and dust tiles from CDS. Earlier phases' scenes are in git history (Phase C: nan-diag, nan-sho, veil, veil-oxygen,
 # veil-diag; Phase D: nan-targets, orion-targets, veil-select, nan-select; Phase E first round: m31-dss,
 # m31-panstarrs, polaris-dust, taurus-photo, taurus-dust, orion-photo).
-south 40 -skymapScene south
-nsns-colour 45 -skymapScene nsns-colour
-cas-dust 40 -skymapScene cas-dust
-cas-akari 40 -skymapScene cas-akari
-polaris-narrow 30 -skymapScene polaris-narrow
-taurus-akari 40 -skymapScene taurus-akari
-taurus-dust 30 -skymapScene taurus-dust
+# Audit packages 5 and 6: the target page's season section alone (-seasonScene <target id>). Phase E's last
+# scenes (south, nsns-colour, cas-dust, cas-akari, polaris-narrow, taurus-akari, taurus-dust) are in git history.
+season-spaghetti 25 -seasonScene Sh2-240
+season-crescent 15 -seasonScene NGC6888
+season-polar 15 -seasonScene NGC2276

@@ -1,0 +1,118 @@
+{
+  "activeRigID": "RC6",
+  "darknessLimit": "nautical",
+  "filtersInWheel": [
+    "D1",
+    "D2",
+    "UV/IR cut"
+  ],
+  "flags": {
+    "IC1805": "skip",
+    "M31": "done",
+    "NGC6888": "inProgress"
+  },
+  "logReminderOn": false,
+  "meridianFlipLoss": true,
+  "minimumWindowMinutes": 90,
+  "mosaicRigIDs": [
+    "FRA400"
+  ],
+  "narrowbandMoonlight": 0.3,
+  "notificationsOn": true,
+  "notifyHour": 17,
+  "notifyMinute": 30,
+  "rankGuessesLower": false,
+  "rigs": [
+    {
+      "apertureMM": 72,
+      "darkCurrent": 0.001,
+      "focalLengthMM": 280,
+      "heightPx": 4176,
+      "id": "FRA400",
+      "name": "FRA400 + 0.72\u00d7",
+      "obstruction": 0,
+      "pixelMicrons": 3.76,
+      "readNoise": 1.2,
+      "subSeconds": 600,
+      "widthPx": 6248
+    },
+    {
+      "apertureMM": 152,
+      "darkCurrent": 0.001,
+      "focalLengthMM": 936,
+      "heightPx": 4176,
+      "id": "RC6",
+      "name": "RC6 + reducer",
+      "obstruction": 0.5,
+      "pixelMicrons": 3.76,
+      "readNoise": 1.2,
+      "subSeconds": 600,
+      "widthPx": 6248
+    }
+  ],
+  "site": {
+    "bortle": 7,
+    "horizon": {
+      "altitudes": [
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        55,
+        45,
+        40,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "name": "Home, East Providence RI",
+    "observer": {
+      "elevation": 15,
+      "latitude": 41.81,
+      "longitude": -71.37
+    },
+    "timeZoneID": "America/New_York"
+  },
+  "thresholds": {
+    "dewWarning": 3,
+    "dewWarnings": false,
+    "dewWatch": 5,
+    "fairCloud": 40,
+    "fairTransparency": 22,
+    "goRunMinutes": 120,
+    "goodCloud": 25,
+    "goodTransparency": 15,
+    "longWindCaution": 4.5,
+    "longWindNoGo": 7,
+    "marginalRunMinutes": 60,
+    "wideWindCaution": 6.7,
+    "wideWindNoGo": 9
+  }
+}

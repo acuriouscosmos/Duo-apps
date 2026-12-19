@@ -160,6 +160,11 @@ struct TargetRow: View {
                 }
                 .font(.caption.monospacedDigit())
                 FactorStrip(row: row)
+                // Audit F2: leaves its season (under two dark hours above your horizon) within 30 nights.
+                if let end = model.seasonEnds[row.target.id] {
+                    Label("Season ends \(model.day(end))", systemImage: "calendar.badge.exclamationmark")
+                        .font(.caption.bold()).foregroundStyle(.orange)
+                }
                 let tags = LineTag.allCases.filter(row.target.lineTags.contains)
                 if !tags.isEmpty {
                     Text(tags.map(\.label).joined(separator: " · "))

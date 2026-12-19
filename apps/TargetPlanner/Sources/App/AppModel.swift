@@ -137,6 +137,23 @@ final class AppModel {
     private var scoreTask: Task<Void, Never>?
     private var catalogTask: Task<Void, Never>?
 
+    // Season (audit F2, package 6) and the morning log reminder (audit F9, package 5); see AppModel+Season and
+    // AppModel+Logging.
+    /// The night each visible target drops below two dark hours, when within 30 nights of the night on screen.
+    private(set) var seasonEnds: [String: Date] = [:]
+    @ObservationIgnored var seasonTagTask: Task<Void, Never>?
+    /// The year of nights the target pages share, and the key it was built for.
+    @ObservationIgnored var seasonSkyCache: (key: String, sky: SeasonSky)?
+    @ObservationIgnored var seasonSkyTask: (key: String, task: Task<SeasonSky, Never>)?
+    /// The night whose log reminder the user dismissed with "Nothing captured".
+    var logReminderDismissed: Date? = UserDefaults.standard.object(forKey: "logReminder.dismissed") as? Date {
+        didSet { UserDefaults.standard.set(logReminderDismissed, forKey: "logReminder.dismissed") }
+    }
+    /// Bumped when the stored reminder records change, so the banner re-reads them.
+    var logReminderRevision = 0
+
+    func setSeasonEnds(_ ends: [String: Date]) { seasonEnds = ends }
+
     // Tonight (night 0), shared with the widgets and the notifications.
     /// The last feed written for the widgets: tonight's verdict per rig, cloud, Moon and top targets.
     private(set) var feed: WidgetFeed?
@@ -344,6 +361,7 @@ final class AppModel {
             rows = scored.rows
             scoreSeconds = scored.seconds
             isRanking = false
+            refreshSeasonTags()
             await publishTonight()
         }
     }
@@ -474,6 +492,9 @@ final class AppModel {
         }
         WidgetCenter.shared.reloadAllTimelines()
 
+        await refreshLogReminder(plan: plan, timings: result.1?.timings,
+                                 level: (plan.flatMap { made.rig($0.rigID) } ?? made.rig(settings.activeRigID))?.verdict.level,
+                                 night: day)
         guard let v = made.rig(settings.activeRigID)?.verdict, let level = v.level else { return }
         Notifier.storeLevel(level, night: day, rigID: settings.activeRigID, timeZone: timeZone)
         let dusk = made.darkStart ?? made.sunset ?? .distantPast
@@ -558,7 +579,8 @@ final class AppModel {
         writeDailyBackup()
         recomputeAstronomy()
         // Screenshot scenes (-skymapScene) skip the permission prompt, which would cover the map.
-        if settings.notificationsOn, UserDefaults.standard.string(forKey: "skymapScene") == nil {
+        if settings.notificationsOn, UserDefaults.standard.string(forKey: "skymapScene") == nil,
+           UserDefaults.standard.string(forKey: "seasonScene") == nil {
             await Notifier.requestAuthorization()
         }
         scheduleBackgroundRefresh()
@@ -685,6 +707,15 @@ final class AppModel {
         let f = DateFormatter()
         f.timeZone = timeZone
         f.dateFormat = "h:mm a"
+        return f.string(from: date)
+    }
+
+    /// "16 Dec" (or another DateFormatter pattern) in the site's time zone.
+    func day(_ date: Date?, format: String = "d MMM") -> String {
+        guard let date else { return "—" }
+        let f = DateFormatter()
+        f.timeZone = timeZone
+        f.dateFormat = format
         return f.string(from: date)
     }
 

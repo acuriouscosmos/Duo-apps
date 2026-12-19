@@ -26,6 +26,8 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public static let defaultFilters: Set<ImagingFilter> = [.d1, .d2, .uvIRCut, .irPass]
     /// Plans: share of the Moon's sky brightening that counts against D1 and D2 blocks.
     public var narrowbandMoonlight = Scorer.narrowbandMoonlight
+    /// Morning reminder to log hours after a usable night with a plan (audit F9, package 5; default on).
+    public var logReminderOn = true
 
     public init() {}
 
@@ -36,7 +38,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower,
              thresholds, notificationsOn, notifyHour, notifyMinute, meridianFlipLoss,
-             mosaicRigIDs, filtersInWheel, narrowbandMoonlight
+             mosaicRigIDs, filtersInWheel, narrowbandMoonlight, logReminderOn
     }
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +61,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         meridianFlipLoss = try c.field(Bool.self, .meridianFlipLoss, lenient: l) ?? d.meridianFlipLoss
         mosaicRigIDs = try c.field(Set<String>.self, .mosaicRigIDs, lenient: l) ?? d.mosaicRigIDs
         narrowbandMoonlight = try c.field(Double.self, .narrowbandMoonlight, lenient: l) ?? d.narrowbandMoonlight
+        logReminderOn = try c.field(Bool.self, .logReminderOn, lenient: l) ?? d.logReminderOn
         // Unknown filter names (a later version's) are skipped rather than failing the whole file.
         if let names = try c.field([String].self, .filtersInWheel, lenient: l) {
             filtersInWheel = Set(names.compactMap(ImagingFilter.init(rawValue:)))

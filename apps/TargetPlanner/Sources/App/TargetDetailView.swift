@@ -97,6 +97,8 @@ struct TargetDetailView: View {
                 }
             }
 
+            SeasonSection(target: t)
+
             Section("Framing on \(model.rig.name)") {
                 FramingPreview(rig: model.rig, target: t)
             }
