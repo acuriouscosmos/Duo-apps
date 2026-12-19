@@ -50,6 +50,10 @@ nonisolated enum Notifier {
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
+    static func cancel(ids: [String]) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
     static func schedule(id: String, title: String, body: String, at date: Date) async {
         let interval = date.timeIntervalSinceNow
         guard interval > 1 else { return }

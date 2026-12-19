@@ -295,10 +295,11 @@ struct NotificationSection: View {
                     }), displayedComponents: .hourAndMinute)
                     .environment(\.timeZone, model.timeZone)
             }
+            Toggle("Morning reminder to log hours", isOn: $model.settings.logReminderOn)
         } header: {
             Text("Notifications")
         } footer: {
-            Text("One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), you get an alert straight away.")
+            Text("One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), you get an alert straight away. The morning reminder comes at 9 AM after a GO or MARGINAL night when your plan had targets scheduled and nothing is logged; the Plan tab shows it too.")
         }
     }
 }

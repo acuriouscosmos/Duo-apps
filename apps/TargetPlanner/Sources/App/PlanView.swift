@@ -92,6 +92,9 @@ struct PlanView: View {
             return (acc.logged + p.logged, acc.goal + p.goal)
         }
         return Section {
+            if let reminder = model.dueLogReminder {
+                LogReminderBanner(record: reminder)
+            }
             if plan.untilGoals {
                 LabeledContent("Night", value: "\(max(night, 1))")
                 LabeledContent("Hours", value: String(format: "%.1f of %.1f hours", totals.logged, totals.goal))
@@ -248,6 +251,7 @@ struct PlanEntryRow: View {
     let plan: Plan
     let entry: PlanEntry
     @State private var copied = false
+    @State private var showLog = false
 
     var body: some View {
         let timing = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.timing(entry.id) : nil
@@ -316,9 +320,14 @@ struct PlanEntryRow: View {
                         .font(.callout.monospacedDigit())
                 }
             }
+            // Audit F9: every night's hours, editable, with subs × seconds and panel totals.
+            Button("Hours log: \(entry.logsByNight.count) \(entry.logsByNight.count == 1 ? "night" : "nights")",
+                   systemImage: "list.bullet.rectangle") { showLog = true }
+                .buttonStyle(.borderless).font(.callout)
         }
         .opacity(dropped == nil && timing?.past != true ? 1 : 0.55)
         .padding(.vertical, 4)
+        .sheet(isPresented: $showLog) { HourLogSheet(planID: plan.id, entryID: entry.id) }
     }
 
     /// "Clears your horizon 9:40 PM, leaves 3:15 AM" (audit F8).
@@ -563,5 +572,24 @@ extension PlanTimeline {
             let points = stride(from: 0, to: n, by: 3).map { Point(date: tonight.steps[$0], altitude: max(track.altitude[$0], 0)) }
             return Curve(id: e.id.uuidString, index: i, points: points)
         }
+    }
+}
+
+/// The morning reminder on the Plan tab (audit F9): last night was usable with blocks planned, and nothing is logged.
+struct LogReminderBanner: View {
+    @Environment(AppModel.self) private var model
+    let record: LogReminder.Record
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Nothing logged for last night", systemImage: "bell.badge").font(.callout.bold())
+            Text("The forecast was \(record.level.rawValue) and this plan had targets scheduled. "
+                 + (model.logNightLabel == "Last night" ? "Log them with the steppers below or each entry's Hours log."
+                                                         : "Add them in each entry's Hours log."))
+                .font(.caption).foregroundStyle(.secondary)
+            Button("Nothing captured", systemImage: "xmark.circle") { model.dismissLogReminder() }
+                .buttonStyle(.borderless).font(.callout)
+        }
+        .padding(.vertical, 4)
     }
 }

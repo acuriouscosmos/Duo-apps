@@ -1,7 +1,7 @@
 import Foundation
 
 /// Hours captured on one night for one plan entry.
-public struct HourLog: Codable, Sendable, Equatable {
+public struct HourLog: Codable, Sendable, Hashable {
     /// Noon (local) of the date whose evening started the night.
     public var night: Date
     public var hours: Double
@@ -9,12 +9,31 @@ public struct HourLog: Codable, Sendable, Equatable {
     public var panel: Int?
     /// The filter shot (nil in logs written before per-filter goals: the entry's filter).
     public var filter: ImagingFilter?
+    /// Entered as subs × seconds (audit F9): the count and length kept so the editor shows them again.
+    /// nil for hours entered directly and in logs from before package 5. `hours` is always the total.
+    public var subs: Int?
+    public var subSeconds: Double?
 
     public init(night: Date, hours: Double, panel: Int? = nil, filter: ImagingFilter? = nil) {
         self.night = night
         self.hours = hours
         self.panel = panel
         self.filter = filter
+    }
+
+    /// A log entered as a number of subs of one length; hours = subs × seconds / 3600.
+    public init(night: Date, subs: Int, subSeconds: Double, panel: Int? = nil, filter: ImagingFilter? = nil) {
+        self.init(night: night, hours: Self.hours(subs: subs, seconds: subSeconds), panel: panel, filter: filter)
+        self.subs = subs
+        self.subSeconds = subSeconds
+    }
+
+    public static func hours(subs: Int, seconds: Double) -> Double { Double(max(subs, 0)) * max(seconds, 0) / 3600 }
+
+    /// Same night (noons within an hour of each other), panel and filter (nil filter = the entry's `filter`).
+    public func sameSlot(as other: HourLog, entryFilter: ImagingFilter) -> Bool {
+        abs(night.timeIntervalSince(other.night)) < 3600 && panel == other.panel
+            && (filter ?? entryFilter) == (other.filter ?? entryFilter)
     }
 }
 
@@ -97,12 +116,62 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
 
     public func loggedHours(panel: Int) -> Double { logs.filter { $0.panel == panel }.reduce(0) { $0 + $1.hours } }
 
-    private static func sameNight(_ a: Date, _ b: Date) -> Bool { abs(a.timeIntervalSince(b)) < 3600 }
+    static func sameNight(_ a: Date, _ b: Date) -> Bool { abs(a.timeIntervalSince(b)) < 3600 }
 
     /// Hours on one night (all panels together when `panel` is nil; all filters when `filter` is nil).
     public func hours(on night: Date, panel: Int? = nil, filter f: ImagingFilter? = nil) -> Double {
         logs.filter { Self.sameNight($0.night, night) && (panel == nil || $0.panel == panel)
             && (f == nil || ($0.filter ?? filter) == f) }.reduce(0) { $0 + $1.hours }
+    }
+
+    // MARK: Log list (audit F9, package 5)
+
+    /// The logs grouped by night, newest night first; within a night by panel, then filter.
+    public var logsByNight: [(night: Date, logs: [HourLog])] {
+        var groups: [(night: Date, logs: [HourLog])] = []
+        for log in logs.sorted(by: { $0.night > $1.night }) {
+            if let last = groups.indices.last, Self.sameNight(groups[last].night, log.night) {
+                groups[last].logs.append(log)
+            } else {
+                groups.append((log.night, [log]))
+            }
+        }
+        return groups.map { g in
+            (g.night, g.logs.sorted { ($0.panel ?? -1, ($0.filter ?? filter).rawValue) < ($1.panel ?? -1, ($1.filter ?? filter).rawValue) })
+        }
+    }
+
+    /// A log already in the slot `new` would take, other than `old` itself (the editor warns before replacing it).
+    public func conflict(for new: HourLog, replacing old: HourLog?) -> HourLog? {
+        logs.first { $0.sameSlot(as: new, entryFilter: filter) && $0 != old }
+    }
+
+    /// Saves an edited or new log: removes `old` (when editing), then puts `new` in its slot, replacing any log that
+    /// was there (one log per night, panel and filter). A log with no hours is removed instead.
+    public mutating func replaceLog(_ old: HourLog?, with new: HourLog) {
+        if let old, let i = logs.firstIndex(of: old) { logs.remove(at: i) }
+        logs.removeAll { $0.sameSlot(as: new, entryFilter: filter) }
+        if new.hours > 0 {
+            logs.append(new)
+            logs.sort { $0.night < $1.night }
+        }
+    }
+
+    public mutating func removeLog(_ log: HourLog) {
+        if let i = logs.firstIndex(of: log) { logs.remove(at: i) }
+    }
+
+    /// A mosaic's hours per panel over every night (audit F9): the total and the hours per filter, panels in index
+    /// order. Logs without a panel (none are written for mosaics) are left out.
+    public func panelTotals(panels: Int) -> [(panel: Int, total: Double, byFilter: [(filter: ImagingFilter, hours: Double)])] {
+        (0..<max(panels, 0)).map { p in
+            let mine = logs.filter { $0.panel == p }
+            let byFilter = SNRModel.displayOrder.compactMap { f -> (filter: ImagingFilter, hours: Double)? in
+                let h = mine.filter { ($0.filter ?? filter) == f }.reduce(0) { $0 + $1.hours }
+                return h > 0 ? (f, h) : nil
+            }
+            return (p, mine.reduce(0) { $0 + $1.hours }, byFilter)
+        }
     }
 
     /// Sets the hours for one night (and panel, for a mosaic, and filter, for hour goals); 0 removes the log.

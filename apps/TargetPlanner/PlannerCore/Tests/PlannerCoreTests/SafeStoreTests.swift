@@ -19,7 +19,7 @@ import Testing
 
     // MARK: Files saved by earlier builds (hand-written from the schema at each build's commit)
 
-    @Test(arguments: ["71", "97", "120"])
+    @Test(arguments: ["71", "97", "120", "pkg5"])
     func settingsFromEarlierBuildsReadStrictly(build: String) throws {
         let dir = tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -35,7 +35,8 @@ import Testing
         #expect(s.notifyHour == 17 && s.notifyMinute == 30)
         #expect(s.rigs == Rig.defaults)
         if build != "71" { #expect(s.mosaicRigIDs == ["FRA400"]) }
-        if build == "120" {
+        #expect(s.logReminderOn == (build != "pkg5"))
+        if build == "120" || build == "pkg5" {
             #expect(s.narrowbandMoonlight == 0.3)
             #expect(s.thresholds.goodCloud == 25)
             #expect(s.filtersInWheel == [.d1, .d2, .uvIRCut])
@@ -44,7 +45,7 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: dir.appending(path: "Backups").path(percentEncoded: false)))
     }
 
-    @Test(arguments: ["71", "97", "120"])
+    @Test(arguments: ["71", "97", "120", "pkg5"])
     func userLogFromEarlierBuildsReadsStrictly(build: String) throws {
         let dir = tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -61,6 +62,14 @@ import Testing
         case "71":
             #expect(crescent.loggedHours == 4.25)
             #expect(plan.keepUntilGoals == nil)
+        case "pkg5":
+            // Package 5 (audit F9): a log entered as subs × seconds keeps its count and length.
+            #expect(crescent.loggedHours == 7.25)
+            #expect(crescent.loggedHours(filter: .d2) == 3)
+            #expect(crescent.logs.last?.subs == 12 && crescent.logs.last?.subSeconds == 600)
+            #expect(crescent.logs.first?.subs == nil)
+            #expect(plan.entries[2].loggedHours(panel: 1) == 1)
+            #expect(log.plans.count == 2)
         default:
             #expect(crescent.loggedHours == 5.25)
             #expect(crescent.loggedHours(filter: .d2) == 1)
@@ -70,7 +79,7 @@ import Testing
             #expect(mosaic.loggedHours(panel: 1) == 1)
             #expect(log.plans.count == 2)
         }
-        if build == "120" {
+        if build == "120" || build == "pkg5" {
             #expect(log.results.count == 1 && log.results[0].snrDB == 31.4)
         }
     }

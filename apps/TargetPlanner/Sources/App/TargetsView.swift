@@ -39,6 +39,7 @@ enum KindGroup: String, CaseIterable, Identifiable {
 enum TargetSort: String, CaseIterable, Identifiable {
     case score = "Score", transit = "Transit", hours = "Hours up"
     case hydrogen = "Hydrogen-alpha", oxygen = "Oxygen III", sulfur = "Sulfur II"
+    case seasonEnding = "Season ending"
     var id: String { rawValue }
 }
 
@@ -100,6 +101,15 @@ struct TargetsView: View {
         case .hydrogen: rows = TargetList.sorted(rows, by: .hydrogen)
         case .oxygen: rows = TargetList.sorted(rows, by: .oxygen)
         case .sulfur: rows = TargetList.sorted(rows, by: .sulfur)
+        case .seasonEnding:
+            // Audit F2: targets leaving their season soonest first; the rest keep their score order.
+            let ends = model.seasonEnds
+            let order = Dictionary(rows.enumerated().map { ($1.target.id, $0) }, uniquingKeysWith: { a, _ in a })
+            rows.sort { a, b in
+                let ea = ends[a.target.id] ?? .distantFuture, eb = ends[b.target.id] ?? .distantFuture
+                if ea != eb { return ea < eb }
+                return (order[a.target.id] ?? 0) < (order[b.target.id] ?? 0)
+            }
         }
         return rows
     }
