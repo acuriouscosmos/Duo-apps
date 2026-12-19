@@ -532,3 +532,7 @@ found by projecting a point a little toward the Sun, so it is right in both view
 **Local tests**: Swift 6.1 scratch package (`/tmp/mkscratch.sh` pattern; this time ForecastTests kept with its
 APIKeyStore suite cut, since AuditFixTests needs its FakeTransport): 279 tests, 262 pass, the 17 catalog/star-file
 path tests fail only on the scratch path.
+**CI**: run 192 (PR 20): 299 PlannerCore tests pass, simulator build adds no warnings. Scenes (project files
+`sky-map/phase-g/`): 19 Dec, Moon 78% lit, highest at 7:45 PM ET, 65° up in the south; the disc at 2° is lit on the
+west (right, toward the set Sun) with the terminator bulging east, as a waxing gibbous should be. The step buttons
+wrapped on the outer display, so the "back to default" button moved beside the time.

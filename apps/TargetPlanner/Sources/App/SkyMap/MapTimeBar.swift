@@ -2,8 +2,8 @@ import PlannerCore
 import SwiftUI
 
 /// The time scrubber (sky map Phase G): tonight from sunset to sunrise, shaded by how dark it is, with the map's time
-/// as a line. Drag anywhere on the track (5-minute steps) or step 15 minutes; the middle button goes back to the
-/// default (the start of astronomical darkness while it is ahead, otherwise now).
+/// as a line. Drag anywhere on the track (5-minute steps) or step 15 minutes; the button beside the time goes back
+/// to the default (the start of astronomical darkness while it is ahead, otherwise now).
 struct MapTimeBar: View {
     let map: SkyMapModel
 
@@ -11,10 +11,15 @@ struct MapTimeBar: View {
         if let line = map.timeline {
             let date = map.viewpoint.date
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .center) {
                     Text(clock(date)).font(.headline.monospacedDigit())
-                    Text(line.light(at: date).label).font(.subheadline).foregroundStyle(.secondary)
                     Spacer(minLength: 4)
+                    Button(defaultLabel(line)) { map.scrub(to: nil) }
+                        .font(.subheadline)
+                        .lineLimit(1)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(map.scrubbedTime == nil)
                     Button {
                         map.showTimeBar = false
                     } label: {
@@ -23,6 +28,7 @@ struct MapTimeBar: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close the time scrubber")
                 }
+                Text(line.light(at: date).label).font(.subheadline).foregroundStyle(.secondary)
                 if let moon = map.moon {
                     Text(moonText(moon)).font(.caption).foregroundStyle(.secondary)
                 }
@@ -44,9 +50,6 @@ struct MapTimeBar: View {
                     }
                     .disabled(date <= line.range.lowerBound)
                     Spacer()
-                    Button(defaultLabel(line)) { map.scrub(to: nil) }
-                        .disabled(map.scrubbedTime == nil)
-                    Spacer()
                     Button {
                         map.scrub(to: line.stepped(date, minutes: MapTimeline.stepMinutes))
                     } label: {
@@ -55,6 +58,7 @@ struct MapTimeBar: View {
                     .disabled(date >= line.range.upperBound)
                 }
                 .font(.subheadline)
+                .lineLimit(1)
                 .buttonStyle(.bordered)
             }
             .padding(10)
