@@ -422,6 +422,12 @@ Fixture `Fixtures/astropy-season.json` (astropy 8.0.3, `tools/season/season_fixt
 2026-12-20, East Providence, flat 30°; Sh2-240 ends 1 April, M42 7 March, M31 10 February, NGC 6888 out of season,
 NGC 2276 all year). Scenes `season-spaghetti`, `season-crescent`, `season-polar` (`-seasonScene <id>` opens the
 section alone in a sheet). Tests: SeasonTests.
+**Short runs smoothed** (after CI run 170's screenshot read NGC 6888 "Back from 29 Mar until 30 Mar"): a morning
+target can sit at two hours for a night or two, so in-season and out-of-season runs shorter than 7 nights between
+longer ones are flipped (`Season.smoothedInSeason`; runs touching either end of the span stay). Best weeks are a
+green band under the bars. **CI**: run 172, 256 PlannerCore tests pass, simulator build adds no warnings; scenes
+checked (Sh2-240 ends Thu 1 Apr; NGC 6888 back from 31 Mar until 14 Dec; NGC 2276 all year). TestFlight build
+173.1 uploaded 2026-12-19.
 **Local tests**: Swift 6.1 scratch package (Phase B recipe; all layers of the `swift:6.1-noble` image extracted to
 /tmp/swiftroot) with FoundationNetworking copies of Precipitation, ForecastClient and ForecastTests (APIKeyStore
 suite cut), a TilePack copy with a SHA256 stand-in, and a SQLite3 system-library target: 151 tests pass (10 catalog-
