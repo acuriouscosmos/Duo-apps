@@ -1,4 +1,4 @@
-"""Dust survey probe (sky map Phase E follow-up, temporary).
+"""Dust survey probe (sky map Phase E follow-up, temporary; Jake on build 160.1).
 
 Lists CDS HiPS that could replace or sharpen the Planck dust layer, then fetches one tile per survey at about the
 order the map would use for a 2.5 degree and a 13 degree field over the Polaris Flare and Taurus, and prints each as
