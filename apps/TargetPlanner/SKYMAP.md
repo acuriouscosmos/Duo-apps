@@ -178,7 +178,7 @@ What exists now (details in NOTES.md, "Sky map Phase F"):
   preview once the base pack is in (they start the map, which downloads it on first use); schematic before.
 - Scenes: `frame-nan`, `frame-nan-horizon`, `mosaic-ngc7822` (map), `-framingScene NGC7000`, `-mosaicScene LBN522`.
 - Choices Jake may revise: a single frame's moved centre is not saved (plans keep the target's centre; the card says
-  copy it or make it a mosaic); taps on the map pick panels only while framing; long press frames (no separate pin
+  copy it or make it a mosaic); while framing, taps inside a frame pick panels and a tap on another target moves the framing onto it; long press frames (no separate pin
   card); framing isn't saved across launches; the frame colour (cyan).
 
 ## Phases E to G

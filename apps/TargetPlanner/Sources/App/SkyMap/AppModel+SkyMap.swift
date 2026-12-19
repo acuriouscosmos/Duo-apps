@@ -28,13 +28,22 @@ extension AppModel {
     }
 
     /// A single tap on the map: the tap rule picks a target, or clears the selection on empty sky. While framing, a
-    /// tap picks a panel instead (its centre shows on the card) and leaves the target alone.
+    /// tap inside a frame picks that panel (its centre shows on the card); outside the frames the tap rule runs, and a
+    /// target moves the framing onto it (Jake on 184.1: he tapped targets while framing).
     func mapTapped(at point: SIMD2<Double>) {
         let map = skyMap
         if map.framing != nil {
             // Worked out first: inside `map.framing?.… = rhs` the right side runs while `framing` is being modified,
             // and reading it there is an exclusive-access crash (build 184.1: any tap on the map while framing).
             let picked = framingOverlay(size: map.viewSize).panel(at: point)
+            if picked == nil {
+                let hit = MapHitTest.pick(at: point, in: mapOverlay(size: map.viewSize), after: map.tapMemory)
+                map.tapMemory = hit.memory
+                if let id = hit.id {
+                    startFraming(id)
+                    return
+                }
+            }
             map.framing?.selectedPanel = picked
             return
         }
