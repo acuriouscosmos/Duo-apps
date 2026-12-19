@@ -1,0 +1,45 @@
+name: survey-cutouts
+# Integration-time study (Phase 3): cut the NSNS line maps onto the pixel grids of Jake's stacks.
+# The survey hosts are not reachable from Claude's sandbox, so this runs here and commits the cutouts
+# back to the branch. Analysis only; never runs on main and builds no app.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['.github/workflows/survey-cutouts.yml', 'tools/integration-time/*.py', 'tools/integration-time/fields.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cutouts:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python packages
+        run: pip install --quiet numpy astropy healpy
+      - name: Tile cache (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /tmp/hips
+            /tmp/fink
+          key: nsns-dr0_2-tiles-v1-none
+          restore-keys: nsns-dr0_2-tiles-v1-
+      - name: Cut the survey onto the stack grids
+        run: python tools/integration-time/survey_cutouts.py --cache /tmp/hips
+      - name: Summary
+        run: cat tools/integration-time/out/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit the cutouts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/integration-time/out
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "Integration-time study: survey cutouts on the stack grids [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
