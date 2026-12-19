@@ -15,7 +15,7 @@ Downloaded 2026-12-13T16:37Z by .github/workflows/catalog-sources.yml
 | Supplementary | 3 |
 
 Merged objects: 15,604; dropped without a size: 172; written: 15,432
-File size: 3.52 MB
+File size: 3.72 MB
 
 | Primary family | Rows |
 |---|---|
@@ -44,7 +44,7 @@ File size: 3.52 MB
 | reflection | 310 |
 | snr | 318 |
 
-| Survey Hα (emission kinds) | Rows |
+| Survey measurements | Rows |
 |---|---|
 | nsns detected | 1,008 |
 | nsns upper limit | 76 |
@@ -54,6 +54,8 @@ File size: 3.52 MB
 | vdB rows of emission kinds | 20 |
 | now reflection | 8 |
 | continuum and line | 12 |
+| dust measured | 2,055 |
+| dust outline changed (skipped) | 0 |
 
 | Names and outlines | Rows |
 |---|---|
@@ -61,8 +63,8 @@ File size: 3.52 MB
 | new common names | 121 |
 | aliases added | 23 |
 | unmatched keys | 0 |
-| fits read | 868 |
-| good fits | 389 |
-| angles from fit | 137 |
+| fits read | 867 |
+| good fits | 378 |
+| angles from fit | 124 |
 
 Sizes taken from a larger merged entry (audit B9): 62

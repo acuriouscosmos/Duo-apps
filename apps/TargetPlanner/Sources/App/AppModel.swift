@@ -109,6 +109,31 @@ final class AppModel {
         return index
     }
 
+    /// "Also in this field" groups (audit F15), by target, rig and camera angle; worked out off the main thread.
+    private(set) var fieldGroups: [String: FieldGroup] = [:]
+    @ObservationIgnored private var fieldGroupsPending: Set<String> = []
+
+    private func fieldGroupKey(_ t: Target, rig: Rig) -> String {
+        "\(t.id) \(rig.id) \(rig.fovLongDeg) \(rig.fovShortDeg) \(rig.cameraAngle)"
+    }
+
+    /// The group for a target on the active rig, once worked out (`loadFieldGroup`).
+    func fieldGroup(for t: Target) -> FieldGroup? { fieldGroups[fieldGroupKey(t, rig: rig)] }
+
+    /// Works out a target's group on the active rig (about 10 to 100 ms over the whole catalog).
+    func loadFieldGroup(for t: Target) async {
+        let rig = rig
+        let key = fieldGroupKey(t, rig: rig)
+        guard fieldGroups[key] == nil, !fieldGroupsPending.contains(key), let targets = catalog?.targets else { return }
+        fieldGroupsPending.insert(key)
+        let group = await Task.detached(priority: .userInitiated) {
+            FieldGroup.build(for: t, rig: rig, candidates: targets)
+        }.value
+        fieldGroupsPending.remove(key)
+        if fieldGroups.count > 64 { fieldGroups.removeAll() }
+        fieldGroups[key] = group
+    }
+
     /// Mosaics and the filters in the wheel, as the ranking uses them.
     var estimateOptions: EstimateOptions {
         EstimateOptions(mosaicRigIDs: settings.mosaicRigIDs, filters: settings.filtersInWheel,
@@ -586,7 +611,8 @@ final class AppModel {
         writeDailyBackup()
         recomputeAstronomy()
         // Screenshot scenes (-skymapScene) skip the permission prompt, which would cover the map.
-        let scenes = ["skymapScene", "seasonScene", "mosaicScene", "rigScene", "verdictScene", "framingScene"]
+        let scenes = ["skymapScene", "seasonScene", "mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
+                      "dustScene"]
         if settings.notificationsOn, scenes.allSatisfy({ UserDefaults.standard.string(forKey: $0) == nil }) {
             await Notifier.requestAuthorization()
         }

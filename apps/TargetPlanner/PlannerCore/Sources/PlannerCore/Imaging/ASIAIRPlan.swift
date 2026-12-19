@@ -50,8 +50,10 @@ public enum ASIAIRPlan {
     }
 
     /// Rows for a target, or one per mosaic panel ("NGC 7000 panel 1", western first, numbered as in the app).
-    public static func rows(name: String, target: Target, mosaic: MosaicSpec?, rig: Rig) -> [Row] {
-        let center = mosaic?.centre(for: target) ?? Equatorial(ra: target.raDeg, dec: target.decDeg)
+    /// `centre`: a single frame's moved centre (audit F15), used when there is no mosaic.
+    public static func rows(name: String, target: Target, mosaic: MosaicSpec?, centre moved: Equatorial? = nil,
+                            rig: Rig) -> [Row] {
+        let center = mosaic?.centre(for: target) ?? moved ?? Equatorial(ra: target.raDeg, dec: target.decDeg)
         guard let spec = mosaic, spec.panels > 1 else { return [Row(name: name, position: center)] }
         return Mosaic.shootingOrder(Mosaic.panels(spec, rig: rig, center: center), center: center).enumerated().map { i, p in
             Row(name: "\(name) panel \(i + 1)", position: p.center)

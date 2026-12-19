@@ -626,6 +626,11 @@ SURVEY_COLUMNS = ["survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R
                   "survey_ha_bg", "survey_oiii_bg", "survey_sii_bg", "survey_ha_p90", "survey_oiii_median",
                   "survey_sii_median"]
 FIT_COLUMNS = ["fit_maj_arcmin", "fit_min_arcmin", "fit_pa_deg", "fit_quality"]
+# Audit D5 (2026-12-19): Planck 857 GHz dust inside dark and reflection outlines (MJy/sr) and the visual extinction
+# it implies (magnitudes), written by tools/skydata/measure_dust.py.
+DUST_COLUMNS = ["dust_857", "dust_857_bg", "dust_857_p90", "dust_av", "dust_av_bg", "dust_av_p90"]
+DUST = SRC / "dust-measured.csv"
+DUST_KINDS = ("dark", "reflection")
 MEASURED = SRC / "emission-measured.csv"   # written by tools/skydata/measure.py in .github/workflows/sky-data.yml
 LINE_KINDS = ("emission", "snr", "pn", "cluster_neb")
 MIN_SNR, MIN_HA_SNR_RATIO = 3.0, 5.0       # same thresholds as SurveyEmission.swift
@@ -747,6 +752,46 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
     return counts
 
 
+def outline_key(maj, mn, pa) -> str:
+    """The outline a row was measured with, as the skydata scripts write it (maj/min/pa)."""
+    f = lambda v: "" if v in (None, "") else f"{float(v):.4g}"
+    return f"{f(maj)}/{f(mn)}/{f(pa)}"
+
+
+def apply_dust(rows: list[dict]) -> dict[str, int]:
+    """Audit D5: the dust measured inside dark and reflection outlines. Only a measurement of the row's current
+    outline is used (a changed outline waits for the next measurement). The app ranks dark nebulae on it (Jake,
+    2026-12-19); reflection nebulae show it only."""
+    counts = {"dust measured": 0, "dust outline changed (skipped)": 0}
+    for r in rows:
+        for c in DUST_COLUMNS:
+            r.setdefault(c, None)
+    if not DUST.exists():
+        log.warning("no %s; dust columns left empty", DUST.name)
+        return counts
+    with DUST.open() as f:
+        measured = {m["id"]: m for m in csv.DictReader(f)}
+    for r in rows:
+        m = measured.get(r["id"])
+        if m is None or r["kind"] not in DUST_KINDS:
+            continue
+        if m.get("outline") != outline_key(r["maj_arcmin"], r["min_arcmin"], r["pa_deg"]):
+            counts["dust outline changed (skipped)"] += 1
+            continue
+        mean = _num(m["dust_mean"])
+        if mean is None:
+            continue
+        r.update(dust_857=round(mean, 3), dust_857_bg=_round(_num(m["dust_bg"]), 3), dust_857_p90=_round(_num(m["dust_p90"]), 3),
+                 dust_av=_round(_num(m["av_mean"]), 3), dust_av_bg=_round(_num(m["av_bg"]), 3),
+                 dust_av_p90=_round(_num(m["av_p90"]), 3))
+        counts["dust measured"] += 1
+    return counts
+
+
+def _round(v: float | None, n: int) -> float | None:
+    return None if v is None else round(v, n)
+
+
 VDB = re.compile(r"^vdB\d+$")
 REFLECTION_MAX_SIZE = 30.0  # arcmin; larger vdB-alias rows are H II regions with a reflection part
 REFLECTION_EXCESS = 0.3   # outline mean at most 30% over its ring: the line light is the sight line's, not its own
@@ -803,14 +848,15 @@ CREATE TABLE target (
   survey_oiii_snr REAL, survey_sii_snr REAL, survey_ha_fill REAL, catalog_ha_R REAL,
   survey_ha_median REAL, survey_ha_bg REAL, survey_oiii_bg REAL, survey_sii_bg REAL, survey_ha_p90 REAL,
   survey_oiii_median REAL, survey_sii_median REAL,
-  pa_source TEXT, continuum INTEGER, fit_maj_arcmin REAL, fit_min_arcmin REAL, fit_pa_deg REAL, fit_quality TEXT
+  pa_source TEXT, continuum INTEGER, fit_maj_arcmin REAL, fit_min_arcmin REAL, fit_pa_deg REAL, fit_quality TEXT,
+  dust_857 REAL, dust_857_bg REAL, dust_857_p90 REAL, dust_av REAL, dust_av_bg REAL, dust_av_p90 REAL
 );
 CREATE INDEX target_dec ON target(dec_deg);
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 """
 COLUMNS = ["id", "aliases", "common_name", "other_names", "kind", "ra_deg", "dec_deg", "maj_arcmin", "min_arcmin",
            "pa_deg", "vmag", "bmag", "sb_v", "ha_R", "oiii_ratio", "sii_ratio", "bright_class", "confidence",
-           "constellation"] + SURVEY_COLUMNS + ["pa_source", "continuum"] + FIT_COLUMNS
+           "constellation"] + SURVEY_COLUMNS + ["pa_source", "continuum"] + FIT_COLUMNS + DUST_COLUMNS
 
 
 def write_db(rows: list[dict], out: Path, manifest: str) -> None:
@@ -825,7 +871,8 @@ def write_db(rows: list[dict], out: Path, manifest: str) -> None:
         ("schema", "1"), ("sources", manifest),
         ("attribution", "OpenNGC by Mattia Verga, CC BY-SA 4.0; HEASARC tables (U.S. Government works); "
                         "Northern Sky Narrowband Survey DR0.2 by Stefan Ziegenbalg, CC BY-NC-SA 4.0; "
-                        "Finkbeiner (2003) H-alpha map; Green (2024) catalogue of Galactic supernova remnants"),
+                        "Finkbeiner (2003) H-alpha map; Green (2024) catalogue of Galactic supernova remnants; "
+                        "Planck PR2 HFI 857 GHz map (ESA and the Planck Collaboration), HiPS by CDS"),
     ])
     con.commit()
     con.execute("VACUUM")
@@ -861,6 +908,7 @@ def main() -> None:
     fit_counts = apply_fits(rows)
     survey_counts = apply_survey(rows)
     survey_counts.update(classify_reflection(rows))
+    survey_counts.update(apply_dust(rows))
     manifest = (SRC / "MANIFEST.txt").read_text().splitlines()[0]
     write_db(rows, args.out, manifest)
 
@@ -873,7 +921,7 @@ def main() -> None:
              f"File size: {args.out.stat().st_size / 1e6:.2f} MB", "",
              "| Primary family | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_family.items())] + [
              "", "| Kind | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in sorted(by_kind.items())] + [
-             "", "| Survey Hα (emission kinds) | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in survey_counts.items()] + [
+             "", "| Survey measurements | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in survey_counts.items()] + [
              "", "| Names and outlines | Rows |", "|---|---|"] + [f"| {k} | {v:,} |" for k, v in {**name_counts, **fit_counts}.items()] + [
              "", f"Sizes taken from a larger merged entry (audit B9): {sum(1 for r in rows if r.get('size_from')):,}"]
     args.report.write_text("\n".join(lines) + "\n")

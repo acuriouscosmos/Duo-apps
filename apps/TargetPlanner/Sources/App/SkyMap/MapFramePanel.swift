@@ -47,11 +47,27 @@ struct MapFramePanel: View {
                     Text("No target: this frame gives coordinates only.").font(.callout).foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Pan the map to move the frame; the sky moves beneath it. A long press moves it to that spot; a tap on a target outside the frame moves it onto that target.")
+                Text("Pan the map to move the frame; the sky moves beneath it. A long press moves it to that spot; a tap on a target outside the frame moves it onto that target; a tap on a target inside the frame makes it the frame's target and leaves the frame where it is.")
             }
 
             CoordinateCopySection(title: f.isMosaic ? "Mosaic centre for the ASIAIR" : "Frame centre for the ASIAIR",
                                   position: centre)
+
+            // Audit F15: the target's group centre, when one holds more of its neighbours whole.
+            if !f.isMosaic, let t = target, let group = model.fieldGroup(for: t), let c = group.recommendedCentre {
+                Section {
+                    let names = group.wholeRecommended.prefix(4).map { $0.target.commonName ?? $0.target.displayName }
+                    Text("Centred \(FieldGroup.arcText(group.recommendedOffsetArcmin ?? 0)) \(FieldGroup.compass(group.recommendedBearing ?? 0)) of the target, the frame holds \(names.joined(separator: ", "))\(group.wholeRecommended.count > names.count ? " and more" : "") whole with it.")
+                        .font(.callout)
+                    let atGroup = FieldGroup.separationDeg(centre, c) * 60 < 0.5
+                    Button(atGroup ? "At the group centre" : "Move to the group centre", systemImage: "rectangle.3.group") {
+                        model.moveFramingToGroupCentre(group)
+                    }
+                    .disabled(atGroup)
+                } header: {
+                    Text("Also in this field")
+                }
+            }
 
             if let i = f.selectedPanel, let frame = frames.first(where: { $0.panel.index == i }) {
                 Section("Tapped panel") {
@@ -91,7 +107,7 @@ struct MapFramePanel: View {
                 if target == nil {
                     Text("Add to plan needs a target: close the frame, tap a target on the map, then Frame on its card.")
                 } else if moved && !f.isMosaic {
-                    Text("A single frame is planned on the target's own centre. Copy the centre above for the ASIAIR, or turn on Mosaic to keep the moved centre with the plan.")
+                    Text("The plan keeps this moved centre; the plan's ASIAIR row uses it.")
                 } else if moved {
                     Text("The plan keeps this moved centre with the mosaic; its panels and ASIAIR rows use it.")
                 }
@@ -105,6 +121,9 @@ struct MapFramePanel: View {
             }
         }
         .onChange(of: f.spec) { copiedPanels = false }
+        .task(id: "\(f.targetID ?? "") \(rig.id) \(rig.cameraAngle)") {
+            if let t = target { await model.loadFieldGroup(for: t) }
+        }
     }
 
     @ViewBuilder

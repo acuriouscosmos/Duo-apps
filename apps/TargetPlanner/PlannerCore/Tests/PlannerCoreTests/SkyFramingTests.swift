@@ -154,4 +154,23 @@ import Testing
             #expect(separation(centre, target) < 0.002)
         }
     }
+
+    /// Jake on 197.1: M81 inside a frame on NSNS-H143.5 could not be picked. A target that fits in one frame takes
+    /// the framing over and the frame stays put; the framing's own target or a region larger than the frame does not.
+    @Test func tapInsideFrameRetargets() {
+        let rig = Rig.fra400
+        let region = Target(id: "NSNS-H143.5", kind: .emission, raDeg: 152, decDeg: 70, majArcmin: 600)
+        let m81 = Target(id: "M81", kind: .galaxy, raDeg: 148.888, decDeg: 69.065, majArcmin: 27)
+        var f = MapFraming(targetID: region.id, targetPosition: Equatorial(ra: region.raDeg, dec: region.decDeg),
+                           spec: MosaicSpec(rows: 1, columns: 1, angle: rig.cameraAngle), selectedPanel: 0)
+        #expect(f.retargets(to: m81, rig: rig))
+        #expect(!f.retargets(to: region, rig: rig))
+        #expect(!f.retargets(to: nil, rig: rig))
+        let other = Target(id: "Big", kind: .emission, raDeg: 150, decDeg: 69, majArcmin: rig.fovLongDeg * 60 + 1)
+        #expect(!f.retargets(to: other, rig: rig))
+        f.retarget(to: m81)
+        #expect(f.targetID == "M81")
+        #expect(f.selectedPanel == nil)
+        #expect(f.targetPosition == Equatorial(ra: 148.888, dec: 69.065))
+    }
 }

@@ -80,6 +80,8 @@ struct FramingSkyView: View {
     /// The grid; 1 × 1 for a single frame. Its angle is the long side's position angle.
     let spec: MosaicSpec
     let height: CGFloat
+    /// Other targets drawn faintly (the group in "Recommended framing", audit F15).
+    var others: [Target] = []
 
     var body: some View {
         let centre = spec.centre(for: target)
@@ -92,8 +94,9 @@ struct FramingSkyView: View {
                 SkySnapshotView(map: model.skyMap, camera: camera)
                 Canvas { ctx, s in
                     let sz = SIMD2(Double(s.width), Double(s.height))
-                    Self.drawOverlay(target: target, tint: tint, rig: rig, spec: spec, centre: centre,
-                                     view: camera.clamped(size: sz).view(size: sz), in: &ctx)
+                    let view = camera.clamped(size: sz).view(size: sz)
+                    Self.drawOthers(others, view: view, in: &ctx)
+                    Self.drawOverlay(target: target, tint: tint, rig: rig, spec: spec, centre: centre, view: view, in: &ctx)
                 }
                 .allowsHitTesting(false)
             }
@@ -113,6 +116,18 @@ struct FramingSkyView: View {
     }
 
     nonisolated private static func cg(_ p: SIMD2<Double>) -> CGPoint { CGPoint(x: p.x, y: p.y) }
+
+    /// Outlines of other targets, thin and white, under the target's own.
+    nonisolated static func drawOthers(_ others: [Target], view: ViewState, in ctx: inout GraphicsContext) {
+        for t in others {
+            let v = SkyFrames.vector(ra: t.raDeg, dec: t.decDeg)
+            guard let o = MapOverlay.outline(t, vector: v, view: view), let first = o.points.first else { continue }
+            var path = Path()
+            path.move(to: cg(first))
+            for p in o.points.dropFirst() { path.addLine(to: cg(p)) }
+            ctx.stroke(path, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 1, dash: o.dashed ? [4, 3] : []))
+        }
+    }
 
     nonisolated static func drawOverlay(target: Target, tint: Color, rig: Rig, spec: MosaicSpec, centre: Equatorial, view: ViewState,
                             in ctx: inout GraphicsContext) {

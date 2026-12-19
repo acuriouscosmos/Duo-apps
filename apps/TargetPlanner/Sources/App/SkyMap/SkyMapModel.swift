@@ -397,6 +397,16 @@ final class SkyMapModel {
             framing = MapFraming(targetID: selectedID, targetPosition: p,
                                  spec: nan ? MosaicSpec(rows: 1, columns: 1, angle: angle) : MosaicSpec(rows: 3, columns: 1, angle: angle),
                                  selectedPanel: nan ? nil : 0)
+        case "frame-m81":
+            // Audit package 9: the FRA400 frame on M81 with every target drawn, so the neighbours "Also in this field"
+            // lists (M82, NGC 3077, NGC 2976 in the frame; NGC 2985 and NGC 3027 to the north) can be checked.
+            let p = Equatorial(ra: 148.888, dec: 69.065)
+            camera = SkyCamera(ra: p.ra, dec: p.dec + 0.8, degreesPerPoint: 9.0 / 466)
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .all
+            selectedID = "M81"
+            framing = MapFraming(targetID: "M81", targetPosition: p, spec: MosaicSpec(rows: 1, columns: 1, angle: Rig.fra400.cameraAngle))
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false

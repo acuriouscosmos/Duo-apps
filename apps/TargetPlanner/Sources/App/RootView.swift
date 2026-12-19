@@ -11,7 +11,10 @@ struct RootView: View {
     /// Audit packages 7 and 8 screenshot scenes: -mosaicScene <target id> (mosaic editor on the active rig),
     /// -rigScene <rig id> (rig editor), -verdictScene 1 (the verdict card on a sample night with every package 8 line).
     /// Sky map Phase F: -framingScene <target id> (the target page's framing preview over real sky).
-    @State private var packageScene: String? = ["mosaicScene", "rigScene", "verdictScene", "framingScene"]
+    /// Audit package 9: -fieldScene <target id> (Also in this field and the recommended framing), -dustScene <target id>
+    /// (the Brightness section with measured dust).
+    @State private var packageScene: String? = ["mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
+                                                "dustScene"]
         .first { UserDefaults.standard.string(forKey: $0) != nil }
 
     var body: some View {
@@ -91,6 +94,22 @@ struct PackageSceneView: View {
                 if model.catalog != nil, let t = model.target(value) {
                     List { Section("Framing on \(model.rig.name)") { FramingPreview(rig: model.rig, target: t) } }
                         .navigationTitle(t.displayName)
+                } else {
+                    ProgressView("Loading the catalog…")
+                }
+            }
+        case "fieldScene", "dustScene":
+            NavigationStack {
+                if model.catalog != nil, let t = model.target(value) {
+                    List {
+                        if scene == "fieldScene" {
+                            FieldNeighboursSection(target: t)
+                        } else {
+                            BrightnessSection(target: t)
+                        }
+                    }
+                    .navigationTitle(t.displayName)
+                    .task { await model.loadFieldGroup(for: t) }
                 } else {
                     ProgressView("Loading the catalog…")
                 }

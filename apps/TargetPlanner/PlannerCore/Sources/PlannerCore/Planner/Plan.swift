@@ -50,6 +50,19 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
     /// Hours wanted per filter, by filter raw value (Jake, 2026-12-16: the project's filters and hours).
     /// For a mosaic they're totals over all panels. nil or empty: no hour goals (older plans).
     public var hourGoals: [String: Double]?
+    /// A single frame's centre moved off the target (audit F15: centred for the group, or moved on the map), J2000
+    /// degrees; nil = the target's own position. A mosaic keeps its moved centre on `mosaic` instead. Optional, so
+    /// older plans still load.
+    public var centreRA: Double?
+    public var centreDec: Double?
+
+    public var centre: Equatorial? {
+        get { centreRA.flatMap { ra in centreDec.map { Equatorial(ra: ra, dec: $0) } } }
+        set {
+            centreRA = newValue?.ra
+            centreDec = newValue?.dec
+        }
+    }
 
     public init(id: UUID = UUID(), targetID: String, targetName: String, filter: ImagingFilter,
                 goal: ResultLevel = .clean, logs: [HourLog] = [], mosaic: MosaicSpec? = nil) {
