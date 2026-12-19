@@ -432,3 +432,41 @@ checked (Sh2-240 ends Thu 1 Apr; NGC 6888 back from 31 Mar until 14 Dec; NGC 227
 /tmp/swiftroot) with FoundationNetworking copies of Precipitation, ForecastClient and ForecastTests (APIKeyStore
 suite cut), a TilePack copy with a SHA256 stand-in, and a SQLite3 system-library target: 151 tests pass (10 catalog-
 file tests fail only on the scratch path).
+
+## 2026-12-19 — Audit packages 7 and 8 (PR 18; audit https://claude.ai/artifact/JqrFDZ4yfcVnSdR1D2vKHT)
+**Package 7, planner and mosaics.** F14: `Rig` gains `cameraAngleDeg` (default 90) and `canRotate` (default off), both
+decoded with `decodeIfPresent` (explicit decoder; old fields stay required). `Rig.cameraAngle` is the angle in 0..<180;
+`Rig.copy(named:existing:)` adds a second configuration (id = unique name, never changes); built-in rigs can't be
+deleted. App: `RigEditor` (Settings → Rigs → a rig). `Mosaic.suggest(canRotate: nil)` follows the rig's switch; the
+framing preview and mosaic editor show an angle slider only with the switch on (a saved grid at another angle is turned
+to the camera in the editor). B17: `Mosaic.frameCorners` (each panel's frame at the camera angle against local north at
+its own centre, on the mosaic centre's tangent plane), `frameTurn`, `overlapCheck` (smallest overlap between neighbours
+along the grid axes; short when under half the nominal), `overlapNeeded` (whole percent up to 50). FRA400 side by side:
+7.1° turn at Dec 60, 15.3° at 75. F13: `PlanWeight` — rank = quality (score / 100 / T^0.35, i.e. without time) over
+the best candidate, floor 0.25; hours left = 0.5 + 0.5 × share (`PlanEntry.shareLeft`); `PlanTrack.weighted` scales
+value only (drop decisions use usable time). Builder: rank × hours left (`AppModel.hoursLeftShares`, plans not
+finished); kept plans (`Plan.wholeNightTimings`): hours left only. Settings `setupMinutes`, `flipMinutes` (10 each,
+5-minute steps) → `PlannerSettings.plannerConfig`; `minimumPanelHours` (2). `Mosaic.panelsTonight`: one or two panels
+with the fewest hours (`PlanEntry.panelHours(filter:)`, tonight's filter when the entry has goals; ties western first),
+as many as the block holds at the minimum; `Mosaic.schedule` splits the block between those only. Plan row says
+"Tonight: panels 2 and 5", other panels "not tonight"; widget/notification block names carry the panels.
+Fixture `saved/settings-pkg7.json`. Tests: AuditPackage7Tests.
+**Package 8, sky conditions.** F11: `NWSDecoder` also reads skyCover, windSpeed, windGust (km/h → m/s) and fog from the
+weather layer (`fogWords`: "patchy fog", "fog likely"); `PrecipForecast.Hour` optional fields. `Verdict.evaluate`:
+`agreement` (`ForecastAgreement`: hours in the dark window with both values, clear = cloud ≤ Fair threshold, agree when
+≥ 75% match; never changes the level), `fog` (`Fog.alert`, first run sunset → sunrise), gusts (`Gusts.strongest`) added
+to the wind alert; gusts at the rig's no-go speed with calm sustained wind make a caution. Notification body adds fog
+and "Forecasts disagree". Fixture `nws/grid-sky.json` (nws-sample workflow now also writes it; grid.json unchanged).
+F12: `VerdictSnapshot` (level, best window, rain level/kind) stored per night and rig (UserDefaults
+`verdict.<date>.<rig>.snapshot`; falls back to the old level key); `ChangeAlert.changes`: whole-level move, window start
+or end moved ≥ 2 h, rain became likely. F16: `MoonLines.factor(nm:)` = 0.87 (550/λ)^4 + 0.13 (550/λ)^1.3 (Rayleigh share
+from K&S at 60°; solar photon flux taken flat): oxygen 1.41, Hα 0.53, sulfur 0.49 of V. `SNRModel.hours(moonSkyMu:)`
+splits the narrowband sky into light pollution (as before) and moonlight per band; Scorer passes
+`TrackSummary.moonMu(moonScale:)`; plan tracks scale the Moon by setting × `SNRModel.moonFactor(filter, signal)`
+(bands weighted by the target's line signal). At 100% D1 no longer equals broadband (NarrowbandMoonTests updated).
+Tonight: "Through D1 and D2: oxygen hit hard, …" (`NightContext.moonLineEffect`: reference point 60° from the Moon,
+50° up; under 15% of the light-polluted sky mild, under 60% moderate, else hit hard). Tests: AuditPackage8Tests.
+Scenes: `mosaic-lbn522`, `mosaic-polar` (-mosaicScene), `rig-editor` (-rigScene), `verdict-sample` (-verdictScene).
+**Local tests**: Swift 6.1 scratch package (`/tmp/mkscratch.sh` pattern: symlinks; skips APIKeyStore, SharedFeedStore,
+SkyData/SharedFeedStore/WidgetFeed tests; `SQLite3` system-library target; FoundationNetworking copies of the two
+forecast files; SHA256 stand-in): 254 tests, only the 17 catalog/star-file path tests fail (scratch path).
