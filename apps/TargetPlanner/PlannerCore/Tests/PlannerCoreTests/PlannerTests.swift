@@ -344,7 +344,10 @@ import Testing
         #expect(sums[2] == sums[0])                      // no filter = broadband
         #expect(t[1].usable == t[0].usable)              // usable time itself doesn't change
         let full = NightTracks.planTracks(for: [m42], filters: [.d1], in: c, narrowbandMoonlight: 1)
-        #expect(full[0].value == t[0].value)             // 100% treats D1 like broadband
+        // Audit F16: at 100% D1 still sees each line's own moonlight, and hydrogen-alpha's is weaker than V's, so
+        // M42 (mostly hydrogen-alpha) gains on broadband, but less than at 25%.
+        let fullSum = full[0].value.reduce(0, +)
+        #expect(fullSum > sums[0] && fullSum < sums[1])
         let dark = NightTracks.planTracks(for: [m42], filters: [.d1], in: c, narrowbandMoonlight: 0)
         #expect(dark[0].value.reduce(0, +) >= sums[1])
     }

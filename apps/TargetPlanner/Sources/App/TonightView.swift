@@ -149,6 +149,10 @@ struct TonightView: View {
             // Audit F4: moonrise, moonset and the dark hours without the Moon, in clock times.
             if let moon = model.moonNight {
                 LabeledContent("Moon tonight", value: moon.summary(time: model.formatter.time))
+                // Audit F16: moonlight is bluer than the sky, so oxygen feels it most through D1 and D2.
+                if let lines = model.moonLines {
+                    LabeledContent("Through D1 and D2", value: lines.words)
+                }
                 LabeledContent("Moonless dark", value: moon.moonlessSummary(time: model.formatter.time))
             }
         }

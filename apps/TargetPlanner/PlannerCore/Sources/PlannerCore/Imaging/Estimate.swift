@@ -189,15 +189,17 @@ extension Target {
 extension SNRModel {
     /// Hours for every filter that passes the target's light, at one level, with the options applied.
     /// `narrowbandSkyMu`: the sky D1 and D2 see (less moonlight); nil = `skyMu` for every filter.
+    /// `narrowbandMoonMu`: the moonlight inside `narrowbandSkyMu` alone, so D1 and D2 see it per line (audit F16).
     public static func hoursByFilter(level: ResultLevel, rig: Rig, target: Target, skyMu: Double,
-                                     narrowbandSkyMu: Double? = nil,
+                                     narrowbandSkyMu: Double? = nil, narrowbandMoonMu: Double? = nil,
                                      signalTransmission: Double = 1, options: EstimateOptions) -> [ImagingFilter: Double] {
         let signal = target.signal(options: options)
         var out: [ImagingFilter: Double] = [:]
         for f in candidateFilters(emission: signal.isEmission, available: options.filters) {
             let sky = f.isNarrowband ? (narrowbandSkyMu ?? skyMu) : skyMu
             if let h = hours(level: level, rig: rig, filter: f, majorArcmin: target.majArcmin, signal: signal,
-                             skyMu: sky, signalTransmission: signalTransmission, framesKept: options.framesKept) {
+                             skyMu: sky, moonSkyMu: f.isNarrowband ? narrowbandMoonMu : nil,
+                             signalTransmission: signalTransmission, framesKept: options.framesKept) {
                 out[f] = h
             }
         }

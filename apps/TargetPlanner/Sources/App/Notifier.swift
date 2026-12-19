@@ -91,6 +91,21 @@ nonisolated enum Notifier {
     static func storeLevel(_ level: VerdictLevel, night: Date, rigID: String, timeZone: TimeZone) {
         UserDefaults.standard.set(level.rawValue, forKey: levelKey(night: night, rigID: rigID, timeZone: timeZone))
     }
+
+    /// Level, best window and rain of the last publish for a night (audit F12). Falls back to the level alone that
+    /// builds before package 8 stored.
+    static func storedSnapshot(night: Date, rigID: String, timeZone: TimeZone) -> VerdictSnapshot? {
+        let key = levelKey(night: night, rigID: rigID, timeZone: timeZone) + ".snapshot"
+        if let data = UserDefaults.standard.data(forKey: key),
+           let s = try? JSONDecoder().decode(VerdictSnapshot.self, from: data) { return s }
+        return storedLevel(night: night, rigID: rigID, timeZone: timeZone).map { VerdictSnapshot(level: $0, window: nil, rain: nil) }
+    }
+
+    static func storeSnapshot(_ s: VerdictSnapshot, night: Date, rigID: String, timeZone: TimeZone) {
+        if let level = s.level { storeLevel(level, night: night, rigID: rigID, timeZone: timeZone) }
+        guard let data = try? JSONEncoder().encode(s) else { return }
+        UserDefaults.standard.set(data, forKey: levelKey(night: night, rigID: rigID, timeZone: timeZone) + ".snapshot")
+    }
 }
 
 /// Shows the change alert as a banner while the app is open (iOS hides notifications in the foreground otherwise).

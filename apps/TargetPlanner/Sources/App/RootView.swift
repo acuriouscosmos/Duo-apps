@@ -8,6 +8,10 @@ struct RootView: View {
     @State private var tab = AppTab.tonight
     /// Launch argument -seasonScene <target id>: shows that target's season section alone (CI screenshots).
     @State private var seasonScene = UserDefaults.standard.string(forKey: "seasonScene")
+    /// Audit packages 7 and 8 screenshot scenes: -mosaicScene <target id> (mosaic editor on the active rig),
+    /// -rigScene <rig id> (rig editor), -verdictScene 1 (the verdict card on a sample night with every package 8 line).
+    @State private var packageScene: String? = ["mosaicScene", "rigScene", "verdictScene"]
+        .first { UserDefaults.standard.string(forKey: $0) != nil }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -45,6 +49,9 @@ struct RootView: View {
                 }
             }
         }
+        .sheet(isPresented: Binding(get: { packageScene != nil }, set: { if !$0 { packageScene = nil } })) {
+            PackageSceneView(scene: packageScene ?? "", value: UserDefaults.standard.string(forKey: packageScene ?? "") ?? "")
+        }
         .safeAreaInset(edge: .top) { StorageBanner() }
         .tint(Color(red: 1.0, green: 0.84, blue: 0.47))
     }
@@ -58,6 +65,31 @@ struct PlaceholderScreen: View {
         NavigationStack {
             ContentUnavailableView(title, systemImage: "hammer", description: Text(note))
                 .navigationTitle(title)
+        }
+    }
+}
+
+/// CI screenshot scenes for audit packages 7 and 8.
+struct PackageSceneView: View {
+    @Environment(AppModel.self) private var model
+    let scene: String
+    let value: String
+
+    var body: some View {
+        switch scene {
+        case "mosaicScene":
+            if model.catalog != nil, let t = model.target(value) {
+                MosaicEditorSheet(target: t, filter: nil, rig: model.rig)
+            } else {
+                ProgressView("Loading the catalog…")
+            }
+        case "rigScene":
+            NavigationStack { RigEditor(rigID: value) }
+        default:
+            NavigationStack {
+                List { Section { VerdictCardContent(v: .package8Sample(), rigID: model.rig.id) } }
+                    .navigationTitle("Sample night")
+            }
         }
     }
 }
