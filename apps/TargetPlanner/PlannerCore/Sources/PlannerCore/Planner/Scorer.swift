@@ -64,6 +64,13 @@ public struct TrackSummary: Sendable {
         let fm = pow(10, -0.4 * withMoon), fn = pow(10, -0.4 * noMoon)
         return -2.5 * log10(fn + min(max(moonScale, 0), 1) * max(fm - fn, 0))
     }
+
+    /// The Moon's added light alone at `moonScale` (V mag/arcsec²); nil when it adds none (audit F16).
+    public func moonMu(moonScale: Double) -> Double? {
+        guard let withMoon = skyMu, let noMoon = skyMuNoMoon else { return nil }
+        let added = min(max(moonScale, 0), 1) * max(pow(10, -0.4 * withMoon) - pow(10, -0.4 * noMoon), 0)
+        return added > 0 ? -2.5 * log10(added) : nil
+    }
 }
 
 /// One row of the ranked list for the active rig.
@@ -174,6 +181,7 @@ public enum Scorer {
             // D1 and D2 see only part of the moonlight, as in plans (audit B8, Jake 2026-12-17).
             byFilter = SNRModel.hoursByFilter(level: .clean, rig: rig, target: target, skyMu: sky,
                                               narrowbandSkyMu: track.skyMu(moonScale: options.narrowbandMoonlight),
+                                              narrowbandMoonMu: track.moonMu(moonScale: options.narrowbandMoonlight),
                                               signalTransmission: track.transmission, options: options)
             if let mosaicSpec { byFilter = byFilter.mapValues { $0 * Double(mosaicSpec.panels) } }
             // Fewest hours wins; ties keep the order D1, D2, UV/IR cut, L-Quad. Only filters in the wheel.
@@ -495,7 +503,8 @@ extension NightTracks {
     /// Planner inputs for some targets on this night (spec, Plan my night): per step, the altitude
     /// weight × cloud weight, and that × the sky factor (moonless zenith flux / flux at the target, ≤ 1).
     /// `filters` (same order as `targets`, may be shorter): a D1 or D2 entry counts only `narrowbandMoonlight`
-    /// of the moonlight; other filters (or none) count all of it.
+    /// of the moonlight, times the filter's per-line moon factor for the target (audit F16: an oxygen-rich target in
+    /// D1 feels the Moon more than a hydrogen-alpha one); other filters (or none) count all of it.
     /// `clearCloud`: plans use only steps the verdict calls clear (cloud at or below this %, transparency below
     /// cloud level), so a plan never starts before "Clear from …" (Jake, 2026-12-17). Steps past the forecast stay usable.
     public static func planTracks(for targets: [Target], filters: [ImagingFilter?] = [], in c: NightContext,
@@ -503,9 +512,10 @@ extension NightTracks {
                                   clearCloud: Double? = nil) -> [PlanTrack] {
         let prep = StepPrep(c)
         return targets.enumerated().map { i, t in
-            let narrow = i < filters.count && filters[i]?.isNarrowband == true
-            return prep.planTrack(for: t, moonScale: narrow ? min(max(narrowbandMoonlight, 0), 1) : 1,
-                                  clearCloud: clearCloud)
+            let filter = i < filters.count ? filters[i] : nil
+            let scale = filter?.isNarrowband == true
+                ? min(max(narrowbandMoonlight, 0), 1) * SNRModel.moonFactor(filter!, signal: t.signal(options: EstimateOptions())) : 1
+            return prep.planTrack(for: t, moonScale: scale, clearCloud: clearCloud)
         }
     }
 }

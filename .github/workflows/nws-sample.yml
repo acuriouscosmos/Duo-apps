@@ -34,11 +34,19 @@ jobs:
                 quantitativePrecipitation: .properties.quantitativePrecipitation,
                 snowfallAmount: .properties.snowfallAmount,
                 weather: .properties.weather}}' "$OUT/grid-full.json" > "$OUT/grid.json"
+          # Audit package 8: sky cover, wind, gusts and visibility too, in a second file so the rain fixture stays.
+          jq '{properties: {updateTime: .properties.updateTime, validTimes: .properties.validTimes,
+                probabilityOfPrecipitation: .properties.probabilityOfPrecipitation,
+                quantitativePrecipitation: .properties.quantitativePrecipitation,
+                weather: .properties.weather, skyCover: .properties.skyCover,
+                windSpeed: .properties.windSpeed, windGust: .properties.windGust,
+                visibility: .properties.visibility}}' "$OUT/grid-full.json" > "$OUT/grid-sky.json"
+          git checkout -- "$OUT/grid.json"
           rm "$OUT/grid-full.json"
           jq '{properties: {gridId: .properties.gridId, gridX: .properties.gridX, gridY: .properties.gridY,
                 forecastGridData: .properties.forecastGridData, timeZone: .properties.timeZone}}' \
             "$OUT/points.json" > "$OUT/points-slim.json" && mv "$OUT/points-slim.json" "$OUT/points.json"
-          ls -l "$OUT"; head -c 2500 "$OUT/grid.json"; echo
+          ls -l "$OUT"; head -c 2500 "$OUT/grid-sky.json"; echo
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"

@@ -8,14 +8,23 @@ struct EstimateSection: View {
     var body: some View {
         @Bindable var model = model
         Section {
-            Toggle("Meridian flip costs 10 minutes", isOn: $model.settings.meridianFlipLoss)
+            // Audit F13 (package 7): setup and flip minutes, and the least time a mosaic panel gets in a night.
+            Stepper("Setup at each target: \(Int(model.settings.setupMinutes)) minutes", value: $model.settings.setupMinutes,
+                    in: 0...30, step: 5)
+            Toggle("Meridian flip costs time", isOn: $model.settings.meridianFlipLoss)
+            if model.settings.meridianFlipLoss {
+                Stepper("Meridian flip: \(Int(model.settings.flipMinutes)) minutes", value: $model.settings.flipMinutes,
+                        in: 5...30, step: 5)
+            }
+            Stepper(String(format: "Mosaic panel: at least %.1f hours a night", model.settings.minimumPanelHours),
+                    value: $model.settings.minimumPanelHours, in: 0.5...6, step: 0.5)
             Stepper("Moonlight through D1 and D2: \(Int((model.settings.narrowbandMoonlight * 100).rounded()))%",
                     value: $model.settings.narrowbandMoonlight, in: 0...1, step: 0.05)
             NavigationLink("Integration results") { AllResultsView() }
         } header: {
             Text("Planning")
         } footer: {
-            Text("Moonlight through D1 and D2 is how much of the Moon's sky brightening counts against D1 and D2, in plans and in the ranked Targets list (100% treats them like broadband).")
+            Text("Setup covers slew, plate solve, focus and guiding settle; times are in 5-minute steps. A mosaic shoots the one or two panels with the fewest hours each night, as many as its block holds at the panel minimum. Built plans favour higher-ranked targets and those with more hours still to go. Moonlight through D1 and D2 scales how much of the Moon's sky brightening counts against D1 and D2, in plans and in the ranked Targets list. Each line then gets its own share: moonlight is bluer than the sky, so oxygen sees about 1.4 times the visual-band moonlight, hydrogen-alpha about half and sulfur a little less.")
         }
     }
 }

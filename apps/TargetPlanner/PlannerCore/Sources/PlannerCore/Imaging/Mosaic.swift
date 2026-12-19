@@ -20,6 +20,15 @@ public struct MosaicSpec: Codable, Sendable, Equatable, Hashable {
     }
 
     public var panels: Int { rows * columns }
+
+    /// The grid as a rig shoots it: a fixed camera can only lay panels at its own angle, so a saved grid at
+    /// another angle (an older default, or a different rig) is turned to the camera.
+    public func shot(by rig: Rig) -> MosaicSpec {
+        guard !rig.canRotate else { return self }
+        var s = self
+        s.angle = rig.cameraAngle
+        return s
+    }
     public var label: String { "\(columns) × \(rows)" }
 
     /// Covered size along the panels' long and short sides, degrees.
@@ -105,8 +114,10 @@ public enum Mosaic {
     /// The smallest grid that covers the target at the chosen overlap. With a fixed camera (Jake, 2026-12-17:
     /// no rotator, camera at 90°) every grid is at the rig's camera angle; with `canRotate`, the long side may
     /// also lie along or across the target's major axis (the spec's rule). Nil above `maxPanels`.
+    /// `canRotate` nil: the rig's own "Camera can rotate" switch (audit F14, package 7).
     public static func suggest(for target: Target, rig: Rig, overlap: Double = MosaicSpec.defaultOverlap,
-                               maxPanels: Int = 9, canRotate: Bool = false) -> MosaicSpec? {
+                               maxPanels: Int = 9, canRotate: Bool? = nil) -> MosaicSpec? {
+        let canRotate = canRotate ?? rig.canRotate
         let pa = target.paDeg ?? rig.cameraAngle
         let angles = canRotate ? [pa, pa + 90] : [rig.cameraAngle]
         var best: MosaicSpec?
@@ -134,8 +145,25 @@ public enum Mosaic {
 }
 
 extension Mosaic {
+    /// Panels to shoot tonight (audit F13, package 7): the one or two with the fewest hours (`hours` by panel
+    /// index; ties go western first), as many as the block holds at `minimumHours` each, at least one. Returned in
+    /// shooting order. A 3 × 2 mosaic in a six-hour block gets two panels, not six slivers.
+    public static func panelsTonight(_ panels: [MosaicPanel], center: Equatorial, hours: [Int: Double],
+                                     blockHours: Double, minimumHours: Double, maxPanels: Int = 2) -> [MosaicPanel] {
+        let order = shootingOrder(panels, center: center)
+        guard !order.isEmpty else { return [] }
+        let fit = minimumHours > 0 ? Int((blockHours / minimumHours + 1e-9).rounded(.down)) : maxPanels
+        let count = min(max(fit, 1), max(maxPanels, 1), order.count)
+        let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1.index, $0) })
+        let chosen = Set(order.sorted { a, b in
+            let ha = hours[a.index] ?? 0, hb = hours[b.index] ?? 0
+            return abs(ha - hb) > 1e-9 ? ha < hb : rank[a.index]! < rank[b.index]!
+        }.prefix(count).map(\.index))
+        return order.filter { chosen.contains($0.index) }
+    }
+
     /// Spec, Phase 5: each panel gets its own hand-off. The entry's block is shared equally between the
-    /// panels, western first.
+    /// panels given (tonight's, from `panelsTonight`), western first.
     public static func schedule(start: Date, end: Date, panels: [MosaicPanel], center: Equatorial)
         -> [(panel: MosaicPanel, start: Date, end: Date)] {
         let order = shootingOrder(panels, center: center)
@@ -160,12 +188,93 @@ extension Mosaic {
         }
     }
 
-    /// The four corners of a panel on the tangent plane, degrees.
+    /// The four corners of a panel on the tangent plane, degrees, as if the frame kept the grid's axes
+    /// (square panels; the layout the overlap is set on). `frameCorners` gives the frame the camera really takes.
     public static func corners(_ p: MosaicPanel, spec: MosaicSpec, rig: Rig) -> [(xi: Double, eta: Double)] {
         let (x, y) = axes(angle: spec.angle)
         let hw = rig.fovLongDeg / 2, hh = rig.fovShortDeg / 2
         return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { sx, sy in
             (p.xi + sx * hw * x.0 + sy * hh * y.0, p.eta + sx * hw * x.1 + sy * hh * y.1)
         }
+    }
+}
+
+// MARK: True frames (audit B17, package 7)
+
+/// How far the real frames' overlap shrinks at high declination.
+public struct MosaicOverlapCheck: Sendable, Equatable {
+    /// The overlap the grid was laid out with, as a fraction of a panel.
+    public var nominal: Double
+    /// The smallest overlap between neighbouring true frames, as a fraction of a panel (negative = a gap).
+    public var worst: Double
+    /// Largest turn between any two panels' frames, degrees.
+    public var maxTurn: Double
+
+    /// The turn eats more than half the overlap (the audit's warning rule).
+    public var isShort: Bool { worst < nominal / 2 - 1e-9 }
+}
+
+extension Mosaic {
+    /// The frame the camera takes at a panel: a fixed camera keeps its position angle against local north at
+    /// each pointing, so at high declination neighbouring frames turn against each other (audit B17: about 7° at
+    /// declination 60° on the FRA400). Corners in the same order as `corners`, on the mosaic centre's tangent
+    /// plane, degrees.
+    public static func frameCorners(_ p: MosaicPanel, spec: MosaicSpec, rig: Rig, center: Equatorial) -> [(xi: Double, eta: Double)] {
+        let (x, y) = axes(angle: spec.angle)
+        let hw = rig.fovLongDeg / 2, hh = rig.fovShortDeg / 2
+        return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { sx, sy in
+            let local = deproject(xi: sx * hw * x.0 + sy * hh * y.0, eta: sx * hw * x.1 + sy * hh * y.1, center: p.center)
+            return TangentPlane.project(local, center: center) ?? (p.xi, p.eta)
+        }
+    }
+
+    /// The turn of a panel's frame against the grid, degrees (positive = counterclockwise on the sky chart,
+    /// north up and east left): local north at the panel centre against the tangent plane's north.
+    public static func frameTurn(_ p: MosaicPanel, center: Equatorial) -> Double {
+        let step = 0.01
+        let north = Equatorial(ra: p.center.ra, dec: min(p.center.dec + step, 90))
+        guard let a = TangentPlane.project(p.center, center: center),
+              let b = TangentPlane.project(north, center: center) else { return 0 }
+        return atan2(b.xi - a.xi, b.eta - a.eta) * AstroMath.r2d
+    }
+
+    /// The smallest overlap between neighbouring true frames along the grid's axes, and the largest turn.
+    public static func overlapCheck(_ spec: MosaicSpec, rig: Rig, center: Equatorial) -> MosaicOverlapCheck {
+        let panels = Mosaic.panels(spec, rig: rig, center: center)
+        let frames = Dictionary(uniqueKeysWithValues: panels.map { ($0.index, frameCorners($0, spec: spec, rig: rig, center: center)) })
+        let byPlace = Dictionary(uniqueKeysWithValues: panels.map { ("\($0.row),\($0.column)", $0.index) })
+        let (ax, ay) = axes(angle: spec.angle)
+        func along(_ q: (xi: Double, eta: Double), _ u: (Double, Double)) -> Double { q.xi * u.0 + q.eta * u.1 }
+        var worst = spec.overlap
+        for p in panels {
+            let a = frames[p.index]!
+            // Neighbour along the long side: this frame's +x edge (corners 1, 2) against its −x edge (0, 3).
+            if let j = byPlace["\(p.row),\(p.column + 1)"], let b = frames[j] {
+                let w = min(along(a[1], ax) - along(b[0], ax), along(a[2], ax) - along(b[3], ax))
+                worst = min(worst, w / rig.fovLongDeg)
+            }
+            // Neighbour along the short side: +y edge (corners 2, 3) against its −y edge (1, 0).
+            if let j = byPlace["\(p.row + 1),\(p.column)"], let b = frames[j] {
+                let w = min(along(a[3], ay) - along(b[0], ay), along(a[2], ay) - along(b[1], ay))
+                worst = min(worst, w / rig.fovShortDeg)
+            }
+        }
+        let turns = panels.map { frameTurn($0, center: center) }
+        let maxTurn = (turns.max() ?? 0) - (turns.min() ?? 0)
+        return MosaicOverlapCheck(nominal: spec.overlap, worst: worst, maxTurn: maxTurn)
+    }
+
+    /// The smallest overlap, in whole percent up to 50%, at which the true frames keep at least half of it; nil
+    /// when the grid is already fine or no overlap up to 50% is enough.
+    public static func overlapNeeded(_ spec: MosaicSpec, rig: Rig, center: Equatorial) -> Double? {
+        guard overlapCheck(spec, rig: rig, center: center).isShort else { return nil }
+        var s = spec
+        var percent = Int((spec.overlap * 100).rounded(.up))
+        while percent <= 50 {
+            s.overlap = Double(percent) / 100
+            if !overlapCheck(s, rig: rig, center: center).isShort { return s.overlap }
+            percent += 1
+        }
+        return nil
     }
 }

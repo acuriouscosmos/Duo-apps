@@ -101,6 +101,7 @@ struct TargetDetailView: View {
 
             Section("Framing on \(model.rig.name)") {
                 FramingPreview(rig: model.rig, target: t)
+                    .id("\(model.rig.id) \(model.rig.rotationDeg) \(model.rig.canRotate)")
             }
 
             BrightnessSection(target: t)
@@ -203,45 +204,60 @@ struct AltitudeChart: View {
     private func clamp(_ v: Double) -> Double { min(max(v, 0), 90) }
 }
 
-/// The rig's field of view with the target ellipse to scale (schematic; no survey images). The frame's long side
-/// is drawn across; the camera angle is the position angle of that side (north through east), so at the rigs'
-/// fixed 90° north is up and east left. Before 2026-12-18 the ellipse was turned 90° from this (the slider
-/// started at 0 but drew as 90). A target without a position angle is drawn along the long side (audit B3).
+/// The rig's field of view with the target ellipse to scale (schematic; no survey images), north up and east
+/// left like the ASIAIR's sky atlas. The frame's long side lies at the rig's position angle (`Rig.cameraAngle`),
+/// so at the ASIAIR's 90° rotation it runs north to south (Jake's NGC 1499 framing, 2026-12-19). Build 177.1 and
+/// earlier drew the frame across with the sky turned to it. A target without a position angle is drawn along the
+/// long side (audit B3).
 struct FramingPreview: View {
     let rig: Rig
     let target: Target
-    @State private var angle: Double
+    /// Camera rotation as the ASIAIR shows it.
+    @State private var rotation: Double
 
     init(rig: Rig, target: Target) {
         self.rig = rig
         self.target = target
-        _angle = State(initialValue: rig.cameraAngle)
+        _rotation = State(initialValue: rig.rotationDeg)
     }
 
     var body: some View {
         let tint = KindIcon.color(target.kind)
+        let longSide = Rig.longSide(forRotation: rotation)
         return VStack(alignment: .leading) {
             Canvas { ctx, size in
-                let fovW = rig.fovLongDeg * 60, fovH = rig.fovShortDeg * 60
-                let spanW = max(fovW, target.majArcmin) * 1.15
-                let spanH = max(fovH, target.majArcmin) * 1.15
+                let fovL = rig.fovLongDeg * 60, fovS = rig.fovShortDeg * 60
+                // Screen extent of the turned frame, so it always fits.
+                let t = longSide * .pi / 180
+                let extentW = abs(fovL * sin(t)) + abs(fovS * cos(t))
+                let extentH = abs(fovL * cos(t)) + abs(fovS * sin(t))
+                let spanW = max(extentW, target.majArcmin) * 1.15
+                let spanH = max(extentH, target.majArcmin) * 1.15
                 let scale = min(size.width / spanW, size.height / spanH)
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                let frame = CGRect(x: c.x - fovW * scale / 2, y: c.y - fovH * scale / 2,
-                                   width: fovW * scale, height: fovH * scale)
-                ctx.stroke(Path(frame), with: .color(.accentColor), lineWidth: 2)
+                // Shapes are built with their long axis up (position angle 0); a position angle turns them
+                // counterclockwise on a north-up, east-left chart.
+                func turned(_ pa: Double) -> CGAffineTransform {
+                    CGAffineTransform(translationX: c.x, y: c.y).rotated(by: -pa * .pi / 180)
+                }
+                let frame = Path(CGRect(x: -fovS * scale / 2, y: -fovL * scale / 2, width: fovS * scale, height: fovL * scale))
+                    .applying(turned(longSide))
+                ctx.stroke(frame, with: .color(.accentColor), lineWidth: 2)
                 let a = target.majArcmin * scale, b = target.minArcmin * scale
-                // The ellipse is built with its major axis up; position angles turn counterclockwise on screen.
-                let pa = Mosaic.outlineAngle(target, gridAngle: angle)
-                let rotation = (pa - angle + 90) * .pi / 180
-                let transform = CGAffineTransform(translationX: c.x, y: c.y).rotated(by: -rotation)
-                let ellipse = Path(ellipseIn: CGRect(x: -b / 2, y: -a / 2, width: b, height: a)).applying(transform)
+                let pa = Mosaic.outlineAngle(target, gridAngle: longSide)
+                let ellipse = Path(ellipseIn: CGRect(x: -b / 2, y: -a / 2, width: b, height: a)).applying(turned(pa))
                 ctx.fill(ellipse, with: .color(tint.opacity(0.3)))
                 ctx.stroke(ellipse, with: .color(tint), lineWidth: 1)
+                ctx.draw(Text("N").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: c.x, y: 8))
+                ctx.draw(Text("E").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: 8, y: c.y))
             }
             .frame(height: 180)
-            Slider(value: $angle, in: 0...180, step: 1) { Text("Camera angle") }
-            Text(String(format: "Camera angle %.0f° · field %.2f° × %.2f°", angle, rig.fovLongDeg, rig.fovShortDeg))
+            // Audit F14 (package 7): the rig's rotation; the slider only with "Camera can rotate" on.
+            if rig.canRotate {
+                Slider(value: $rotation, in: 0...179, step: 1) { Text("Camera rotation") }
+            }
+            Text(String(format: "Rotation %.0f° as the ASIAIR shows it%@ · field %.2f° × %.2f° · north up, east left",
+                        rotation, rig.canRotate ? "" : " (fixed)", rig.fovLongDeg, rig.fovShortDeg))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
             if target.paDeg == nil {

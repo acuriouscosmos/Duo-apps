@@ -15,7 +15,7 @@ extension AppModel {
 
     func rigNamed(_ id: String) -> Rig { settings.rigs.first { $0.id == id } ?? settings.activeRig }
 
-    var plannerConfig: PlannerConfig { PlannerConfig(meridianFlip: settings.meridianFlipLoss) }
+    var plannerConfig: PlannerConfig { settings.plannerConfig }
 
     /// Hours wanted for an entry: the sum of its hour goals; nil without goals (the app makes no estimates).
     func goalHours(_ e: PlanEntry, rigID: String) -> Double? {
@@ -70,6 +70,14 @@ extension AppModel {
         let onScreenIsTonight = nightOffset == 0
         let candidates: [(Target, ImagingFilter)] = onScreenIsTonight
             ? topTargets(25).compactMap { r in r.filter.map { (r.target, $0) } } : []
+        // Audit F13: rank (the score without its time factor) and hours still wanted weigh each candidate.
+        var onScreenQualities: [String: Double] = [:]
+        if onScreenIsTonight {
+            for r in topTargets(25) { onScreenQualities[r.target.id] = PlanWeight.quality(r) }
+            for id in pinned { if let r = row(for: id) { onScreenQualities[id] = PlanWeight.quality(r) } }
+        }
+        let knownQualities = onScreenQualities
+        let shares = hoursLeftShares()
         let pinnedTargets: [Target] = pinned.compactMap { target($0) }
         let from: Date? = fromNow ? Date.now : nil     // "From now" (audit F1): only the rest of tonight
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = forecastEntry?.forecast
@@ -83,6 +91,7 @@ extension AppModel {
             pinned.compactMap { id in row(for: id)?.filter.map { (id, $0) } }, uniquingKeysWith: { a, _ in a })
         return await Task.detached(priority: .userInitiated) {
             let c = NightContext(site: site, day: day, limit: limit, forecast: forecast, precipitation: precipitation)
+            var qualities = knownQualities
             var list = candidates
             if onScreenIsTonight {
                 for t in pool where !list.contains(where: { $0.0.id == t.id }) {
@@ -94,17 +103,26 @@ extension AppModel {
                 let ranked = tonight.ranked(rig: rig, flags: flags, minimumWindowMinutes: window,
                                             estimatePenalty: penalty, options: options)
                 list = ranked.prefix(25).compactMap { r in r.filter.map { (r.target, $0) } }
+                for r in ranked.prefix(25) { qualities[r.target.id] = PlanWeight.quality(r) }
                 for t in pinnedTargets where !list.contains(where: { $0.0.id == t.id }) {
-                    if let f = tonight.scored(t, rig: rig, flag: flags[t.id], minimumWindowMinutes: window,
-                                              estimatePenalty: penalty, options: options)?.filter {
+                    if let r = tonight.scored(t, rig: rig, flag: flags[t.id], minimumWindowMinutes: window,
+                                              estimatePenalty: penalty, options: options), let f = r.filter {
                         list.append((t, f))
+                        qualities[t.id] = PlanWeight.quality(r)
                     }
                 }
             }
+            let q = qualities
+            let best = list.compactMap { q[$0.0.id] }.max() ?? 0
             let first = from.map { c.stepIndex(atOrAfter: $0) } ?? 0
             let tracks = NightTracks.planTracks(for: list.map(\.0), filters: list.map(\.1), in: c,
                                                 narrowbandMoonlight: moonlight, clearCloud: clearCloud)
-                .map { $0.sliced(from: first) }
+                .map { track in
+                    // A pinned target without a row counts as the best (Jake asked for it).
+                    let rank = PlanWeight.rank(quality: q[track.targetID] ?? best, best: best)
+                    let left = PlanWeight.hoursLeft(share: shares[track.targetID] ?? 1)
+                    return track.sliced(from: first).weighted(rank * left)
+                }
             let steps = Array(c.steps[min(first, c.steps.count)...])
             let step = NightContext.stepMinutes * 60
             let final = list
@@ -114,6 +132,56 @@ extension AppModel {
                            value: o.value)
             }
         }.value
+    }
+
+    /// Share of hour goals still to go per target, over the entries of plans not finished (audit F13). Targets in
+    /// no plan, or only in entries without goals, are left out (the builder counts them as all to go).
+    func hoursLeftShares() -> [String: Double] {
+        var goal: [String: Double] = [:], logged: [String: Double] = [:]
+        for plan in userLog.plans where plan.status != .finished {
+            for e in plan.entries where !e.goals.isEmpty {
+                let g = e.goalProgress
+                goal[e.targetID, default: 0] += g.goal
+                logged[e.targetID, default: 0] += g.logged
+            }
+        }
+        return goal.compactMapValues { $0 > 0 ? $0 : nil }.reduce(into: [:]) { out, kv in
+            out[kv.key] = max(kv.value - (logged[kv.key] ?? 0), 0) / kv.value
+        }
+    }
+
+    /// Panels a mosaic entry shoots on a night (audit F13): the one or two with the fewest hours with the filter
+    /// it shoots that night, as many as the block holds at the minimum per panel. Panel indices, shooting order.
+    func panelsTonight(_ e: PlanEntry, plan: Plan, timing: EntryTiming?, moon: Double? = nil) -> [MosaicPanel] {
+        guard let spec = e.mosaic, let t = target(e.targetID) else { return [] }
+        let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
+        let rig = rigNamed(plan.rigID)
+        let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
+        let filter: ImagingFilter? = e.goals.isEmpty ? nil : e.filterTonight(moonIllumination: moon ?? tonightMoonIllumination)
+        return Mosaic.panelsTonight(panels, center: center, hours: e.panelHours(filter: filter),
+                                    blockHours: timing?.hours ?? 0, minimumHours: settings.minimumPanelHours)
+    }
+
+    /// "panel 3" or "panels 2 and 5" (shooting-order numbers, as on the plan page); nil for a single target.
+    func panelNumbersText(_ e: PlanEntry, plan: Plan, timing: EntryTiming?, moon: Double? = nil) -> String? {
+        guard let spec = e.mosaic, let t = target(e.targetID) else { return nil }
+        let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
+        let rig = rigNamed(plan.rigID)
+        let numbers = Mosaic.shootingNumbers(Mosaic.panels(spec.shot(by: rig), rig: rig, center: center), center: center)
+        let chosen = panelsTonight(e, plan: plan, timing: timing, moon: moon).compactMap { numbers[$0.index] }
+        switch chosen.count {
+        case 0: return nil
+        case 1: return "panel \(chosen[0])"
+        default: return "panels " + chosen.dropLast().map(String.init).joined(separator: ", ") + " and \(chosen.last!)"
+        }
+    }
+
+    /// A plan as ASIAIR import text (J2000): its entries in order, mosaics as their panels.
+    func asiairText(_ plan: Plan) -> String {
+        let rig = rigNamed(plan.rigID)
+        return ASIAIRPlan.text(plan.entries.flatMap { e in
+            target(e.targetID).map { ASIAIRPlan.rows(name: e.targetName, target: $0, mosaic: e.mosaic?.shot(by: rig), rig: rig) } ?? []
+        })
     }
 
     /// Tonight's timings for a hand-built order (spec: "the app fills in optimal hand-off times").

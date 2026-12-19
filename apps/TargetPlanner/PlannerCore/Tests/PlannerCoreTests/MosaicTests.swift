@@ -42,9 +42,11 @@ import Testing
     @Test func suggestSmallestGrid() throws {
         // North America Nebula region as one 8° × 5° ellipse along east-west: one 2 × 2 is enough on the FRA400.
         let big = Target(id: "X", kind: .emission, raDeg: 314.7, decDeg: 44.3, majArcmin: 480, minArcmin: 300, paDeg: 90)
-        let s = try #require(Mosaic.suggest(for: big, rig: .fra400))
+        var acrossRig = Rig.fra400
+        acrossRig.rotationDeg = 0   // ASIAIR 0: long side east-west
+        let s = try #require(Mosaic.suggest(for: big, rig: acrossRig))
         #expect(s.panels == 4)
-        #expect(Mosaic.covers(s, rig: .fra400, target: big))
+        #expect(Mosaic.covers(s, rig: acrossRig, target: big))
         // A target that fits one frame needs no mosaic; a huge one needs more than nine panels.
         let small = Target(id: "Y", kind: .emission, raDeg: 0, decDeg: 0, majArcmin: 120, minArcmin: 60, paDeg: 0)
         #expect(Mosaic.suggest(for: small, rig: .fra400)?.panels == 1)
@@ -54,9 +56,9 @@ import Testing
         let thin = Target(id: "W", kind: .snr, raDeg: 0, decDeg: 0, majArcmin: 500, minArcmin: 60, paDeg: 0)
         let t = try #require(Mosaic.suggest(for: thin, rig: .fra400, canRotate: true))
         #expect(t.rows == 1 && t.columns == 2 && abs(t.angle) < 1e-9)
-        // Fixed camera at 90° (Jake's rigs): panels stack north-south at 90°, four of them.
+        // Fixed camera at ASIAIR 90° (Jake's rigs, long side north-south): two panels along the long side.
         let fixed = try #require(Mosaic.suggest(for: thin, rig: .fra400))
-        #expect(fixed.rows == 4 && fixed.columns == 1 && fixed.angle == 90)
+        #expect(fixed.rows == 1 && fixed.columns == 2 && fixed.angle == 0)
         #expect(Mosaic.covers(fixed, rig: .fra400, target: thin))
     }
 

@@ -220,31 +220,131 @@ struct SiteSection: View {
     }
 }
 
-/// Rigs with their derived values; the active one ranks the list.
+/// Rigs with their derived values; the active one ranks the list. Each rig opens an editor (audit F14).
 struct RigSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
-        Section("Rigs") {
+        Section {
             Picker("Active rig", selection: $model.settings.activeRigID) {
                 ForEach(model.settings.rigs) { Text($0.name).tag($0.id) }
             }
             ForEach(model.settings.rigs) { rig in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(rig.name).font(.headline)
-                    Text(String(format: "%.0f mm, f/%.1f · %.2f″/px · %.2f° × %.2f°", rig.focalLengthMM,
-                                rig.focalLengthMM / rig.apertureMM, rig.pixelScale, rig.fovLongDeg, rig.fovShortDeg))
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    Toggle("Plan mosaics on \(rig.id)", isOn: Binding(
-                        get: { model.settings.mosaicRigIDs.contains(rig.id) },
-                        set: { on in
-                            if on { model.settings.mosaicRigIDs.insert(rig.id) } else { model.settings.mosaicRigIDs.remove(rig.id) }
-                        }))
-                        .font(.callout)
+                NavigationLink {
+                    RigEditor(rigID: rig.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(rig.name).font(.headline)
+                        Text(String(format: "%.0f mm, f/%.1f · %.2f″/px · %.2f° × %.2f°", rig.focalLengthMM,
+                                    rig.focalLengthMM / rig.apertureMM, rig.pixelScale, rig.fovLongDeg, rig.fovShortDeg))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        Text(String(format: "Rotation %.0f°%@ · %.0f second subs%@", rig.rotationDeg,
+                                    rig.canRotate ? ", can rotate" : ", fixed",
+                                    rig.subSeconds, model.settings.mosaicRigIDs.contains(rig.id) ? " · mosaics on" : ""))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
+        } header: {
+            Text("Rigs")
+        } footer: {
+            Text("Tap a rig to change its camera rotation, sub length, read noise or optics, or to add a second configuration of it (for example the FRA400 at 400 mm without the reducer).")
+        }
+    }
+}
+
+/// One rig's settings (audit F14, package 7). Changes save as you make them; the ranking follows.
+struct RigEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let rigID: String
+    @State private var copyName = ""
+    @State private var naming = false
+    @State private var confirmingDelete = false
+
+    private var index: Int? { model.settings.rigs.firstIndex { $0.id == rigID } }
+
+    var body: some View {
+        @Bindable var model = model
+        if let i = index {
+            let rig = $model.settings.rigs[i]
+            let r = rig.wrappedValue
+            List {
+                Section {
+                    TextField("Name", text: rig.name)
+                    LabeledContent("Field", value: String(format: "%.2f° × %.2f° at %.2f″/px", r.fovLongDeg, r.fovShortDeg, r.pixelScale))
+                        .font(.callout.monospacedDigit())
+                } header: {
+                    Text(r.id)
+                }
+                Section {
+                    Stepper(String(format: "Camera rotation %.0f°", r.rotationDeg), value: rig.rotationDeg, in: 0...359, step: 1)
+                    Toggle("Camera can rotate", isOn: rig.canRotate)
+                } header: {
+                    Text("Camera")
+                } footer: {
+                    Text("Rotation as the ASIAIR shows it after a plate solve: 90° puts the frame's long side north to south, 0° east to west. Framing and mosaics use it. Turn on Camera can rotate when a rotator can turn the camera between targets; mosaic suggestions may then turn the grid to the target.")
+                }
+                Section {
+                    Stepper("Sub length \(Int(r.subSeconds)) seconds", value: rig.subSeconds, in: 30...1800, step: 30)
+                    Stepper(String(format: "Read noise %.1f electrons", r.readNoise), value: rig.readNoise, in: 0.5...5, step: 0.1)
+                } header: {
+                    Text("Exposure")
+                } footer: {
+                    Text("Sub length sets the read noise share in the ranking and the default in the hours log.")
+                }
+                Section {
+                    Stepper("Focal length \(Int(r.focalLengthMM)) mm", value: rig.focalLengthMM, in: 100...3000, step: 1)
+                    Stepper("Aperture \(Int(r.apertureMM)) mm", value: rig.apertureMM, in: 30...400, step: 1)
+                    Stepper("Central obstruction \(Int((r.obstruction * 100).rounded()))%", value: rig.obstruction, in: 0...0.7, step: 0.01)
+                } header: {
+                    Text("Optics")
+                } footer: {
+                    Text("The camera is the ASI2600MC Duo (3.76 micron pixels, 6248 × 4176).")
+                }
+                Section {
+                    Toggle("Plan mosaics on this rig", isOn: Binding(
+                        get: { model.settings.mosaicRigIDs.contains(rigID) },
+                        set: { on in
+                            if on { model.settings.mosaicRigIDs.insert(rigID) } else { model.settings.mosaicRigIDs.remove(rigID) }
+                        }))
+                    Button("Add a copy of this rig", systemImage: "plus.square.on.square") {
+                        copyName = r.name + " copy"
+                        naming = true
+                    }
+                    if !r.isBuiltIn {
+                        Button("Delete this rig", role: .destructive) { confirmingDelete = true }
+                            .disabled(model.settings.rigs.count <= 1)
+                    }
+                }
+            }
+            .navigationTitle(r.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .alert("Name of the copy", isPresented: $naming) {
+                TextField("Name", text: $copyName)
+                Button("Add") { model.settings.rigs.append(r.copy(named: copyName, existing: model.settings.rigs)) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The copy starts with this rig's settings; change its focal length and aperture after.")
+            }
+            .confirmationDialog("Delete \(r.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    if model.settings.activeRigID == rigID {
+                        model.settings.activeRigID = model.settings.rigs.first { $0.id != rigID }?.id ?? Rig.fra400.id
+                    }
+                    model.settings.mosaicRigIDs.remove(rigID)
+                    model.settings.rigs.removeAll { $0.id == rigID }
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Plans made on this rig use the active rig instead. Logged hours stay.")
+            }
+        } else {
+            Text("This rig was deleted.").foregroundStyle(.secondary)
         }
     }
 }
@@ -299,7 +399,7 @@ struct NotificationSection: View {
         } header: {
             Text("Notifications")
         } footer: {
-            Text("One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), you get an alert straight away. The morning reminder comes at 9 AM after a GO or MARGINAL night when your plan had targets scheduled and nothing is logged; the Plan tab shows it too.")
+            Text("One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), moves the best window by two hours or more, or makes rain likely, you get an alert straight away. The morning reminder comes at 9 AM after a GO or MARGINAL night when your plan had targets scheduled and nothing is logged; the Plan tab shows it too.")
         }
     }
 }

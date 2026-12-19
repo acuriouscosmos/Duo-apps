@@ -28,8 +28,18 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var narrowbandMoonlight = Scorer.narrowbandMoonlight
     /// Morning reminder to log hours after a usable night with a plan (audit F9, package 5; default on).
     public var logReminderOn = true
+    /// Planner (audit F13, package 7): minutes lost to slew, plate solve, focus and guiding settle at each target,
+    /// and to a meridian flip; spec values 10 and 10.
+    public var setupMinutes = 10.0
+    public var flipMinutes = 10.0
+    /// Mosaics: the least time a panel gets in a night; a block shoots one or two panels (those with the fewest hours).
+    public var minimumPanelHours = 2.0
 
     public init() {}
+
+    public var plannerConfig: PlannerConfig {
+        PlannerConfig(meridianFlip: meridianFlipLoss, setupMinutes: setupMinutes, flipMinutes: flipMinutes)
+    }
 
     public var estimatePenalty: Double { rankGuessesLower ? Scorer.estimatePenalty : 1 }
 
@@ -38,7 +48,8 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower,
              thresholds, notificationsOn, notifyHour, notifyMinute, meridianFlipLoss,
-             mosaicRigIDs, filtersInWheel, narrowbandMoonlight, logReminderOn
+             mosaicRigIDs, filtersInWheel, narrowbandMoonlight, logReminderOn, setupMinutes, flipMinutes,
+             minimumPanelHours
     }
 
     public init(from decoder: Decoder) throws {
@@ -62,6 +73,9 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         mosaicRigIDs = try c.field(Set<String>.self, .mosaicRigIDs, lenient: l) ?? d.mosaicRigIDs
         narrowbandMoonlight = try c.field(Double.self, .narrowbandMoonlight, lenient: l) ?? d.narrowbandMoonlight
         logReminderOn = try c.field(Bool.self, .logReminderOn, lenient: l) ?? d.logReminderOn
+        setupMinutes = try c.field(Double.self, .setupMinutes, lenient: l) ?? d.setupMinutes
+        flipMinutes = try c.field(Double.self, .flipMinutes, lenient: l) ?? d.flipMinutes
+        minimumPanelHours = try c.field(Double.self, .minimumPanelHours, lenient: l) ?? d.minimumPanelHours
         // Unknown filter names (a later version's) are skipped rather than failing the whole file.
         if let names = try c.field([String].self, .filtersInWheel, lenient: l) {
             filtersInWheel = Set(names.compactMap(ImagingFilter.init(rawValue:)))

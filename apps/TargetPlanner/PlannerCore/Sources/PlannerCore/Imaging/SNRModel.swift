@@ -79,6 +79,16 @@ public enum SNRModel {
     public static let defaultFramesKept = 0.85 * 0.90
 
     enum Line { case ha, oiii, sii, hb }
+
+    /// Wavelengths for the per-line moonlight (audit F16).
+    static func nm(_ line: Line) -> Double {
+        switch line {
+        case .ha: MoonLines.hydrogenAlphaNM
+        case .oiii: MoonLines.oxygenNM
+        case .sii: MoonLines.sulfurNM
+        case .hb: MoonLines.hydrogenBetaNM
+        }
+    }
     static func eta(_ line: Line) -> Double {
         switch line {
         case .ha: 0.167
@@ -121,8 +131,10 @@ public enum SNRModel {
 
     /// Hours to reach `level`, or nil when the filter passes none of the target's light.
     /// `signalTransmission` (≤ 1) applies extra extinction to the target only (transparency).
+    /// `moonSkyMu`: the moonlight inside `skyMu` on its own (V mag/arcsec²). With it, D1 and D2 bands see that part
+    /// at each line's own strength (`MoonLines`, audit F16); without it every band sees the V-band sky.
     public static func hours(level: ResultLevel, rig: Rig, filter: ImagingFilter, majorArcmin: Double,
-                             signal: TargetSignal, skyMu: Double, signalTransmission: Double = 1,
+                             signal: TargetSignal, skyMu: Double, moonSkyMu: Double? = nil, signalTransmission: Double = 1,
                              framesKept: Double = defaultFramesKept) -> Double? {
         let e = signal.elementArcsec ?? elementArcsec(majorArcmin: majorArcmin, rig: rig)
         let omega = e * e
@@ -146,8 +158,11 @@ public enum SNRModel {
                 }
             }
         } else {
+            let total = pow(10, -0.4 * skyMu), moon = moonSkyMu.map { min(pow(10, -0.4 * $0), total) } ?? 0
             for (line, bw, t) in bands(filter) {
-                sky += skyPerNm * common * bw * t * eta(line)
+                let perNm = moonSkyMu == nil ? skyPerNm
+                    : photonsV0 * (total - moon + moon * MoonLines.factor(nm: nm(line)))
+                sky += perNm * common * bw * t * eta(line)
                 guard let ha = signal.haR else { continue }
                 let r: Double = switch line {
                 case .ha: ha
@@ -164,6 +179,36 @@ public enum SNRModel {
         let noise = s + sky + nPx * rig.darkCurrent + nPx * rig.readNoise * rig.readNoise / rig.subSeconds
         let seconds = need.snr * need.snr * noise / (s * s) / max(framesKept, 0.05)
         return seconds / 3600
+    }
+
+    /// How much of the V-band moonlight a filter sees for this target (audit F16): each band's line factor, weighted by
+    /// the share of the target's signal in that band (by the band's sky share when the target gives none). 1 for
+    /// broadband filters. Plans scale the Moon's light on D1 and D2 blocks by this times the moonlight setting.
+    public static func moonFactor(_ filter: ImagingFilter, signal: TargetSignal?) -> Double {
+        let b = bands(filter)
+        guard !b.isEmpty else { return 1 }
+        var wSum = 0.0, fSum = 0.0
+        for (line, _, t) in b {
+            var w = 0.0
+            if let ha = signal?.haR, ha > 0 {
+                let r: Double = switch line {
+                case .ha: ha
+                case .oiii: ha * (signal?.oiiiRatio ?? 0)
+                case .sii: ha * (signal?.siiRatio ?? 0)
+                case .hb: 0
+                }
+                w = r * t * eta(line)
+            }
+            wSum += w
+            fSum += w * MoonLines.factor(nm: nm(line))
+        }
+        if wSum > 0 { return fSum / wSum }
+        for (line, bw, t) in b {
+            let w = bw * t * eta(line)
+            wSum += w
+            fSum += w * MoonLines.factor(nm: nm(line))
+        }
+        return wSum > 0 ? fSum / wSum : 1
     }
 
     /// Filters the model tries for a target (spec, Scoring: filter choice).

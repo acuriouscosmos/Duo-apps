@@ -95,6 +95,8 @@ final class AppModel {
     var rankFrom: Date? { fromNow && nightOffset == 0 ? Date.now : nil }
     /// Tonight's Moon times (audit F4), from the last publish.
     private(set) var moonNight: MoonNight?
+    /// Tonight's Moon by line through D1 and D2 (audit F16).
+    private(set) var moonLines: MoonLineEffect?
 
     /// Percentiles among targets that frame on a rig (audit D8), built once per rig and catalog.
     @ObservationIgnored private var rigIndexes: [String: BrightnessIndex] = [:]
@@ -389,7 +391,7 @@ final class AppModel {
         let previous = feed
         let now = Date.now
         let fromNow = fromNow
-        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double, MoonNight) in
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double, MoonNight, MoonLineEffect) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast,
                                  precipitation: precipitation)
             let fromStep = fromNow ? c.stepIndex(atOrAfter: now) : 0
@@ -413,7 +415,7 @@ final class AppModel {
                 }
                 return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
             }
-            let config = PlannerConfig(meridianFlip: settings.meridianFlipLoss)
+            let config = settings.plannerConfig
             var tonight: TonightPlan?
             if let plan {
                 let tracks = NightTracks.planTracks(for: planTargets, filters: planFilters, in: c, narrowbandMoonlight: moonlight,
@@ -463,13 +465,14 @@ final class AppModel {
                 }
             }
             return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
-                    tonight, following, c.moonIllumination, MoonNight(context: c))
+                    tonight, following, c.moonIllumination, MoonNight(context: c), c.moonLineEffect(scale: moonlight))
         }.value
         guard publishRuns.isCurrent(generation) else { return }
         var made = result.0
         tonightPlan = result.1
         tonightMoon = result.3
         moonNight = result.4
+        moonLines = result.5
         if let plan, let tonight = result.1 {
             made.planName = plan.name
             made.plan = feedBlocks(plan, timings: tonight.timings, moon: result.3)
@@ -485,7 +488,7 @@ final class AppModel {
 
         let changed = checkForChange
         checkForChange = false
-        let oldLevel = Notifier.storedLevel(night: day, rigID: settings.activeRigID, timeZone: timeZone)
+        let oldSnapshot = Notifier.storedSnapshot(night: day, rigID: settings.activeRigID, timeZone: timeZone)
         feed = made
         if let store = SharedFeedStore.sharedKeychain() {
             do { try store.write(made, as: WidgetFeed.key) } catch { lastMessage = "Widgets not updated: \(error)" }
@@ -495,15 +498,17 @@ final class AppModel {
         await refreshLogReminder(plan: plan, timings: result.1?.timings,
                                  level: (plan.flatMap { made.rig($0.rigID) } ?? made.rig(settings.activeRigID))?.verdict.level,
                                  night: day)
-        guard let v = made.rig(settings.activeRigID)?.verdict, let level = v.level else { return }
-        Notifier.storeLevel(level, night: day, rigID: settings.activeRigID, timeZone: timeZone)
+        guard let v = made.rig(settings.activeRigID)?.verdict, v.level != nil else { return }
+        let snapshot = VerdictSnapshot(v)
+        Notifier.storeSnapshot(snapshot, night: day, rigID: settings.activeRigID, timeZone: timeZone)
         let dusk = made.darkStart ?? made.sunset ?? .distantPast
-        if changed, settings.notificationsOn, now < dusk, level.differs(from: oldLevel), let oldLevel {
-            let rigName = settings.activeRig.id
-            await Notifier.post(id: "change-\(Int(now.timeIntervalSince1970))",
-                                title: "Tonight on \(rigName) is now \(level.rawValue)",
-                                body: "Was \(oldLevel.rawValue). " + formatter.notificationBody(v, top: made.rig(nil)?.top ?? [], at: now,
-                                                                                          plan: made.plan ?? []))
+        // Audit F12: a whole-level move, the clear window moving two hours or more, or rain becoming likely.
+        let changes = ChangeAlert.changes(from: oldSnapshot, to: snapshot)
+        if changed, settings.notificationsOn, now < dusk, let title = ChangeAlert.title(changes, rigName: settings.activeRig.id) {
+            let lines = ChangeAlert.lines(changes, window: formatter.window).joined(separator: " ")
+            await Notifier.post(id: "change-\(Int(now.timeIntervalSince1970))", title: title,
+                                body: lines + " " + formatter.notificationBody(v, top: made.rig(nil)?.top ?? [], at: now,
+                                                                              plan: made.plan ?? []))
         }
         await scheduleDailyNotifications()
     }
@@ -513,7 +518,9 @@ final class AppModel {
         plan.entries.map { e in
             let t = timings.first { $0.entryID == e.id }
             let p = progress(e, rigID: plan.rigID)
-            return WidgetFeed.FeedBlock(name: e.displayName, filter: e.filterTonight(moonIllumination: moon).rawValue, start: t?.start,
+            // Audit F13: a mosaic block names tonight's one or two panels.
+            let panels = t?.start != nil ? panelNumbersText(e, plan: plan, timing: t, moon: moon) : nil
+            return WidgetFeed.FeedBlock(name: e.displayName + (panels.map { ", \($0)" } ?? ""), filter: e.filterTonight(moonIllumination: moon).rawValue, start: t?.start,
                                         end: t?.end, loggedHours: p.logged, goalHours: p.goal, dropped: t?.dropped?.label,
                                         filterHours: e.hoursByFilter.map {
                                             WidgetFeed.FilterHours(filter: $0.filter.rawValue, logged: $0.logged, goal: $0.goal)
@@ -579,8 +586,8 @@ final class AppModel {
         writeDailyBackup()
         recomputeAstronomy()
         // Screenshot scenes (-skymapScene) skip the permission prompt, which would cover the map.
-        if settings.notificationsOn, UserDefaults.standard.string(forKey: "skymapScene") == nil,
-           UserDefaults.standard.string(forKey: "seasonScene") == nil {
+        let scenes = ["skymapScene", "seasonScene", "mosaicScene", "rigScene", "verdictScene"]
+        if settings.notificationsOn, scenes.allSatisfy({ UserDefaults.standard.string(forKey: $0) == nil }) {
             await Notifier.requestAuthorization()
         }
         scheduleBackgroundRefresh()

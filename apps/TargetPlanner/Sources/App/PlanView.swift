@@ -213,8 +213,15 @@ struct PlanControls: View {
     @State private var renaming = false
     @State private var name = ""
     @State private var confirmingDelete = false
+    @State private var copiedForASIAIR = false
 
     var body: some View {
+        // The ASIAIR's Plan → Import box takes this text (Jake, 2026-12-19); mosaics go in as one row per panel.
+        Button(copiedForASIAIR ? "Copied: paste into the ASIAIR's Plan, Import" : "Copy plan for the ASIAIR",
+               systemImage: copiedForASIAIR ? "checkmark" : "doc.on.clipboard") {
+            UIPasteboard.general.string = model.asiairText(plan)
+            copiedForASIAIR = true
+        }
         KeepUntilPicker(untilHours: Binding(get: { plan.untilGoals },
                                             set: { model.setKeepUntilGoals($0, plan: plan.id) }))
         if !plan.untilGoals {

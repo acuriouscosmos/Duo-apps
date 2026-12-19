@@ -65,12 +65,56 @@ public struct WindAlert: Codable, Sendable, Equatable {
     public var from: Date
     public var speed: Double          // m/s
     public var direction: Double?     // degrees, 0 = north (where the wind comes from)
+    /// Strongest gust in the dark window from the National Weather Service, m/s (audit F11); nil without one.
+    public var gust: Double?
 
-    public init(level: WindLevel, from: Date, speed: Double, direction: Double?) {
+    public init(level: WindLevel, from: Date, speed: Double, direction: Double?, gust: Double? = nil) {
         self.level = level
         self.from = from
         self.speed = speed
         self.direction = direction
+        self.gust = gust
+    }
+}
+
+/// Fog between sunset and sunrise from the National Weather Service (audit F11, package 8).
+public struct FogAlert: Codable, Sendable, Equatable {
+    public var from: Date
+    /// End of the first run of fog hours; nil when it lasts until sunrise.
+    public var until: Date?
+    /// The NWS's words: "patchy fog", "fog likely", "areas of freezing fog".
+    public var words: String
+
+    public init(from: Date, until: Date?, words: String) {
+        self.from = from
+        self.until = until
+        self.words = words
+    }
+}
+
+/// Astrospheric's cloud against the National Weather Service's sky cover over the dark hours (audit F11): a second
+/// opinion beside the verdict. It never changes the level.
+public struct ForecastAgreement: Codable, Sendable, Equatable {
+    /// The two call the same hours clear or cloudy (at the Fair cloud threshold) at least `agreeShare` of the time.
+    public var agree: Bool
+    /// Mean cloud over the hours compared, percent.
+    public var astrospheric: Double
+    public var weatherService: Double
+    /// Hours compared and hours each calls clear.
+    public var hours: Int
+    public var astrosphericClear: Int
+    public var weatherServiceClear: Int
+
+    public static let agreeShare = 0.75
+
+    public init(agree: Bool, astrospheric: Double, weatherService: Double, hours: Int, astrosphericClear: Int,
+                weatherServiceClear: Int) {
+        self.agree = agree
+        self.astrospheric = astrospheric
+        self.weatherService = weatherService
+        self.hours = hours
+        self.astrosphericClear = astrosphericClear
+        self.weatherServiceClear = weatherServiceClear
     }
 }
 
@@ -105,6 +149,10 @@ public struct NightVerdict: Codable, Sendable, Equatable {
     public var clear: [ClearSpell]?
     /// Rain (or snow) between sunset and sunrise from the National Weather Service; nil when none is likely.
     public var rain: RainAlert?
+    /// Audit F11: the National Weather Service's sky cover against Astrospheric's cloud; nil when either is missing.
+    public var agreement: ForecastAgreement?
+    /// Fog after sunset from the National Weather Service.
+    public var fog: FogAlert?
 
     public struct HourMark: Codable, Sendable, Equatable {
         public var start: Date
@@ -281,7 +329,44 @@ public enum Verdict {
         let nightStart = c.times.sunset ?? c.darkStart ?? c.steps.first ?? Date()
         let nightEnd = c.times.sunrise ?? c.darkEnd ?? c.steps.last ?? Date()
         v.rain = Rain.alert(precipitation, from: nightStart, to: nightEnd)
+        // Audit F11: second opinion, gusts and fog from the same Weather Service grid.
+        v.fog = Fog.alert(precipitation, from: nightStart, to: nightEnd)
+        if let forecast, let darkStart = c.darkStart, let darkEnd = c.darkEnd {
+            v.agreement = agreement(forecast: forecast, precipitation: precipitation, from: darkStart, to: darkEnd, thresholds: t)
+            let limits = t.wind(for: rig)
+            if let g = Gusts.strongest(precipitation, from: darkStart, to: darkEnd) {
+                if v.wind != nil {
+                    v.wind?.gust = g.speed
+                } else if g.speed >= limits.noGo {
+                    // Sustained wind is fine but gusts reach the rig's no-go speed: a caution, gusts named.
+                    v.wind = WindAlert(level: .caution, from: g.at, speed: forecast.value(.windSpeed, at: g.at) ?? 0,
+                                       direction: forecast.value(.windDirection, at: g.at), gust: g.speed)
+                }
+            }
+        }
         return v
+    }
+
+    /// Hour by hour over the dark window, where both forecasts have a value: clear means cloud at or below the Fair
+    /// threshold. Nil with fewer than two hours to compare.
+    public static func agreement(forecast f: Forecast, precipitation p: PrecipForecast?, from: Date, to: Date,
+                                 thresholds t: Thresholds) -> ForecastAgreement? {
+        guard let p else { return nil }
+        var pairs: [(Double, Double)] = []
+        for h in p.hours where h.start >= from.addingTimeInterval(-1800) && h.start.addingTimeInterval(1800) <= to {
+            guard let nws = h.skyCover, let astro = f.value(.cloudCover, at: h.start.addingTimeInterval(1800)) else { continue }
+            pairs.append((astro, nws))
+        }
+        guard pairs.count >= 2 else { return nil }
+        let limit = t.fairCloud
+        let same = pairs.filter { ($0.0 <= limit) == ($0.1 <= limit) }.count
+        let n = Double(pairs.count)
+        return ForecastAgreement(agree: Double(same) / n >= ForecastAgreement.agreeShare - 1e-9,
+                                 astrospheric: pairs.reduce(0) { $0 + $1.0 } / n,
+                                 weatherService: pairs.reduce(0) { $0 + $1.1 } / n,
+                                 hours: pairs.count,
+                                 astrosphericClear: pairs.filter { $0.0 <= limit }.count,
+                                 weatherServiceClear: pairs.filter { $0.1 <= limit }.count)
     }
 
     static func evaluateSky(context c: NightContext, forecast: Forecast?, rig: Rig, thresholds t: Thresholds,
@@ -385,6 +470,22 @@ public enum VerdictText {
     public static func wind(_ alert: WindAlert, time: (Date) -> String) -> String {
         let from = alert.direction.map { "from the \(compass($0)) " } ?? ""
         let what = alert.level == .noGo ? "Wind too strong to image" : "Windy"
-        return "\(what): \(from)at \(mph(alert.speed)) miles per hour from \(time(alert.from))"
+        let gusts = alert.gust.map { "; gusts to \(mph($0)) miles per hour" } ?? ""
+        return "\(what): \(from)at \(mph(alert.speed)) miles per hour from \(time(alert.from))" + gusts
+    }
+
+    /// "Patchy fog from 2:00 AM", "Fog likely from 11:00 PM to 4:00 AM".
+    public static func fog(_ alert: FogAlert, time: (Date) -> String) -> String {
+        let words = alert.words.prefix(1).uppercased() + alert.words.dropFirst()
+        return "\(words) from \(time(alert.from))" + (alert.until.map { " to \(time($0))" } ?? "")
+    }
+
+    /// "Forecasts agree: the Weather Service also has 12% cloud after dark", "Forecasts disagree: the Weather
+    /// Service has 65% cloud after dark against Astrospheric's 10%".
+    public static func agreement(_ a: ForecastAgreement) -> String {
+        let nws = Int(a.weatherService.rounded()), astro = Int(a.astrospheric.rounded())
+        return a.agree
+            ? "Forecasts agree: the National Weather Service has \(nws)% sky cover after dark (Astrospheric \(astro)%)"
+            : "Forecasts disagree: the National Weather Service has \(nws)% sky cover after dark against Astrospheric's \(astro)%"
     }
 }

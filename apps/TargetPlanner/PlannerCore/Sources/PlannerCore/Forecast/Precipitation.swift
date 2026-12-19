@@ -11,12 +11,24 @@ public struct PrecipForecast: Codable, Sendable, Equatable {
         public var amountMM: Double?
         /// What falls, in words ("rain", "rain showers", "snow", "thunderstorms"); nil when the NWS names nothing.
         public var kind: String?
+        /// Audit F11 (package 8): sky cover in percent, the second opinion on Astrospheric's cloud.
+        public var skyCover: Double?
+        /// Sustained wind and gusts, metres per second.
+        public var windSpeed: Double?
+        public var gust: Double?
+        /// Fog in this hour, in the NWS's words ("patchy fog", "areas of freezing fog", "fog likely"); nil for none.
+        public var fog: String?
 
-        public init(start: Date, chance: Double?, amountMM: Double?, kind: String?) {
+        public init(start: Date, chance: Double?, amountMM: Double?, kind: String?, skyCover: Double? = nil,
+                    windSpeed: Double? = nil, gust: Double? = nil, fog: String? = nil) {
             self.start = start
             self.chance = chance
             self.amountMM = amountMM
             self.kind = kind
+            self.skyCover = skyCover
+            self.windSpeed = windSpeed
+            self.gust = gust
+            self.fog = fog
         }
     }
 
@@ -154,6 +166,47 @@ public enum NWSDecoder {
         return out
     }
 
+    /// Fog in the NWS "weather" layer, worded with its coverage ("patchy fog", "fog likely").
+    static func fogHours(_ layer: [String: Any]?) -> [Date: String] {
+        var out: [Date: String] = [:]
+        for v in (layer?["values"] as? [[String: Any]]) ?? [] {
+            guard let vt = v["validTime"] as? String, let iv = interval(vt),
+                  let items = v["value"] as? [[String: Any]],
+                  let item = items.first(where: { ($0["weather"] as? String).map(fogTypes.contains) ?? false }),
+                  let kind = item["weather"] as? String else { continue }
+            let words = fogWords(kind: kind, coverage: item["coverage"] as? String)
+            let n = max(1, Int((iv.seconds / 3600).rounded()))
+            for k in 0..<n { out[iv.start.addingTimeInterval(Double(k) * 3600)] = words }
+        }
+        return out
+    }
+
+    static let fogTypes: Set<String> = ["fog", "freezing_fog"]
+
+    /// NWS coverage words for fog: patchy, areas (of), widespread, or the probability words chance / likely.
+    static func fogWords(kind: String, coverage: String?) -> String {
+        let name = kind.replacingOccurrences(of: "_", with: " ")
+        switch coverage {
+        case "patchy": return "patchy \(name)"
+        case "areas": return "areas of \(name)"
+        case "widespread": return "widespread \(name)"
+        case "slight_chance": return "\(name) slightly possible"
+        case "chance": return "\(name) possible"
+        case "likely": return "\(name) likely"
+        case "definite": return name
+        default: return name
+        }
+    }
+
+    /// A speed layer in metres per second (the NWS gives km/h, "wmoUnit:km_h-1").
+    static func speeds(_ layer: [String: Any]?) -> [Date: Double] {
+        let values = hourly(layer, spread: false)
+        let unit = (layer?["uom"] as? String) ?? "wmoUnit:km_h-1"
+        if unit.hasSuffix("m_s-1") { return values }
+        if unit.hasSuffix("kt") { return values.mapValues { $0 * 0.514444 } }
+        return values.mapValues { $0 / 3.6 }
+    }
+
     static let precipitationTypes: Set<String> = [
         "rain", "rain_showers", "drizzle", "thunderstorms", "snow", "snow_showers", "freezing_rain",
         "freezing_drizzle", "sleet", "hail", "flurries",
@@ -170,9 +223,15 @@ public enum NWSDecoder {
         }
         let kinds = weatherKinds(props["weather"] as? [String: Any])
         guard !chance.isEmpty else { throw .decoding("no probabilityOfPrecipitation values") }
-        let starts = Set(chance.keys).union(amount.keys).sorted()
+        // Audit F11: sky cover, wind, gusts and fog from the same grid file (no extra request).
+        let cover = hourly(props["skyCover"] as? [String: Any], spread: false)
+        let wind = speeds(props["windSpeed"] as? [String: Any])
+        let gust = speeds(props["windGust"] as? [String: Any])
+        let fog = fogHours(props["weather"] as? [String: Any])
+        let starts = Set(chance.keys).union(amount.keys).union(cover.keys).sorted()
         return PrecipForecast(fetchedAt: fetchedAt, hours: starts.map {
-            PrecipForecast.Hour(start: $0, chance: chance[$0], amountMM: amount[$0], kind: kinds[$0])
+            PrecipForecast.Hour(start: $0, chance: chance[$0], amountMM: amount[$0], kind: kinds[$0], skyCover: cover[$0],
+                                windSpeed: wind[$0], gust: gust[$0], fog: fog[$0])
         })
     }
 }
@@ -220,5 +279,30 @@ public enum Rain {
         return RainAlert(level: peak >= likelyChance ? .likely : .possible, from: max(night[first].start, from),
                          until: end >= to ? nil : end, chance: Int(peak.rounded()),
                          kind: run.compactMap(\.kind).first)
+    }
+}
+
+/// Fog hours between sunset and sunrise (audit F11).
+public enum Fog {
+    /// The first run of hours with fog in the NWS weather layer.
+    public static func alert(_ p: PrecipForecast?, from: Date, to: Date) -> FogAlert? {
+        guard let p else { return nil }
+        let night = p.hours.filter { $0.start.addingTimeInterval(3600) > from && $0.start < to }
+        guard let first = night.firstIndex(where: { $0.fog != nil }) else { return nil }
+        var last = first
+        while last + 1 < night.count, night[last + 1].fog != nil { last += 1 }
+        let end = night[last].start.addingTimeInterval(3600)
+        return FogAlert(from: max(night[first].start, from), until: end >= to ? nil : end, words: night[first].fog!)
+    }
+}
+
+/// Gusts from the NWS grid (audit F11).
+public enum Gusts {
+    /// The strongest gust in the window and its hour.
+    public static func strongest(_ p: PrecipForecast?, from: Date, to: Date) -> (speed: Double, at: Date)? {
+        guard let p else { return nil }
+        let hours = p.hours.filter { $0.start.addingTimeInterval(3600) > from && $0.start < to && $0.gust != nil }
+        guard let top = hours.max(by: { $0.gust! < $1.gust! }) else { return nil }
+        return (top.gust!, max(top.start, from))
     }
 }

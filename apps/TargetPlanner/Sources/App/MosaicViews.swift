@@ -11,17 +11,21 @@ struct MosaicEditorSheet: View {
     let filter: ImagingFilter?
     @State private var spec: MosaicSpec
     @State private var message: String?
+    @State private var copiedPanels = false
 
     init(target: Target, filter: ImagingFilter?, rig: Rig, start: MosaicSpec? = nil) {
         self.target = target
         self.filter = filter
         // A target that fits one frame starts at two panels side by side; one too big for nine panels at 3 × 3.
-        // Grids start at the rig's fixed camera angle (Jake, 2026-12-17: no rotator).
+        // Grids start at the rig's camera angle (Jake, 2026-12-17: no rotator). Without a rotator a saved grid at
+        // another angle can't be shot, so it is turned to the camera (audit F14, package 7).
         let angle = rig.cameraAngle
         let suggested = Mosaic.suggest(for: target, rig: rig)
             .map { $0.panels > 1 ? $0 : MosaicSpec(rows: 1, columns: 2, angle: angle) }
             ?? MosaicSpec(rows: 3, columns: 3, angle: angle)
-        _spec = State(initialValue: start ?? suggested)
+        var initial = start ?? suggested
+        if !rig.canRotate { initial.angle = angle }
+        _spec = State(initialValue: initial)
     }
 
     var body: some View {
@@ -30,6 +34,7 @@ struct MosaicEditorSheet: View {
         let panels = Mosaic.panels(spec, rig: rig, center: center)
         let cov = spec.coverage(rig: rig)
         let covers = Mosaic.covers(spec, rig: rig, target: target)
+        let check = Mosaic.overlapCheck(spec, rig: rig, center: center)
         NavigationStack {
             List {
                 Section {
@@ -39,6 +44,25 @@ struct MosaicEditorSheet: View {
                         .font(.callout.monospacedDigit())
                     if !covers {
                         Text("This grid doesn't cover the whole target.").font(.callout).foregroundStyle(.orange)
+                    }
+                    // Audit B17: a fixed camera follows local north at each panel, so frames turn against each
+                    // other at high declination and eat into the overlap.
+                    if spec.panels > 1, check.maxTurn >= 1 {
+                        Text(String(format: "Frames turn up to %.0f° against each other here (the camera keeps its angle to north at each panel); the drawing shows the real frames.", check.maxTurn))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if check.isShort {
+                        Text(String(format: "The turn leaves %.0f%% overlap at the worst corner, under half the %.0f%% set.",
+                                    max(check.worst, 0) * 100, spec.overlap * 100))
+                            .font(.callout).foregroundStyle(.orange)
+                        if let needed = Mosaic.overlapNeeded(spec, rig: rig, center: center) {
+                            Button("Raise the overlap to \(Int((needed * 100).rounded()))%", systemImage: "arrow.up.left.and.arrow.down.right") {
+                                spec.overlap = needed
+                            }
+                        } else {
+                            Text("No overlap up to 50% fixes it this close to the pole; a rotator, or one frame per target, would.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     if target.paDeg == nil {
                         Text("Orientation unknown: the catalog has no position angle, so the outline is drawn along the grid.")
@@ -57,17 +81,32 @@ struct MosaicEditorSheet: View {
                         Text("Overlap \(Int((spec.overlap * 100).rounded()))%")
                         Slider(value: $spec.overlap, in: 0.05...0.4, step: 0.01)
                     }
-                    VStack(alignment: .leading) {
-                        Text("Camera angle \(Int(spec.angle.rounded()))° (long side, from north through east)")
-                        Slider(value: $spec.angle, in: 0...179, step: 1)
+                    if rig.canRotate {
+                        VStack(alignment: .leading) {
+                            let rotation = Binding(get: { Rig.rotation(forLongSide: spec.angle) },
+                                                   set: { spec.angle = Rig.longSide(forRotation: $0) })
+                            Text("Camera rotation \(Int(rotation.wrappedValue.rounded()))° (as the ASIAIR shows it)")
+                            Slider(value: rotation, in: 0...179, step: 1)
+                        }
+                    } else {
+                        Text("Camera rotation \(Int(rig.rotationDeg.rounded()))° (as the ASIAIR shows it), fixed on \(rig.name). Turn on Camera can rotate in Settings, Rigs, to turn the grid.")
+                            .font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 Section {
                     ForEach(Array(Mosaic.shootingOrder(panels, center: center).enumerated()), id: \.element.id) { i, p in
                         PanelCoordinateRow(number: i + 1, panel: p)
                     }
+                    Button(copiedPanels ? "Copied: paste into the ASIAIR's Plan, Import" : "Copy panels for the ASIAIR",
+                           systemImage: copiedPanels ? "checkmark" : "doc.on.clipboard") {
+                        UIPasteboard.general.string = ASIAIRPlan.text(ASIAIRPlan.rows(name: target.displayName, target: target,
+                                                                                      mosaic: spec, rig: rig))
+                        copiedPanels = true
+                    }
                 } header: {
                     Text("Panels in shooting order (western first)")
+                } footer: {
+                    Text("The ASIAIR imports these as one plan target per panel (J2000). Its import box recommends an overlap of at least 15%.")
                 }
                 Section {
                     Button("Add to plan as a mosaic", systemImage: "calendar.badge.plus") {
@@ -137,10 +176,12 @@ struct MosaicPreview: View {
             ctx.stroke(ellipse, with: .color(tint), lineWidth: 1)
 
             // Panels, numbered in shooting order like the list below (audit B2).
-            let numbers = Mosaic.shootingNumbers(panels, center: Equatorial(ra: target.raDeg, dec: target.decDeg))
+            let center = Equatorial(ra: target.raDeg, dec: target.decDeg)
+            let numbers = Mosaic.shootingNumbers(panels, center: center)
             for p in panels {
                 var rect = Path()
-                for (i, corner) in Mosaic.corners(p, spec: spec, rig: rig).enumerated() {
+                // The frame the camera really takes (audit B17), turned with local north at the panel.
+                for (i, corner) in Mosaic.frameCorners(p, spec: spec, rig: rig, center: center).enumerated() {
                     let q = point(corner.xi, corner.eta)
                     i == 0 ? rect.move(to: q) : rect.addLine(to: q)
                 }
@@ -170,13 +211,20 @@ struct MosaicPanelsList: View {
             let logFilter: ImagingFilter? = goalFilters.isEmpty ? nil
                 : (chosenFilter.flatMap { goalFilters.contains($0) ? $0 : nil } ?? model.filterTonight(entry))
             let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
-            let panels = Mosaic.panels(spec, rig: model.rigNamed(plan.rigID), center: center)
+            let rig = model.rigNamed(plan.rigID)
+            let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
             let order = Mosaic.shootingOrder(panels, center: center)
+            // Audit F13: the block goes to the one or two panels with the fewest hours, not to every panel.
+            let tonight = model.panelsTonight(entry, plan: plan, timing: timing)
             let schedule: [Int: (Date, Date)] = {
                 guard let s = timing?.start, let e = timing?.end else { return [:] }
-                return Dictionary(uniqueKeysWithValues: Mosaic.schedule(start: s, end: e, panels: panels, center: center)
+                return Dictionary(uniqueKeysWithValues: Mosaic.schedule(start: s, end: e, panels: tonight, center: center)
                     .map { ($0.panel.index, ($0.start, $0.end)) })
             }()
+            if let names = model.panelNumbersText(entry, plan: plan, timing: timing), timing?.start != nil {
+                Text("Tonight: \(names), fewest hours first (at least \(Scorer.formatHours(model.settings.minimumPanelHours)) each)")
+                    .font(.callout)
+            }
             DisclosureGroup("\(spec.panels) panels, western first") {
                 if goalFilters.count > 1, let logFilter {
                     Picker("Logging hours with", selection: Binding(get: { logFilter }, set: { chosenFilter = $0 })) {
@@ -186,7 +234,8 @@ struct MosaicPanelsList: View {
                 ForEach(Array(order.enumerated()), id: \.element.id) { i, p in
                     VStack(alignment: .leading, spacing: 4) {
                         PanelCoordinateRow(number: i + 1, panel: p,
-                                           trailing: schedule[p.index].map { "\(model.time($0.0)) to \(model.time($0.1))" })
+                                           trailing: schedule[p.index].map { "\(model.time($0.0)) to \(model.time($0.1))" }
+                                               ?? (schedule.isEmpty ? nil : "not tonight"))
                         Stepper(value: Binding(get: { entry.hours(on: model.logNight(), panel: p.index, filter: logFilter) },
                                                set: { model.logHours($0, plan: plan.id, entry: entry.id, panel: p.index, filter: logFilter) }),
                                 in: 0...14, step: 0.25) {

@@ -3,8 +3,10 @@
 # and dust tiles from CDS. Earlier phases' scenes are in git history (Phase C: nan-diag, nan-sho, veil, veil-oxygen,
 # veil-diag; Phase D: nan-targets, orion-targets, veil-select, nan-select; Phase E first round: m31-dss,
 # m31-panstarrs, polaris-dust, taurus-photo, taurus-dust, orion-photo).
-# Audit packages 5 and 6: the target page's season section alone (-seasonScene <target id>). Phase E's last
-# scenes (south, nsns-colour, cas-dust, cas-akari, polaris-narrow, taurus-akari, taurus-dust) are in git history.
-season-spaghetti 25 -seasonScene Sh2-240
-season-crescent 15 -seasonScene NGC6888
-season-polar 15 -seasonScene NGC2276
+# Audit packages 5 and 6 scenes (season-spaghetti, season-crescent, season-polar) are in git history.
+# Audit packages 7 and 8: mosaic editor with true frames (-mosaicScene <target id>), rig editor (-rigScene <rig id>),
+# the verdict card on a sample mixed night (-verdictScene 1).
+mosaic-lbn522 25 -mosaicScene LBN522
+mosaic-polar 15 -mosaicScene LBN617
+rig-editor 15 -rigScene FRA400
+verdict-sample 15 -verdictScene 1

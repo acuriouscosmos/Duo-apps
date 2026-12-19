@@ -116,6 +116,22 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
 
     public func loggedHours(panel: Int) -> Double { logs.filter { $0.panel == panel }.reduce(0) { $0 + $1.hours } }
 
+    /// Hours per mosaic panel, with one filter (nil: every filter). For picking tonight's panels (audit F13).
+    public func panelHours(filter f: ImagingFilter?) -> [Int: Double] {
+        var out: [Int: Double] = [:]
+        for log in logs {
+            guard let p = log.panel, f == nil || (log.filter ?? filter) == f else { continue }
+            out[p, default: 0] += log.hours
+        }
+        return out
+    }
+
+    /// Share of the hour goals still to go (1 without goals): the planner weighs entries by it (audit F13).
+    public var shareLeft: Double {
+        let g = goalProgress
+        return g.goal > 0 ? max(g.goal - g.logged, 0) / g.goal : 1
+    }
+
     static func sameNight(_ a: Date, _ b: Date) -> Bool { abs(a.timeIntervalSince(b)) < 3600 }
 
     /// Hours on one night (all panels together when `panel` is nil; all filters when `filter` is nil).
@@ -404,7 +420,12 @@ extension Plan {
     func wholeNightTimings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig) -> [EntryTiming] {
         let index = Dictionary(tracks.enumerated().map { ($1.targetID, $0) }, uniquingKeysWith: { a, _ in a })
         let order = entries.filter(isShooting).compactMap { index[$0.targetID] }
-        let result = Planner.retime(order: order, tracks: tracks, config: config)
+        // Audit F13: an entry with more of its hours still to go gets more of the night.
+        var weightedTracks = tracks
+        for e in entries where isShooting(e) {
+            if let ti = index[e.targetID] { weightedTracks[ti] = tracks[ti].weighted(PlanWeight.hoursLeft(share: e.shareLeft)) }
+        }
+        let result = Planner.retime(order: order, tracks: weightedTracks, config: config)
         let stepSeconds = NightContext.stepMinutes * 60
         return entries.map { entry in
             guard isShooting(entry) else { return EntryTiming(entryID: entry.id, dropped: .goalMet) }

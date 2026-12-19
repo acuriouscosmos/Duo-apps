@@ -260,6 +260,8 @@ public struct NightFormatter: Sendable {
                 .joined(separator: " then ") + ".")
         }
         if let rain = v.rain { parts.append(VerdictText.rain(rain, time: time) + ".") }
+        if let fog = v.fog { parts.append(VerdictText.fog(fog, time: time) + ".") }
+        if let a = v.agreement, !a.agree { parts.append(VerdictText.agreement(a) + ".") }
         if let dew = v.dew.first { parts.append("Dew from \(time(dew.from)).") }
         if let wind = v.wind { parts.append(VerdictText.wind(wind, time: time) + ".") }
         if let fetched = v.forecastFetchedAt { parts.append("Forecast \(Self.age(from: fetched, to: fireDate)).") }
