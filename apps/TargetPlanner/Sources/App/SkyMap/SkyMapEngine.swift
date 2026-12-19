@@ -265,7 +265,7 @@ final class SkyMapEngine {
     private func budget(_ layer: SkyLayer) -> Int {
         switch layer {
         case .emission: textureBudget
-        case .dss2, .panSTARRS: max(16, Int(64 * budgetScale))
+        case .dss2, .panSTARRS, .nsnsColour: max(16, Int(64 * budgetScale))
         case .dust, .akari: max(8, Int(32 * budgetScale))
         }
     }
@@ -434,6 +434,7 @@ final class SkyMapEngine {
         case .panSTARRS: .panSTARRS
         case .dust: .planckDust
         case .akari: .akariDust
+        case .nsnsColour: .nsnsColour
         }
     }
 

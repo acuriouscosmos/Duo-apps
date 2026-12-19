@@ -41,7 +41,7 @@ public struct TileOrientation: Sendable, Equatable, Codable {
 /// Map layers: the emission packs and survey, and the colour surveys under them (Phase E, ImageSurvey).
 public enum SkyLayer: String, Sendable, Codable, CaseIterable {
     case emission
-    case dss2, panSTARRS, dust, akari
+    case dss2, panSTARRS, dust, akari, nsnsColour
 }
 
 /// One HiPS tile: `pixel` is the HEALPix nested pixel at `order` (the tile's sub-pixels are at order + 9).

@@ -15,13 +15,19 @@ import Testing
         #expect(ImageSurvey.planckDust.cacheName(TileKey(.dust, order: 2, pixel: 7)) == "dust-o2-7.jpg")
         // The emission survey's order-6 names stay distinct in the shared cache.
         #expect(SurveyTiles.cacheName(.hydrogen, pixel: 7) != ImageSurvey.dss2.cacheName(TileKey(.dss2, order: 6, pixel: 7)))
-        #expect(PhotoLayer.allCases.map(\.survey?.layer) == [nil, .dss2, .panSTARRS])
+        #expect(PhotoLayer.allCases.map(\.survey?.layer) == [nil, .dss2, .panSTARRS, .nsnsColour])
+        let nsns = TileKey(.nsnsColour, order: 5, pixel: 10_123)
+        #expect(ImageSurvey.nsnsColour.url(nsns).absoluteString
+                == "https://www.simg.de/nebulae3/dr0_2/rgb8/Norder5/Dir10000/Npix10123.png")
+        #expect(ImageSurvey.nsnsColour.cacheName(nsns) == "nsnsColour-o5-10123.png")
+        #expect(!ImageSurvey.nsnsColour.covers(HiPS.locate(SkyFrames.vector(ra: 80, dec: -60), order: 5).tile))
         #expect(DustLayer.allCases.map(\.survey.layer) == [.dust, .akari])
         #expect(ImageSurvey.akariDust.url(TileKey(.akari, order: 5, pixel: 42)).absoluteString
                 == "https://alasky.cds.unistra.fr/AKARI-FIS/ColorLSN60/Norder5/Dir0/Npix42.jpg")
         // Every layer's cache names differ for the same tile.
-        let names = Set([ImageSurvey.dss2, .panSTARRS, .planckDust, .akariDust].map { $0.cacheName(TileKey($0.layer, order: 2, pixel: 9)) })
-        #expect(names.count == 4)
+        let names = Set([ImageSurvey.dss2, .panSTARRS, .planckDust, .akariDust, .nsnsColour]
+            .map { $0.cacheName(TileKey($0.layer, order: 2, pixel: 9)) })
+        #expect(names.count == 5)
     }
 
     @Test func dustIsTheWholeSkyAtOrdersOneAndTwo() {

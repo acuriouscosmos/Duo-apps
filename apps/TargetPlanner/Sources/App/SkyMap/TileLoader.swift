@@ -132,13 +132,14 @@ actor TileLoader {
         }
     }
 
-    /// RGBA bytes of a colour tile, drawn into an sRGB context (the JPEG's own tones), as an rgba8 texture.
+    /// RGBA bytes of a colour tile (JPEG or PNG), drawn into an sRGB context (the file's own tones), as an rgba8 texture.
     nonisolated static func colourTexture(_ data: Data, width w: Int, key: TileKey, device: MTLDevice) -> TileTexture? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
               img.width == w, img.height == w,
               let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        var buf = [UInt8](repeating: 255, count: w * w * 4)
+        // Starts black: a PNG's transparent pixels (outside a survey's footprint) stay dark sky.
+        var buf = [UInt8](repeating: 0, count: w * w * 4)
         let drawn: Bool = buf.withUnsafeMutableBytes { raw in
             guard let ctx = CGContext(data: raw.baseAddress, width: w, height: w, bitsPerComponent: 8, bytesPerRow: 4 * w,
                                       space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }

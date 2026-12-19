@@ -18,6 +18,8 @@ public struct ImageSurvey: Sendable, Equatable {
     public var frame: SkyFrame
     /// Declination below which the survey has no data (Pan-STARRS stops at −30°), so tiles there are not asked for.
     public var southLimit: Double?
+    /// Tile file type: jpg for the CDS surveys, png for the narrowband survey's colour tiles.
+    public var ext = "jpg"
 
     public var tileWidth: Int { 1 << tileBits }
     /// Pixel order in the JPEG tiles: the HiPS convention CDS's tiles share with the emission survey's PNG tiles
@@ -34,6 +36,14 @@ public struct ImageSurvey: Sendable, Equatable {
         hosts: ["https://alasky.cds.unistra.fr/Pan-STARRS/DR1/color-z-zg-g",
                 "https://alaskybis.cds.unistra.fr/Pan-STARRS/DR1/color-z-zg-g"],
         tileBits: 9, minOrder: 1, maxOrder: 11, frame: .equatorial, southLimit: -30)
+
+    /// The narrowband survey's own true colour (Jake, 2026-12-19): NSNS DR0.2 "RGB continuum", red, green and blue
+    /// continuum with the stars partly subtracted, 8-bit colour PNG to order 5, from simg.de only (GAVO does not
+    /// mirror it). Same footprint as the emission survey (65% of the sky, north of about −20°).
+    public static let nsnsColour = ImageSurvey(
+        layer: .nsnsColour, name: "NSNS true colour",
+        hosts: ["https://www.simg.de/nebulae3/dr0_2/rgb8"],
+        tileBits: 9, minOrder: 1, maxOrder: 5, frame: .equatorial, southLimit: -21, ext: "png")
 
     /// Planck HFI 353, 545 and 857 GHz in colour: thermal dust at about 5′. Orders 1–3 with 256-pixel tiles: order
     /// 2's 3.4′ pixels undersample the beam (Jake saw blotches on build 160.1), order 3's 1.7′ pixels hold all of it.
@@ -53,11 +63,11 @@ public struct ImageSurvey: Sendable, Equatable {
 
     public func url(_ key: TileKey, host: Int = 0) -> URL {
         let base = hosts[min(max(host, 0), hosts.count - 1)]
-        return URL(string: base + "/" + HiPS.path(order: key.order, pixel: key.pixel, ext: "jpg"))!
+        return URL(string: base + "/" + HiPS.path(order: key.order, pixel: key.pixel, ext: ext))!
     }
 
     /// File name in the on-demand cache (shared with the emission survey's order-6 tiles).
-    public func cacheName(_ key: TileKey) -> String { "\(layer.rawValue)-o\(key.order)-\(key.pixel).jpg" }
+    public func cacheName(_ key: TileKey) -> String { "\(layer.rawValue)-o\(key.order)-\(key.pixel).\(ext)" }
 
     /// J2000 → the survey's frame, and back.
     public var toSurvey: SkyMatrix { frame.fromJ2000 }
@@ -97,13 +107,14 @@ public enum SkyFrame: String, Sendable, Codable {
 
 /// Layers, Photo: none, or one of the two colour surveys (DSS2 the default when switched on, decision 2).
 public enum PhotoLayer: String, Sendable, Codable, CaseIterable {
-    case none, dss2, panSTARRS
+    case none, dss2, panSTARRS, nsnsColour
 
     public var survey: ImageSurvey? {
         switch self {
         case .none: nil
         case .dss2: .dss2
         case .panSTARRS: .panSTARRS
+        case .nsnsColour: .nsnsColour
         }
     }
 
@@ -112,6 +123,7 @@ public enum PhotoLayer: String, Sendable, Codable, CaseIterable {
         case .none: "None"
         case .dss2: "DSS2 colour"
         case .panSTARRS: "Pan-STARRS colour"
+        case .nsnsColour: "NSNS true colour"
         }
     }
 }

@@ -152,6 +152,8 @@ What exists now (details in NOTES.md, "Sky map Phase E"):
 - Scenes: `m31-dss`, `m31-panstarrs`, `polaris-dust`, `taurus-photo`, `taurus-dust`, `orion-photo`.
 - Dust survey picker (Jake on 160.1): Planck to order 3 (1.7′ pixels, ~5′ beam) or AKARI far-infrared (`akariDust`,
   layer `akari`, ~1′, grainy in faint cirrus); `SkyMapSettings.dustSurvey`. Only Planck is prefetched.
+- Photo "NSNS true colour" (Jake, 2026-12-19): the survey's DR0.2 `rgb8` continuum colour tiles from simg.de
+  (`ImageSurvey.nsnsColour`, PNG, order 5).
 - Left to tune on the Duo: dust stretch and tint, default opacities, whether emission over the photo should be
   dimmer by default.
 

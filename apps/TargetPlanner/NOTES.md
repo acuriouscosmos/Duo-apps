@@ -387,4 +387,11 @@ clouds, but grainy in faint cirrus (Polaris Flare) and with scan stripes. IRIS (
 (`ImageDisplay.stretch`); Planck's white point went from 0.75 to 1 (the Cassiopeia plane went flat) and gamma to 0.6.
 The real limit: at 2.3° a field holds only about 28 Planck beams, or 140 AKARI ones. Scenes `cas-dust`, `cas-akari`,
 `polaris-narrow`, `taurus-akari` (run 162).
+**NSNS true colour** (Jake, 2026-12-19, as another photo layer): a temporary CI probe of the MocServer and simg.de
+found DR0.2 `rgb8` ("RGB continuum": red, green and blue continuum with the stars partly subtracted, 8-bit colour
+PNG, order 5, 65% of the sky), served by simg.de only (GAVO has the line tiles and `ohs8`, not this). DR0.1 called
+it `tc8`, "True-color". The survey's other colour sets are false colour (`hbr8`: hydrogen-alpha red, blue continuum
+green, red continuum blue; `ohs8`: oxygen, hydrogen-alpha, sulfur). Added as Photo "NSNS true colour"
+(`ImageSurvey.nsnsColour`, layer `nsnsColour`, `ext` png, south limit −21°); colour tiles now decode onto black so
+transparent PNG pixels stay dark. Scene `nsns-colour`.
 

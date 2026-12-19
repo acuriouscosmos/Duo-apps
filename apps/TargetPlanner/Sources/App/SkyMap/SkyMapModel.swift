@@ -246,6 +246,15 @@ final class SkyMapModel {
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false
+        case "nsns-colour":
+            // NSNS true colour over Cygnus (North America and Pelican, gamma Cygni), emission off.
+            camera = SkyCamera(ra: 309, dec: 42, degreesPerPoint: 14.0 / 466)
+            settings.alignmentDiagnostics = false
+            settings.photo = .nsnsColour
+            settings.photoOpacity = 1
+            settings.showDust = false
+            settings.showGround = false
+            settings.targetSet = .off
         case "m31-dss", "m31-panstarrs":
             // Phase E: M31 at about the RC6 field (1.4° × 1.0°) in each photo, emission off, stars on the photo.
             camera = SkyCamera(ra: 10.68, dec: 41.27, degreesPerPoint: 2.2 / 466)
@@ -294,7 +303,7 @@ final class SkyMapModel {
         if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene) { settings.lines = [.hydrogen, .oxygen] }
         // Photo scenes show the photo alone; the others never carry a photo or dust over from a saved map.
         let photoScenes: Set = ["m31-dss", "m31-panstarrs", "polaris-dust", "taurus-photo", "taurus-dust", "orion-photo",
-                                "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari"]
+                                "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari", "nsns-colour"]
         if photoScenes.contains(scene), scene != "orion-photo" { settings.lines = [] }
         if !photoScenes.contains(scene) {
             settings.photo = .none
