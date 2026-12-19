@@ -395,3 +395,34 @@ green, red continuum blue; `ohs8`: oxygen, hydrogen-alpha, sulfur). Added as Pho
 (`ImageSurvey.nsnsColour`, layer `nsnsColour`, `ext` png, south limit −21°); colour tiles now decode onto black so
 transparent PNG pixels stay dark. Scene `nsns-colour`.
 
+
+## 2026-12-19 — Audit packages 5 and 6 (PR 17; audit https://claude.ai/artifact/JqrFDZ4yfcVnSdR1D2vKHT)
+**Package 5, logging (F9).** `HourLog` gains optional `subs` and `subSeconds` (hours stays the total; fixture
+`saved/userlog-pkg5.json`). `PlanEntry`: `logsByNight`, `conflict(for:replacing:)`, `replaceLog(_:with:)` (one log
+per night, panel and filter; saving onto a taken slot replaces it, the editor warns first), `removeLog`,
+`panelTotals(panels:)`. App `HourLogViews.swift`: "Hours log" sheet from each plan entry (totals per filter and per
+panel, nights newest first, tap to correct, swipe to delete, add any earlier night) and the editor (night, filter,
+panel, hours or subs × seconds, seconds default to the rig's sub length). The quick steppers on the plan row are
+unchanged (they still log to `logNight()`). Morning reminder: `LogReminder` (Core) — a publish stores a record per
+night when the active plan has a block and the forecast verdict for the plan's rig is GO or MARGINAL (UserDefaults
+`logReminder.records`, a week kept); notification `log-reminder-<date>` at 9 AM the next morning unless hours are
+logged for that night; Plan tab banner (`LogReminderBanner`) for the night before `nightDay(0)` with "Nothing
+captured" to dismiss. Setting `logReminderOn` (default on; fixture `saved/settings-pkg5.json`); the notification
+also needs verdict notifications on. Tests: LoggingTests.
+**Package 6, season view (F2).** Core `Planner/Season.swift`. `SeasonSky(site:limit:firstNight:nights:moon:)`: per
+night, local noon + 144 ten-minute steps sampled at their middles; dark = Sun's geometric altitude below the limit;
+Moon up = topocentric + refraction above 0. `Season`: per night dark hours, hours above the horizon profile
+(refracted, like `NightTracks`, but unweighted), moonless hours; in season = 2 hours or more; status all year /
+never / in season (ends) / later (starts, ends); best weeks = up to two 7-night runs with the most moonless hours in
+the current or next season, starts ≥ 14 nights apart. `SeasonSky.seasonEnd(ra:dec:within:)` checks both ends and
+halves (assumes one crossing in a month) for the list tag. Speed (debug, Linux): sky 0.14 s for a year, one target
+4 ms. App: `AppModel+Season` caches one year's sky per site, horizon, darkness limit and tonight; `SeasonViews.swift`
+target page section; list tag "Season ends …" within 30 nights of the night shown and sort "Season ending".
+Fixture `Fixtures/astropy-season.json` (astropy 8.0.3, `tools/season/season_fixture.py`; 365 nights from
+2026-12-20, East Providence, flat 30°; Sh2-240 ends 1 April, M42 7 March, M31 10 February, NGC 6888 out of season,
+NGC 2276 all year). Scenes `season-spaghetti`, `season-crescent`, `season-polar` (`-seasonScene <id>` opens the
+section alone in a sheet). Tests: SeasonTests.
+**Local tests**: Swift 6.1 scratch package (Phase B recipe; all layers of the `swift:6.1-noble` image extracted to
+/tmp/swiftroot) with FoundationNetworking copies of Precipitation, ForecastClient and ForecastTests (APIKeyStore
+suite cut), a TilePack copy with a SHA256 stand-in, and a SQLite3 system-library target: 151 tests pass (10 catalog-
+file tests fail only on the scratch path).
