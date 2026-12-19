@@ -35,18 +35,12 @@ public struct SkyViewpoint: Sendable, Equatable {
         toHorizon.transposed * SkyFrames.vector(ra: -azimuth, dec: altitude)
     }
 
-    /// The map's time (framework, "Saved state and time"): now while it is night (sunset to sunrise), otherwise
-    /// the middle of the coming dark window (astronomical, else nautical, else sunset to sunrise). Now when the
-    /// night has no such times (polar summer).
+    /// The map's default time (Jake, 2026-12-18): the start of astronomical darkness while that is still ahead,
+    /// otherwise now. A night without astronomical darkness uses nautical dusk, then sunset; now when it has none.
+    /// "Tonight" moves on at sunrise (AppModel.nightDay), so after sunrise this is the coming night's dusk.
     public static func mapTime(now: Date, night: NightTimes?) -> Date {
-        guard let n = night else { return now }
-        if let set = n.sunset, let rise = n.sunrise, now >= set, now <= rise { return now }
-        let pairs: [(Date?, Date?)] = [(n.astronomicalDusk, n.astronomicalDawn), (n.nauticalDusk, n.nauticalDawn),
-                                       (n.sunset, n.sunrise)]
-        for case let (s?, e?) in pairs where e > s {
-            return s.addingTimeInterval(e.timeIntervalSince(s) / 2)
-        }
-        return now
+        guard let n = night, let dusk = n.astronomicalDusk ?? n.nauticalDusk ?? n.sunset else { return now }
+        return now < dusk ? dusk : now
     }
 }
 

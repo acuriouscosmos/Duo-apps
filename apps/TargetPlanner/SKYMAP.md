@@ -12,7 +12,8 @@ dated NOTES.md entry and an update here.
 - Merged: PR 13 (north-facing start view), PR 14 (Phase C, detail and layers).
 - Merged: PR 15 (Phase D, targets on the map).
 - Merged: PR 16 (Phase E, photo and dust); audit packages 5–8 (PRs 17, 18).
-- PR 19: Phase F (framing and mosaics on the map). Next: Phase G.
+- Merged: PR 19 (Phase F, framing and mosaics on the map).
+- PR 20: Phase G (time scrubber, dusk-or-now default, the Moon), the last framework phase.
 
 ## Decisions in force (don't re-ask)
 - Jake, 2026-12-17 (framework "Answers"): (1) publish the re-tiled NSNS packs as a public GitHub release on Duo-apps
@@ -31,9 +32,8 @@ dated NOTES.md entry and an update here.
   `SkyMapSettings.version` 2 applies it once to older saved maps). The orange line is his Settings horizon (minimum
   altitude, flat 30° by default); green is the true horizon.
 - Jake, 2026-12-18, for Phase G (time scrubber): the map opens at the start of astronomical darkness when it is
-  earlier than that, otherwise at the current time, with a scrubber to move backward or forward. Until G the
-  framework rule stays (now from sunset to sunrise, else the middle of tonight's dark window), which he said is fine
-  for now. Change `SkyViewpoint.mapTime` and its test when G lands.
+  earlier than that, otherwise at the current time, with a scrubber to move backward or forward. Built in G
+  (`SkyViewpoint.mapTime`, `MapTimeline`).
 - Stereographic projection only; no map rotation (north or zenith up). Inner display: full-window map across the
   hinge, a panel takes the other half only while something is selected. The tap rule lives in PlannerCore.
 
@@ -181,10 +181,22 @@ What exists now (details in NOTES.md, "Sky map Phase F"):
   copy it or make it a mosaic); while framing, taps inside a frame pick panels and a tap on another target moves the framing onto it; long press frames (no separate pin
   card) and takes the target pressed on, if any; framing isn't saved across launches; the frame colour (cyan).
 
-## Phases E to G
-See the framework's "Phases" table. Phase F is done (above). Phase G already has horizon mode, the horizon profile, the meridian and the map
-time rule (above); left for G: the altitude 30° line, the time scrubber across tonight and the Moon. Notes: Phase D carries the audit's gate (outlines line up with nebulae); Phase F
-absorbs audit B17 (true mosaic frames); Dobashi joins E only if a source is reachable from CI.
+## Phase G — tonight's sky (PR 20)
+What exists now (details in NOTES.md, "Sky map Phase G"):
+- PlannerCore `Sky/MapTime.swift`: `MapTimeline` (default = `SkyViewpoint.mapTime`: astronomical dusk while ahead,
+  else now; fallbacks nautical dusk, sunset; span sunset → sunrise widened to the default, 12 h about it without
+  crossings; `resolve` keeps a scrubbed time only inside the span; 5-minute snap, 15-minute steps; `bands` and
+  `light(at:)` as `SkyLight`). `Sky/MapMoon.swift`: `MapMoon` (topocentric J2000 direction, altitude and azimuth,
+  radius, illuminated fraction, Sun direction; of-date Meeus positions precessed back, nutation and aberration left
+  out), `MoonDisc` (screen disc, bright limb from projecting a point toward the Sun, lit polygon with area k of the
+  disc). `SkyMapSettings.showMoon` (default on). Tests `SkyTimeTests`.
+- App: `SkyMapModel.timeline`, `scrubbedTime` (not saved), `scrub(to:)`, `moon`, `showTimeBar`; `MapTimeBar`
+  (clock button in `MapControls`, track with light bands, Moon line, 15-minute steps, back to default); Moon in
+  `MapOverlayCanvas` (hidden below the horizon with the ground on); Layers "Moon".
+- The framework's "altitude 30° line" is the orange horizon-profile line (flat 30° by default); no second line.
+- Scenes: `moon` (scrubbed to the Moon's highest time tonight, facing it, bar open), `moon-close` (disc at 2°).
+- Choices Jake may revise: span sunset to sunrise only (no daytime); scrubbed time not saved across launches; Moon
+  drawn at least 7 points across; the dark side faintly filled; no Sun or daylight sky.
 
 ## Working constraints
 - The sandbox reaches GitHub (raw files, PyPI) but no survey host: survey work runs in `sky-tiles.yml`. HEALPix

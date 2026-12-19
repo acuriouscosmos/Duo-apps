@@ -42,6 +42,8 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var dustOpacity = ImageDisplay.defaultDustOpacity
     public var dustSurvey = DustLayer.planck
     public var darkNebulaOutlines = true
+    /// The Moon at the map's time (Phase G).
+    public var showMoon = true
     /// Settings, Diagnostics, Map alignment: tile borders and numbers, frame time, tile counts.
     public var alignmentDiagnostics = false
 
@@ -77,7 +79,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         case camera, showStars, showGround, showMeridian, showAltAzGrid, showEquatorialGrid, alignmentDiagnostics, version
         case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB
         case targetSet, targetKinds, showConstellations, showStarNames
-        case photo, photoOpacity, showDust, dustOpacity, darkNebulaOutlines, dustSurvey
+        case photo, photoOpacity, showDust, dustOpacity, darkNebulaOutlines, dustSurvey, showMoon
         case showEmission   // Phase B's single emission switch; read only
     }
 
@@ -117,6 +119,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         dustOpacity = Self.unit((try? c.decodeIfPresent(Double.self, forKey: .dustOpacity)) ?? nil, d.dustOpacity)
         darkNebulaOutlines = (try? c.decodeIfPresent(Bool.self, forKey: .darkNebulaOutlines)) ?? d.darkNebulaOutlines
         dustSurvey = (try? c.decodeIfPresent(DustLayer.self, forKey: .dustSurvey)) ?? d.dustSurvey
+        showMoon = (try? c.decodeIfPresent(Bool.self, forKey: .showMoon)) ?? d.showMoon
         alignmentDiagnostics = (try? c.decodeIfPresent(Bool.self, forKey: .alignmentDiagnostics))
             ?? d.alignmentDiagnostics
         // An older file gets the new opening view and grid once; its other switches stay.
@@ -157,6 +160,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         try c.encode(dustOpacity, forKey: .dustOpacity)
         try c.encode(darkNebulaOutlines, forKey: .darkNebulaOutlines)
         try c.encode(dustSurvey, forKey: .dustSurvey)
+        try c.encode(showMoon, forKey: .showMoon)
     }
 
     /// A saved 0…1 value, or the default when missing or not a number.

@@ -92,7 +92,7 @@ struct SkyMapScreen: View {
         }
         .onChange(of: horizontal, initial: true) { map.compactLayout = horizontal != .regular }
         .task {
-            // Map time and site: now at night, otherwise the middle of tonight's dark window.
+            // Map time and site: the start of astronomical darkness while it is ahead, otherwise now (or the scrubbed time).
             while !Task.isCancelled {
                 refreshViewpoint()
                 try? await Task.sleep(for: .seconds(30))
@@ -187,6 +187,10 @@ struct MapControls: View {
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)
+            if map.showTimeBar {
+                MapTimeBar(map: map)
+                    .frame(maxWidth: .infinity)
+            }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 8) {
                     DetailOfferCard(map: map)
@@ -194,6 +198,17 @@ struct MapControls: View {
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 8) {
+                    Button {
+                        map.showTimeBar.toggle()
+                    } label: {
+                        Label(clockText, systemImage: "clock")
+                            .monospacedDigit()
+                            .foregroundStyle(map.scrubbedTime == nil ? Color.primary : Color.accentColor)
+                            .padding(10)
+                            .background(.ultraThinMaterial, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Map time \(clockText). Opens the time scrubber.")
                     Button {
                         panel = panel == .search ? nil : .search
                     } label: {
@@ -217,6 +232,10 @@ struct MapControls: View {
 
     /// J2000 right ascension and declination of the centre (copied for the ASIAIR).
     private var centre: Equatorial { SkyFrames.equatorial(map.camera.centre(map.viewpoint)) }
+
+    private var clockText: String {
+        map.viewpoint.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: map.timeZone))
+    }
 
     private var timeText: String {
         let t = map.viewpoint.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: map.timeZone))
@@ -398,6 +417,7 @@ struct MapPanel: View {
                 Toggle("Star names", isOn: $map.settings.showStarNames)
                     .disabled(!map.settings.showStars)
                 Toggle("Constellation lines", isOn: $map.settings.showConstellations)
+                Toggle("Moon", isOn: $map.settings.showMoon)
             }
             Section {
                 Toggle("Ground, horizon and compass points", isOn: $map.settings.showGround)
@@ -407,7 +427,7 @@ struct MapPanel: View {
             } header: {
                 Text("Lines")
             } footer: {
-                Text("The shaded band above the ground is your horizon from Settings, Site. The time is now at night; in the day the map shows the middle of tonight's dark hours.")
+                Text("The shaded band above the ground is your horizon from Settings, Site (the orange line; flat 30° unless you drew one). The map opens at the start of astronomical darkness, or at the current time once it is dark; the clock button scrubs through tonight.")
             }
             Section {
                 LabeledContent("Status", value: statusText)

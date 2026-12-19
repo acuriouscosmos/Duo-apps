@@ -516,3 +516,23 @@ access to `framing` (the Observable macro's `_modify` yields the stored value), 
 "Simultaneous accesses" trap. Reproduced on Linux with a plain class; fixed by computing the panel first. Rule: never
 read an Observable property on the right of an optional-chained assignment to the same property.
 
+
+## 2026-12-19 — Sky map Phase G: tonight's sky (PR 20; framework row G)
+Built what G still lacked after Phase B took horizon mode, ground, profile, meridian, compass and grids; what exists
+is listed in SKYMAP.md "Phase G".
+**Default time** (Jake, 2026-12-18): astronomical dusk while it is ahead, otherwise now (fallbacks nautical dusk,
+sunset). "Tonight" moves on at sunrise (`AppModel.nightDay`), so in the day the map opens at this evening's dusk.
+**Scrubber**: clock button, bar over the map's lower edge; span sunset → sunrise of tonight; drag (5-minute snap) or
+±15 minutes; "Darkness <time>" / "Now" returns to the default. Scrubbed time is session-only and dropped when it
+leaves tonight's span. The 30-second refresh keeps a scrubbed time.
+**Moon**: topocentric from the site (Earth radius along the zenith; agrees with `moonTopocentricAltitude` to 0.02°
+and with astropy to 0.03°), drawn ≥ 7 points, lit part a half disc plus a terminator ellipse; the bright limb is
+found by projecting a point a little toward the Sun, so it is right in both views without a position angle formula.
+**30° line**: the orange profile line already is it (flat 30° by default), so no separate line.
+**Local tests**: Swift 6.1 scratch package (`/tmp/mkscratch.sh` pattern; this time ForecastTests kept with its
+APIKeyStore suite cut, since AuditFixTests needs its FakeTransport): 279 tests, 262 pass, the 17 catalog/star-file
+path tests fail only on the scratch path.
+**CI**: run 192 (PR 20): 299 PlannerCore tests pass, simulator build adds no warnings. Scenes (project files
+`sky-map/phase-g/`): 19 Dec, Moon 78% lit, highest at 7:45 PM ET, 65° up in the south; the disc at 2° is lit on the
+west (right, toward the set Sun) with the terminator bulging east, as a waxing gibbous should be. The step buttons
+wrapped on the outer display, so the "back to default" button moved beside the time.

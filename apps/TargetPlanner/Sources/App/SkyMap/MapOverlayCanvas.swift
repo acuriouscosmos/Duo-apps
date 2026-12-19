@@ -36,10 +36,16 @@ struct MapOverlayCanvas: View {
         let framing = map.framing
         let rig = model.rig
         let share = map.frameAnchorShare
+        // Phase G: the Moon at the map's time; hidden below the horizon while the ground is on, like targets.
+        let moon = map.settings.showMoon ? map.moon : nil
+        let ground = map.settings.showGround
         Canvas { ctx, size in
             let s = SIMD2(Double(size.width), Double(size.height))
             let view = camera.clamped(size: s).view(size: s, viewpoint: viewpoint)
             Self.draw(MapOverlay.build(input, index: index, view: view), in: &ctx)
+            if let moon, !(ground && moon.horizontal.alt < -moon.radius), let disc = moon.disc(in: view) {
+                Self.draw(disc, in: &ctx)
+            }
             if let framing {
                 let anchor = SIMD2(s.x / 2, s.y * share)
                 let centre = MapFraming.centre(view: view, anchor: anchor)
@@ -51,6 +57,20 @@ struct MapOverlayCanvas: View {
     }
 
     nonisolated static let frameColour = Color(red: 0.45, green: 0.85, blue: 1.0)
+
+    /// The Moon: the dark side faint, the lit part from its phase toward the Sun, the percentage lit below it.
+    nonisolated private static func draw(_ disc: MoonDisc, in ctx: inout GraphicsContext) {
+        let c = cg(disc.centre), r = disc.radius
+        let circle = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+        ctx.fill(circle, with: .color(Color(white: 0.22).opacity(0.85)))
+        var lit = path(disc.litPolygon(segments: r > 40 ? 64 : 24))
+        lit.closeSubpath()
+        ctx.fill(lit, with: .color(Color(red: 0.97, green: 0.95, blue: 0.86)))
+        ctx.stroke(circle, with: .color(.white.opacity(0.6)), lineWidth: 0.8)
+        let text = "Moon \(Int((disc.illuminated * 100).rounded()))%"
+        label(text, in: ScreenRect(x: disc.centre.x - 40, y: disc.centre.y + r + 4, width: 80, height: 18),
+              colour: Color(white: 0.92), bold: false, ctx: &ctx)
+    }
 
     /// The framing: each true frame, the tapped panel filled, numbers in shooting order, a small cross at the centre.
     nonisolated private static func draw(_ overlay: FramingOverlay, selected: Int?, numbered: Bool,

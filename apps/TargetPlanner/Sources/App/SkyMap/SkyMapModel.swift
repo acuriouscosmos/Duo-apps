@@ -47,15 +47,28 @@ final class SkyMapModel {
             requestDraw()
         }
     }
-    /// Site and map time for the horizon mode, the ground and the meridian (refreshed by the screen every minute).
+    /// Site and map time for the horizon mode, the ground and the meridian (refreshed by the screen every 30 seconds).
     private(set) var viewpoint = SkyViewpoint(observer: Site.home.observer, date: .now) {
-        didSet { if viewpoint != oldValue { requestDraw() } }
+        didSet {
+            guard viewpoint != oldValue else { return }
+            moon = MapMoon(viewpoint: viewpoint)
+            requestDraw()
+        }
     }
+    /// The Moon at the map's time (Phase G); nil until the first refresh.
+    private(set) var moon: MapMoon?
+    /// Tonight's span for the time scrubber, and the default time (Phase G).
+    private(set) var timeline: MapTimeline?
+    /// A time picked on the scrubber; nil follows the default (dusk while ahead, otherwise now). Not saved: the map
+    /// opens at the default each launch, and a time outside tonight's span (the night moved on) is dropped.
+    private(set) var scrubbedTime: Date?
+    /// The scrubber bar is open.
+    var showTimeBar = false
     /// Your horizon (Settings, Site), shaded and drawn on the map.
     private(set) var horizon: HorizonProfile = Site.home.horizon {
         didSet { if horizon != oldValue { requestDraw() } }
     }
-    /// True while the map time is now; false when it is the middle of tonight's dark window (daytime).
+    /// True while the map time is now (not scrubbed, and astronomical darkness has started).
     private(set) var timeIsNow = true
     private(set) var timeZone = TimeZone.current
     private(set) var packStatus: PackStatus = .idle
@@ -119,6 +132,11 @@ final class SkyMapModel {
     /// Set by the map view: draw again (the view is paused and draws on demand).
     @ObservationIgnored var drawHook: (() -> Void)?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    /// The last site and night the screen passed in, for scrubbing between refreshes.
+    @ObservationIgnored private var lastObserver: Observer?
+    @ObservationIgnored private var lastNight: NightTimes?
+    /// A Phase G screenshot scene waits for the first timeline.
+    @ObservationIgnored private var pendingTimeScene: String?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var detailTask: Task<Void, Never>?
     @ObservationIgnored private var fineCheck: Task<Void, Never>?
@@ -218,12 +236,33 @@ final class SkyMapModel {
         }
     }
 
-    /// The framework's map time (now at night, otherwise the middle of tonight's dark window) for the site.
+    /// The map's time (Jake, 2026-12-18): the start of astronomical darkness while it is ahead, otherwise now; a
+    /// scrubbed time holds while it lies in tonight's span.
     func refreshViewpoint(observer: Observer, horizon: HorizonProfile, night: NightTimes?, timeZone: TimeZone,
                           now: Date = .now) {
         self.timeZone = timeZone
-        let t = SkyViewpoint.mapTime(now: now, night: night)
-        timeIsNow = t == now
+        lastObserver = observer
+        lastNight = night
+        applyTime(MapTimeline(now: now, night: night), observer: observer)
+        self.horizon = horizon
+        if let scene = pendingTimeScene {
+            pendingTimeScene = nil
+            applyTimeScene(scene)
+        }
+    }
+
+    /// Scrubber: show the sky at `date` (snapped and kept in tonight's span by the caller), or nil for the default.
+    func scrub(to date: Date?) {
+        scrubbedTime = date
+        guard let observer = lastObserver else { return }
+        applyTime(MapTimeline(now: .now, night: lastNight), observer: observer)
+    }
+
+    private func applyTime(_ line: MapTimeline, observer: Observer) {
+        if let s = scrubbedTime, !line.range.contains(s) { scrubbedTime = nil }
+        timeline = line
+        let t = line.resolve(scrubbedTime)
+        timeIsNow = scrubbedTime == nil && t == line.now
         // Re-use the old viewpoint within a few seconds so a resize does not shift the sky.
         if viewpoint.observer != observer || abs(viewpoint.date.timeIntervalSince(t)) > 5 {
             // In horizon mode the sky turns under a fixed camera as time passes; a framing stays on its sky.
@@ -234,7 +273,29 @@ final class SkyMapModel {
                 camera = camera.clamped(size: size).placing(kept, at: frameAnchor, size: size, viewpoint: viewpoint)
             }
         }
-        self.horizon = horizon
+        if moon == nil { moon = MapMoon(viewpoint: viewpoint) }
+    }
+
+    /// Phase G scenes: tonight's time when the Moon stands highest, facing it with the scrubber open ("moon"), or
+    /// zoomed to its disc ("moon-close").
+    private func applyTimeScene(_ scene: String) {
+        guard let line = timeline, let observer = lastObserver else { return }
+        var best = line.defaultTime, bestAlt = -90.0
+        var t = line.range.lowerBound
+        while t <= line.range.upperBound {
+            let alt = MapMoon(viewpoint: SkyViewpoint(observer: observer, date: t)).horizontal.alt
+            if alt > bestAlt { (best, bestAlt) = (t, alt) }
+            t = t.addingTimeInterval(600)
+        }
+        scrub(to: line.time(at: line.fraction(of: best)))
+        guard let m = moon else { return }
+        if scene == "moon-close" {
+            camera = SkyCamera(azimuth: m.horizontal.az, altitude: m.horizontal.alt, degreesPerPoint: 2.0 / 466)
+            showTimeBar = false
+        } else {
+            camera = SkyCamera(azimuth: m.horizontal.az, altitude: max(25, m.horizontal.alt - 10), degreesPerPoint: 0.15)
+            showTimeBar = true
+        }
     }
 
     private static func bundled<T>(_ name: String, _ decode: (Data) throws -> T) -> T? {
@@ -339,6 +400,12 @@ final class SkyMapModel {
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false
+        case "moon", "moon-close":
+            // Phase G: placed once tonight's span is known (refreshViewpoint).
+            pendingTimeScene = scene
+            settings.alignmentDiagnostics = false
+            settings.showMoon = true
+            settings.showGround = true
         case "nsns-colour":
             // NSNS true colour over Cygnus (North America and Pelican, gamma Cygni), emission off.
             camera = SkyCamera(ra: 309, dec: 42, degreesPerPoint: 14.0 / 466)
