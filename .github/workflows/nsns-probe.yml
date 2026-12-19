@@ -1,0 +1,32 @@
+name: NSNS colour probe
+
+# Temporary (PR 16): which NSNS HiPS exist besides the three lines (Jake asked for the survey's true colour).
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['.github/workflows/nsns-probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: List
+        run: |
+          UA="TargetPlanner-sky-data (personal iPhone app build; github.com/acuriouscosmos/Duo-apps)"
+          for p in '*NSNS*' '*simg*'; do
+            curl -sS -A "$UA" "https://alasky.cds.unistra.fr/MocServer/query?ID=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$p")&fmt=json&fields=ID,obs_title,hips_service_url,hips_frame,hips_order,hips_tile_width,hips_tile_format,moc_sky_fraction,em_min,em_max" | python3 -m json.tool
+          done
+          echo "--- simg.de dr0_2 index"
+          curl -sS -A "$UA" -L "https://www.simg.de/nebulae3/dr0_2/" | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 6000; echo
+          echo "--- GAVO nsns"
+          curl -sS -A "$UA" -L "https://dc.g-vo.org/nsns/q/" | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 3000; echo
+          for n in rgb8 rgb tc8 tc color colour ohs8 hos8 true-color; do
+            for h in "https://dc.g-vo.org/nsns/q/$n/hips" "https://www.simg.de/nebulae3/dr0_2/$n"; do
+              code=$(curl -s -o /tmp/p.txt -w '%{http_code}' -A "$UA" "$h/properties")
+              echo "$h -> $code"; [ "$code" = 200 ] && grep -E "obs_title|obs_description|hips_order |hips_tile_width|hips_tile_format|hips_frame|em_min|em_max|moc_sky" /tmp/p.txt
+            done
+          done
