@@ -59,6 +59,9 @@ struct MosaicEditorSheet: View {
                             Button("Raise the overlap to \(Int((needed * 100).rounded()))%", systemImage: "arrow.up.left.and.arrow.down.right") {
                                 spec.overlap = needed
                             }
+                        } else {
+                            Text("No overlap up to 50% fixes it this close to the pole; a rotator, or one frame per target, would.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     if target.paDeg == nil {
