@@ -510,3 +510,9 @@ minute): 268 tests pass.
 horizon view it is turned and still centred; NGC 7822 1 × 3 fans with panels numbered 3-2-1 east to west (western
 first); the target page preview and the LBN 522 editor show real sky. Fixed after: the card named "Frame here" before
 the catalog loaded; red target outlines vanished on the nebulae.
+**Build 184.1 crash** (Jake, framing a spot from a long press): any tap on the map while framing crashed.
+`map.framing?.selectedPanel = framingOverlay(…)`: with optional chaining the right side runs inside the modify
+access to `framing` (the Observable macro's `_modify` yields the stored value), and it reads `framing` again →
+"Simultaneous accesses" trap. Reproduced on Linux with a plain class; fixed by computing the panel first. Rule: never
+read an Observable property on the right of an optional-chained assignment to the same property.
+

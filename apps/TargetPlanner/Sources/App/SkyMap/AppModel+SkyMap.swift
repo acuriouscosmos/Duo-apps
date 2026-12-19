@@ -32,7 +32,10 @@ extension AppModel {
     func mapTapped(at point: SIMD2<Double>) {
         let map = skyMap
         if map.framing != nil {
-            map.framing?.selectedPanel = framingOverlay(size: map.viewSize).panel(at: point)
+            // Worked out first: inside `map.framing?.… = rhs` the right side runs while `framing` is being modified,
+            // and reading it there is an exclusive-access crash (build 184.1: any tap on the map while framing).
+            let picked = framingOverlay(size: map.viewSize).panel(at: point)
+            map.framing?.selectedPanel = picked
             return
         }
         let frame = mapOverlay(size: map.viewSize)
