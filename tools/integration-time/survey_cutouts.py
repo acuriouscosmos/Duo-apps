@@ -67,6 +67,7 @@ def main() -> int:
     ap.add_argument("--cache", type=Path, required=True)
     ap.add_argument("--fields", type=Path, default=HERE / "fields.json")
     ap.add_argument("--out", type=Path, default=HERE / "out")
+    ap.add_argument("--only", help="one field name from fields.json; skipped when its cutout already exists")
     args = ap.parse_args()
     meta = json.loads((HERE.parent / "skydata" / "out" / "orientation.json").read_text())
     orientation = (meta["swap"], meta["flip_x"], meta["flip_y"])
@@ -74,6 +75,11 @@ def main() -> int:
     for s in surveys.values():
         s.properties()
     fields = json.loads(args.fields.read_text())
+    if args.only:
+        if (args.out / f"{args.only}.npz").exists():
+            log.info("%s: cutout exists, skipped", args.only)
+            return 0
+        fields = {args.only: fields[args.only]}
     args.out.mkdir(parents=True, exist_ok=True)
     rows = []
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -85,6 +91,7 @@ def main() -> int:
             for line in LINES:
                 s = surveys[line]
                 n_tiles = prefetch(s, s.max_order, ra, dec, pool)
+                log.info("%s %s: %d tiles after %.0f s", name, line, n_tiles, time.time() - t0)
                 v = s.sample(s.max_order, ra.ravel(), dec.ravel(), orientation).reshape(ra.shape)
                 with np.errstate(all="ignore"):
                     mean = np.nanmean(v.reshape(v.shape[0], v.shape[1], -1), axis=2)
@@ -106,7 +113,8 @@ def main() -> int:
                 var = arrays[f"var30_{line}"]
                 rows.append(f"| {name} | {line} | {n_tiles} | {med:.2f} | {p99:.1f} | {nan:.3f} | "
                             f"{float(np.sqrt(np.nanmedian(var))):.2f} |")
-    (args.out / "SUMMARY.md").write_text(
+    summary = args.out / (f"SUMMARY-{args.only}.md" if args.only else "SUMMARY.md")
+    summary.write_text(
         "# Survey cutouts for the integration-time study\n\n"
         f"Written {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}. Server: {meta['server']}. "
         "Line maps are rayleighs on half-element samples (15.2 arcsec).\n\n"

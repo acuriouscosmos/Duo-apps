@@ -15,7 +15,7 @@ jobs:
   cutouts:
     if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,15 +31,15 @@ jobs:
             /tmp/fink
           key: nsns-dr0_2-tiles-v1-none
           restore-keys: nsns-dr0_2-tiles-v1-
-      - name: Cut the survey onto the stack grids
-        run: python tools/integration-time/survey_cutouts.py --cache /tmp/hips
-      - name: Summary
-        run: cat tools/integration-time/out/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Commit the cutouts
+      - name: Cut the survey onto the stack grids (one field at a time, committed as each lands)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/integration-time/out
-          git diff --cached --quiet && { echo "No changes"; exit 0; }
-          git commit -m "Integration-time study: survey cutouts on the stack grids [skip ci]"
-          for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
+          for f in SH2-216 NGC7822 V433Aurigae 10Lacertae V746Cassiopeiae AOCasRegion NGC7790 NGC869; do
+            python tools/integration-time/survey_cutouts.py --cache /tmp/hips --only "$f"
+            git add tools/integration-time/out
+            git diff --cached --quiet && { echo "$f: no changes"; continue; }
+            git commit -q -m "Integration-time study: survey cutout for $f [skip ci]"
+            for i in 1 2 3 4; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
+            cat tools/integration-time/out/SUMMARY-$f.md >> "$GITHUB_STEP_SUMMARY"
+          done
