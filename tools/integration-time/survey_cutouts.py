@@ -20,6 +20,10 @@ import json
 import logging
 import sys
 import time
+import urllib.error
+import urllib.request
+import zlib
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -27,6 +31,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "skydata"))
+import hips  # noqa: E402
 from hips import Survey, inverse_gnomonic  # noqa: E402
 
 log = logging.getLogger("cutouts")
@@ -34,6 +39,53 @@ LINES = ["halpha", "oiii", "sii"]
 NOISE = {"halpha": "sn_halpha", "oiii": "sn_oiii", "sii": "sn_sii"}
 NOISE_ORDER = 4
 NOISE_EVERY = 4            # noise maps are sampled on every 4th grid sample
+
+
+GAVO = "https://dc.g-vo.org/nsns/q/"
+SIMG = "https://www.simg.de/nebulae3/dr0_2/"
+STATS: Counter = Counter()
+
+
+def mirror_urls(url: str) -> list[str]:
+    """The same file on GAVO and on simg.de; which host is tried first alternates from file to file."""
+    if not url.startswith(GAVO) or "/hips/" not in url:
+        return [url]
+    name, rest = url[len(GAVO):].split("/hips/", 1)
+    pair = [url, f"{SIMG}{name}/{rest}"]
+    return pair if zlib.crc32(url.encode()) % 2 == 0 else pair[::-1]
+
+
+def fetch_any(url: str, retries: int = 3, timeout: int = 20, deadline: float = 45.0) -> bytes | None:
+    """GET from either host, giving up on a transfer that takes longer than `deadline` seconds. None on 404."""
+    for attempt in range(retries):
+        for u in mirror_urls(url):
+            host = u.split("/")[2]
+            t0 = time.time()
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": hips.USER_AGENT})
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    chunks = []
+                    while True:
+                        c = r.read(1 << 16)
+                        if not c:
+                            break
+                        chunks.append(c)
+                        if time.time() - t0 > deadline:
+                            raise TimeoutError("transfer too slow")
+                STATS[host + " files"] += 1
+                STATS[host + " seconds"] += time.time() - t0
+                return b"".join(chunks)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return None
+                STATS[host + " failures"] += 1
+            except Exception:  # timeouts and network hiccups: try the other host
+                STATS[host + " failures"] += 1
+        time.sleep(2 ** attempt)
+    raise RuntimeError(f"giving up on {url}")
+
+
+hips.fetch = fetch_any     # Survey.download and Survey.properties look the function up at call time
 
 
 def grid_sky(f: dict, every: int = 1, sub: int | None = None):
@@ -67,6 +119,7 @@ def main() -> int:
     ap.add_argument("--cache", type=Path, required=True)
     ap.add_argument("--fields", type=Path, default=HERE / "fields.json")
     ap.add_argument("--out", type=Path, default=HERE / "out")
+    ap.add_argument("--order", type=int, help="tile order for the line maps (default: the survey's deepest, 6)")
     ap.add_argument("--only", help="one field name from fields.json; skipped when its cutout already exists")
     args = ap.parse_args()
     meta = json.loads((HERE.parent / "skydata" / "out" / "orientation.json").read_text())
@@ -82,7 +135,7 @@ def main() -> int:
         fields = {args.only: fields[args.only]}
     args.out.mkdir(parents=True, exist_ok=True)
     rows = []
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         for name, f in fields.items():
             t0 = time.time()
             ra, dec = grid_sky(f)
@@ -90,9 +143,10 @@ def main() -> int:
             stats = []
             for line in LINES:
                 s = surveys[line]
-                n_tiles = prefetch(s, s.max_order, ra, dec, pool)
+                order = min(args.order or s.max_order, s.max_order)
+                n_tiles = prefetch(s, order, ra, dec, pool)
                 log.info("%s %s: %d tiles after %.0f s", name, line, n_tiles, time.time() - t0)
-                v = s.sample(s.max_order, ra.ravel(), dec.ravel(), orientation).reshape(ra.shape)
+                v = s.sample(order, ra.ravel(), dec.ravel(), orientation).reshape(ra.shape)
                 with np.errstate(all="ignore"):
                     mean = np.nanmean(v.reshape(v.shape[0], v.shape[1], -1), axis=2)
                 arrays[line] = mean.astype(np.float16)
@@ -105,6 +159,7 @@ def main() -> int:
                 prefetch(s, order, ran, decn, pool)
                 arrays[f"var30_{line}"] = s.sample(order, ran.ravel(), decn.ravel(), orientation).reshape(
                     ran.shape[:2]).astype(np.float32)
+            arrays["order"] = np.array(min(args.order or 6, 6))
             arrays["centre_radec"] = np.array([ra[ra.shape[0] // 2, ra.shape[1] // 2, 1, 1],
                                                dec[ra.shape[0] // 2, ra.shape[1] // 2, 1, 1]])
             np.savez_compressed(args.out / f"{name}.npz", **arrays)
@@ -116,7 +171,8 @@ def main() -> int:
     summary = args.out / (f"SUMMARY-{args.only}.md" if args.only else "SUMMARY.md")
     summary.write_text(
         "# Survey cutouts for the integration-time study\n\n"
-        f"Written {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}. Server: {meta['server']}. "
+        f"Written {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}. Tile order {args.order or 6}. Downloads: "
+        + ", ".join(f"{k} {v:.0f}" for k, v in sorted(STATS.items())) + ". "
         "Line maps are rayleighs on half-element samples (15.2 arcsec).\n\n"
         "| Field | Line | Tiles | Median R | 99th percentile R | No data | Noise per 30 arcsec pixel, R |\n"
         "|---|---|---|---|---|---|---|\n" + "\n".join(rows) + "\n")

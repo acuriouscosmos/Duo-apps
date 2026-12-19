@@ -36,10 +36,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in SH2-216 NGC7822 V433Aurigae 10Lacertae V746Cassiopeiae AOCasRegion NGC7790 NGC869; do
-            python tools/integration-time/survey_cutouts.py --cache /tmp/hips --only "$f"
-            git add tools/integration-time/out
+            python tools/integration-time/survey_cutouts.py --cache /tmp/hips --only "$f" --order 5 --out tools/integration-time/out-order5
+            git add tools/integration-time/out-order5
             git diff --cached --quiet && { echo "$f: no changes"; continue; }
             git commit -q -m "Integration-time study: survey cutout for $f [skip ci]"
             for i in 1 2 3 4; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
-            cat tools/integration-time/out/SUMMARY-$f.md >> "$GITHUB_STEP_SUMMARY"
+            cat tools/integration-time/out-order5/SUMMARY-$f.md >> "$GITHUB_STEP_SUMMARY"
           done
