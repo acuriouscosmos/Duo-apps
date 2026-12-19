@@ -475,3 +475,6 @@ overlap). `ASIAIRPlan` (Core) writes it; "Copy plan for the ASIAIR" on each plan
 **Local tests**: Swift 6.1 scratch package (`/tmp/mkscratch.sh` pattern: symlinks; skips APIKeyStore, SharedFeedStore,
 SkyData/SharedFeedStore/WidgetFeed tests; `SQLite3` system-library target; FoundationNetworking copies of the two
 forecast files; SHA256 stand-in): 254 tests, only the 17 catalog/star-file path tests fail (scratch path).
+**CI**: run 175 (PR 18): 277 PlannerCore tests pass, simulator build clean; scenes checked (LBN 522 2 × 3 frames turn
+up to 9°; LBN 617 at Dec 86 warns, 81° turn; rig editor; sample verdict card with disagree, fog and gusts lines).
+Run 177 (manual, with the ASIAIR copy): 279 tests pass; TestFlight build 177.1 uploaded 2026-12-19.
