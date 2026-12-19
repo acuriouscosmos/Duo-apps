@@ -154,7 +154,7 @@ extension AppModel {
     /// it shoots that night, as many as the block holds at the minimum per panel. Panel indices, shooting order.
     func panelsTonight(_ e: PlanEntry, plan: Plan, timing: EntryTiming?, moon: Double? = nil) -> [MosaicPanel] {
         guard let spec = e.mosaic, let t = target(e.targetID) else { return [] }
-        let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
+        let center = spec.centre(for: t)
         let rig = rigNamed(plan.rigID)
         let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
         let filter: ImagingFilter? = e.goals.isEmpty ? nil : e.filterTonight(moonIllumination: moon ?? tonightMoonIllumination)
@@ -165,7 +165,7 @@ extension AppModel {
     /// "panel 3" or "panels 2 and 5" (shooting-order numbers, as on the plan page); nil for a single target.
     func panelNumbersText(_ e: PlanEntry, plan: Plan, timing: EntryTiming?, moon: Double? = nil) -> String? {
         guard let spec = e.mosaic, let t = target(e.targetID) else { return nil }
-        let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
+        let center = spec.centre(for: t)
         let rig = rigNamed(plan.rigID)
         let numbers = Mosaic.shootingNumbers(Mosaic.panels(spec.shot(by: rig), rig: rig, center: center), center: center)
         let chosen = panelsTonight(e, plan: plan, timing: timing, moon: moon).compactMap { numbers[$0.index] }

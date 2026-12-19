@@ -80,6 +80,8 @@ struct MapSelectionPanel: View {
                 } label: {
                     Label("Open page", systemImage: "doc.text")
                 }
+                // Phase F: the active rig's frame on the target, on the map.
+                Button("Frame", systemImage: "viewfinder") { model.startFraming(id) }
                 if row != nil {
                     Button("Plan as mosaic", systemImage: "square.grid.2x2") { showMosaic = true }
                 }
@@ -95,7 +97,7 @@ struct MapSelectionPanel: View {
         .sheet(isPresented: $showMosaic) {
             if let row {
                 MosaicEditorSheet(target: t, filter: row.filter, rig: model.rig,
-                                  start: row.mosaicSpec ?? model.userLog.activePlan?.entries.first { $0.targetID == id }?.mosaic)
+                                  start: model.userLog.activePlan?.entries.first { $0.targetID == id }?.mosaic ?? row.mosaicSpec)
                     .environment(model)
             }
         }

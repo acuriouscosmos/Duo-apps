@@ -12,8 +12,8 @@ struct SkyMapScreen: View {
     @Environment(\.horizontalSizeClass) private var horizontal
     @State private var panel: MapPanelKind?
 
-    /// The panel shows Layers or Search when asked for, otherwise the selected target's card.
-    private var showPanel: Bool { panel != nil || model.skyMap.selectedID != nil }
+    /// The panel shows Layers or Search when asked for, otherwise the framing's card or the selected target's card.
+    private var showPanel: Bool { panel != nil || model.skyMap.framing != nil || model.skyMap.selectedID != nil }
 
     var body: some View {
         let map = model.skyMap
@@ -71,7 +71,8 @@ struct SkyMapScreen: View {
             // A new selection stays in sight: the hinge split halves the map, and on the outer display the card's
             // sheet covers the lower part.
             .onChange(of: map.selectedID) {
-                guard let id = map.selectedID, let t = model.target(id) else { return }
+                // While framing, the framing decides where the sky sits.
+                guard map.framing == nil, let id = map.selectedID, let t = model.target(id) else { return }
                 map.keepVisible(t, size: SIMD2(Double(mapFrame.width), Double(mapFrame.height)),
                                 visibleHeight: horizontal == .regular ? 1 : 0.55)
             }
@@ -87,7 +88,9 @@ struct SkyMapScreen: View {
         .onAppear {
             let app = model
             map.tapHandler = { [weak app] p in app?.mapTapped(at: p) }
+            map.longPressHandler = { [weak app] p in app?.mapLongPressed(at: p) }
         }
+        .onChange(of: horizontal, initial: true) { map.compactLayout = horizontal != .regular }
         .task {
             // Map time and site: now at night, otherwise the middle of tonight's dark window.
             while !Task.isCancelled {
@@ -113,16 +116,19 @@ struct SkyMapScreen: View {
             case .search:
                 MapSearchPanel(done: { panel = nil })
             case nil:
-                if let id = map.selectedID {
+                if map.framing != nil {
+                    MapFramePanel(close: { map.framing = nil })
+                } else if let id = map.selectedID {
                     MapSelectionPanel(id: id, close: { map.selectedID = nil })
                 }
             }
         }
-        .id(panel.map { "\($0)" } ?? map.selectedID ?? "none")
+        .id(panel.map { "\($0)" } ?? (map.framing != nil ? "framing" : nil) ?? map.selectedID ?? "none")
     }
 
     private func closePanel() {
         panel = nil
+        model.skyMap.framing = nil
         model.skyMap.selectedID = nil
     }
 

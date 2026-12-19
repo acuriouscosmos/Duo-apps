@@ -11,7 +11,8 @@ dated NOTES.md entry and an update here.
 - Merged: PR 11 (Phase A, tile data; release published), PR 12 (Phase B, map foundation + horizon mode).
 - Merged: PR 13 (north-facing start view), PR 14 (Phase C, detail and layers).
 - Merged: PR 15 (Phase D, targets on the map).
-- PR 16: Phase E (photo and dust). Next: audit packages 5–8, then Phases F and G.
+- Merged: PR 16 (Phase E, photo and dust); audit packages 5–8 (PRs 17, 18).
+- PR 19: Phase F (framing and mosaics on the map). Next: Phase G.
 
 ## Decisions in force (don't re-ask)
 - Jake, 2026-12-17 (framework "Answers"): (1) publish the re-tiled NSNS packs as a public GitHub release on Duo-apps
@@ -157,8 +158,31 @@ What exists now (details in NOTES.md, "Sky map Phase E"):
 - Left to tune on the Duo: dust stretch and tint, default opacities, whether emission over the photo should be
   dimmer by default.
 
+## Phase F — framing and mosaics on the map (PR 19)
+What exists now (details in NOTES.md, "Sky map Phase F"):
+- PlannerCore `Sky/Footprint.swift`: `Footprint` (true corners and edge rings of a frame at a long-side position angle
+  against local north at its own centre; `frames` for a grid, numbered in shooting order; `fit` zoom),
+  `MapFraming` (target, grid, tapped panel; `centre(view:anchor:)`, `offsetArcmin`, `savedCentre` past 0.1′,
+  `planSpec`), `FramingOverlay` (screen polygons, `panel(at:)` nearest centre among containing frames),
+  `SkyCamera.placing` (a position under any screen point, either view). `Mosaic.frameCorners` projects `Footprint`
+  corners. `MosaicSpec.centreRA`/`centreDec` (optional; `centre`, `centre(for:)`), used for panels, numbers,
+  schedules, logging and ASIAIR rows. `CoordinateFormat.position(_:jnow:)`. Tests `SkyFramingTests`, fixture
+  `saved/userlog-skymap-f.json`.
+- App: `SkyMapModel.framing`, `frameAnchor` (centre; a third down on compact width, above the card's 40% sheet),
+  `compactLayout`, `placeFraming`, the framed sky kept under the anchor through resizes, layout changes and horizon
+  time steps; preview hooks so fixed views redraw as tiles arrive. `AppModel+SkyMap`: `startFraming` (card, target
+  page, mosaic editor; the active plan's grid and moved centre if any), `mapLongPressed` (frame here, or move the
+  framing), `recentreFraming`, `addFramingToPlan`, taps pick panels while framing. `MapFramePanel` (+
+  `CoordinateCopySection`), framing drawn in `MapOverlayCanvas` (cyan frames, numbers, centre cross).
+  `SkySnapshotView` + `FramingSkyView`: real sky in the target page's framing preview and the mosaic editor's
+  preview once the base pack is in (they start the map, which downloads it on first use); schematic before.
+- Scenes: `frame-nan`, `frame-nan-horizon`, `mosaic-ngc7822` (map), `-framingScene NGC7000`, `-mosaicScene LBN522`.
+- Choices Jake may revise: a single frame's moved centre is not saved (plans keep the target's centre; the card says
+  copy it or make it a mosaic); while framing, taps inside a frame pick panels and a tap on another target moves the framing onto it; long press frames (no separate pin
+  card) and takes the target pressed on, if any; framing isn't saved across launches; the frame colour (cyan).
+
 ## Phases E to G
-See the framework's "Phases" table. Phase G already has horizon mode, the horizon profile, the meridian and the map
+See the framework's "Phases" table. Phase F is done (above). Phase G already has horizon mode, the horizon profile, the meridian and the map
 time rule (above); left for G: the altitude 30° line, the time scrubber across tonight and the Moon. Notes: Phase D carries the audit's gate (outlines line up with nebulae); Phase F
 absorbs audit B17 (true mosaic frames); Dobashi joins E only if a source is reachable from CI.
 

@@ -27,9 +27,26 @@ extension AppModel {
         return MapOverlay.build(mapOverlayInput(), index: index, view: view)
     }
 
-    /// A single tap on the map: the tap rule picks a target, or clears the selection on empty sky.
+    /// A single tap on the map: the tap rule picks a target, or clears the selection on empty sky. While framing, a
+    /// tap inside a frame picks that panel (its centre shows on the card); outside the frames the tap rule runs, and a
+    /// target moves the framing onto it (Jake on 184.1: he tapped targets while framing).
     func mapTapped(at point: SIMD2<Double>) {
         let map = skyMap
+        if map.framing != nil {
+            // Worked out first: inside `map.framing?.… = rhs` the right side runs while `framing` is being modified,
+            // and reading it there is an exclusive-access crash (build 184.1: any tap on the map while framing).
+            let picked = framingOverlay(size: map.viewSize).panel(at: point)
+            if picked == nil {
+                let hit = MapHitTest.pick(at: point, in: mapOverlay(size: map.viewSize), after: map.tapMemory)
+                map.tapMemory = hit.memory
+                if let id = hit.id {
+                    startFraming(id)
+                    return
+                }
+            }
+            map.framing?.selectedPanel = picked
+            return
+        }
         let frame = mapOverlay(size: map.viewSize)
         let result = MapHitTest.pick(at: point, in: frame, after: map.tapMemory)
         map.selectedID = result.id
@@ -41,5 +58,78 @@ extension AppModel {
         guard let t = target(id) else { return }
         skyMap.refreshViewpoint(observer: site, horizon: settings.site.horizon, night: night, timeZone: timeZone)
         skyMap.show(t)
+    }
+
+    // MARK: Framing (sky map Phase F)
+
+    /// The framing's frames for the active rig, about the current centre.
+    func framingFrames() -> [FrameFootprint] {
+        guard let f = skyMap.framing else { return [] }
+        return Footprint.frames(f.spec.shot(by: rig), rig: rig, centre: skyMap.framingCentre())
+    }
+
+    /// The framing in screen points for a map view of `size` (drawn by the canvas, tested by the tap).
+    func framingOverlay(size: SIMD2<Double>) -> FramingOverlay {
+        let map = skyMap
+        let view = map.camera.clamped(size: size).view(size: size, viewpoint: map.viewpoint)
+        return FramingOverlay.build(framingFrames(), view: view, anchor: map.frameAnchor)
+    }
+
+    /// Frame (target card, target page, mosaic editor): the active rig's frame on the target, or the given grid,
+    /// or the active plan's grid for it; a grid with a moved centre starts there.
+    func startFraming(_ id: String, spec given: MosaicSpec? = nil, openMap: Bool = false) {
+        guard let t = target(id) else { return }
+        let map = skyMap
+        map.refreshViewpoint(observer: site, horizon: settings.site.horizon, night: night, timeZone: timeZone)
+        let planned = userLog.activePlan?.entries.first { $0.targetID == id }?.mosaic
+        let spec = (given ?? planned ?? MosaicSpec(rows: 1, columns: 1, angle: rig.cameraAngle)).shot(by: rig)
+        let position = Equatorial(ra: t.raDeg, dec: t.decDeg)
+        map.selectedID = id
+        map.framing = MapFraming(targetID: id, targetPosition: position, spec: spec)
+        map.placeFraming(at: spec.centre ?? position, rig: rig, fit: true)
+        if openMap { map.requestOpenMap() }
+    }
+
+    /// A long press: frame here. The target under the press (the tap rule) becomes the framing's target, so its name
+    /// and Add to plan come with it (Jake on 188.1: a press inside G152.4-2.1 said "No target"); the frame stays where
+    /// pressed. While framing, the framing moves there and keeps its grid, taking a target pressed on.
+    func mapLongPressed(at point: SIMD2<Double>) {
+        let map = skyMap
+        let size = map.viewSize
+        let p = SkyFrames.equatorial(map.camera.clamped(size: size).view(size: size, viewpoint: map.viewpoint).sky(at: point))
+        let hitID = MapHitTest.pick(at: point, in: mapOverlay(size: size), after: nil).id
+        let hit = hitID.flatMap { target($0) }
+        if var f = map.framing {
+            f.selectedPanel = nil
+            if let hit {
+                f.targetID = hit.id
+                f.targetPosition = Equatorial(ra: hit.raDeg, dec: hit.decDeg)
+                map.selectedID = hit.id
+            }
+            map.framing = f
+            map.placeFraming(at: p, rig: rig, fit: false)
+        } else {
+            let planned = hit.flatMap { t in userLog.activePlan?.entries.first { $0.targetID == t.id }?.mosaic }
+            var spec = (planned ?? MosaicSpec(rows: 1, columns: 1, angle: rig.cameraAngle)).shot(by: rig)
+            spec.centre = nil
+            // No target under the press: no highlighted selection either, so nothing suggests one.
+            map.selectedID = hit?.id
+            map.framing = MapFraming(targetID: hit?.id, targetPosition: hit.map { Equatorial(ra: $0.raDeg, dec: $0.decDeg) },
+                                     spec: spec)
+            map.placeFraming(at: p, rig: rig, fit: true)
+        }
+    }
+
+    /// Recentre: the target back under the framing, zoomed to fit.
+    func recentreFraming() {
+        guard let p = skyMap.framing?.targetPosition else { return }
+        skyMap.placeFraming(at: p, rig: rig, fit: true)
+    }
+
+    /// Add to plan from the map: the same entry as the mosaic editor makes; a mosaic keeps a moved centre.
+    func addFramingToPlan() -> String {
+        guard let f = skyMap.framing, let id = f.targetID, let t = target(id) else { return "Pick a target to plan." }
+        let spec = f.isMosaic ? f.planSpec(centre: skyMap.framingCentre()).shot(by: rig) : nil
+        return addToPlan(t, filter: defaultFilter(for: t), mosaic: spec)
     }
 }

@@ -78,7 +78,10 @@ struct SkyMapView: UIViewRepresentable {
             twoFinger.numberOfTouchesRequired = 2
             let tap = UITapGestureRecognizer(target: self, action: #selector(onTap(_:)))
             tap.require(toFail: doubleTap)
-            for g in [pan, pinch, doubleTap, twoFinger, tap] as [UIGestureRecognizer] {
+            // Phase F: a long press frames here.
+            let press = UILongPressGestureRecognizer(target: self, action: #selector(onLongPress(_:)))
+            press.minimumPressDuration = 0.5
+            for g in [pan, pinch, doubleTap, twoFinger, tap, press] as [UIGestureRecognizer] {
                 g.delegate = self
                 v.addGestureRecognizer(g)
             }
@@ -147,6 +150,13 @@ struct SkyMapView: UIViewRepresentable {
         @objc func onTap(_ g: UITapGestureRecognizer) {
             stopMomentum()
             map.tapHandler?(point(g))
+        }
+
+        @objc func onLongPress(_ g: UILongPressGestureRecognizer) {
+            guard g.state == .began else { return }
+            stopMomentum()
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            map.longPressHandler?(point(g))
         }
 
         @objc func onDoubleTap(_ g: UITapGestureRecognizer) {

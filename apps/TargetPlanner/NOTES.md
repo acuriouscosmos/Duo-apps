@@ -487,3 +487,32 @@ turn (rotation increasing with position angle) is assumed until Jake compares an
 list, mosaic editor and framing preview show the rotation; the framing preview is now north up, east left (like the
 SkyAtlas and the mosaic preview) with the frame turned, not the sky. `MosaicSpec.shot(by:)` turns saved grids to a
 fixed camera everywhere panels are listed or exported. ASIAIR export keeps Angle blank (Jake's Share rows have none).
+
+## 2026-12-19 — Sky map Phase F: framing and mosaics on the map (PR 19; framework row F)
+Built from the framework's "Framing and mosaics on the map"; what exists is listed in SKYMAP.md "Phase F".
+**Choices**: the frame sits at a fixed point of the map view (the anchor: centre, or a third of the way down on
+compact width so the card's 40% sheet doesn't cover it) and the sky moves beneath; folds, the sheet and horizon-view
+time steps keep the framed sky under the anchor. Frames are `Footprint` rings (each edge a great circle, 8 samples) at
+the rig's long side against local north at each panel, so horizon view shows them turned by the parallactic angle.
+A long press frames there (no separate pin card); while framing, taps pick panels, not targets. A moved centre is
+saved only with a mosaic (`MosaicSpec.centreRA/Dec`, optional, fixture `userlog-skymap-f.json`); a single frame is
+planned on the target's centre and the card says to copy the moved centre instead (PlanEntry readers treat any
+`mosaic` as a mosaic). Mosaic editors open with the active plan's grid before the ranked suggestion, so a saved
+centre isn't lost. Framing previews (target page, mosaic editor) draw real sky from the map engine through
+`SkySnapshotView` once the base pack is ready (they call `SkyMapModel.start`, so the first preview downloads the
+base pack as the first map open does); target outline in the selection yellow over real sky. At the ASIAIR's 90°
+the long side runs north-south, so a 3 × 1 grid (columns along the long side) runs north-south and barely turns;
+the fan shows east-west (1 × 3): NGC 7822, 13° between the outer frames.
+**Local tests**: Swift 6.1 scratch package (`/tmp/pc`, Phase B recipe; all image layers to /tmp/swiftroot in about a
+minute): 268 tests pass.
+**CI**: run 181 (PR 19): 288 PlannerCore tests pass, simulator build clean on the first try. Scenes (project files
+`sky-map/phase-f/`): FRA400 frame on the North America Nebula stands north-south over the survey-fit outline; in
+horizon view it is turned and still centred; NGC 7822 1 × 3 fans with panels numbered 3-2-1 east to west (western
+first); the target page preview and the LBN 522 editor show real sky. Fixed after: the card named "Frame here" before
+the catalog loaded; red target outlines vanished on the nebulae.
+**Build 184.1 crash** (Jake, framing a spot from a long press): any tap on the map while framing crashed.
+`map.framing?.selectedPanel = framingOverlay(…)`: with optional chaining the right side runs inside the modify
+access to `framing` (the Observable macro's `_modify` yields the stored value), and it reads `framing` again →
+"Simultaneous accesses" trap. Reproduced on Linux with a plain class; fixed by computing the panel first. Rule: never
+read an Observable property on the right of an optional-chained assignment to the same property.
+

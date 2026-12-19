@@ -102,6 +102,11 @@ struct TargetDetailView: View {
             Section("Framing on \(model.rig.name)") {
                 FramingPreview(rig: model.rig, target: t)
                     .id("\(model.rig.id) \(model.rig.rotationDeg) \(model.rig.canRotate)")
+                Button {
+                    model.startFraming(t.id, openMap: true)
+                } label: {
+                    Label("Frame on map", systemImage: "viewfinder")
+                }
             }
 
             BrightnessSection(target: t)
@@ -136,7 +141,7 @@ struct TargetDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showMosaic) {
             MosaicEditorSheet(target: t, filter: row.filter, rig: model.rig,
-                              start: row.mosaicSpec ?? model.userLog.activePlan?.entries.first { $0.targetID == t.id }?.mosaic)
+                              start: model.userLog.activePlan?.entries.first { $0.targetID == t.id }?.mosaic ?? row.mosaicSpec)
                 .environment(model)
         }
         .toolbar {
@@ -204,12 +209,13 @@ struct AltitudeChart: View {
     private func clamp(_ v: Double) -> Double { min(max(v, 0), 90) }
 }
 
-/// The rig's field of view with the target ellipse to scale (schematic; no survey images), north up and east
+/// The rig's field of view with the target ellipse to scale (real sky from Phase F, schematic before), north up and east
 /// left like the ASIAIR's sky atlas. The frame's long side lies at the rig's position angle (`Rig.cameraAngle`),
 /// so at the ASIAIR's 90° rotation it runs north to south (Jake's NGC 1499 framing, 2026-12-19). Build 177.1 and
 /// earlier drew the frame across with the sky turned to it. A target without a position angle is drawn along the
 /// long side (audit B3).
 struct FramingPreview: View {
+    @Environment(AppModel.self) private var model
     let rig: Rig
     let target: Target
     /// Camera rotation as the ASIAIR shows it.
@@ -225,6 +231,33 @@ struct FramingPreview: View {
         let tint = KindIcon.color(target.kind)
         let longSide = Rig.longSide(forRotation: rotation)
         return VStack(alignment: .leading) {
+            // Phase F: real sky from the map's engine and layers once the whole-sky pack is in; the schematic until then.
+            if model.skyMap.packStatus == .ready {
+                FramingSkyView(target: target, rig: rig, spec: MosaicSpec(rows: 1, columns: 1, angle: longSide), height: 220)
+            } else {
+                schematic(longSide: longSide, tint: tint)
+            }
+            // Audit F14 (package 7): the rig's rotation; the slider only with "Camera can rotate" on.
+            if rig.canRotate {
+                Slider(value: $rotation, in: 0...179, step: 1) { Text("Camera rotation") }
+            }
+            Text(String(format: "Rotation %.0f° as the ASIAIR shows it%@ · field %.2f° × %.2f° · north up, east left",
+                        rotation, rig.canRotate ? "" : " (fixed)", rig.fovLongDeg, rig.fovShortDeg))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+            if target.paDeg == nil {
+                Text("Orientation unknown: the catalog has no position angle, so the outline is drawn along the frame.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if target.isAngleFromSurvey {
+                Text("Orientation from the survey: the catalogs have no position angle, so it comes from the outline fitted to the hydrogen-alpha survey.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .task { await model.skyMap.start() }
+    }
+
+    /// The schematic (no survey images): the frame and the target ellipse to scale.
+    private func schematic(longSide: Double, tint: Color) -> some View {
             Canvas { ctx, size in
                 let fovL = rig.fovLongDeg * 60, fovS = rig.fovShortDeg * 60
                 // Screen extent of the turned frame, so it always fits.
@@ -252,22 +285,6 @@ struct FramingPreview: View {
                 ctx.draw(Text("E").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: 8, y: c.y))
             }
             .frame(height: 180)
-            // Audit F14 (package 7): the rig's rotation; the slider only with "Camera can rotate" on.
-            if rig.canRotate {
-                Slider(value: $rotation, in: 0...179, step: 1) { Text("Camera rotation") }
-            }
-            Text(String(format: "Rotation %.0f° as the ASIAIR shows it%@ · field %.2f° × %.2f° · north up, east left",
-                        rotation, rig.canRotate ? "" : " (fixed)", rig.fovLongDeg, rig.fovShortDeg))
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-            if target.paDeg == nil {
-                Text("Orientation unknown: the catalog has no position angle, so the outline is drawn along the frame.")
-                    .font(.caption).foregroundStyle(.secondary)
-            } else if target.isAngleFromSurvey {
-                Text("Orientation from the survey: the catalogs have no position angle, so it comes from the outline fitted to the hydrogen-alpha survey.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
     }
 }
 
