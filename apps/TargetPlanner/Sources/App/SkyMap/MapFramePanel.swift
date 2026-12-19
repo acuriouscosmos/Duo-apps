@@ -22,7 +22,8 @@ struct MapFramePanel: View {
         let rig = model.rig
         let spec = f.spec.shot(by: rig)
         let centre = map.framingCentre()
-        let target = f.targetID.flatMap { model.target($0) }
+        // The catalog is read through the observed property so the card names the target once it has loaded.
+        let target = f.targetID.flatMap { id in model.catalog.flatMap { _ in model.target(id) } }
         let frames = Footprint.frames(spec, rig: rig, centre: centre).sorted { $0.number < $1.number }
         let offset = f.offsetArcmin(centre)
         let moved = (offset ?? 0) >= MapFraming.movedThresholdArcmin

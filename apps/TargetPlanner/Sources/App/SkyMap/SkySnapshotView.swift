@@ -83,7 +83,8 @@ struct FramingSkyView: View {
 
     var body: some View {
         let centre = spec.centre(for: target)
-        let tint = KindIcon.color(target.kind)
+        // The map's selection yellow: kind colours (red for emission) vanish against the nebulae.
+        let tint = MapOverlayCanvas.selectedColour
         GeometryReader { proxy in
             let size = SIMD2(Double(max(proxy.size.width, 1)), Double(max(proxy.size.height, 1)))
             let camera = Self.camera(target: target, rig: rig, spec: spec, centre: centre, size: size)
