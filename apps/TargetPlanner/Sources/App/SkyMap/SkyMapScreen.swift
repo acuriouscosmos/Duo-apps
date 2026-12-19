@@ -353,8 +353,12 @@ struct MapPanel: View {
                 if map.settings.photo != .none {
                     opacitySlider("Photo opacity", value: $map.settings.photoOpacity)
                 }
-                Toggle("Dust (Planck)", isOn: $map.settings.showDust)
+                Toggle("Dust", isOn: $map.settings.showDust)
                 if map.settings.showDust {
+                    Picker("Dust survey", selection: $map.settings.dustSurvey) {
+                        ForEach(DustLayer.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                     opacitySlider("Dust opacity", value: $map.settings.dustOpacity)
                 }
                 Toggle("Dark nebula outlines (Lynds)", isOn: $map.settings.darkNebulaOutlines)
@@ -362,7 +366,7 @@ struct MapPanel: View {
             } header: {
                 Text("Photo and dust")
             } footer: {
-                Text("Under the emission lines; turn every line off to see the photo alone. Tiles load from CDS as you look around and stay in the cache (Storage). Pan-STARRS covers declination −30° and north. Dust is thermal emission at 353 to 857 gigahertz, in brown. Dark nebula outlines show with the photo or dust, at least \(Int(MapOverlay.minimumOutlinePoints)) points across.")
+                Text("Under the emission lines; turn every line off to see the photo alone. Tiles load from CDS as you look around and stay in the cache (Storage). Pan-STARRS covers declination −30° and north. Dust shows in brown: Planck (353 to 857 gigahertz) is smooth at about 5′; AKARI (65 to 140 micrometres) is about 1′, sharper in dense clouds but grainy and striped in faint cirrus. Dark nebula outlines show with the photo or dust, at least \(Int(MapOverlay.minimumOutlinePoints)) points across.")
             }
             Section {
                 Picker("Targets", selection: $map.settings.targetSet) {

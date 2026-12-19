@@ -35,13 +35,21 @@ public struct ImageSurvey: Sendable, Equatable {
                 "https://alaskybis.cds.unistra.fr/Pan-STARRS/DR1/color-z-zg-g"],
         tileBits: 9, minOrder: 1, maxOrder: 11, frame: .equatorial, southLimit: -30)
 
-    /// Planck HFI 353, 545 and 857 GHz in colour: thermal dust. Its 5′ beam is fully sampled at order 2 with
-    /// 256-pixel tiles (framework, finding 10), so orders 1–2 only: 240 tiles, a few megabytes for the whole sky.
+    /// Planck HFI 353, 545 and 857 GHz in colour: thermal dust at about 5′. Orders 1–3 with 256-pixel tiles: order
+    /// 2's 3.4′ pixels undersample the beam (Jake saw blotches on build 160.1), order 3's 1.7′ pixels hold all of it.
     public static let planckDust = ImageSurvey(
         layer: .dust, name: "Planck dust",
         hosts: ["https://alasky.cds.unistra.fr/PLANCK/R2/HFI_Color_353_545_857",
                 "https://alaskybis.cds.unistra.fr/PLANCK/R2/HFI_Color_353_545_857"],
-        tileBits: 8, minOrder: 1, maxOrder: 2, frame: .galactic, southLimit: nil)
+        tileBits: 8, minOrder: 1, maxOrder: 3, frame: .galactic, southLimit: nil)
+
+    /// AKARI's far-infrared all-sky survey in colour (65, 90 and 140 micrometres): dust at about 1′, five times
+    /// sharper than Planck, but noisier in faint cirrus and with scan stripes (dust probe, 2026-12-19). Orders 1–5.
+    public static let akariDust = ImageSurvey(
+        layer: .akari, name: "AKARI far-infrared",
+        hosts: ["https://alasky.cds.unistra.fr/AKARI-FIS/ColorLSN60",
+                "https://alaskybis.cds.unistra.fr/AKARI-FIS/ColorLSN60"],
+        tileBits: 9, minOrder: 1, maxOrder: 5, frame: .equatorial, southLimit: nil)
 
     public func url(_ key: TileKey, host: Int = 0) -> URL {
         let base = hosts[min(max(host, 0), hosts.count - 1)]
@@ -64,9 +72,10 @@ public struct ImageSurvey: Sendable, Equatable {
         return dec + cap.radius * AstroMath.r2d >= limit
     }
 
-    /// Every tile of the whole sky at the drawn orders (the dust layer fetches these once, framework).
-    public var wholeSky: [TileKey] {
-        (minOrder...maxOrder).flatMap { o in
+    /// Every tile of the whole sky from the coarsest order to `upTo` (the dust layer fetches orders 1–2 once on first
+    /// use, 240 tiles; order 3 comes as you zoom in).
+    public func wholeSky(upTo top: Int) -> [TileKey] {
+        (minOrder...min(top, maxOrder)).flatMap { o in
             (0..<(12 * Int64(1) << (2 * o))).map { TileKey(layer, order: o, pixel: $0) }
         }
     }
@@ -107,6 +116,25 @@ public enum PhotoLayer: String, Sendable, Codable, CaseIterable {
     }
 }
 
+/// Layers, Dust survey: Planck (smooth, 5′, the default) or AKARI (1′, noisier).
+public enum DustLayer: String, Sendable, Codable, CaseIterable {
+    case planck, akari
+
+    public var survey: ImageSurvey {
+        switch self {
+        case .planck: .planckDust
+        case .akari: .akariDust
+        }
+    }
+
+    public var label: String {
+        switch self {
+        case .planck: "Planck (5′)"
+        case .akari: "AKARI (1′)"
+        }
+    }
+}
+
 /// How the photo and dust layers draw (framework "Passes"): the photo at its opacity, dust as a tinted glow from
 /// the Planck colour's brightness through its own stretch, emission lightening what is below. The shader does the
 /// same arithmetic; this is its tested twin.
@@ -123,6 +151,16 @@ public enum ImageDisplay {
     }
 
     public static let dust = DustStretch(black: 0.06, white: 0.75, gamma: 0.7)
+    /// AKARI's colour tiles sit on a grey floor (median brightness 0.13 over the Polaris Flare, 0.3 in Taurus), so
+    /// its black point is higher and its gamma nearer 1 to keep the noise down.
+    public static let akariDust = DustStretch(black: 0.12, white: 0.6, gamma: 0.85)
+
+    public static func stretch(_ layer: DustLayer) -> DustStretch {
+        switch layer {
+        case .planck: dust
+        case .akari: akariDust
+        }
+    }
     /// Warm brown, so dust reads apart from hydrogen-alpha red and oxygen blue-green.
     public static let dustTint = SIMD3<Double>(0.85, 0.6, 0.38)
     /// Brightness weights for the Planck colour tile.
@@ -136,8 +174,9 @@ public enum ImageDisplay {
     }
 
     /// The dust pass's premultiplied colour and coverage over what is below.
-    public static func dustColour(_ rgb: SIMD3<Double>, opacity: Double) -> (rgb: SIMD3<Double>, alpha: Double) {
-        let a = dustValue(rgb) * min(1, max(0, opacity))
+    public static func dustColour(_ rgb: SIMD3<Double>, opacity: Double,
+                                  stretch: DustStretch = dust) -> (rgb: SIMD3<Double>, alpha: Double) {
+        let a = dustValue(rgb, stretch: stretch) * min(1, max(0, opacity))
         return (dustTint * a, a)
     }
 }

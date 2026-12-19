@@ -266,7 +266,7 @@ final class SkyMapEngine {
         switch layer {
         case .emission: textureBudget
         case .dss2, .panSTARRS: max(16, Int(64 * budgetScale))
-        case .dust: max(8, Int(32 * budgetScale))
+        case .dust, .akari: max(8, Int(32 * budgetScale))
         }
     }
 
@@ -310,7 +310,7 @@ final class SkyMapEngine {
     /// Fetches every dust tile into the disk cache once (framework: dust comes whole on first use, about 240 tiles).
     func prefetchDust() {
         let survey = ImageSurvey.planckDust
-        Task { [loader] in await loader.prefetch(survey.wholeSky, survey: survey) }
+        Task { [loader] in await loader.prefetch(survey.wholeSky(upTo: 2), survey: survey) }
     }
 
     private func arrived(_ key: TileKey, _ result: TileLoad) {
@@ -433,6 +433,7 @@ final class SkyMapEngine {
         case .dss2: .dss2
         case .panSTARRS: .panSTARRS
         case .dust: .planckDust
+        case .akari: .akariDust
         }
     }
 
@@ -442,7 +443,7 @@ final class SkyMapEngine {
         var lines: Set<EmissionLine> = [.hydrogen, .oxygen]
         var photo: ImageSurvey?
         var photoOpacity = ImageDisplay.defaultPhotoOpacity
-        var dust = false
+        var dust: DustLayer?
         var dustOpacity = ImageDisplay.defaultDustOpacity
         var brightness = EmissionDisplay.defaultBrightness
         var stars = true
@@ -481,12 +482,12 @@ final class SkyMapEngine {
             info.photo = n
             info.photoOrder = order
         }
-        if layers.dust, layers.dustOpacity > 0.01 {
-            let s = ImageDisplay.dust, t = ImageDisplay.dustTint, w = ImageDisplay.dustWeights
+        if let dust = layers.dust, layers.dustOpacity > 0.01 {
+            let s = ImageDisplay.stretch(dust), t = ImageDisplay.dustTint, w = ImageDisplay.dustWeights
             var u = ImageUniforms(params: SIMD4(Float(layers.dustOpacity), Float(s.black), Float(s.white), Float(s.gamma)),
                                   tint: SIMD4(Float(t.x), Float(t.y), Float(t.z), 0),
                                   weights: SIMD4(Float(w.x), Float(w.y), Float(w.z), 0))
-            info.dust = drawImages(.planckDust, pipeline: dustPipeline, uniforms: &u, state: state, scale: scale,
+            info.dust = drawImages(dust.survey, pipeline: dustPipeline, uniforms: &u, state: state, scale: scale,
                                    frame: &frame, enc: enc).drawn
         }
 

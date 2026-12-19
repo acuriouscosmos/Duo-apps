@@ -40,6 +40,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var photoOpacity = ImageDisplay.defaultPhotoOpacity
     public var showDust = false
     public var dustOpacity = ImageDisplay.defaultDustOpacity
+    public var dustSurvey = DustLayer.planck
     public var darkNebulaOutlines = true
     /// Settings, Diagnostics, Map alignment: tile borders and numbers, frame time, tile counts.
     public var alignmentDiagnostics = false
@@ -76,7 +77,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         case camera, showStars, showGround, showMeridian, showAltAzGrid, showEquatorialGrid, alignmentDiagnostics, version
         case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB
         case targetSet, targetKinds, showConstellations, showStarNames
-        case photo, photoOpacity, showDust, dustOpacity, darkNebulaOutlines
+        case photo, photoOpacity, showDust, dustOpacity, darkNebulaOutlines, dustSurvey
         case showEmission   // Phase B's single emission switch; read only
     }
 
@@ -115,6 +116,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         showDust = (try? c.decodeIfPresent(Bool.self, forKey: .showDust)) ?? d.showDust
         dustOpacity = Self.unit((try? c.decodeIfPresent(Double.self, forKey: .dustOpacity)) ?? nil, d.dustOpacity)
         darkNebulaOutlines = (try? c.decodeIfPresent(Bool.self, forKey: .darkNebulaOutlines)) ?? d.darkNebulaOutlines
+        dustSurvey = (try? c.decodeIfPresent(DustLayer.self, forKey: .dustSurvey)) ?? d.dustSurvey
         alignmentDiagnostics = (try? c.decodeIfPresent(Bool.self, forKey: .alignmentDiagnostics))
             ?? d.alignmentDiagnostics
         // An older file gets the new opening view and grid once; its other switches stay.
@@ -154,6 +156,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         try c.encode(showDust, forKey: .showDust)
         try c.encode(dustOpacity, forKey: .dustOpacity)
         try c.encode(darkNebulaOutlines, forKey: .darkNebulaOutlines)
+        try c.encode(dustSurvey, forKey: .dustSurvey)
     }
 
     /// A saved 0…1 value, or the default when missing or not a number.

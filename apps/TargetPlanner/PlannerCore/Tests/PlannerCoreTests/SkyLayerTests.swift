@@ -16,10 +16,17 @@ import Testing
         // The emission survey's order-6 names stay distinct in the shared cache.
         #expect(SurveyTiles.cacheName(.hydrogen, pixel: 7) != ImageSurvey.dss2.cacheName(TileKey(.dss2, order: 6, pixel: 7)))
         #expect(PhotoLayer.allCases.map(\.survey?.layer) == [nil, .dss2, .panSTARRS])
+        #expect(DustLayer.allCases.map(\.survey.layer) == [.dust, .akari])
+        #expect(ImageSurvey.akariDust.url(TileKey(.akari, order: 5, pixel: 42)).absoluteString
+                == "https://alasky.cds.unistra.fr/AKARI-FIS/ColorLSN60/Norder5/Dir0/Npix42.jpg")
+        // Every layer's cache names differ for the same tile.
+        let names = Set([ImageSurvey.dss2, .panSTARRS, .planckDust, .akariDust].map { $0.cacheName(TileKey($0.layer, order: 2, pixel: 9)) })
+        #expect(names.count == 4)
     }
 
     @Test func dustIsTheWholeSkyAtOrdersOneAndTwo() {
-        let all = ImageSurvey.planckDust.wholeSky
+        #expect(ImageSurvey.planckDust.maxOrder == 3)
+        let all = ImageSurvey.planckDust.wholeSky(upTo: 2)
         #expect(all.count == 48 + 192)
         #expect(Set(all).count == all.count)
         #expect(all.allSatisfy { $0.layer == .dust && (1...2).contains($0.order) })
@@ -43,9 +50,9 @@ import Testing
             let o9 = TileSelector.order(for: v, devicePixelsPerPoint: 3, maxOrder: 20)
             let o8 = TileSelector.order(for: v, devicePixelsPerPoint: 3, maxOrder: 20, tileBits: 8)
             #expect(o8 == o9 + 1 || (o9 == TileSelector.minimumOrder && o8 == o9))
-            // Planck stops at order 2.
+            // Planck stops at order 3.
             #expect(TileSelector.order(for: v, devicePixelsPerPoint: 3, maxOrder: ImageSurvey.planckDust.maxOrder,
-                                       tileBits: 8) <= 2)
+                                       tileBits: 8) <= 3)
         }
     }
 
@@ -92,6 +99,11 @@ import Testing
         #expect(half.alpha == 0.5)
         #expect(half.rgb == ImageDisplay.dustTint * 0.5)
         #expect(ImageDisplay.dustColour(SIMD3(repeating: 1), opacity: 0).alpha == 0)
+        // AKARI's grey floor stays dark: its median over the Polaris Flare (0.13) shows faintly, Taurus (0.3) clearly.
+        let akari = ImageDisplay.stretch(.akari)
+        #expect(ImageDisplay.dustValue(SIMD3(repeating: 0.1), stretch: akari) == 0)
+        #expect(ImageDisplay.dustValue(SIMD3(repeating: 0.13), stretch: akari) < 0.1)
+        #expect(ImageDisplay.dustValue(SIMD3(repeating: 0.3), stretch: akari) > 0.3)
     }
 
     @Test func phaseESettingsFileLoads() throws {
@@ -105,6 +117,8 @@ import Testing
         #expect(e.photoOpacity == 1)     // 1.7 in the file, clamped
         #expect(e.showDust && e.dustOpacity == 0.3)
         #expect(!e.darkNebulaOutlines && !e.showsDarkNebulae)
+        #expect(e.dustSurvey == .akari)
+        #expect(d.dustSurvey == .planck)
         let again = try JSONDecoder().decode(SkyMapSettings.self, from: JSONEncoder().encode(e))
         #expect(again == e)
         // An unknown photo name falls back to none; the rest of the file still loads.

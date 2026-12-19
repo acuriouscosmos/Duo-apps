@@ -19,6 +19,8 @@
   - Planck dust: based on observations obtained with Planck (http://www.esa.int/Planck), an ESA science mission
     with instruments and contributions directly funded by ESA Member States, NASA and Canada. HFI 353, 545 and
     857 GHz colour tiles from the Planck Legacy Archive, by CDS.
+  - AKARI far-infrared: based on observations with AKARI, a JAXA project with the participation of ESA (FIS
+    all-sky survey, Doi et al. 2015). Colour tiles (65, 90 and 140 micrometres) by CDS.
 - Dark nebula outlines: Lynds, Catalogue of Dark Nebulae (1962), from the app's catalog.
 
 ## d3-celestial licence

@@ -12,6 +12,7 @@
   "darkNebulaOutlines": false,
   "detailDownload": "accepted",
   "dustOpacity": 0.3,
+  "dustSurvey": "akari",
   "photo": "panSTARRS",
   "photoOpacity": 1.7,
   "showAltAzGrid": false,
