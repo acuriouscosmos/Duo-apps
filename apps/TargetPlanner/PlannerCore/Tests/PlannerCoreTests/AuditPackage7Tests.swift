@@ -10,13 +10,13 @@ import Testing
     @Test func rigFieldsAreOptionalInSavedSettings() throws {
         // Settings from package 5 (no camera angle, no rotator switch) read strictly with the defaults.
         let old = try SafeStore.decoder(lenient: false).decode(PlannerSettings.self, from: Fixture.data("saved/settings-pkg5.json"))
-        #expect(old.rigs.allSatisfy { $0.cameraAngle == 90 && !$0.canRotate })
+        #expect(old.rigs.allSatisfy { $0.rotationDeg == 90 && $0.cameraAngle == 0 && !$0.canRotate })
         #expect(old.setupMinutes == 10 && old.flipMinutes == 10 && old.minimumPanelHours == 2)
         // Settings with the package 7 fields, including an added rig.
         let new = try SafeStore.decoder(lenient: false).decode(PlannerSettings.self, from: Fixture.data("saved/settings-pkg7.json"))
         #expect(new.rigs.count == 3)
         let copy = try #require(new.rigs.first { $0.id == "FRA400 400mm" })
-        #expect(copy.focalLengthMM == 400 && copy.cameraAngle == 0 && copy.canRotate && copy.subSeconds == 300)
+        #expect(copy.focalLengthMM == 400 && copy.rotationDeg == 60 && copy.cameraAngle == 150 && copy.canRotate && copy.subSeconds == 300)
         #expect(!copy.isBuiltIn && new.rigs[0].isBuiltIn)
         #expect(new.setupMinutes == 15 && new.flipMinutes == 5 && new.minimumPanelHours == 1.5)
         let config = new.plannerConfig
@@ -26,12 +26,28 @@ import Testing
         #expect(again == new)
     }
 
-    @Test func rigCopyAndAngle() {
+    @Test func rigCopyAndAngle() throws {
+        // ASIAIR rotation to the long side's position angle (Jake's NGC 1499 solve, 2026-12-19: rotation 90.3°
+        // with the long side north to south).
         var fra = Rig.fra400
-        fra.cameraAngleDeg = 270
+        #expect(fra.rotationDeg == 90 && fra.cameraAngle == 0)
+        fra.rotationDeg = 0
         #expect(fra.cameraAngle == 90)
-        fra.cameraAngleDeg = -30
-        #expect(abs(fra.cameraAngle - 150) < 1e-9)
+        fra.rotationDeg = 270
+        #expect(fra.cameraAngle == 0)
+        fra.rotationDeg = -30
+        #expect(abs(fra.cameraAngle - 60) < 1e-9)
+        fra.rotationDeg = 90.3
+        #expect(abs(fra.cameraAngle - 0.3) < 1e-9)
+        for r in stride(from: 0.0, to: 180, by: 15) {
+            #expect(abs(Rig.rotation(forLongSide: Rig.longSide(forRotation: r)) - r) < 1e-9)
+        }
+        // Build 177.1 stored "cameraAngleDeg" in the old meaning; it is ignored and the rig starts at rotation 90.
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Rig.fra400)) as! [String: Any]
+        json.removeValue(forKey: "rotationDeg")
+        json["cameraAngleDeg"] = 0
+        let older = try JSONDecoder().decode(Rig.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(older.rotationDeg == 90 && older.cameraAngle == 0)
         let first = Rig.fra400.copy(named: "FRA400 400mm", existing: Rig.defaults)
         #expect(first.id == "FRA400 400mm" && first.name == "FRA400 400mm" && first.focalLengthMM == 280)
         let second = Rig.fra400.copy(named: "FRA400 400mm", existing: Rig.defaults + [first])
@@ -40,17 +56,22 @@ import Testing
     }
 
     @Test func rotatorSwitchTurnsSuggestions() throws {
-        // A long thin target along north-south: fixed camera stacks four panels; with the switch on, two turned ones.
-        let thin = Target(id: "W", kind: .snr, raDeg: 0, decDeg: 0, majArcmin: 500, minArcmin: 60, paDeg: 0)
+        // A long thin target along east-west: the fixed camera (long side north-south at ASIAIR 90) stacks
+        // four panels; with the switch on, two turned ones.
+        let thin = Target(id: "W", kind: .snr, raDeg: 0, decDeg: 0, majArcmin: 500, minArcmin: 60, paDeg: 90)
         var rig = Rig.fra400
-        #expect(try #require(Mosaic.suggest(for: thin, rig: rig)).panels == 4)
+        let fixed = try #require(Mosaic.suggest(for: thin, rig: rig))
+        #expect(fixed.panels == 4 && fixed.angle == 0)
         rig.canRotate = true
         let turned = try #require(Mosaic.suggest(for: thin, rig: rig))
-        #expect(turned.panels == 2 && abs(turned.angle) < 1e-9)
-        // A fixed camera at another angle lays the grid at that angle.
+        #expect(turned.panels == 2 && abs(turned.angle - 90) < 1e-9)
+        // A fixed camera at another rotation lays the grid at that angle.
         var tilted = Rig.fra400
-        tilted.cameraAngleDeg = 0
-        #expect(try #require(Mosaic.suggest(for: thin, rig: tilted)).angle == 0)
+        tilted.rotationDeg = 0
+        #expect(try #require(Mosaic.suggest(for: thin, rig: tilted)).angle == 90)
+        // A saved grid at another angle is shot at the camera's.
+        #expect(MosaicSpec(rows: 2, columns: 1, angle: 90).shot(by: .fra400).angle == 0)
+        #expect(MosaicSpec(rows: 2, columns: 1, angle: 90).shot(by: rig).angle == 90)
     }
 
     // MARK: B17 true frames

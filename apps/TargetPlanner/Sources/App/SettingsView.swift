@@ -240,7 +240,7 @@ struct RigSection: View {
                                     rig.focalLengthMM / rig.apertureMM, rig.pixelScale, rig.fovLongDeg, rig.fovShortDeg))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
-                        Text(String(format: "Camera %.0f°%@ · %.0f second subs%@", rig.cameraAngle,
+                        Text(String(format: "Rotation %.0f°%@ · %.0f second subs%@", rig.rotationDeg,
                                     rig.canRotate ? ", can rotate" : ", fixed",
                                     rig.subSeconds, model.settings.mosaicRigIDs.contains(rig.id) ? " · mosaics on" : ""))
                             .font(.caption.monospacedDigit())
@@ -251,7 +251,7 @@ struct RigSection: View {
         } header: {
             Text("Rigs")
         } footer: {
-            Text("Tap a rig to change its camera angle, sub length, read noise or optics, or to add a second configuration of it (for example the FRA400 at 400 mm without the reducer).")
+            Text("Tap a rig to change its camera rotation, sub length, read noise or optics, or to add a second configuration of it (for example the FRA400 at 400 mm without the reducer).")
         }
     }
 }
@@ -281,12 +281,12 @@ struct RigEditor: View {
                     Text(r.id)
                 }
                 Section {
-                    Stepper(String(format: "Camera angle %.0f°", r.cameraAngle), value: rig.cameraAngleDeg, in: 0...179, step: 1)
+                    Stepper(String(format: "Camera rotation %.0f°", r.rotationDeg), value: rig.rotationDeg, in: 0...359, step: 1)
                     Toggle("Camera can rotate", isOn: rig.canRotate)
                 } header: {
                     Text("Camera")
                 } footer: {
-                    Text("The camera angle is the position angle of the frame's long side, from north through east: 90° puts the long side east to west. Framing and mosaics use it. Turn on Camera can rotate when a rotator can turn the camera between targets; mosaic suggestions may then turn the grid to the target.")
+                    Text("Rotation as the ASIAIR shows it after a plate solve: 90° puts the frame's long side north to south, 0° east to west. Framing and mosaics use it. Turn on Camera can rotate when a rotator can turn the camera between targets; mosaic suggestions may then turn the grid to the target.")
                 }
                 Section {
                     Stepper("Sub length \(Int(r.subSeconds)) seconds", value: rig.subSeconds, in: 30...1800, step: 30)

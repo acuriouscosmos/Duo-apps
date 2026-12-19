@@ -27,7 +27,7 @@
   "rigs": [
     {
       "apertureMM": 72,
-      "cameraAngleDeg": 90,
+      "rotationDeg": 90,
       "canRotate": false,
       "darkCurrent": 0.001,
       "focalLengthMM": 280,
@@ -42,7 +42,7 @@
     },
     {
       "apertureMM": 152,
-      "cameraAngleDeg": 90,
+      "rotationDeg": 90,
       "canRotate": false,
       "darkCurrent": 0.001,
       "focalLengthMM": 936,
@@ -57,7 +57,7 @@
     },
     {
       "apertureMM": 72,
-      "cameraAngleDeg": 0,
+      "rotationDeg": 60,
       "canRotate": true,
       "darkCurrent": 0.001,
       "focalLengthMM": 400,

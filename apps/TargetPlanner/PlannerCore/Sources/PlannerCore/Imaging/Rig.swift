@@ -14,9 +14,10 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
     public var readNoise: Double          // e- per pixel
     public var darkCurrent: Double        // e- per second per pixel
     public var subSeconds: Double
-    /// Position angle of the frame's long side, degrees from north through east (audit F14, package 7).
-    /// 90 = long side east to west, the app's convention; Jake's rigs have no rotator (2026-12-17).
-    public var cameraAngleDeg: Double
+    /// Camera rotation as the ASIAIR shows it (audit F14, package 7; Jake, 2026-12-19: his FRA400 solves at
+    /// "Rotation 90.3°" with the frame's long side north to south). 0 = long side east to west, 90 = north to south.
+    /// Assumed to turn the same way as position angle (north through east); only 0 and 90 are confirmed so far.
+    public var rotationDeg: Double
     /// A rotator (or a camera turned by hand between targets): mosaic suggestions may then turn the grid to
     /// the target. Off: every frame and grid is at `cameraAngle`.
     public var canRotate: Bool
@@ -24,7 +25,7 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
     public init(id: String, name: String, focalLengthMM: Double, apertureMM: Double, obstruction: Double,
                 pixelMicrons: Double = 3.76, widthPx: Int = 6248, heightPx: Int = 4176,
                 readNoise: Double = 1.2, darkCurrent: Double = 0.001, subSeconds: Double = 600,
-                cameraAngleDeg: Double = 90, canRotate: Bool = false) {
+                rotationDeg: Double = 90, canRotate: Bool = false) {
         self.id = id
         self.name = name
         self.focalLengthMM = focalLengthMM
@@ -36,13 +37,13 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
         self.readNoise = readNoise
         self.darkCurrent = darkCurrent
         self.subSeconds = subSeconds
-        self.cameraAngleDeg = cameraAngleDeg
+        self.rotationDeg = rotationDeg
         self.canRotate = canRotate
     }
 
     enum CodingKeys: String, CodingKey {
         case id, name, focalLengthMM, apertureMM, obstruction, pixelMicrons, widthPx, heightPx, readNoise, darkCurrent,
-             subSeconds, cameraAngleDeg, canRotate
+             subSeconds, rotationDeg, canRotate
     }
 
     /// The fields from before package 7 are required as they always were; the camera angle and rotator switch
@@ -60,7 +61,9 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
         readNoise = try c.decode(Double.self, forKey: .readNoise)
         darkCurrent = try c.decode(Double.self, forKey: .darkCurrent)
         subSeconds = try c.decode(Double.self, forKey: .subSeconds)
-        cameraAngleDeg = try c.decodeIfPresent(Double.self, forKey: .cameraAngleDeg) ?? 90
+        // Build 177.1 stored "cameraAngleDeg" (long side, 90 = east-west) before the ASIAIR comparison; it is ignored
+        // so every rig starts at the ASIAIR's 90 (Jake's camera).
+        rotationDeg = try c.decodeIfPresent(Double.self, forKey: .rotationDeg) ?? 90
         canRotate = try c.decodeIfPresent(Bool.self, forKey: .canRotate) ?? false
     }
 
@@ -70,8 +73,19 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
     public static let defaults = [fra400, rc6]
 
     /// Position angle of the frame's long side, degrees from north through east, in 0..<180 (a frame turned
-    /// by 180° is the same frame). Default 90 (long side east to west) on both rigs: no rotator yet (Jake, 2026-12-17).
-    public var cameraAngle: Double { AstroMath.norm360(cameraAngleDeg).truncatingRemainder(dividingBy: 180) }
+    /// by 180° is the same frame): the ASIAIR rotation plus 90. Default 0 (long side north to south), as Jake's
+    /// fixed camera at ASIAIR 90°. Mosaic grids and framing use this.
+    public var cameraAngle: Double { Rig.longSide(forRotation: rotationDeg) }
+
+    /// The long side's position angle for an ASIAIR rotation, in 0..<180.
+    public static func longSide(forRotation rotation: Double) -> Double {
+        AstroMath.norm360(rotation + 90).truncatingRemainder(dividingBy: 180)
+    }
+
+    /// The ASIAIR rotation for a long-side position angle (the inverse of `cameraAngle`), in 0..<180.
+    public static func rotation(forLongSide pa: Double) -> Double {
+        AstroMath.norm360(pa - 90).truncatingRemainder(dividingBy: 180)
+    }
 
     /// The rigs the app ships with; they can be edited but not deleted.
     public var isBuiltIn: Bool { Rig.defaults.contains { $0.id == id } }

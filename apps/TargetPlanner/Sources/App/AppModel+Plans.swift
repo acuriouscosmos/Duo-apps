@@ -155,7 +155,8 @@ extension AppModel {
     func panelsTonight(_ e: PlanEntry, plan: Plan, timing: EntryTiming?, moon: Double? = nil) -> [MosaicPanel] {
         guard let spec = e.mosaic, let t = target(e.targetID) else { return [] }
         let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
-        let panels = Mosaic.panels(spec, rig: rigNamed(plan.rigID), center: center)
+        let rig = rigNamed(plan.rigID)
+        let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
         let filter: ImagingFilter? = e.goals.isEmpty ? nil : e.filterTonight(moonIllumination: moon ?? tonightMoonIllumination)
         return Mosaic.panelsTonight(panels, center: center, hours: e.panelHours(filter: filter),
                                     blockHours: timing?.hours ?? 0, minimumHours: settings.minimumPanelHours)
@@ -165,7 +166,8 @@ extension AppModel {
     func panelNumbersText(_ e: PlanEntry, plan: Plan, timing: EntryTiming?, moon: Double? = nil) -> String? {
         guard let spec = e.mosaic, let t = target(e.targetID) else { return nil }
         let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
-        let numbers = Mosaic.shootingNumbers(Mosaic.panels(spec, rig: rigNamed(plan.rigID), center: center), center: center)
+        let rig = rigNamed(plan.rigID)
+        let numbers = Mosaic.shootingNumbers(Mosaic.panels(spec.shot(by: rig), rig: rig, center: center), center: center)
         let chosen = panelsTonight(e, plan: plan, timing: timing, moon: moon).compactMap { numbers[$0.index] }
         switch chosen.count {
         case 0: return nil
@@ -178,7 +180,7 @@ extension AppModel {
     func asiairText(_ plan: Plan) -> String {
         let rig = rigNamed(plan.rigID)
         return ASIAIRPlan.text(plan.entries.flatMap { e in
-            target(e.targetID).map { ASIAIRPlan.rows(name: e.targetName, target: $0, mosaic: e.mosaic, rig: rig) } ?? []
+            target(e.targetID).map { ASIAIRPlan.rows(name: e.targetName, target: $0, mosaic: e.mosaic?.shot(by: rig), rig: rig) } ?? []
         })
     }
 

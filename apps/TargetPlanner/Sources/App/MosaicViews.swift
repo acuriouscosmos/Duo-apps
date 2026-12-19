@@ -83,11 +83,13 @@ struct MosaicEditorSheet: View {
                     }
                     if rig.canRotate {
                         VStack(alignment: .leading) {
-                            Text("Camera angle \(Int(spec.angle.rounded()))° (long side, from north through east)")
-                            Slider(value: $spec.angle, in: 0...179, step: 1)
+                            let rotation = Binding(get: { Rig.rotation(forLongSide: spec.angle) },
+                                                   set: { spec.angle = Rig.longSide(forRotation: $0) })
+                            Text("Camera rotation \(Int(rotation.wrappedValue.rounded()))° (as the ASIAIR shows it)")
+                            Slider(value: rotation, in: 0...179, step: 1)
                         }
                     } else {
-                        Text("Camera angle \(Int(rig.cameraAngle.rounded()))°, fixed on \(rig.name). Turn on Camera can rotate in Settings, Rigs, to turn the grid.")
+                        Text("Camera rotation \(Int(rig.rotationDeg.rounded()))° (as the ASIAIR shows it), fixed on \(rig.name). Turn on Camera can rotate in Settings, Rigs, to turn the grid.")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
@@ -209,7 +211,8 @@ struct MosaicPanelsList: View {
             let logFilter: ImagingFilter? = goalFilters.isEmpty ? nil
                 : (chosenFilter.flatMap { goalFilters.contains($0) ? $0 : nil } ?? model.filterTonight(entry))
             let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
-            let panels = Mosaic.panels(spec, rig: model.rigNamed(plan.rigID), center: center)
+            let rig = model.rigNamed(plan.rigID)
+            let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
             let order = Mosaic.shootingOrder(panels, center: center)
             // Audit F13: the block goes to the one or two panels with the fewest hours, not to every panel.
             let tonight = model.panelsTonight(entry, plan: plan, timing: timing)

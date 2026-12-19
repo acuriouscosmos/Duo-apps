@@ -74,7 +74,8 @@ struct HourLogSheet: View {
     private func panelNumbers(_ entry: PlanEntry, plan: Plan) -> [Int: Int] {
         guard let spec = entry.mosaic, let t = model.target(entry.targetID) else { return [:] }
         let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
-        return Mosaic.shootingNumbers(Mosaic.panels(spec, rig: model.rigNamed(plan.rigID), center: center), center: center)
+        let rig = model.rigNamed(plan.rigID)
+        return Mosaic.shootingNumbers(Mosaic.panels(spec.shot(by: rig), rig: rig, center: center), center: center)
     }
 
     /// Each panel's total over every night, and its hours per filter, in shooting order.
@@ -255,7 +256,8 @@ struct HourLogEditor: View {
     private func panelNumbers(_ entry: PlanEntry, spec: MosaicSpec, plan: Plan) -> [Int: Int] {
         guard let t = model.target(entry.targetID) else { return [:] }
         let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
-        return Mosaic.shootingNumbers(Mosaic.panels(spec, rig: model.rigNamed(plan.rigID), center: center), center: center)
+        let rig = model.rigNamed(plan.rigID)
+        return Mosaic.shootingNumbers(Mosaic.panels(spec.shot(by: rig), rig: rig, center: center), center: center)
     }
 
     private func load() {

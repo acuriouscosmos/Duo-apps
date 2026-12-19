@@ -20,6 +20,15 @@ public struct MosaicSpec: Codable, Sendable, Equatable, Hashable {
     }
 
     public var panels: Int { rows * columns }
+
+    /// The grid as a rig shoots it: a fixed camera can only lay panels at its own angle, so a saved grid at
+    /// another angle (an older default, or a different rig) is turned to the camera.
+    public func shot(by rig: Rig) -> MosaicSpec {
+        guard !rig.canRotate else { return self }
+        var s = self
+        s.angle = rig.cameraAngle
+        return s
+    }
     public var label: String { "\(columns) × \(rows)" }
 
     /// Covered size along the panels' long and short sides, degrees.

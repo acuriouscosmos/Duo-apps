@@ -434,7 +434,7 @@ suite cut), a TilePack copy with a SHA256 stand-in, and a SQLite3 system-library
 file tests fail only on the scratch path).
 
 ## 2026-12-19 — Audit packages 7 and 8 (PR 18; audit https://claude.ai/artifact/JqrFDZ4yfcVnSdR1D2vKHT)
-**Package 7, planner and mosaics.** F14: `Rig` gains `cameraAngleDeg` (default 90) and `canRotate` (default off), both
+**Package 7, planner and mosaics.** F14: `Rig` gains `rotationDeg` (ASIAIR rotation, default 90; see below) and `canRotate` (default off), both
 decoded with `decodeIfPresent` (explicit decoder; old fields stay required). `Rig.cameraAngle` is the angle in 0..<180;
 `Rig.copy(named:existing:)` adds a second configuration (id = unique name, never changes); built-in rigs can't be
 deleted. App: `RigEditor` (Settings → Rigs → a rig). `Mosaic.suggest(canRotate: nil)` follows the rig's switch; the
@@ -478,3 +478,12 @@ forecast files; SHA256 stand-in): 254 tests, only the 17 catalog/star-file path 
 **CI**: run 175 (PR 18): 277 PlannerCore tests pass, simulator build clean; scenes checked (LBN 522 2 × 3 frames turn
 up to 9°; LBN 617 at Dec 86 warns, 81° turn; rig editor; sample verdict card with disagree, fog and gusts lines).
 Run 177 (manual, with the ASIAIR copy): 279 tests pass; TestFlight build 177.1 uploaded 2026-12-19.
+**Camera angle = ASIAIR rotation** (Jake, 2026-12-19, after build 177.1): his ASIAIR SkyAtlas solve of NGC 1499
+on the FRA400 shows "Rotation 90.3°" with the 4.80° long side north to south, so the app's old 90 (long side east to
+west) was a quarter turn off. `Rig.rotationDeg` (stored, default 90, key `rotationDeg`; the 177.1 key `cameraAngleDeg`
+is ignored) is the ASIAIR number; `Rig.cameraAngle` (long side's position angle) = rotation + 90 mod 180
+(`Rig.longSide(forRotation:)`, inverse `Rig.rotation(forLongSide:)`). Only 0 and 90 are confirmed: the direction of
+turn (rotation increasing with position angle) is assumed until Jake compares an in-between angle. Rig editor, rig
+list, mosaic editor and framing preview show the rotation; the framing preview is now north up, east left (like the
+SkyAtlas and the mosaic preview) with the frame turned, not the sky. `MosaicSpec.shot(by:)` turns saved grids to a
+fixed camera everywhere panels are listed or exported. ASIAIR export keeps Angle blank (Jake's Share rows have none).
