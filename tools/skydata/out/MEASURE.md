@@ -1,11 +1,11 @@
 # Emission measurements (Phase 1)
 
-1742 targets in the CSV; this run measured 206 from 738 tiles in 15.0 min.
+1740 targets in the CSV; this run measured 74 from 333 tiles in 2.3 min.
 
 | Source | Targets |
 |---|---|
 | finkbeiner | 465 |
-| nsns | 1277 |
+| nsns | 1275 |
 
 ## Sharpless brightness class against measured Hα (mean, R)
 
@@ -23,7 +23,7 @@ Audit D3: the excess ratio takes each line's ring background off first, so the s
 |---|---|---|---|---|---|
 | IC443 | 1.0 | 0.87 | 1.07 | 69 | 2510 |
 | NGC2237 | 0.15 | 0.13 | 0.12 | 527 | 3841 |
-| NGC6888 | 0.15 | 0.04 | -0.00 | 424 | 214 |
+| NGC6888 | 0.15 | 0.04 | -0.00 | 425 | 214 |
 | NGC6960 | 0.6 | 0.35 | 0.60 | 21 | 1781 |
 | NGC6992 | 0.6 | 0.70 | 0.79 | 167 | 2886 |
 | NGC7635 | 0.08 | 0.19 | 0.15 | 146 | 1260 |
@@ -31,4 +31,4 @@ Audit D3: the excess ratio takes each line's ring background off first, so the s
 
 ## NSNS against Finkbeiner for large targets (major axis ≥ 30′)
 
-Median ratio 1.02 over 479 targets.
+Median ratio 1.02 over 480 targets.

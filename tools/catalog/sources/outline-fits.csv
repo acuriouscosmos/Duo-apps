@@ -45,7 +45,7 @@ G22.7-0.2,,,,poor,no region above background,,,,26
 G23.3-0.3,,,,poor,no region above background,,,,27
 G24.7+0.6,,,,poor,no region above background,,,,30
 G24.7-0.6,,,,poor,no region above background,,,,15
-G25.1-2.3,83.4,42.3,35,good,,280.8577,-7.7388,255,80
+G25.1-2.3,,,,poor,no region above background,,,,80
 G27.8+0.6,,,,poor,no region above background,,,,50
 G28.3+0.2,,,,poor,no region above background,,,,10
 G28.6-0.1,,,,poor,no region above background,,,,13
@@ -113,19 +113,19 @@ IC341,,,,poor,no region above background,,,,134.9
 IC353,,,,poor,no region above background,,,,182
 IC354,,,,poor,no region above background,,,,128.8
 IC360,,,,poor,no region above background,,,,180
-IC405,76.7,42.5,52,good,,78.9134,34.3150,669,50
+IC405,77.1,42.9,51,good,,78.9100,34.3120,684,50
 IC410,43.7,39,,good,,80.6618,33.4201,423,55
 IC417,11,8.31,150,good,,82.0650,34.4216,406,13
 IC426,5.46,2.77,101,good,,84.1391,-0.3283,96,10
 IC430,,,,poor,no region above background,,,,10.96
-IC434,116,58.2,8,good,,85.1314,-2.4420,543,90
+IC434,116,55.8,7,good,,85.1364,-2.4336,523,90
 IC443,135,53.4,47,poor,region runs off the window (part of a larger complex),94.7905,22.9376,1685,50
 IC447,,,,poor,no region above background,,,,25
 IC5068,20.3,14.3,119,good,,312.6697,42.5924,138,40
 IC5070,26.8,14.4,8,good,,312.7707,44.3950,79,60
 IC5146,9.38,7.79,,good,,328.3745,47.2634,572,10
-IC63,10.1,7.61,132,good,,14.8719,60.8988,406,10
-LBN10,42.7,28.9,35,good,,238.5376,-4.7119,251,60
+IC63,10.1,7.62,133,good,,14.8714,60.8988,399,10
+LBN10,42.1,28.9,36,good,,238.5381,-4.7120,249,60
 LBN100,,,,poor,no region above background,,,,40
 LBN1001,,,,poor,no region above background,,,,80
 LBN1002,,,,poor,no region above background,,,,50
@@ -140,22 +140,22 @@ LBN1012,17.3,10.7,147,good,,104.8947,-4.7811,963,12
 LBN1016,,,,poor,no region above background,,,,68
 LBN1018,,,,poor,no region above background,,,,43
 LBN1020,9.99,7.95,,poor,centre more than half the catalog size away,103.8618,-8.0083,512,11
-LBN1024,112,25.9,58,good,,107.1675,-8.2101,189,90
+LBN1024,116,26.9,59,good,,107.1680,-8.2148,209,90
 LBN1026,19.1,13.9,0,poor,only 10 pixels,109.1238,-9.4120,10,140
 LBN1028,,,,poor,no region above background,,,,70
 LBN1029,,,,poor,no region above background,,,,40
 LBN1031,82.8,53.3,174,poor,region runs off the window (part of a larger complex),110.4787,-8.8309,1599,40
-LBN1034,191,111,43,good,,106.6904,-10.8308,925,120
-LBN1036,67.7,33.3,167,good,,108.9368,-10.7278,453,60
+LBN1034,191,112,44,good,,106.6931,-10.8320,937,120
+LBN1036,67.8,33.4,167,good,,108.9361,-10.7275,455,60
 LBN1037,177,95.2,39,poor,centre more than half the catalog size away,106.6500,-10.8288,464,150
-LBN104,28.6,20.8,7,good,,285.9441,2.2834,373,35
+LBN104,28.3,20.5,7,good,,285.9442,2.2835,365,35
 LBN1040,21.3,13,57,good,,109.6523,-13.2172,473,20
 LBN11,13.6,6.29,50,good,,237.7266,-4.0600,183,15
-LBN1122,41.1,24.7,86,good,,235.0867,-7.2209,208,60
+LBN1122,41.6,25.1,88,good,,235.0889,-7.2210,211,60
 LBN114,,,,poor,no region above background,,,,85
 LBN115,,,,poor,no region above background,,,,35
 LBN119,,,,poor,no region above background,,,,140
-LBN12,22.6,11.9,54,good,,247.6198,-11.7422,48,65
+LBN12,23.2,12.9,58,good,,247.6150,-11.7435,54,65
 LBN120,12.8,7.9,163,good,,308.4529,-1.4178,61,35
 LBN122,,,,poor,no region above background,,,,42
 LBN123,,,,poor,no region above background,,,,20
@@ -163,52 +163,52 @@ LBN126,,,,poor,no region above background,,,,20
 LBN128,6,5.68,,good,,292.6024,18.2569,266,10
 LBN13,,,,poor,no region above background,,,,35
 LBN131,,,,poor,no region above background,,,,15
-LBN136,15.5,10.7,124,good,,296.5742,24.6628,392,17
+LBN136,15.6,10.6,125,good,,296.5738,24.6632,397,17
 LBN140,,,,poor,no region above background,,,,180
 LBN142,,,,poor,no region above background,,,,200
 LBN15,,,,poor,no region above background,,,,20
 LBN154,13.7,8.65,89,good,,299.7523,31.3393,729,10
 LBN156,22.2,7.66,169,good,,299.2445,33.2260,232,22
-LBN158,13.8,6.41,131,good,,300.0558,33.2536,253,16
-LBN159,41.5,16.9,46,good,,300.2654,33.4083,75,80
+LBN158,14.1,6.61,130,good,,300.0556,33.2540,266,16
+LBN159,40.7,18.7,93,good,,300.8079,33.1361,90,80
 LBN16,,,,poor,no region above background,,,,150
 LBN162,313,169,14,poor,region runs off the window (part of a larger complex),301.8054,36.0826,984,180
 LBN163,,,,poor,no region above background,,,,20
-LBN164,17,7.97,92,good,,301.0792,34.1052,93,33
+LBN164,17.9,8.42,91,good,,301.0718,34.1041,104,33
 LBN165,,,,poor,no region above background,,,,195
-LBN166,25.4,12,98,good,,301.6387,34.1721,138,40
+LBN166,25.6,12.2,99,good,,301.6403,34.1707,141,40
 LBN167,,,,poor,no region above background,,,,70
-LBN169,59.3,18.5,87,good,,308.4725,30.6600,122,70
+LBN169,59.2,19.6,86,good,,308.4809,30.6630,134,70
 LBN170,,,,poor,no region above background,,,,60
 LBN171,,,,poor,no region above background,,,,20
 LBN172,,,,poor,no region above background,,,,43
 LBN173,49.2,23.6,135,poor,centre more than half the catalog size away,296.1021,37.3597,562,30
 LBN174,,,,poor,no region above background,,,,80
-LBN175,40,10.1,86,good,,303.6010,33.8463,97,53
-LBN176,23.2,6.39,151,good,,295.9778,37.4627,117,30
-LBN177,11.4,2.96,124,good,,301.2690,35.1668,63,20
+LBN175,43,11.2,88,good,,303.5935,33.8516,112,53
+LBN176,23.1,6.26,151,good,,295.9773,37.4627,114,30
+LBN177,11.9,3.02,124,good,,301.2713,35.1660,68,20
 LBN178,,,,poor,no region above background,,,,100
 LBN179,8.23,4.71,89,poor,size 8' vs catalog 25',301.9325,35.3556,46,25
 LBN18,,,,poor,no region above background,,,,28
 LBN180,,,,poor,no region above background,,,,80
-LBN182,49.4,15.2,137,good,,302.4279,36.0380,53,90
-LBN183,18.2,7.17,156,good,,300.6983,36.9934,392,15
-LBN184,17.4,3.87,50,good,,298.0292,38.2127,103,20
+LBN182,30.8,13,130,good,,302.3522,36.1110,34,90
+LBN183,18.3,7.22,156,good,,300.6983,36.9930,396,15
+LBN184,,,,poor,no region above background,,,,20
 LBN185,19,10.9,94,poor,only 25 pixels,306.0448,34.4200,25,80
-LBN186,10.4,3.94,95,good,,297.8018,38.7688,73,20
+LBN186,10.3,3.7,95,good,,297.8038,38.7704,67,20
 LBN187,,,,poor,no region above background,,,,80
 LBN189,11.5,3.82,115,poor,only 9 pixels,301.8598,37.2008,9,60
 LBN190,,,,poor,no region above background,,,,60
-LBN192,5.28,1.36,19,good,,301.4540,38.1301,47,10
+LBN192,5.22,1.27,18,good,,301.4534,38.1288,43,10
 LBN193,,,,poor,no region above background,,,,90
 LBN196,,,,poor,no region above background,,,,20
 LBN198,,,,poor,no region above background,,,,130
 LBN199,,,,poor,no region above background,,,,35
-LBN20,45.8,18.8,70,good,,246.7807,-9.6380,233,50
+LBN20,45.6,18.5,70,good,,246.7833,-9.6374,227,50
 LBN200,,,,poor,no region above background,,,,70
-LBN201,27.3,11.8,69,good,,297.7194,40.6941,56,60
+LBN201,26.9,12.4,69,good,,297.7173,40.6930,58,60
 LBN202,,,,poor,no region above background,,,,45
-LBN204,12,4.48,38,good,,295.5873,41.7223,98,20
+LBN204,12.2,4.71,37,good,,295.5869,41.7214,103,20
 LBN205,760,266,15,poor,region runs off the window (part of a larger complex),303.8498,40.2631,1289,300
 LBN206,,,,poor,no region above background,,,,50
 LBN207,,,,poor,no region above background,,,,40
@@ -221,8 +221,8 @@ LBN212,,,,poor,no region above background,,,,40
 LBN213,5.32,1.86,10,poor,only 19 pixels,300.9307,40.0717,19,20
 LBN215,,,,poor,no region above background,,,,40
 LBN216,,,,poor,no region above background,,,,45
-LBN217,6.21,2.55,160,good,,301.1494,40.3291,49,15
-LBN219,19.4,12.4,47,good,,307.5127,37.1539,161,30
+LBN217,6.13,2.52,159,good,,301.1499,40.3299,46,15
+LBN219,19.3,12.5,47,good,,307.5133,37.1534,163,30
 LBN22,42.1,15.1,73,poor,centre more than half the catalog size away,246.7900,-9.6370,244,40
 LBN221,,,,poor,no region above background,,,,52
 LBN222,,,,poor,no region above background,,,,180
@@ -232,35 +232,35 @@ LBN225,,,,poor,no region above background,,,,210
 LBN226,,,,poor,no region above background,,,,110
 LBN227,,,,poor,no region above background,,,,160
 LBN228,6.31,4.44,175,poor,only 17 pixels,298.3745,42.4981,17,35
-LBN229,20.4,5.63,39,good,,309.3531,37.1321,54,40
+LBN229,8.01,4.84,7,poor,only 18 pixels,309.4592,37.4176,18,40
 LBN23,,,,poor,no region above background,,,,30
 LBN230,15.4,12.2,,good,,312.3943,35.1967,84,40
 LBN232,,,,poor,no region above background,,,,120
-LBN234,54.9,34.9,67,good,,304.7338,39.2828,111,110
+LBN234,56.8,36.9,66,good,,304.7353,39.2812,125,110
 LBN235,,,,poor,no region above background,,,,180
 LBN236,15.6,11.1,110,poor,only 16 pixels,303.5323,40.7445,16,90
-LBN237,26.8,8.54,73,good,,299.7708,42.7135,52,53
+LBN237,27.7,8.69,73,good,,299.7689,42.7140,57,53
 LBN238,9.81,3.05,156,good,,301.1660,42.3202,170,10
-LBN239,33.9,13.5,65,good,,303.3760,41.2231,88,60
+LBN239,34.1,14.6,66,good,,303.3698,41.2197,96,60
 LBN240,,,,poor,no region above background,,,,120
 LBN242,,,,poor,no region above background,,,,20
 LBN243,,,,poor,no region above background,,,,30
 LBN244,880,323,14,poor,centre more than half the catalog size away,303.7870,40.3306,1083,420
-LBN245,37.7,22.9,65,good,,307.0641,39.9673,308,45
-LBN246,36.4,13.9,74,good,,312.7397,36.3347,161,45
+LBN245,37.4,22.9,66,good,,307.0642,39.9674,306,45
+LBN246,35.5,13.1,73,good,,312.7383,36.3360,150,45
 LBN247,,,,poor,no region above background,,,,101
 LBN248,,,,poor,no region above background,,,,30
-LBN249,47.4,30.6,37,good,,306.5147,40.4359,394,50
-LBN250,46.3,16.2,96,good,,313.8903,36.2018,219,50
-LBN251,43.5,25.6,49,good,,304.2423,41.8328,361,45
+LBN249,47.8,30.8,36,good,,306.5135,40.4373,400,50
+LBN250,49.2,17.1,96,good,,313.8871,36.2045,252,50
+LBN251,44.5,25.7,50,good,,304.2433,41.8326,371,45
 LBN252,,,,poor,no region above background,,,,18
 LBN253,,,,poor,no region above background,,,,20
-LBN254,143,41.4,54,good,,319.9582,32.2055,376,100
+LBN254,144,41.8,54,good,,319.9595,32.2052,381,100
 LBN255,,,,poor,no region above background,,,,70
-LBN256,12.7,3.95,53,good,,315.0547,35.9116,206,12
-LBN257,45.2,30.4,57,good,,307.0477,39.9555,73,120
+LBN256,12.8,3.99,52,good,,315.0545,35.9111,209,12
+LBN257,66.7,54.7,,good,,306.3908,40.4866,182,120
 LBN258,,,,poor,no region above background,,,,30
-LBN259,41.5,24.4,46,good,,304.2357,41.8314,197,60
+LBN259,42.8,25.4,47,good,,304.2355,41.8322,210,60
 LBN260,,,,poor,no region above background,,,,80
 LBN261,,,,poor,no region above background,,,,25
 LBN263,52.3,39.5,179,good,,310.8730,39.3095,91,130
@@ -272,57 +272,57 @@ LBN269,43.3,21.7,53,poor,size 43' vs catalog 130',315.3557,36.2279,40,130
 LBN270,,,,poor,no region above background,,,,180
 LBN271,30.6,24.9,,good,,309.0466,40.7946,360,40
 LBN272,,,,poor,no region above background,,,,90
-LBN273,12.4,6.39,119,good,,306.4526,42.1883,126,22
-LBN275,8.85,5.9,70,good,,309.2067,40.7542,202,10
+LBN273,12.5,6.32,120,good,,306.4522,42.1881,125,22
+LBN275,9,6.03,70,good,,309.2074,40.7534,212,10
 LBN277,,,,poor,no region above background,,,,30
 LBN278,,,,poor,no region above background,,,,30
 LBN279,,,,poor,no region above background,,,,70
-LBN282,121,57.2,82,good,,325.2848,29.8722,406,80
-LBN283,18.7,8.59,172,good,,313.8482,38.2807,89,35
-LBN284,41.2,11.7,11,good,,315.3900,37.3446,362,25
+LBN282,121,57.6,82,good,,325.2874,29.8716,413,80
+LBN283,18.7,8.49,171,good,,313.8488,38.2815,88,35
+LBN284,41,11.7,11,good,,315.3902,37.3450,361,25
 LBN285,,,,poor,no region above background,,,,50
-LBN286,15.5,9.35,144,good,,308.1536,41.7000,696,12
+LBN286,15.5,9.21,145,good,,308.1533,41.7001,686,12
 LBN287,41.7,13.2,35,good,,324.4885,29.9532,81,70
 LBN288,,,,poor,no region above background,,,,45
-LBN289,49.7,12.2,65,good,,313.0875,38.9053,123,60
+LBN289,50.3,12.4,65,good,,313.0857,38.9061,127,60
 LBN291,10.3,5.9,58,good,,314.3837,38.1203,386,10
 LBN292,16.6,10.3,58,poor,only 16 pixels,306.0668,43.2675,16,90
 LBN293,,,,poor,no region above background,,,,50
 LBN294,,,,poor,no region above background,,,,70
 LBN295,29.8,13.5,55,poor,region runs off the window (part of a larger complex),313.2430,38.9640,1106,15
 LBN296,27.3,18.3,9,poor,region runs off the window (part of a larger complex),315.8797,37.9398,768,20
-LBN297,36.9,18.3,86,good,,300.5325,45.7558,205,50
+LBN297,,,,poor,no region above background,,,,50
 LBN299,38.2,17.4,10,good,,315.8996,37.9723,154,50
 LBN30,334,260,,poor,region runs off the window (part of a larger complex),247.3911,-9.1852,3212,140
 LBN300,,,,poor,no region above background,,,,60
-LBN301,10,5.73,38,good,,304.4511,44.5600,106,20
-LBN302,27.2,13.6,168,good,,311.2615,40.9085,175,40
+LBN301,10.2,5.73,38,good,,304.4502,44.5594,108,20
+LBN302,27.4,13.4,167,good,,311.2626,40.9091,173,40
 LBN303,,,,poor,no region above background,,,,40
 LBN304,53.6,27.2,169,good,,314.7835,38.9341,55,130
 LBN305,,,,poor,no region above background,,,,20
-LBN306,42.3,17.1,45,good,,325.9033,29.9639,259,40
+LBN306,42.7,17.2,45,good,,325.9026,29.9625,265,40
 LBN307,77.9,28,30,poor,only 29 pixels,317.7878,37.9145,29,230
 LBN308,,,,poor,no region above background,,,,120
 LBN309,,,,poor,no region above background,,,,42
 LBN310,603,275,14,poor,region runs off the window (part of a larger complex),304.1738,40.8027,745,360
 LBN311,,,,poor,no region above background,,,,40
-LBN312,26.8,16.4,82,good,,309.7866,42.2429,183,40
+LBN312,27,16.7,83,good,,309.7856,42.2431,187,40
 LBN313,,,,poor,no region above background,,,,55
 LBN314,,,,poor,no region above background,,,,30
 LBN315,,,,poor,no region above background,,,,90
-LBN316,97.2,33.8,27,good,,317.7935,37.9629,87,160
+LBN316,96.2,33.9,27,good,,317.7972,37.9674,86,160
 LBN317,16,10.5,156,good,,307.8976,44.1879,240,23
 LBN318,86.6,42.3,33,poor,region runs off the window (part of a larger complex),314.8853,39.1503,891,50
 LBN319,10.3,4.15,34,poor,only 23 pixels,313.2879,41.1113,23,35
 LBN32,,,,poor,no region above background,,,,65
 LBN320,182,150,,poor,region runs off the window (part of a larger complex),313.5681,43.5678,2153,90
-LBN321,141,45.9,21,good,,317.7683,38.0429,506,85
-LBN323,22.8,10.7,152,good,,310.6156,43.0915,339,20
+LBN321,141,45.9,21,good,,317.7683,38.0430,506,85
+LBN323,22.9,10.5,153,good,,310.6158,43.0908,332,20
 LBN324,,,,poor,no region above background,,,,100
-LBN325,19.4,11,80,good,,304.7276,46.2454,241,25
+LBN325,19.3,11,79,good,,304.7278,46.2455,239,25
 LBN326,178,45.4,35,poor,region runs off the window (part of a larger complex),303.9535,45.6196,496,80
 LBN327,82,28.9,127,poor,centre more than half the catalog size away,312.3184,42.6620,238,80
-LBN329,28.5,9.68,123,good,,311.9284,42.9060,59,60
+LBN329,,,,poor,no region above background,,,,60
 LBN330,,,,poor,no region above background,,,,40
 LBN331,,,,poor,no region above background,,,,120
 LBN332,,,,poor,no region above background,,,,40
@@ -347,7 +347,7 @@ LBN355,150,51.7,35,poor,region runs off the window (part of a larger complex),32
 LBN356,79.2,74.5,,poor,region runs off the window (part of a larger complex),314.8110,44.0269,1280,50
 LBN359,,,,poor,no region above background,,,,60
 LBN36,,,,poor,no region above background,,,,50
-LBN360,32.2,13.7,178,good,,319.0466,40.4990,275,33
+LBN360,32.1,13.5,178,good,,319.0463,40.4987,272,33
 LBN361,,,,poor,no region above background,,,,80
 LBN362,50,37.7,177,good,,308.6035,46.9263,389,60
 LBN363,187,163,,poor,centre more than half the catalog size away,314.3526,44.3994,1052,140
@@ -364,20 +364,20 @@ LBN376,,,,poor,no region above background,,,,150
 LBN377,,,,poor,no region above background,,,,105
 LBN378,148,96.8,166,poor,region runs off the window (part of a larger complex),314.7207,44.5220,1236,90
 LBN381,,,,poor,no region above background,,,,100
-LBN382,187,76.1,19,good,,308.7307,47.5854,133,240
+LBN382,189,80,22,good,,308.7761,47.6257,150,240
 LBN383,,,,poor,no region above background,,,,20
 LBN384,171,102,167,poor,centre more than half the catalog size away,314.7096,44.5150,856,120
 LBN385,144,115,,poor,region runs off the window (part of a larger complex),314.6694,44.5800,2430,70
-LBN386,19.3,5.33,107,good,,307.7488,49.6213,31,50
+LBN386,20.7,6.3,103,good,,307.7547,49.6219,40,50
 LBN388,,,,poor,no region above background,,,,240
-LBN389,9.52,2.32,152,good,,318.7170,43.6048,71,15
+LBN389,,,,poor,no region above background,,,,15
 LBN39,,,,poor,no region above background,,,,70
 LBN390,,,,poor,no region above background,,,,20
 LBN392,,,,poor,no region above background,,,,50
-LBN393,10.6,7.76,163,good,,318.8545,43.9289,98,25
+LBN393,,,,poor,no region above background,,,,25
 LBN400,123,108,,good,,319.9953,43.8313,970,90
 LBN401,137,124,,good,,319.9299,43.8535,1266,100
-LBN402,93.5,27.6,16,good,,320.3367,43.8495,429,60
+LBN402,88.7,27.4,15,good,,320.3449,43.8600,417,60
 LBN404,131,123,,poor,centre more than half the catalog size away,319.9448,43.8563,1415,90
 LBN405,,,,poor,no region above background,,,,270
 LBN407,,,,poor,no region above background,,,,120
@@ -386,17 +386,17 @@ LBN416,,,,poor,no region above background,,,,80
 LBN417,35.6,28.8,,good,,321.5286,48.6252,655,30
 LBN421,,,,poor,no region above background,,,,30
 LBN423,14.5,9.88,176,good,,324.5776,50.3483,674,12
-LBN426,96.7,69,47,good,,324.8986,50.3199,615,90
+LBN426,93.2,67.4,50,good,,324.9044,50.3288,579,90
 LBN429,264,131,21,poor,centre more than half the catalog size away,338.7662,39.4546,1767,100
 LBN433,270,153,16,poor,region runs off the window (part of a larger complex),338.7919,39.3713,1925,120
 LBN435,,,,poor,no region above background,,,,20
 LBN44,,,,poor,no region above background,,,,70
 LBN440,,,,poor,no region above background,,,,10
 LBN444,,,,poor,no region above background,,,,10
-LBN445,56.1,28.3,79,good,,318.1096,59.3245,279,60
+LBN445,56.2,28.2,79,good,,318.1101,59.3242,278,60
 LBN447,,,,poor,no region above background,,,,10
 LBN450,329,239,23,poor,centre more than half the catalog size away,339.1603,39.3330,694,290
-LBN453,115,43.3,40,good,,318.6481,59.6693,223,100
+LBN453,115,41.8,41,good,,318.6473,59.6626,219,100
 LBN456,,,,poor,no region above background,,,,10
 LBN457,148,142,,good,,325.0020,57.6445,1978,90
 LBN459,,,,poor,no region above background,,,,160
@@ -404,13 +404,13 @@ LBN468,,,,poor,no region above background,,,,60
 LBN474,,,,poor,no region above background,,,,45
 LBN475,,,,poor,no region above background,,,,150
 LBN479,101,33.5,45,poor,region runs off the window (part of a larger complex),333.6005,58.4836,955,45
-LBN482,10.8,3.32,151,good,,331.1106,59.7174,66,20
+LBN482,10.8,3.32,151,good,,331.1106,59.7173,66,20
 LBN483,,,,poor,no region above background,,,,20
 LBN485,8.23,6.35,,good,,333.2785,58.9937,361,10
 LBN486,13.8,7.3,65,good,,334.1118,58.8368,182,20
 LBN488,,,,poor,no region above background,,,,23
 LBN490,202,56.9,47,good,,334.8980,59.1024,190,190
-LBN491,21.4,9.03,39,good,,334.4470,59.2399,653,13
+LBN491,21.4,8.97,38,good,,334.4468,59.2401,649,13
 LBN492,18.6,15.2,,good,,335.4854,58.7201,408,22
 LBN494,,,,poor,no region above background,,,,100
 LBN495,,,,poor,no region above background,,,,12
@@ -419,16 +419,16 @@ LBN502,,,,poor,no region above background,,,,10
 LBN505,28.8,21.1,133,good,,334.5676,63.2302,353,35
 LBN506,43.2,28.9,38,good,,341.7462,58.0449,140,83
 LBN512,6.59,6.13,,good,,341.1847,59.8796,314,10
-LBN513,26,12.2,64,good,,342.8939,58.9213,87,50
+LBN513,24.9,11.9,64,good,,342.9030,58.9223,83,50
 LBN515,,,,poor,no region above background,,,,35
-LBN522,188,89.5,34,good,,343.7258,62.2033,44,540
+LBN522,189,87.8,34,good,,343.7535,62.2045,43,540
 LBN526,,,,poor,no region above background,,,,50
 LBN527,15.8,10.9,19,good,,344.2418,62.6143,425,14
 LBN528,,,,poor,no region above background,,,,120
 LBN533,47.3,30.1,41,poor,region runs off the window (part of a larger complex),348.8593,59.9735,1220,27
 LBN535,,,,poor,no region above background,,,,155
 LBN544,6.45,3.5,174,poor,size 6' vs catalog 20',349.5404,60.4887,43,20
-LBN551,108,26.6,90,good,,347.1842,64.6105,192,100
+LBN551,108,27.5,91,good,,347.1929,64.6124,202,100
 LBN556,,,,poor,no region above background,,,,60
 LBN558,,,,poor,no region above background,,,,135
 LBN566,10.5,10.3,,good,,355.5586,60.9434,834,10
@@ -447,7 +447,7 @@ LBN581,35.9,22.3,77,poor,region runs off the window (part of a larger complex),1
 LBN584,45.8,37.6,,good,,1.0658,67.1320,953,35
 LBN586,44.5,37.2,,poor,centre more than half the catalog size away,1.0745,67.1343,905,35
 LBN587,153,128,,poor,centre more than half the catalog size away,0.5074,67.7939,1174,95
-LBN589,16.9,9.44,78,good,,0.8156,68.4714,199,20
+LBN589,,,,poor,no region above background,,,,20
 LBN592,26,22.9,,good,,5.5044,61.7628,1014,20
 LBN593,28.7,25.9,,good,,5.5283,61.7645,915,25
 LBN599,,,,poor,no region above background,,,,60
@@ -464,14 +464,14 @@ LBN629,,,,poor,no region above background,,,,75
 LBN63,,,,poor,no region above background,,,,80
 LBN631,,,,poor,no region above background,,,,80
 LBN632,,,,poor,no region above background,,,,105
-LBN633,10.5,6.6,44,good,,22.6553,58.4094,455,10
+LBN633,9.64,5.74,44,good,,22.6593,58.4078,361,10
 LBN634,2.52,2.52,,poor,only 9 pixels,36.3703,75.5027,9,23
 LBN64,21.3,11.2,118,good,,275.6126,-14.5942,772,15
 LBN640,31.9,25.8,,good,,27.3570,53.9342,495,35
-LBN641,52.6,23,1,good,,33.2285,62.7037,554,35
+LBN641,52.6,23,1,good,,33.2285,62.7040,555,35
 LBN642,4.48,3.02,128,poor,only 16 pixels,35.1610,61.9397,16,25
-LBN646,7.88,3.2,141,good,,36.7686,62.2410,108,13
-LBN647,23.2,16.1,51,good,,36.6293,62.0596,572,20
+LBN646,7.88,3.29,141,good,,36.7681,62.2412,112,13
+LBN647,23.1,16,50,good,,36.6289,62.0594,568,20
 LBN648,155,127,,good,,38.5647,61.4842,941,120
 LBN650,,,,poor,no region above background,,,,35
 LBN651,,,,poor,no region above background,,,,210
@@ -481,9 +481,9 @@ LBN656,135,102,84,poor,region runs off the window (part of a larger complex),38.
 LBN657,,,,poor,no region above background,,,,15
 LBN658,161,134,,good,,38.5923,61.4905,1474,100
 LBN66,,,,poor,no region above background,,,,10
-LBN670,26.7,7.36,95,good,,42.7189,60.0197,163,25
+LBN670,40.5,31.7,,poor,region runs off the window (part of a larger complex),42.5602,60.2850,916,25
 LBN673,,,,poor,no region above background,,,,25
-LBN676,10.3,5.09,125,good,,48.8511,60.8560,101,20
+LBN676,10.4,5.13,126,good,,48.8503,60.8560,103,20
 LBN679,54.7,16.3,6,good,,46.6575,56.3853,61,105
 LBN68,26,17,54,good,,274.7308,-13.8329,273,35
 LBN685,77.8,59.9,,good,,50.6678,54.8294,409,90
@@ -491,26 +491,26 @@ LBN689,66.5,33.2,34,poor,region runs off the window (part of a larger complex),5
 LBN69,,,,poor,no region above background,,,,30
 LBN696,18.4,15.2,,good,,58.2327,53.4332,117,43
 LBN7,,,,poor,no region above background,,,,50
-LBN70,80.4,59.5,38,good,,274.6104,-11.9799,115,180
+LBN70,82.4,54.4,63,good,,274.7527,-13.8715,105,180
 LBN701,202,164,,good,,59.4916,52.4565,2283,100
 LBN706,22.8,21.5,,good,,60.8913,51.3090,187,45
-LBN71,86.5,62.3,49,good,,274.6266,-11.9825,634,80
+LBN71,86.1,62.4,48,good,,274.6275,-11.9816,631,80
 LBN712,21.6,19.3,,good,,67.7245,52.5880,783,20
 LBN716,,,,poor,no region above background,,,,10
 LBN718,,,,poor,no region above background,,,,210
-LBN72,81,58.9,45,good,,274.6021,-11.9854,949,60
+LBN72,80.2,58.7,45,good,,274.6007,-11.9857,935,60
 LBN720,,,,poor,no region above background,,,,70
 LBN725,,,,poor,no region above background,,,,360
 LBN734,,,,poor,no region above background,,,,10
 LBN738,514,351,61,poor,centre more than half the catalog size away,60.2009,35.8913,1147,300
 LBN750,,,,poor,no region above background,,,,90
 LBN751,,,,poor,no region above background,,,,160
-LBN752,183,77.9,119,good,,60.3042,36.3942,122,300
+LBN752,191,80.5,119,good,,60.3088,36.3911,131,300
 LBN754,122,65.5,94,poor,region runs off the window (part of a larger complex),75.1963,46.1738,858,60
 LBN755,15.2,3.94,61,poor,centre more than half the catalog size away,72.9346,45.6264,236,12
 LBN757,,,,poor,no region above background,,,,45
 LBN759,138,80.6,86,poor,centre more than half the catalog size away,75.2828,46.2740,783,90
-LBN764,21.2,7.29,169,good,,89.7982,49.4915,64,40
+LBN764,21,7.09,169,good,,89.7989,49.4886,62,40
 LBN765,97,54.9,99,poor,region runs off the window (part of a larger complex),90.6092,49.7715,1111,50
 LBN769,45.3,38.8,,poor,region runs off the window (part of a larger complex),81.5944,42.9161,3158,20
 LBN77,19.6,14,0,poor,region runs off the window (part of a larger complex),277.7922,-9.7204,1402,10
@@ -520,16 +520,16 @@ LBN778,,,,poor,no region above background,,,,10
 LBN779,,,,poor,no region above background,,,,150
 LBN781,24.9,19.8,,good,,79.9652,38.9467,426,30
 LBN783,6.07,3.73,112,good,,78.3678,37.4405,162,10
-LBN787,155,45.8,47,good,,81.3357,36.7551,145,180
+LBN787,151,44.4,46,good,,81.3451,36.7485,137,180
 LBN789,,,,poor,no region above background,,,,120
 LBN791,178,123,112,poor,centre more than half the catalog size away,79.6160,33.8322,1549,100
-LBN794,36.9,9.02,23,good,,81.3577,35.5679,67,55
+LBN794,36.7,9.38,23,good,,81.3543,35.5657,69,55
 LBN797,,,,poor,no region above background,,,,60
-LBN799,53,35.5,107,good,,65.3836,22.6977,72,140
+LBN799,,,,poor,no region above background,,,,140
 LBN8,,,,poor,no region above background,,,,45
 LBN800,,,,poor,no region above background,,,,300
 LBN803,13,9.32,30,good,,84.8521,35.9246,646,12
-LBN808,9.82,6.73,147,good,,85.2582,35.8544,511,10
+LBN808,8.91,6.05,137,good,,85.2579,35.8564,416,10
 LBN81,,,,poor,no region above background,,,,40
 LBN816,,,,poor,no region above background,,,,130
 LBN818,15.7,5.14,38,good,,84.8103,30.7702,117,22
@@ -537,7 +537,7 @@ LBN819,,,,poor,no region above background,,,,150
 LBN82,17.7,14.3,,good,,279.1739,-6.7046,803,15
 LBN825,13.3,11.1,,good,,90.9656,30.1901,1127,10
 LBN827,7.14,6.72,,good,,87.9605,27.0228,375,10
-LBN829,25,6.84,176,good,,59.8360,6.5459,232,22
+LBN829,25,6.81,176,good,,59.8357,6.5457,230,22
 LBN834,,,,poor,no region above background,,,,140
 LBN835,,,,poor,no region above background,,,,20
 LBN836,270,45.9,171,poor,region runs off the window (part of a larger complex),60.3809,3.6956,1278,80
@@ -554,51 +554,51 @@ LBN856,,,,poor,no region above background,,,,15
 LBN857,,,,poor,no region above background,,,,70
 LBN858,12.6,10.2,,poor,centre more than half the catalog size away,93.1049,18.0189,966,10
 LBN860,,,,poor,no region above background,,,,40
-LBN861,103,26.7,170,good,,59.8481,-4.0422,201,90
+LBN861,103,26.4,170,good,,59.8491,-4.0425,198,90
 LBN864,34.6,25,54,good,,92.2192,15.7616,743,30
 LBN868,58.2,18.2,56,poor,region runs off the window (part of a larger complex),76.8089,6.2880,556,30
 LBN869,4.89,3.37,120,poor,only 7 pixels,79.6825,7.7413,7,40
 LBN870,,,,poor,no region above background,,,,65
-LBN871,14.3,5.25,97,good,,79.6377,7.1093,62,30
+LBN871,14.6,5.35,97,good,,79.6378,7.1084,65,30
 LBN872,9.21,3.85,101,poor,only 17 pixels,79.3995,7.0204,17,40
 LBN873,,,,poor,no region above background,,,,30
 LBN878,,,,poor,no region above background,,,,30
 LBN880,,,,poor,no region above background,,,,40
-LBN881,41.5,11.9,121,good,,80.7319,4.9713,133,45
+LBN881,19.6,10.6,93,good,,80.6314,5.0375,75,45
 LBN882,,,,poor,no region above background,,,,40
-LBN883,22.9,9.82,59,good,,79.3222,4.2138,108,40
-LBN884,24.2,8.38,75,good,,79.7680,4.2309,57,50
-LBN885,31.3,11.1,86,good,,82.7091,4.9714,47,70
-LBN887,44.8,20.2,50,good,,97.0311,12.6427,41,130
-LBN888,25.8,8.99,71,good,,82.0615,3.8954,58,55
+LBN883,23.3,10.1,60,good,,79.3234,4.2137,113,40
+LBN884,25.1,8.89,76,good,,79.7792,4.2328,64,50
+LBN885,33,12,89,good,,82.7154,4.9723,54,70
+LBN887,48.6,22.3,47,good,,97.0256,12.6271,48,130
+LBN888,27.2,9.37,71,good,,82.0652,3.8956,63,55
 LBN889,,,,poor,no region above background,,,,55
 LBN890,21.7,10.5,72,poor,only 12 pixels,80.6237,2.5308,12,120
 LBN892,,,,poor,no region above background,,,,30
 LBN895,,,,poor,no region above background,,,,120
-LBN896,41.1,15.9,11,good,,66.7172,-6.3524,258,40
+LBN896,41.2,15.8,11,good,,66.7170,-6.3520,257,40
 LBN899,,,,poor,no region above background,,,,30
-LBN90,13.7,10.5,11,good,,277.9530,-2.1372,240,20
+LBN90,23.8,11.7,117,good,,277.8701,-2.0995,425,20
 LBN905,143,48.2,171,poor,region runs off the window (part of a larger complex),88.3526,3.4567,744,80
 LBN908,,,,poor,no region above background,,,,240
 LBN91,,,,poor,no region above background,,,,10
-LBN912,34.3,20.9,161,good,,100.2502,9.6965,251,45
+LBN912,34.2,20.6,162,good,,100.2500,9.6953,248,45
 LBN918,,,,poor,no region above background,,,,1560
 LBN922,235,190,,good,,100.1559,9.6786,1014,180
 LBN923,,,,poor,no region above background,,,,120
 LBN924,,,,poor,no region above background,,,,15
-LBN929,548,260,18,good,,99.4354,7.5062,336,540
+LBN929,207,173,,good,,100.1795,9.7151,94,540
 LBN932,,,,poor,no region above background,,,,55
 LBN933,891,483,19,poor,region runs off the window (part of a larger complex),85.6525,-4.1726,1407,420
 LBN936,,,,poor,no region above background,,,,11
 LBN941,,,,poor,no region above background,,,,18
 LBN943,,,,poor,no region above background,,,,30
-LBN947,32.6,20.3,31,good,,101.0299,6.4883,111,60
+LBN947,23.4,16.5,178,good,,101.0544,6.5151,75,60
 LBN949,,,,poor,no region above background,,,,18
 LBN950,125,93.9,22,poor,centre more than half the catalog size away,85.0050,-2.5203,1599,70
 LBN951,,,,poor,no region above background,,,,15
 LBN952,471,258,21,poor,region runs off the window (part of a larger complex),99.3058,7.0798,1777,200
 LBN955,24.6,21.5,,good,,88.4815,-0.9382,227,40
-LBN956,61.6,33.2,15,good,,79.9636,-5.6513,552,50
+LBN956,61.7,33.2,16,good,,79.9629,-5.6519,554,50
 LBN958,119,83.4,12,poor,region runs off the window (part of a larger complex),85.0765,-2.4651,1590,60
 LBN960,60.8,32.7,9,poor,region runs off the window (part of a larger complex),79.9686,-5.6502,1087,30
 LBN962,103,50.4,177,poor,region runs off the window (part of a larger complex),85.1135,-2.5105,1301,50
@@ -606,24 +606,23 @@ LBN966,339,61.2,165,poor,region runs off the window (part of a larger complex),8
 LBN967,,,,poor,no region above background,,,,15
 LBN968,,,,poor,no region above background,,,,20
 LBN971,42.2,25.7,71,good,,98.6458,2.5017,1231,25
-LBN976,99.7,46.2,24,good,,89.2909,-3.4385,134,160
-LBN978,37.1,22.7,161,good,,99.5413,1.4933,403,40
+LBN976,97.5,44.2,24,good,,89.2923,-3.4243,125,160
+LBN978,54.7,25.7,156,good,,99.5623,1.4670,598,40
 LBN980,,,,poor,no region above background,,,,50
 LBN981,,,,poor,no region above background,,,,120
 LBN982,,,,poor,no region above background,,,,50
 LBN983,65.3,47.4,156,good,,101.1859,0.3808,663,60
 LBN985,,,,poor,no region above background,,,,60
-LBN986,21,10.3,109,good,,101.3447,0.3354,380,20
+LBN986,20.6,10,108,good,,101.3465,0.3354,361,20
 LBN987,33.6,27.3,,poor,centre more than half the catalog size away,101.2639,0.2637,1660,20
 LBN988,,,,poor,no region above background,,,,180
 LBN989,,,,poor,no region above background,,,,60
 LBN99,,,,poor,no region above background,,,,15
 LBN991,,,,poor,no region above background,,,,70
-LBN999,22.2,16.9,87,good,,92.1546,-6.5555,1230,15
+LBN999,21.7,16.8,,good,,92.1556,-6.5553,1194,15
 M16,39.1,29,52,poor,size 39' vs catalog 120',274.7365,-13.8446,61,120
 M42,30.5,26,,good,,83.7928,-5.4030,76,90
 M43,13.8,9.03,130,good,,83.8192,-5.3963,239,20
-NGC1333,7.14,5.59,,good,,52.2422,31.3203,77,19.5
 NGC1432,,,,poor,no region above background,,,,180
 NGC1435,,,,poor,no region above background,,,,30
 NGC1491,25,23.4,,good,,60.9015,51.3071,181,50
@@ -642,16 +641,16 @@ NGC2359,8.93,6.04,16,good,,109.6272,-13.2440,382,10
 NGC281,28.7,25.4,,good,,13.2718,56.6349,336,40
 NGC6823,37.1,32.1,,good,,295.8363,23.2483,569,40
 NGC6847,14.4,13.6,,poor,centre more than half the catalog size away,299.0116,30.1994,1516,10
-NGC6888,20.7,10.1,35,good,,303.0339,38.3651,371,20
+NGC6888,21.3,9.57,36,good,,303.0334,38.3700,307,20
 NGC6960,170,83.3,18,good,,312.0235,31.2993,189,210
-NGC6992,73.2,24.9,159,good,,314.1330,31.5384,211,60
+NGC6992,73.2,24.9,159,good,,314.1330,31.5383,211,60
 NGC6995,30.3,11.2,179,poor,region runs off the window (part of a larger complex),314.3086,31.2906,1003,12
-NGC7000,159,98.4,168,good,,314.7181,44.5171,763,120
+NGC7000,156,97.5,168,good,,314.7215,44.5147,739,120
 NGC7023,5.76,5.54,,good,,315.3863,68.1617,226,10
 NGC7380,31.1,18.7,35,good,,341.8003,58.0385,483,30
 NGC7538,6.24,4.2,61,good,,348.4042,61.5107,205,10
 NGC7635,28.7,20.4,132,good,,350.2093,61.1600,283,40
-NGC7822,36,21.3,77,good,,1.1699,67.1686,1240,20
+NGC7822,36,21.4,77,good,,1.1669,67.1679,1264,20
 NGC896,18.1,10.6,61,poor,region runs off the window (part of a larger complex),36.5895,62.0454,1398,10
 NSNS-H010.5,15.3,13,,good,,243.1858,-1.7415,780,13.9
 NSNS-H024.2,24.9,12.5,121,good,,284.9615,-10.8327,550,18.33
@@ -774,20 +773,20 @@ Sh2-151,31.9,18.3,176,good,,345.7479,57.0682,491,30
 Sh2-154,57.7,27.7,106,good,,342.6906,61.3053,325,60
 Sh2-157,85.6,51.4,6,good,,348.8239,60.0497,414,90
 Sh2-160,113,32.4,89,good,,347.2690,64.6102,354,80
-Sh2-161,111,70.7,139,good,,349.5629,61.5639,620,90
-Sh2-163,30.6,13.9,14,good,,353.4001,60.8578,710,18
+Sh2-161,110,70.6,139,good,,349.5622,61.5633,615,90
+Sh2-163,30.5,14.1,14,good,,353.4008,60.8579,721,18
 Sh2-165,10.5,7.81,40,good,,354.9415,61.9339,631,10
 Sh2-166,10.4,10.2,,good,,355.5601,60.9434,825,10
 Sh2-170,17.7,16.5,,good,,0.3956,64.6217,575,20
 Sh2-171,153,147,,good,,0.3964,67.7566,514,180
 Sh2-173,29,25.6,,good,,5.5259,61.7654,645,30
 Sh2-174,15.9,14.2,,good,,356.7215,80.9276,764,15
-Sh2-176,18.2,11,156,good,,7.9697,57.3747,916,12
+Sh2-176,18.2,11,156,good,,7.9699,57.3743,899,12
 Sh2-177,23.2,5.52,88,good,,8.2546,62.5006,54,40
 Sh2-178,,,,poor,no region above background,,,,420
 Sh2-180,16.7,9.91,163,good,,12.1350,63.0183,439,15
 Sh2-181,19.4,9.41,6,good,,12.3616,65.2888,552,15
-Sh2-183,49.3,35.3,143,good,,13.5396,65.6375,659,45
+Sh2-183,49.1,35.2,144,good,,13.5405,65.6374,655,45
 Sh2-185,151,139,,good,,15.8211,60.5544,1030,120
 Sh2-187,6.61,4.55,101,good,,20.7753,61.8733,200,10
 Sh2-198,10.2,8.8,,good,,42.5183,59.7082,704,10
@@ -814,7 +813,7 @@ Sh2-24,44.3,8.18,129,good,,242.9050,-7.1795,246,30
 Sh2-240,177,80.3,107,good,,84.7549,27.0228,239,200
 Sh2-241,11.2,9.65,,good,,90.9650,30.1979,793,10
 Sh2-245,895,119,178,good,,60.3208,3.2976,115,720
-Sh2-246,90.1,39.1,48,good,,76.0996,14.2096,264,90
+Sh2-246,89.9,39.8,49,good,,76.0989,14.2103,269,90
 Sh2-249,143,87.6,68,good,,95.0408,22.9195,1097,80
 Sh2-250,12.2,4.29,16,good,,70.0375,7.2997,346,10
 Sh2-251,43.8,8.77,8,good,,68.2069,5.8111,227,35
@@ -846,7 +845,7 @@ Sh2-48,14.9,8.59,118,good,,275.6076,-14.5954,978,10
 Sh2-50,18.2,9.71,21,good,,276.3519,-14.7587,106,35
 Sh2-53,12.4,9.29,46,good,,276.2736,-13.1810,337,15
 Sh2-54,122,80.9,55,good,,274.7312,-11.9868,365,140
-Sh2-59,26.2,19.7,111,good,,279.3373,-7.6494,394,30
+Sh2-59,26.2,19.9,111,good,,279.3373,-7.6492,397,30
 Sh2-60,23.4,14.1,21,good,,279.1790,-6.6921,603,20
 Sh2-63,19.1,8.61,74,good,,299.5305,-13.8749,40,55
 Sh2-64,26.3,18.1,152,poor,centre more than half the catalog size away,277.8760,-2.1213,399,25
