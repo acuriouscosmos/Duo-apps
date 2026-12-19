@@ -179,7 +179,7 @@ What exists now (details in NOTES.md, "Sky map Phase F"):
 - Scenes: `frame-nan`, `frame-nan-horizon`, `mosaic-ngc7822` (map), `-framingScene NGC7000`, `-mosaicScene LBN522`.
 - Choices Jake may revise: a single frame's moved centre is not saved (plans keep the target's centre; the card says
   copy it or make it a mosaic); while framing, taps inside a frame pick panels and a tap on another target moves the framing onto it; long press frames (no separate pin
-  card); framing isn't saved across launches; the frame colour (cyan).
+  card) and takes the target pressed on, if any; framing isn't saved across launches; the frame colour (cyan).
 
 ## Phases E to G
 See the framework's "Phases" table. Phase F is done (above). Phase G already has horizon mode, the horizon profile, the meridian and the map

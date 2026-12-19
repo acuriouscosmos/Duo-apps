@@ -90,16 +90,32 @@ extension AppModel {
         if openMap { map.requestOpenMap() }
     }
 
-    /// A long press: frame here. While framing, the framing moves there and keeps its grid and target.
+    /// A long press: frame here. The target under the press (the tap rule) becomes the framing's target, so its name
+    /// and Add to plan come with it (Jake on 188.1: a press inside G152.4-2.1 said "No target"); the frame stays where
+    /// pressed. While framing, the framing moves there and keeps its grid, taking a target pressed on.
     func mapLongPressed(at point: SIMD2<Double>) {
         let map = skyMap
         let size = map.viewSize
         let p = SkyFrames.equatorial(map.camera.clamped(size: size).view(size: size, viewpoint: map.viewpoint).sky(at: point))
-        if map.framing != nil {
-            map.framing?.selectedPanel = nil
+        let hitID = MapHitTest.pick(at: point, in: mapOverlay(size: size), after: nil).id
+        let hit = hitID.flatMap { target($0) }
+        if var f = map.framing {
+            f.selectedPanel = nil
+            if let hit {
+                f.targetID = hit.id
+                f.targetPosition = Equatorial(ra: hit.raDeg, dec: hit.decDeg)
+                map.selectedID = hit.id
+            }
+            map.framing = f
             map.placeFraming(at: p, rig: rig, fit: false)
         } else {
-            map.framing = MapFraming(spec: MosaicSpec(rows: 1, columns: 1, angle: rig.cameraAngle))
+            let planned = hit.flatMap { t in userLog.activePlan?.entries.first { $0.targetID == t.id }?.mosaic }
+            var spec = (planned ?? MosaicSpec(rows: 1, columns: 1, angle: rig.cameraAngle)).shot(by: rig)
+            spec.centre = nil
+            // No target under the press: no highlighted selection either, so nothing suggests one.
+            map.selectedID = hit?.id
+            map.framing = MapFraming(targetID: hit?.id, targetPosition: hit.map { Equatorial(ra: $0.raDeg, dec: $0.decDeg) },
+                                     spec: spec)
             map.placeFraming(at: p, rig: rig, fit: true)
         }
     }
