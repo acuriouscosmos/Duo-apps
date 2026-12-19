@@ -18,8 +18,12 @@ public enum CoordinateFormat {
 
     /// J2000 or JNow (equinox of `date`) for a catalog target.
     public static func position(of target: Target, jnow: Bool, at date: Date = .now) -> Equatorial {
-        let j2000 = Equatorial(ra: target.raDeg, dec: target.decDeg)
-        return jnow ? Precession.fromJ2000(j2000, to: AstroTime(date)) : j2000
+        position(Equatorial(ra: target.raDeg, dec: target.decDeg), jnow: jnow, at: date)
+    }
+
+    /// J2000 or JNow for any J2000 position (a framing centre or a mosaic panel on the map).
+    public static func position(_ j2000: Equatorial, jnow: Bool, at date: Date = .now) -> Equatorial {
+        jnow ? Precession.fromJ2000(j2000, to: AstroTime(date)) : j2000
     }
 }
 

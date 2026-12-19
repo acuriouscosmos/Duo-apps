@@ -76,11 +76,24 @@ final class SkyMapModel {
     /// Bumped by Show on map: the root view switches to the Map tab.
     private(set) var openMapRequest = 0
     /// Size of the map view in points and device pixels per point, set by the view.
-    var viewSize = SIMD2<Double>(1, 1)
+    var viewSize = SIMD2<Double>(1, 1) {
+        didSet { if viewSize != oldValue { keepFraming(oldSize: oldValue, oldShare: frameAnchorShare) } }
+    }
+    /// Frame mode (sky map Phase F): the active rig's frame, or a mosaic, fixed at `frameAnchor` while the sky moves
+    /// beneath it; nil when off. Not saved: it ends with the app.
+    var framing: MapFraming?
+    /// Set by the screen: compact width (outer display, book posture), where the card's sheet covers the lower part.
+    var compactLayout = true {
+        didSet { if compactLayout != oldValue { keepFraming(oldSize: viewSize, oldShare: share(compact: oldValue)) } }
+    }
     @ObservationIgnored var viewScale = 3.0
 
     /// Set by the screen: a single tap on the map at a point (map view coordinates).
     @ObservationIgnored var tapHandler: ((SIMD2<Double>) -> Void)?
+    /// Set by the screen: a long press (frame here).
+    @ObservationIgnored var longPressHandler: ((SIMD2<Double>) -> Void)?
+    /// Fixed-camera previews (target page, mosaic editor) that draw again when tiles arrive.
+    @ObservationIgnored private var previewHooks: [UUID: () -> Void] = [:]
     /// The last tap's candidates, so a second tap in the same place moves to the next one.
     @ObservationIgnored var tapMemory: MapHitTest.Memory?
     /// The catalog laid out for the map, built once per catalog.
@@ -136,7 +149,63 @@ final class SkyMapModel {
 
     var engine: SkyMapEngine? { SkyMapEngine.shared }
 
-    func requestDraw() { drawHook?() }
+    func requestDraw() {
+        drawHook?()
+        for hook in previewHooks.values { hook() }
+    }
+
+    func addPreviewHook(_ id: UUID, _ hook: @escaping () -> Void) { previewHooks[id] = hook }
+    func removePreviewHook(_ id: UUID) { previewHooks[id] = nil }
+
+    // MARK: Framing (Phase F)
+
+    /// Where the framing sits, as a share of the map's height: a third of the way down on compact width, where the
+    /// card's sheet covers the lower 40%; the middle otherwise.
+    private func share(compact: Bool) -> Double { compact ? 0.3 : 0.5 }
+    var frameAnchorShare: Double { share(compact: compactLayout) }
+
+    /// The framing's point in the map view; the centre before the first layout (the layout then moves it).
+    var frameAnchor: SIMD2<Double> { laidOut ? anchor(size: viewSize, share: frameAnchorShare) : usableSize / 2 }
+
+    private var laidOut: Bool { viewSize.x > 1 && viewSize.y > 1 }
+
+    private func anchor(size: SIMD2<Double>, share: Double) -> SIMD2<Double> { SIMD2(size.x / 2, size.y * share) }
+
+    /// The view size, or the outer display's before the map has been laid out.
+    private var usableSize: SIMD2<Double> { viewSize.x > 1 && viewSize.y > 1 ? viewSize : SIMD2(466, 678) }
+
+    /// The framing centre now: the sky under the anchor (J2000).
+    func framingCentre() -> Equatorial {
+        let size = usableSize
+        return MapFraming.centre(view: camera.clamped(size: size).view(size: size, viewpoint: viewpoint), anchor: frameAnchor)
+    }
+
+    /// Puts `position` under the anchor; `fit` also zooms so the grid fills about 60% of the part left in sight.
+    func placeFraming(at position: Equatorial, rig: Rig, fit: Bool) {
+        let size = usableSize
+        var c = camera
+        if fit, let f = framing {
+            let visible = SIMD2(size.x, size.y * (compactLayout ? 0.6 : 1))
+            c.degreesPerPoint = Footprint.fit(f.spec.shot(by: rig), rig: rig, size: visible)
+        }
+        camera = c.clamped(size: size).placing(position, at: frameAnchor, size: size, viewpoint: viewpoint)
+    }
+
+    /// The framed sky stays under the anchor when the view resizes or the layout changes (fold, sheet).
+    private func keepFraming(oldSize: SIMD2<Double>, oldShare: Double) {
+        guard framing != nil, viewSize.x > 1, viewSize.y > 1 else { return }
+        let size = viewSize
+        // Before the first layout the camera centre is the framed point (startFraming placed it on a guessed size).
+        let old: SkyVector
+        if oldSize.x > 1, oldSize.y > 1 {
+            old = camera.clamped(size: oldSize).view(size: oldSize, viewpoint: viewpoint).sky(at: anchor(size: oldSize, share: oldShare))
+        } else {
+            old = camera.centre(viewpoint)
+        }
+        let p = SkyFrames.equatorial(old)
+        let placed = camera.clamped(size: size).placing(p, at: frameAnchor, size: size, viewpoint: viewpoint)
+        if placed != camera { camera = placed }
+    }
 
     private func scheduleSave() {
         saveTask?.cancel()
@@ -157,7 +226,13 @@ final class SkyMapModel {
         timeIsNow = t == now
         // Re-use the old viewpoint within a few seconds so a resize does not shift the sky.
         if viewpoint.observer != observer || abs(viewpoint.date.timeIntervalSince(t)) > 5 {
+            // In horizon mode the sky turns under a fixed camera as time passes; a framing stays on its sky.
+            let kept = framing != nil && camera.mode == .horizon ? framingCentre() : nil
             viewpoint = SkyViewpoint(observer: observer, date: t)
+            if let kept {
+                let size = usableSize
+                camera = camera.clamped(size: size).placing(kept, at: frameAnchor, size: size, viewpoint: viewpoint)
+            }
         }
         self.horizon = horizon
     }
@@ -174,6 +249,9 @@ final class SkyMapModel {
         targetIndexCache = index
         return index
     }
+
+    /// Switches to the Map tab (the root view watches this).
+    func requestOpenMap() { openMapRequest += 1 }
 
     /// Show on map: centre the target (a third of the narrow side), select it and open the Map tab.
     func show(_ target: Target) {
@@ -243,6 +321,21 @@ final class SkyMapModel {
             // nan-select draws the selection alone, to check that its outline sits on the nebula.
             settings.targetSet = scene == "nan-select" ? .off : .all
             selectedID = scene == "veil-select" ? "NGC6992" : scene == "nan-select" ? "NGC7000" : nil
+        case "frame-nan", "frame-nan-horizon", "mosaic-ngc7822":
+            // Phase F: the FRA400 frame on the North America Nebula (compare with the ASIAIR at the same centre), north
+            // up and then as seen from the site; three frames east to west at NGC 7822 (+67°), which fan.
+            let nan = scene != "mosaic-ngc7822"
+            let p = nan ? Equatorial(ra: 314.821417, dec: 44.528778) : Equatorial(ra: 0.897292, dec: 67.161639)
+            camera = SkyCamera(ra: p.ra, dec: p.dec, degreesPerPoint: (nan ? 9.0 : 18.0) / 466)
+            if scene == "frame-nan-horizon" { camera = camera.converted(to: .horizon, viewpoint: viewpoint) }
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .off
+            selectedID = nan ? "NGC7000" : "NGC7822"
+            let angle = Rig.fra400.cameraAngle
+            framing = MapFraming(targetID: selectedID, targetPosition: p,
+                                 spec: nan ? MosaicSpec(rows: 1, columns: 1, angle: angle) : MosaicSpec(rows: 3, columns: 1, angle: angle),
+                                 selectedPanel: nan ? nil : 0)
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false

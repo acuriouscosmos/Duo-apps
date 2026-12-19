@@ -32,10 +32,50 @@ struct MapOverlayCanvas: View {
         let index = model.catalog.map { map.targetIndex(for: $0) }
         let camera = map.camera
         let viewpoint = map.viewpoint
+        // Phase F: the framing's frames, laid out about the sky under the anchor.
+        let framing = map.framing
+        let rig = model.rig
+        let share = map.frameAnchorShare
         Canvas { ctx, size in
             let s = SIMD2(Double(size.width), Double(size.height))
             let view = camera.clamped(size: s).view(size: s, viewpoint: viewpoint)
             Self.draw(MapOverlay.build(input, index: index, view: view), in: &ctx)
+            if let framing {
+                let anchor = SIMD2(s.x / 2, s.y * share)
+                let centre = MapFraming.centre(view: view, anchor: anchor)
+                let frames = Footprint.frames(framing.spec.shot(by: rig), rig: rig, centre: centre)
+                Self.draw(FramingOverlay.build(frames, view: view, anchor: anchor), selected: framing.selectedPanel,
+                          numbered: framing.isMosaic, in: &ctx)
+            }
+        }
+    }
+
+    nonisolated static let frameColour = Color(red: 0.45, green: 0.85, blue: 1.0)
+
+    /// The framing: each true frame, the tapped panel filled, numbers in shooting order, a small cross at the centre.
+    nonisolated private static func draw(_ overlay: FramingOverlay, selected: Int?, numbered: Bool,
+                                         in ctx: inout GraphicsContext) {
+        for panel in overlay.panels {
+            var outline = path(panel.polygon)
+            outline.closeSubpath()
+            if panel.index == selected {
+                ctx.fill(outline, with: .color(frameColour.opacity(0.18)))
+            }
+            ctx.stroke(outline, with: .color(.black.opacity(0.5)), lineWidth: panel.index == selected ? 4.5 : 3.5)
+            ctx.stroke(outline, with: .color(frameColour), lineWidth: panel.index == selected ? 2.5 : 1.6)
+            if numbered {
+                label("\(panel.number)", in: ScreenRect(x: panel.centre.x - 11, y: panel.centre.y - 9, width: 22, height: 18),
+                      colour: frameColour, bold: true, ctx: &ctx)
+            }
+        }
+        if !numbered {
+            let a = cg(overlay.anchor)
+            var cross = Path()
+            cross.move(to: CGPoint(x: a.x - 7, y: a.y))
+            cross.addLine(to: CGPoint(x: a.x + 7, y: a.y))
+            cross.move(to: CGPoint(x: a.x, y: a.y - 7))
+            cross.addLine(to: CGPoint(x: a.x, y: a.y + 7))
+            ctx.stroke(cross, with: .color(frameColour.opacity(0.9)), lineWidth: 1.2)
         }
     }
 

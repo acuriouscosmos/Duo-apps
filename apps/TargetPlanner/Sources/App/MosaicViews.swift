@@ -30,7 +30,8 @@ struct MosaicEditorSheet: View {
 
     var body: some View {
         let rig = model.rig
-        let center = Equatorial(ra: target.raDeg, dec: target.decDeg)
+        // Phase F: a centre moved on the map stays with the grid.
+        let center = spec.centre(for: target)
         let panels = Mosaic.panels(spec, rig: rig, center: center)
         let cov = spec.coverage(rig: rig)
         let covers = Mosaic.covers(spec, rig: rig, target: target)
@@ -39,6 +40,12 @@ struct MosaicEditorSheet: View {
             List {
                 Section {
                     MosaicPreview(rig: rig, target: target, spec: spec, panels: panels)
+                    if spec.centre != nil {
+                        let moved = MapFraming(targetPosition: Equatorial(ra: target.raDeg, dec: target.decDeg), spec: spec)
+                            .offsetArcmin(center) ?? 0
+                        Text("Centre moved \(MapFramePanel.arcText(moved)) from the target (set on the map).").font(.callout)
+                        Button("Use the target's centre", systemImage: "scope") { spec.centre = nil }
+                    }
                     Text(String(format: "Covers %.1f° × %.1f°; the target is %.1f° × %.1f°.", cov.long, cov.short,
                                 target.majArcmin / 60, target.minArcmin / 60))
                         .font(.callout.monospacedDigit())
@@ -69,7 +76,10 @@ struct MosaicEditorSheet: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Button("Use the smallest grid that covers it", systemImage: "wand.and.stars") {
-                        if let s = Mosaic.suggest(for: target, rig: rig, overlap: spec.overlap) { spec = s }
+                        if var s = Mosaic.suggest(for: target, rig: rig, overlap: spec.overlap) {
+                            s.centre = spec.centre
+                            spec = s
+                        }
                     }
                 } header: {
                     Text("\(spec.label) on \(rig.id), north up, east left")
@@ -112,6 +122,11 @@ struct MosaicEditorSheet: View {
                     Button("Add to plan as a mosaic", systemImage: "calendar.badge.plus") {
                         message = model.addToPlan(target, filter: filter ?? model.defaultFilter(for: target), mosaic: spec)
                     }
+                    // Phase F: the same grid on the map, to move it over the sky.
+                    Button("Frame on map", systemImage: "viewfinder") {
+                        model.startFraming(target.id, spec: spec, openMap: true)
+                        dismiss()
+                    }
                     if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
                 }
             }
@@ -152,16 +167,33 @@ struct PanelCoordinateRow: View {
 
 /// The grid over the target ellipse on the tangent plane: north up, east left (as on the sky).
 struct MosaicPreview: View {
+    @Environment(AppModel.self) private var model
     let rig: Rig
     let target: Target
     let spec: MosaicSpec
     let panels: [MosaicPanel]
 
     var body: some View {
+        // Phase F: real sky from the map's engine and layers once the whole-sky pack is in; the schematic until then.
+        Group {
+            if model.skyMap.packStatus == .ready {
+                FramingSkyView(target: target, rig: rig, spec: spec, height: 260)
+            } else {
+                schematic
+            }
+        }
+        .task { await model.skyMap.start() }
+    }
+
+    private var schematic: some View {
         let tint = KindIcon.color(target.kind)
-        Canvas { ctx, size in
+        return Canvas { ctx, size in
             let cov = spec.coverage(rig: rig)
-            let span = max(cov.long, cov.short, target.majArcmin / 60) * 1.15
+            let center = spec.centre(for: target)
+            // The target sits off the grid's centre when the centre was moved on the map.
+            let off = TangentPlane.project(Equatorial(ra: target.raDeg, dec: target.decDeg), center: center) ?? (0, 0)
+            let reach = 2 * (off.xi * off.xi + off.eta * off.eta).squareRoot()
+            let span = max(cov.long, cov.short, target.majArcmin / 60 + reach) * 1.15
             let k = min(size.width, size.height) / span
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
             func point(_ xi: Double, _ eta: Double) -> CGPoint { CGPoint(x: c.x - xi * k, y: c.y - eta * k) }
@@ -169,14 +201,13 @@ struct MosaicPreview: View {
             // Target ellipse (along the grid when the catalog has no position angle, audit B3).
             var ellipse = Path()
             for (i, q) in Mosaic.ellipseOutline(target, gridAngle: spec.angle).enumerated() {
-                let p = point(q.xi, q.eta)
+                let p = point(q.xi + off.xi, q.eta + off.eta)
                 i == 0 ? ellipse.move(to: p) : ellipse.addLine(to: p)
             }
             ctx.fill(ellipse, with: .color(tint.opacity(0.3)))
             ctx.stroke(ellipse, with: .color(tint), lineWidth: 1)
 
             // Panels, numbered in shooting order like the list below (audit B2).
-            let center = Equatorial(ra: target.raDeg, dec: target.decDeg)
             let numbers = Mosaic.shootingNumbers(panels, center: center)
             for p in panels {
                 var rect = Path()
@@ -210,7 +241,7 @@ struct MosaicPanelsList: View {
             let goalFilters = entry.goals.map { $0.filter }
             let logFilter: ImagingFilter? = goalFilters.isEmpty ? nil
                 : (chosenFilter.flatMap { goalFilters.contains($0) ? $0 : nil } ?? model.filterTonight(entry))
-            let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
+            let center = spec.centre(for: t)
             let rig = model.rigNamed(plan.rigID)
             let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
             let order = Mosaic.shootingOrder(panels, center: center)

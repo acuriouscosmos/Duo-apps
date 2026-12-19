@@ -10,7 +10,8 @@ struct RootView: View {
     @State private var seasonScene = UserDefaults.standard.string(forKey: "seasonScene")
     /// Audit packages 7 and 8 screenshot scenes: -mosaicScene <target id> (mosaic editor on the active rig),
     /// -rigScene <rig id> (rig editor), -verdictScene 1 (the verdict card on a sample night with every package 8 line).
-    @State private var packageScene: String? = ["mosaicScene", "rigScene", "verdictScene"]
+    /// Sky map Phase F: -framingScene <target id> (the target page's framing preview over real sky).
+    @State private var packageScene: String? = ["mosaicScene", "rigScene", "verdictScene", "framingScene"]
         .first { UserDefaults.standard.string(forKey: $0) != nil }
 
     var body: some View {
@@ -85,6 +86,15 @@ struct PackageSceneView: View {
             }
         case "rigScene":
             NavigationStack { RigEditor(rigID: value) }
+        case "framingScene":
+            NavigationStack {
+                if model.catalog != nil, let t = model.target(value) {
+                    List { Section("Framing on \(model.rig.name)") { FramingPreview(rig: model.rig, target: t) } }
+                        .navigationTitle(t.displayName)
+                } else {
+                    ProgressView("Loading the catalog…")
+                }
+            }
         default:
             NavigationStack {
                 List { Section { VerdictCardContent(v: .package8Sample(), rigID: model.rig.id) } }

@@ -9,14 +9,35 @@ public struct MosaicSpec: Codable, Sendable, Equatable, Hashable {
     public var overlap: Double
     /// Position angle of each panel's long side, degrees from north through east.
     public var angle: Double
+    /// A centre moved off the target on the map (sky map Phase F), J2000 degrees; nil = the target's own position.
+    /// Optional, so plans saved before it still load (fixture `saved/userlog-skymap-f.json`).
+    public var centreRA: Double?
+    public var centreDec: Double?
 
     public static let defaultOverlap = 0.15
 
-    public init(rows: Int, columns: Int, overlap: Double = MosaicSpec.defaultOverlap, angle: Double = 90) {
+    public init(rows: Int, columns: Int, overlap: Double = MosaicSpec.defaultOverlap, angle: Double = 90,
+                centre: Equatorial? = nil) {
         self.rows = max(1, rows)
         self.columns = max(1, columns)
         self.overlap = min(max(overlap, 0), 0.5)
         self.angle = angle
+        self.centreRA = centre?.ra
+        self.centreDec = centre?.dec
+    }
+
+    /// The moved centre, if the grid was framed off the target on the map.
+    public var centre: Equatorial? {
+        get { centreRA.flatMap { ra in centreDec.map { Equatorial(ra: ra, dec: $0) } } }
+        set {
+            centreRA = newValue?.ra
+            centreDec = newValue?.dec
+        }
+    }
+
+    /// Where the grid is laid out: the moved centre, else the target's position (J2000).
+    public func centre(for target: Target) -> Equatorial {
+        centre ?? Equatorial(ra: target.raDeg, dec: target.decDeg)
     }
 
     public var panels: Int { rows * columns }
@@ -220,11 +241,8 @@ extension Mosaic {
     /// declination 60° on the FRA400). Corners in the same order as `corners`, on the mosaic centre's tangent
     /// plane, degrees.
     public static func frameCorners(_ p: MosaicPanel, spec: MosaicSpec, rig: Rig, center: Equatorial) -> [(xi: Double, eta: Double)] {
-        let (x, y) = axes(angle: spec.angle)
-        let hw = rig.fovLongDeg / 2, hh = rig.fovShortDeg / 2
-        return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { sx, sy in
-            let local = deproject(xi: sx * hw * x.0 + sy * hh * y.0, eta: sx * hw * x.1 + sy * hh * y.1, center: p.center)
-            return TangentPlane.project(local, center: center) ?? (p.xi, p.eta)
+        Footprint.corners(centre: p.center, angle: spec.angle, rig: rig).map {
+            TangentPlane.project($0, center: center) ?? (p.xi, p.eta)
         }
     }
 
