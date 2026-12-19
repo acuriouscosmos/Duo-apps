@@ -68,6 +68,7 @@ class Survey:
     cache: Path
     frame: str = "equatorial"      # from properties: equatorial or galactic
     max_order: int = 6
+    tile_bits: int = TILE_BITS     # from properties: hips_tile_width (NSNS 512, Planck 256)
 
     def properties(self) -> dict[str, str]:
         path = self.cache / self.name / "properties"
@@ -80,6 +81,7 @@ class Survey:
         props = parse_properties(path.read_text(errors="replace"))
         self.frame = props.get("hips_frame", "equatorial").lower()
         self.max_order = int(props.get("hips_order", self.max_order))
+        self.tile_bits = int(props.get("hips_tile_width", 1 << self.tile_bits)).bit_length() - 1
         return props
 
     def tile_url(self, order: int, npix: int, ext: str = "fits") -> str:
@@ -125,15 +127,16 @@ class Survey:
     def pixels(self, order: int, ra_deg: np.ndarray, dec_deg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """(tile index, inner index) at a tile order for each position."""
         lon, lat = self.lonlat(np.asarray(ra_deg, float), np.asarray(dec_deg, float))
-        nside = 1 << (order + TILE_BITS)
+        bits = self.tile_bits
+        nside = 1 << (order + bits)
         p = hp.ang2pix(nside, lon, lat, nest=True, lonlat=True).astype(np.int64)
-        return p >> (2 * TILE_BITS), p & INNER_MASK
+        return p >> (2 * bits), p & ((1 << (2 * bits)) - 1)
 
     def sample(self, order: int, ra_deg, dec_deg, orientation) -> np.ndarray:
         """Values at positions, NaN where there is no tile."""
         tiles, inner = self.pixels(order, ra_deg, dec_deg)
         out = np.full(tiles.shape, np.nan, dtype=np.float32)
-        rows, cols = tile_rc(inner, orientation)
+        rows, cols = tile_rc(inner, orientation, self.tile_bits)
         for t in np.unique(tiles):
             data = self.load(order, int(t))
             if data is None:
@@ -143,25 +146,26 @@ class Survey:
         return out
 
 
-def deinterleave(inner: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def deinterleave(inner: np.ndarray, bits: int = TILE_BITS) -> tuple[np.ndarray, np.ndarray]:
     """Split a nested sub-index into x (even bits) and y (odd bits)."""
     inner = np.asarray(inner, dtype=np.int64)
     x = np.zeros_like(inner)
     y = np.zeros_like(inner)
-    for b in range(TILE_BITS):
+    for b in range(bits):
         x |= ((inner >> (2 * b)) & 1) << b
         y |= ((inner >> (2 * b + 1)) & 1) << b
     return x, y
 
 
-def tile_rc(inner: np.ndarray, orientation) -> tuple[np.ndarray, np.ndarray]:
+def tile_rc(inner: np.ndarray, orientation, bits: int = TILE_BITS) -> tuple[np.ndarray, np.ndarray]:
     swap, flip_x, flip_y = orientation
-    x, y = deinterleave(inner)
+    x, y = deinterleave(inner, bits)
     col, row = (y, x) if swap else (x, y)
+    width = 1 << bits
     if flip_x:
-        col = TILE_WIDTH - 1 - col
+        col = width - 1 - col
     if flip_y:
-        row = TILE_WIDTH - 1 - row
+        row = width - 1 - row
     return row, col
 
 
@@ -185,7 +189,8 @@ def inverse_gnomonic(ra0: float, dec0: float, xi_deg: np.ndarray, eta_deg: np.nd
 
 
 class Finkbeiner:
-    """Finkbeiner (2003) Hα composite, HEALPix Nside 1024, Galactic, in rayleighs."""
+    """Finkbeiner (2003) Hα composite, HEALPix Nside 1024, Galactic, in rayleighs. Also reads other Galactic
+    HEALPix maps the same way (the SFD reddening map for the dust job)."""
 
     def __init__(self, path: Path):
         self.map = hp.read_map(str(path), nest=True)

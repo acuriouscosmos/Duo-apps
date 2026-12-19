@@ -8,6 +8,8 @@ name: Sky data
 # Audit package 2 (catalog data pass) runs the catalog rebuild here too, because the outline fits and the
 # measurements need the survey: build -> fit outlines -> build -> measure changed outlines -> build -> review
 # table against the catalog from before the run. The catalog is only ever rebuilt by this job.
+# Audit D5 (2026-12-19): measure_dust.py measures Planck 857 GHz dust inside dark and reflection outlines (A_V scale
+# fitted against the SFD reddening map from LAMBDA) before the last build.
 # None of these hosts is reachable from Claude's sandbox; GitHub's runners reach them.
 # Runs when this file or tools/skydata/*.py is pushed to a non-main branch, or by hand.
 on:
@@ -27,6 +29,7 @@ jobs:
     env:
       CACHE: /tmp/hips
       FINK: /tmp/fink/Halpha_fwhm06_1024.fits
+      SFD: /tmp/fink/lambda_sfd_ebv.fits
       SRC: tools/catalog/sources
       UA: "TargetPlanner-sky-data (personal iPhone app build; github.com/acuriouscosmos/Duo-apps)"
     steps:
@@ -51,6 +54,12 @@ jobs:
           [ -s "$FINK" ] || curl -sS -L --fail --max-time 600 -A "$UA" -o "$FINK" \
             "https://lambda.gsfc.nasa.gov/data/foregrounds/fink_halpha/Halpha_fwhm06_1024.fits"
           ls -l "$FINK"
+      - name: SFD reddening map (dust A_V scale)
+        continue-on-error: true
+        run: |
+          [ -s "$SFD" ] || curl -sS -L --fail --max-time 600 -A "$UA" -o "$SFD" \
+            "https://lambda.gsfc.nasa.gov/data/foregrounds/SFD/lambda_sfd_ebv.fits" || rm -f "$SFD"
+          ls -l "$SFD" || echo "no SFD map: measure_dust.py uses its fallback scale"
       - name: Probe (Phase 0)
         working-directory: tools/skydata
         run: python probe.py --cache "$CACHE" --finkbeiner "$FINK"
@@ -81,6 +90,8 @@ jobs:
           python tools/skydata/fit_outlines.py --cache "$CACHE"
           python tools/catalog/build_catalog.py > /tmp/build2.log
           python tools/skydata/measure.py --cache "$CACHE" --finkbeiner "$FINK" --baseline-db /tmp/targets-before.sqlite
+          python tools/skydata/measure_dust.py --cache "$CACHE" --sfd "$SFD" 2>&1 | grep -v " INFO \(tiles\|measured\) "
+          cat tools/skydata/out/DUST.md
           python tools/catalog/build_catalog.py | tail -40
           python tools/catalog/review.py --old /tmp/targets-before.sqlite
       - name: Commit
