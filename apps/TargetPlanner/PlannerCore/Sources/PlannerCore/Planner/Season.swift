@@ -114,7 +114,8 @@ public struct SeasonSky: Sendable {
     /// The first night after the first one on which the target falls below `SeasonSky.usableHours`, when that
     /// happens within `within` nights (the list's "season ending" tag). nil when it is not in season on the first
     /// night or stays in season through `within`. Hours change slowly from night to night, so the ends are checked
-    /// first and the crossing found by halving: about seven nights worked out instead of a month.
+    /// first and the crossing found by halving: about seven nights worked out instead of a month. It doesn't smooth
+    /// short runs like `Season.status`; a season ending is a steady decline, so the two agree there (tested).
     public func seasonEnd(ra: Double, dec: Double, within: Int = 30) -> Date? {
         let last = min(within, nights.count - 1)
         guard last > 0 else { return nil }
@@ -193,24 +194,49 @@ public struct Season: Sendable, Equatable {
         bestWeeks = stretch.map { Self.bestWeeks(nights, in: $0) } ?? []
     }
 
+    /// Runs shorter than this inside the span don't count as a season or a gap: a target rising in the morning can sit
+    /// right at two hours for a few nights and cross back and forth (seen: NGC 6888 in late March).
+    public static let shortestRun = 7
+
+    /// In season per night, with short runs between longer ones flipped: first short seasons, then short gaps. Runs
+    /// touching either end of the span are kept, since what lies beyond them is unknown.
+    static func smoothedInSeason(_ nights: [SeasonNight]) -> [Bool] {
+        var flags = nights.map(\.inSeason)
+        for value in [true, false] {
+            var i = 0
+            while i < flags.count {
+                var j = i
+                while j < flags.count && flags[j] == flags[i] { j += 1 }
+                if flags[i] == value, i > 0, j < flags.count, j - i < shortestRun {
+                    for k in i..<j { flags[k] = !value }
+                }
+                i = j
+            }
+        }
+        return flags
+    }
+
     /// The status and the stretch of nights (current or next season) the best weeks are picked from.
     static func status(_ nights: [SeasonNight]) -> (Status, Range<Int>?) {
-        guard let first = nights.first else { return (.never, nil) }
-        if first.inSeason {
-            guard let end = nights.indices.dropFirst().first(where: { !nights[$0].inSeason }) else {
+        guard !nights.isEmpty else { return (.never, nil) }
+        let on = smoothedInSeason(nights)
+        if on[0] {
+            guard let end = on.indices.dropFirst().first(where: { !on[$0] }) else {
                 return (.allYear, 0..<nights.count)
             }
             return (.inSeason(ends: nights[end].night), 0..<end)
         }
-        guard let start = nights.indices.first(where: { nights[$0].inSeason }) else { return (.never, nil) }
-        let end = nights.indices[start...].first { !nights[$0].inSeason }
+        guard let start = on.indices.first(where: { on[$0] }) else { return (.never, nil) }
+        let end = on.indices[start...].first { !on[$0] }
         return (.later(starts: nights[start].night, ends: end.map { nights[$0].night }), start..<(end ?? nights.count))
     }
 
     /// The 7-night runs with the most moonless hours inside `stretch`, best first, starts at least 14 nights apart.
     static func bestWeeks(_ nights: [SeasonNight], in stretch: Range<Int>) -> [Range<Int>] {
         let w = weekLength
-        guard stretch.count > w else { return stretch.isEmpty ? [] : [stretch] }
+        guard stretch.count > w else {
+            return stretch.isEmpty || nights[stretch].allSatisfy({ $0.moonlessHours <= 0 }) ? [] : [stretch]
+        }
         var sums: [(start: Int, hours: Double)] = []
         var running = nights[stretch.lowerBound..<(stretch.lowerBound + w)].reduce(0) { $0 + $1.moonlessHours }
         sums.append((stretch.lowerBound, running))

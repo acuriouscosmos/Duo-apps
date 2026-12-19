@@ -90,7 +90,10 @@ import Testing
         let s = Season(ra: c.ra, dec: c.dec, sky: Self.sky)
         guard case .later(let start, let end) = s.status else { Issue.record("status \(s.status)"); return }
         #expect(start > s.nights[0].night)
-        #expect(end.map { $0 > start } ?? true)
+        // A morning target sits near two hours for a few nights in late March; that blip is not a season (CI
+        // screenshot, run 170: "Back from 29 Mar until 30 Mar").
+        #expect(end.map { $0.timeIntervalSince(start) >= Double(Season.shortestRun) * 86_400 - 3_600 } ?? true,
+                "season \(start) to \(String(describing: end))")
         // The best weeks sit inside that season.
         for w in s.bestWeeks {
             let inside = s.nights[w].allSatisfy { $0.inSeason }
@@ -126,6 +129,26 @@ import Testing
         #expect(s.bestWeeks.first.map { $0.lowerBound } == 10)
         #expect(s.bestWeeks.last.map { $0.lowerBound } == 40)
         #expect(s.moonlessHours(s.bestWeeks[0]) == 42)
+    }
+
+    /// Short runs between longer ones flip; runs at either end of the span stay.
+    @Test func shortRunsAreSmoothed() {
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        // out 10, in 2 (blip), out 3 (gap), in 20, out 3 at the end.
+        let pattern = Array(repeating: false, count: 10) + [true, true] + Array(repeating: false, count: 3)
+            + Array(repeating: true, count: 20) + Array(repeating: false, count: 3)
+        let nights = pattern.enumerated().map { k, on in
+            SeasonNight(night: day.addingTimeInterval(Double(k) * 86_400), darkHours: 8, upHours: on ? 3 : 1,
+                        moonlessHours: on ? 2 : 0, moonIllumination: 0)
+        }
+        let flags = Season.smoothedInSeason(nights)
+        #expect(flags[10] == false && flags[11] == false)      // the blip is gone
+        #expect(flags[12] == false)                            // the gap after it joins the out run before
+        #expect(flags[15] && flags[34])
+        #expect(!flags[35] && !flags[37])                      // the short run at the end stays
+        let s = Season(nights: nights)
+        guard case .later(let start, let end) = s.status else { Issue.record("status \(s.status)"); return }
+        #expect(start == nights[15].night && end == nights[35].night)
     }
 
     @Test func neverInSeason() {

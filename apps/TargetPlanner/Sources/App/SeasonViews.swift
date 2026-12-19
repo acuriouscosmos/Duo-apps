@@ -25,7 +25,7 @@ struct SeasonSection: View {
         } header: {
             Text("Season from your site")
         } footer: {
-            Text("Each bar is one night: hours in \(model.settings.darknessLimit == .nautical ? "nautical" : "astronomical") darkness with the target above your horizon. Darker part: Moon down; lighter part: Moon up; green: best weeks. The dashed line is two hours. Clouds are not included.")
+            Text("Each bar is one night: hours in \(model.settings.darknessLimit == .nautical ? "nautical" : "astronomical") darkness with the target above your horizon. Darker part: Moon down; lighter part: Moon up; green marks under the bars: best weeks. The dashed line is two hours. Clouds are not included.")
         }
         .task(id: target.id + " " + model.seasonKey) {
             season = nil
@@ -75,15 +75,16 @@ struct SeasonStrip: View {
         return Canvas { ctx, size in
             let nights = season.nights
             guard !nights.isEmpty else { return }
-            let labelHeight: CGFloat = 14
-            let h = size.height - labelHeight
+            let labelHeight: CGFloat = 14, band: CGFloat = 5
+            let h = size.height - labelHeight - band
             let top = max(nights.map(\.darkHours).max() ?? 1, SeasonSky.usableHours + 1)
             let w = size.width / CGFloat(nights.count)
             func y(_ hours: Double) -> CGFloat { h - CGFloat(hours / top) * h }
 
+            // Best weeks: a green band under the bars (shading behind them was hidden where the bars are tall).
             for r in season.bestWeeks {
-                let rect = CGRect(x: CGFloat(r.lowerBound) * w, y: 0, width: CGFloat(r.count) * w, height: h)
-                ctx.fill(Path(rect), with: .color(.green.opacity(0.18)))
+                let rect = CGRect(x: CGFloat(r.lowerBound) * w, y: h + 1, width: max(CGFloat(r.count) * w, 3), height: band - 1)
+                ctx.fill(Path(rect), with: .color(.green))
             }
             for (k, n) in nights.enumerated() {
                 let x = CGFloat(k) * w
@@ -108,12 +109,13 @@ struct SeasonStrip: View {
             for m in months {
                 let x = CGFloat(m.index) * w
                 var tick = Path()
-                tick.move(to: CGPoint(x: x, y: h))
-                tick.addLine(to: CGPoint(x: x, y: h + 3))
+                tick.move(to: CGPoint(x: x, y: h + band))
+                tick.addLine(to: CGPoint(x: x, y: h + band + 3))
                 ctx.stroke(tick, with: .color(.secondary), lineWidth: 1)
-                guard x - lastX > 26 else { continue }
+                // Every month when there is room; never a name cut off at the right edge.
+                guard x - lastX > 20, x + 20 < size.width else { continue }
                 ctx.draw(Text(m.name).font(.caption2).foregroundColor(.secondary),
-                         at: CGPoint(x: x + 2, y: h + 3), anchor: .topLeading)
+                         at: CGPoint(x: x + 2, y: h + band + 2), anchor: .topLeading)
                 lastX = x
             }
         }
