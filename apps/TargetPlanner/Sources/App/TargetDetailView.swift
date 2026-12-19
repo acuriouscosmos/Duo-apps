@@ -101,6 +101,7 @@ struct TargetDetailView: View {
 
             Section("Framing on \(model.rig.name)") {
                 FramingPreview(rig: model.rig, target: t)
+                    .id("\(model.rig.id) \(model.rig.cameraAngle) \(model.rig.canRotate)")
             }
 
             BrightnessSection(target: t)
@@ -240,8 +241,12 @@ struct FramingPreview: View {
                 ctx.stroke(ellipse, with: .color(tint), lineWidth: 1)
             }
             .frame(height: 180)
-            Slider(value: $angle, in: 0...180, step: 1) { Text("Camera angle") }
-            Text(String(format: "Camera angle %.0f° · field %.2f° × %.2f°", angle, rig.fovLongDeg, rig.fovShortDeg))
+            // Audit F14 (package 7): the rig's camera angle; the slider only with "Camera can rotate" on.
+            if rig.canRotate {
+                Slider(value: $angle, in: 0...180, step: 1) { Text("Camera angle") }
+            }
+            Text(String(format: "Camera angle %.0f°%@ · field %.2f° × %.2f°", angle, rig.canRotate ? "" : " (fixed)",
+                        rig.fovLongDeg, rig.fovShortDeg))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
             if target.paDeg == nil {

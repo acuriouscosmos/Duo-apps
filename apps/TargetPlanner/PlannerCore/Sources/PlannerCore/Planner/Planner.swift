@@ -36,6 +36,40 @@ public struct PlanTrack: Sendable {
     }
 
     public var usableMinutes: Double { usable.reduce(0, +) * NightContext.stepMinutes }
+
+    /// The same track with its value scaled by `weight` (audit F13: rank and hours left). Usable time, and so
+    /// which entries are dropped for being short, is unchanged.
+    public func weighted(_ weight: Double) -> PlanTrack {
+        guard abs(weight - 1) > 1e-12 else { return self }
+        let w = max(weight, 0)
+        return PlanTrack(targetID: targetID, value: value.map { $0 * w }, usable: usable, altitude: altitude,
+                         moonSeparation: moonSeparation, transitStep: transitStep, up: up)
+    }
+}
+
+/// How much a candidate's minutes are worth to the planner (audit F13, package 7). Before this, the planner
+/// maximised sky-weighted minutes over the top 25, so rank 25 counted the same as rank 1 and hours still
+/// wanted were ignored.
+public enum PlanWeight {
+    /// The lowest weight a rank can give, so the bottom of the top 25 still fills a gap in the night.
+    public static let minimumRankWeight = 0.25
+
+    /// The part of a row's score that isn't time: F^0.25 · C^0.30 · S^0.10 · (1 + H). The planner weighs time
+    /// itself, step by step, so the time factor is left out rather than counted twice.
+    public static func quality(_ row: ScoredTarget) -> Double {
+        let t = pow(max(row.t, 0), 0.35)
+        return t > 1e-9 ? row.score / 100 / t : 0
+    }
+
+    /// Weight from rank: quality relative to the best candidate's, at least `minimumRankWeight`.
+    public static func rank(quality: Double, best: Double) -> Double {
+        guard best > 1e-12 else { return 1 }
+        return min(max(quality / best, minimumRankWeight), 1)
+    }
+
+    /// Weight from hours still wanted: 1 with every hour left, 0.5 with none (a target close to done still
+    /// counts, at half).
+    public static func hoursLeft(share: Double) -> Double { 0.5 + 0.5 * min(max(share, 0), 1) }
 }
 
 public struct PlannerConfig: Sendable, Equatable {
@@ -53,6 +87,14 @@ public struct PlannerConfig: Sendable, Equatable {
 
     public init(meridianFlip: Bool = true) {
         self.meridianFlip = meridianFlip
+    }
+
+    /// Setup (slew, plate solve, focus, guiding settle) and meridian flip minutes from Settings (audit F13),
+    /// rounded to whole 5-minute steps.
+    public init(meridianFlip: Bool, setupMinutes: Double, flipMinutes: Double) {
+        self.meridianFlip = meridianFlip
+        switchSteps = max(0, Int((setupMinutes / NightContext.stepMinutes).rounded()))
+        flipSteps = max(0, Int((flipMinutes / NightContext.stepMinutes).rounded()))
     }
 
     var keepMinimumSteps: Int { Int((keepMinimumMinutes / NightContext.stepMinutes).rounded(.up)) }

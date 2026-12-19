@@ -413,7 +413,7 @@ final class AppModel {
                 }
                 return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
             }
-            let config = PlannerConfig(meridianFlip: settings.meridianFlipLoss)
+            let config = settings.plannerConfig
             var tonight: TonightPlan?
             if let plan {
                 let tracks = NightTracks.planTracks(for: planTargets, filters: planFilters, in: c, narrowbandMoonlight: moonlight,
@@ -513,7 +513,9 @@ final class AppModel {
         plan.entries.map { e in
             let t = timings.first { $0.entryID == e.id }
             let p = progress(e, rigID: plan.rigID)
-            return WidgetFeed.FeedBlock(name: e.displayName, filter: e.filterTonight(moonIllumination: moon).rawValue, start: t?.start,
+            // Audit F13: a mosaic block names tonight's one or two panels.
+            let panels = t?.start != nil ? panelNumbersText(e, plan: plan, timing: t, moon: moon) : nil
+            return WidgetFeed.FeedBlock(name: e.displayName + (panels.map { ", \($0)" } ?? ""), filter: e.filterTonight(moonIllumination: moon).rawValue, start: t?.start,
                                         end: t?.end, loggedHours: p.logged, goalHours: p.goal, dropped: t?.dropped?.label,
                                         filterHours: e.hoursByFilter.map {
                                             WidgetFeed.FilterHours(filter: $0.filter.rawValue, logged: $0.logged, goal: $0.goal)

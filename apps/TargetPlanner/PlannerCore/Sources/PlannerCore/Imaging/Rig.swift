@@ -14,10 +14,17 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
     public var readNoise: Double          // e- per pixel
     public var darkCurrent: Double        // e- per second per pixel
     public var subSeconds: Double
+    /// Position angle of the frame's long side, degrees from north through east (audit F14, package 7).
+    /// 90 = long side east to west, the app's convention; Jake's rigs have no rotator (2026-12-17).
+    public var cameraAngleDeg: Double
+    /// A rotator (or a camera turned by hand between targets): mosaic suggestions may then turn the grid to
+    /// the target. Off: every frame and grid is at `cameraAngle`.
+    public var canRotate: Bool
 
     public init(id: String, name: String, focalLengthMM: Double, apertureMM: Double, obstruction: Double,
                 pixelMicrons: Double = 3.76, widthPx: Int = 6248, heightPx: Int = 4176,
-                readNoise: Double = 1.2, darkCurrent: Double = 0.001, subSeconds: Double = 600) {
+                readNoise: Double = 1.2, darkCurrent: Double = 0.001, subSeconds: Double = 600,
+                cameraAngleDeg: Double = 90, canRotate: Bool = false) {
         self.id = id
         self.name = name
         self.focalLengthMM = focalLengthMM
@@ -29,6 +36,32 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
         self.readNoise = readNoise
         self.darkCurrent = darkCurrent
         self.subSeconds = subSeconds
+        self.cameraAngleDeg = cameraAngleDeg
+        self.canRotate = canRotate
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, focalLengthMM, apertureMM, obstruction, pixelMicrons, widthPx, heightPx, readNoise, darkCurrent,
+             subSeconds, cameraAngleDeg, canRotate
+    }
+
+    /// The fields from before package 7 are required as they always were; the camera angle and rotator switch
+    /// are optional so settings saved by older builds still load (audit rule: saved types gain only optional fields).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        focalLengthMM = try c.decode(Double.self, forKey: .focalLengthMM)
+        apertureMM = try c.decode(Double.self, forKey: .apertureMM)
+        obstruction = try c.decode(Double.self, forKey: .obstruction)
+        pixelMicrons = try c.decode(Double.self, forKey: .pixelMicrons)
+        widthPx = try c.decode(Int.self, forKey: .widthPx)
+        heightPx = try c.decode(Int.self, forKey: .heightPx)
+        readNoise = try c.decode(Double.self, forKey: .readNoise)
+        darkCurrent = try c.decode(Double.self, forKey: .darkCurrent)
+        subSeconds = try c.decode(Double.self, forKey: .subSeconds)
+        cameraAngleDeg = try c.decodeIfPresent(Double.self, forKey: .cameraAngleDeg) ?? 90
+        canRotate = try c.decodeIfPresent(Bool.self, forKey: .canRotate) ?? false
     }
 
     /// Spec, Settings model: both rigs use the ASI2600MC Duo.
@@ -36,9 +69,27 @@ public struct Rig: Codable, Sendable, Equatable, Hashable, Identifiable {
     public static let rc6 = Rig(id: "RC6", name: "RC6 + reducer", focalLengthMM: 936, apertureMM: 152, obstruction: 0.5)
     public static let defaults = [fra400, rc6]
 
-    /// Position angle of the frame's long side, degrees from north through east. Fixed at 90 (long side
-    /// east to west) on both rigs: no rotator yet (Jake, 2026-12-17). Audit package 7 makes it a setting.
-    public var cameraAngle: Double { 90 }
+    /// Position angle of the frame's long side, degrees from north through east, in 0..<180 (a frame turned
+    /// by 180° is the same frame). Default 90 (long side east to west) on both rigs: no rotator yet (Jake, 2026-12-17).
+    public var cameraAngle: Double { AstroMath.norm360(cameraAngleDeg).truncatingRemainder(dividingBy: 180) }
+
+    /// The rigs the app ships with; they can be edited but not deleted.
+    public var isBuiltIn: Bool { Rig.defaults.contains { $0.id == id } }
+
+    /// A copy under a new name, for a second configuration of the same scope (audit F14: the FRA400 at 400 mm
+    /// without the reducer). The id is the name, made unique among `existing`, and never changes afterwards.
+    public func copy(named newName: String, existing: [Rig]) -> Rig {
+        let base = newName.trimmingCharacters(in: .whitespaces).isEmpty ? "\(name) copy" : newName.trimmingCharacters(in: .whitespaces)
+        var candidate = base, n = 2
+        while existing.contains(where: { $0.id == candidate }) {
+            candidate = "\(base) \(n)"
+            n += 1
+        }
+        var r = self
+        r.id = candidate
+        r.name = base
+        return r
+    }
 
     /// Arc-seconds per pixel.
     public var pixelScale: Double { 206.265 * pixelMicrons / focalLengthMM }
