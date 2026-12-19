@@ -467,6 +467,11 @@ splits the narrowband sky into light pollution (as before) and moonlight per ban
 Tonight: "Through D1 and D2: oxygen hit hard, …" (`NightContext.moonLineEffect`: reference point 60° from the Moon,
 50° up; under 15% of the light-polluted sky mild, under 60% moderate, else hit hard). Tests: AuditPackage8Tests.
 Scenes: `mosaic-lbn522`, `mosaic-polar` (-mosaicScene), `rig-editor` (-rigScene), `verdict-sample` (-verdictScene).
+**ASIAIR plan import** (Jake, 2026-12-19, answers the audit's open question): the ASIAIR app's Plan → Import box takes
+pasted text, J2000, in its Share format `Name,RA,DEC,Angle` / `M 42|M 42,05h 35m 26s,-05° 19′ 26″` (two names joined by
+a pipe, whole seconds, ASCII minus; Jake's rows leave Angle out, so ours do too; the box recommends ≥15% mosaic
+overlap). `ASIAIRPlan` (Core) writes it; "Copy plan for the ASIAIR" on each plan (mosaics as one row per panel,
+"<name> panel N" in shooting order) and "Copy panels for the ASIAIR" in the mosaic editor. Not yet tried on the ASIAIR.
 **Local tests**: Swift 6.1 scratch package (`/tmp/mkscratch.sh` pattern: symlinks; skips APIKeyStore, SharedFeedStore,
 SkyData/SharedFeedStore/WidgetFeed tests; `SQLite3` system-library target; FoundationNetworking copies of the two
 forecast files; SHA256 stand-in): 254 tests, only the 17 catalog/star-file path tests fail (scratch path).

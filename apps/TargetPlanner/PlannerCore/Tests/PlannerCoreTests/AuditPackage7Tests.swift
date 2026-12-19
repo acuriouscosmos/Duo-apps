@@ -191,3 +191,36 @@ import Testing
         #expect(PlannerConfig(meridianFlip: true, setupMinutes: 10, flipMinutes: 10) == PlannerConfig(meridianFlip: true))
     }
 }
+
+/// Jake, 2026-12-19: the ASIAIR imports plans as pasted text in its Share format.
+@Suite struct ASIAIRPlanTests {
+    @Test func matchesTheASIAIRShareFormat() {
+        // Rows from Jake's own ASIAIR export.
+        let m42 = ASIAIRPlan.Row(name: "M 42", position: Equatorial(ra: (5 + 35.0 / 60 + 26.0 / 3600) * 15,
+                                                                    dec: -(5 + 19.0 / 60 + 26.0 / 3600)))
+        let ic360 = ASIAIRPlan.Row(name: "IC 360", position: Equatorial(ra: (4 + 13.0 / 60 + 2.0 / 3600) * 15,
+                                                                       dec: 25 + 36.0 / 60 + 11.0 / 3600))
+        #expect(ASIAIRPlan.text([ic360, m42]) == """
+            Name,RA,DEC,Angle
+            IC 360|IC 360,04h 13m 02s,+25° 36′ 11″
+            M 42|M 42,05h 35m 26s,-05° 19′ 26″
+
+            """)
+        // Seconds that round up carry; names can't break the fields.
+        #expect(ASIAIRPlan.ra(359.99999) == "00h 00m 00s")
+        #expect(ASIAIRPlan.dec(-0.00001) == "+00° 00′ 00″")
+        #expect(ASIAIRPlan.line(.init(name: "Sh2-129, Flying Bat|x", position: Equatorial(ra: 0, dec: 0)))
+                .hasPrefix("Sh2-129  Flying Bat x|"))
+    }
+
+    @Test func mosaicRowsArePanelsInShootingOrder() {
+        let t = Target(id: "NGC7000", kind: .emission, raDeg: 314.7, decDeg: 44.3, majArcmin: 480, minArcmin: 300, paDeg: 90)
+        let spec = MosaicSpec(rows: 2, columns: 2)
+        let rows = ASIAIRPlan.rows(name: "North America", target: t, mosaic: spec, rig: .fra400)
+        let center = Equatorial(ra: t.raDeg, dec: t.decDeg)
+        let order = Mosaic.shootingOrder(Mosaic.panels(spec, rig: .fra400, center: center), center: center)
+        #expect(rows.map(\.name) == ["North America panel 1", "North America panel 2", "North America panel 3", "North America panel 4"])
+        #expect(rows.map(\.position) == order.map(\.center))
+        #expect(ASIAIRPlan.rows(name: "N", target: t, mosaic: nil, rig: .fra400) == [.init(name: "N", position: center)])
+    }
+}

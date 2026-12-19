@@ -174,6 +174,14 @@ extension AppModel {
         }
     }
 
+    /// A plan as ASIAIR import text (J2000): its entries in order, mosaics as their panels.
+    func asiairText(_ plan: Plan) -> String {
+        let rig = rigNamed(plan.rigID)
+        return ASIAIRPlan.text(plan.entries.flatMap { e in
+            target(e.targetID).map { ASIAIRPlan.rows(name: e.targetName, target: $0, mosaic: e.mosaic, rig: rig) } ?? []
+        })
+    }
+
     /// Tonight's timings for a hand-built order (spec: "the app fills in optimal hand-off times").
     func previewTimings(_ entries: [PlanEntry]) async -> [EntryTiming] {
         let plan = Plan(name: "", rigID: rig.id, entries: entries, firstNight: nightDay(0))

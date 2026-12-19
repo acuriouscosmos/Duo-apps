@@ -11,6 +11,7 @@ struct MosaicEditorSheet: View {
     let filter: ImagingFilter?
     @State private var spec: MosaicSpec
     @State private var message: String?
+    @State private var copiedPanels = false
 
     init(target: Target, filter: ImagingFilter?, rig: Rig, start: MosaicSpec? = nil) {
         self.target = target
@@ -91,8 +92,16 @@ struct MosaicEditorSheet: View {
                     ForEach(Array(Mosaic.shootingOrder(panels, center: center).enumerated()), id: \.element.id) { i, p in
                         PanelCoordinateRow(number: i + 1, panel: p)
                     }
+                    Button(copiedPanels ? "Copied: paste into the ASIAIR's Plan, Import" : "Copy panels for the ASIAIR",
+                           systemImage: copiedPanels ? "checkmark" : "doc.on.clipboard") {
+                        UIPasteboard.general.string = ASIAIRPlan.text(ASIAIRPlan.rows(name: target.displayName, target: target,
+                                                                                      mosaic: spec, rig: rig))
+                        copiedPanels = true
+                    }
                 } header: {
                     Text("Panels in shooting order (western first)")
+                } footer: {
+                    Text("The ASIAIR imports these as one plan target per panel (J2000). Its import box recommends an overlap of at least 15%.")
                 }
                 Section {
                     Button("Add to plan as a mosaic", systemImage: "calendar.badge.plus") {
