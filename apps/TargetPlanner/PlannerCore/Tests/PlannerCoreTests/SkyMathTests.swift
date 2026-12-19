@@ -466,17 +466,22 @@ private func v(_ p: [Double]) -> SkyVector { SkyFrames.vector(ra: p[0], dec: p[1
         #expect(SkyGrid.step(degreesPerPoint: 0.05, from: SkyGrid.hourSteps) == 5)
     }
 
-    @Test func mapTimeIsNowAtNightElseMidDark() {
+    /// Jake's rule (2026-12-18): astronomical dusk while it is ahead, otherwise now.
+    @Test func mapTimeIsDuskBeforeDarkElseNow() {
         let t0 = Date(timeIntervalSince1970: 1.8e9)
         let n = NightTimes(sunset: t0, nauticalDusk: t0 + 3_600, astronomicalDusk: t0 + 5_400,
                            astronomicalDawn: t0 + 30_000, nauticalDawn: t0 + 32_000, sunrise: t0 + 36_000)
-        #expect(SkyViewpoint.mapTime(now: t0 + 100, night: n) == t0 + 100)
-        #expect(SkyViewpoint.mapTime(now: t0 - 7_200, night: n) == t0 + 17_700)
+        #expect(SkyViewpoint.mapTime(now: t0 - 7_200, night: n) == t0 + 5_400)
+        #expect(SkyViewpoint.mapTime(now: t0 + 100, night: n) == t0 + 5_400)
+        #expect(SkyViewpoint.mapTime(now: t0 + 5_400, night: n) == t0 + 5_400)
+        #expect(SkyViewpoint.mapTime(now: t0 + 20_000, night: n) == t0 + 20_000)
+        #expect(SkyViewpoint.mapTime(now: t0 + 35_000, night: n) == t0 + 35_000)
         var light = n
         light.astronomicalDusk = nil
         light.astronomicalDawn = nil
-        #expect(SkyViewpoint.mapTime(now: t0 - 7_200, night: light) == t0 + 17_800)
+        #expect(SkyViewpoint.mapTime(now: t0 - 7_200, night: light) == t0 + 3_600)
         #expect(SkyViewpoint.mapTime(now: t0, night: nil) == t0)
+        #expect(SkyViewpoint.mapTime(now: t0, night: NightTimes()) == t0)
     }
 }
 

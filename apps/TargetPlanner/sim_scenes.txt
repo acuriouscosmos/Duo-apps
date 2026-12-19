@@ -4,10 +4,8 @@
 # veil-diag; Phase D: nan-targets, orion-targets, veil-select, nan-select; Phase E: m31-dss, m31-panstarrs,
 # polaris-dust, taurus-photo, taurus-dust, orion-photo, cas-dust, cas-akari, polaris-narrow, taurus-akari, nsns-colour).
 # Audit packages 5 to 8 scenes (season-*, mosaic-*, rig-editor, verdict-sample) are in git history.
-# Phase F: the FRA400 frame on the North America Nebula (north up, then from the site), three frames east to west at
-# NGC 7822 that fan, the target page's framing preview and the mosaic editor over real sky.
-frame-nan 40 -skymapScene frame-nan
-frame-nan-horizon 25 -skymapScene frame-nan-horizon
-mosaic-ngc7822 30 -skymapScene mosaic-ngc7822
-framing-preview 30 -framingScene NGC7000
-mosaic-editor 25 -mosaicScene LBN522
+# Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
+# Phase G: tonight at the time the Moon stands highest (scrubbed), facing it with the time scrubber open, then
+# zoomed to its disc (phase and bright limb toward the Sun).
+moon 40 -skymapScene moon
+moon-close 25 -skymapScene moon-close
