@@ -180,7 +180,8 @@ extension AppModel {
     func asiairText(_ plan: Plan) -> String {
         let rig = rigNamed(plan.rigID)
         return ASIAIRPlan.text(plan.entries.flatMap { e in
-            target(e.targetID).map { ASIAIRPlan.rows(name: e.targetName, target: $0, mosaic: e.mosaic?.shot(by: rig), rig: rig) } ?? []
+            target(e.targetID).map { ASIAIRPlan.rows(name: e.targetName, target: $0, mosaic: e.mosaic?.shot(by: rig),
+                                                     centre: e.centre, rig: rig) } ?? []
         })
     }
 
@@ -235,18 +236,23 @@ extension AppModel {
         userLog = log
     }
 
-    /// Adds a target to the active plan (up to four), or starts a plan with it.
+    /// Adds a target to the active plan (up to four), or starts a plan with it. `centre`: a single frame moved off the
+    /// target (audit F15: centred for the group, or moved on the map); ignored for a mosaic, which keeps its own.
     @discardableResult
-    func addToPlan(_ t: Target, filter: ImagingFilter, mosaic: MosaicSpec? = nil) -> String {
-        let entry = PlanEntry(targetID: t.id, targetName: t.displayName, filter: filter, mosaic: mosaic)
+    func addToPlan(_ t: Target, filter: ImagingFilter, mosaic: MosaicSpec? = nil, centre: Equatorial? = nil) -> String {
+        let centre = mosaic == nil ? centre : nil
+        var entry = PlanEntry(targetID: t.id, targetName: t.displayName, filter: filter, mosaic: mosaic)
+        entry.centre = centre
         if let plan = userLog.activePlan {
             if let i = plan.entries.firstIndex(where: { $0.targetID == t.id }) {
-                guard plan.entries[i].mosaic != mosaic || plan.entries[i].filter != filter else { return "Already in \(plan.name)." }
+                guard plan.entries[i].mosaic != mosaic || plan.entries[i].filter != filter || plan.entries[i].centre != centre
+                else { return "Already in \(plan.name)." }
                 let goal = plan.untilGoals && !plan.entries[i].goals.isEmpty
                     && plan.entries[i].hourGoals?[filter.rawValue] == nil
                     ? suggestedGoal(plan.entries[i], filter: filter, rigID: plan.rigID) : nil
                 updatePlan(plan.id) {
                     $0.entries[i].mosaic = mosaic
+                    $0.entries[i].centre = centre
                     $0.entries[i].filter = filter
                     if let goal { $0.entries[i].setGoal(goal, for: filter) }
                 }

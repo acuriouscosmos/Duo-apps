@@ -176,6 +176,9 @@ extension Target {
             if l.haIsLimit { return String(format: "hydrogen-alpha under %.0f rayleighs (survey)", l.haR) }
             return String(format: "hydrogen-alpha %.0f rayleighs", l.haR) + " (\(l.haSource.shortLabel))"
         }
+        if isRankedOnDust, let d = dust {
+            return "\(d.density.label.lowercased()), visual extinction about " + DustMeasure.magnitudes(d.extinction)
+        }
         if let mu = sbV {
             return String(format: "surface brightness %.1f", mu) + (isBrightnessEstimate ? " (estimate)" : "")
         }
@@ -225,13 +228,18 @@ extension Catalog {
 public struct BrightnessIndex: Sendable {
     let lines: [EmissionLine: [Double]]
     let sbByKind: [TargetKind: [Double]]
+    /// Measured dark nebulae by ranking extinction (audit D5).
+    let darkExtinction: [Double]
 
     /// `include`: which targets count, e.g. those that frame on the active rig (`init(targets:rig:)`).
     public init(_ targets: [Target], include: (Target) -> Bool = { _ in true }) {
         var lines: [EmissionLine: [Double]] = [:]
         var sb: [TargetKind: [Double]] = [:]
+        var dark: [Double] = []
         for t in targets where include(t) {
-            if let l = t.lineIntensities {
+            if t.isRankedOnDust, let d = t.dust {
+                dark.append(d.rankingExtinction)
+            } else if let l = t.lineIntensities {
                 for line in EmissionLine.allCases {
                     if let v = l.countedValue(line) { lines[line, default: []].append(v) }
                 }
@@ -241,6 +249,7 @@ public struct BrightnessIndex: Sendable {
         }
         self.lines = lines.mapValues { $0.sorted() }
         sbByKind = sb.mapValues { $0.sorted() }
+        darkExtinction = dark.sorted()
     }
 
     /// Only targets that frame on `rig` (audit D8: an arc-second planetary and a 20° loop aren't comparable).
@@ -261,6 +270,10 @@ public struct BrightnessIndex: Sendable {
     /// Hα for line targets, surface brightness among the same kind for the rest.
     public func percentile(of t: Target) -> Double? {
         if t.haR != nil { return percentile(of: t, line: .hydrogen) }
+        if t.isRankedOnDust, let d = t.dust {
+            guard darkExtinction.count > 1 else { return nil }
+            return Double(Self.countBelow(d.rankingExtinction, in: darkExtinction)) / Double(darkExtinction.count)
+        }
         guard let mu = t.sbV, !t.isBrightnessEstimate, let all = sbByKind[t.kind], all.count > 1 else { return nil }
         // Fainter (larger) surface brightness counts: all minus those at or below mu.
         let atOrBelow = Self.countBelow(mu.nextUp, in: all)
@@ -273,6 +286,9 @@ public struct BrightnessIndex: Sendable {
               let all = lines[line], all.count > 1 else { return nil }
         return Double(Self.countBelow(v, in: all)) / Double(all.count)
     }
+
+    /// How many measured dark nebulae the dust percentile is taken over.
+    public var darkCount: Int { darkExtinction.count }
 
     /// How many targets a line's percentile is taken over.
     public func count(_ line: EmissionLine) -> Int { lines[line]?.count ?? 0 }

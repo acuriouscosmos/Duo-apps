@@ -211,6 +211,9 @@ struct RankTimeReadout: View {
 enum IntensityLine {
     static func text(_ t: Target) -> String? {
         if let l = t.lineIntensities { return l.rowText }
+        if t.isRankedOnDust, let d = t.dust {
+            return "\(d.density.label), visual extinction about " + DustMeasure.magnitudes(d.extinction)
+        }
         if let mu = t.sbV, !t.kind.isCluster {
             return String(format: "Surface brightness %.1f", mu) + (t.isBrightnessEstimate ? " (estimate)" : "")
         }

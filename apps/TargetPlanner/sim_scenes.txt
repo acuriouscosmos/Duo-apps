@@ -5,7 +5,13 @@
 # polaris-dust, taurus-photo, taurus-dust, orion-photo, cas-dust, cas-akari, polaris-narrow, taurus-akari, nsns-colour).
 # Audit packages 5 to 8 scenes (season-*, mosaic-*, rig-editor, verdict-sample) are in git history.
 # Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
-# Phase G: tonight at the time the Moon stands highest (scrubbed), facing it with the time scrubber open, then
-# zoomed to its disc (phase and bright limb toward the Sun).
-moon 40 -skymapScene moon
-moon-close 25 -skymapScene moon-close
+# Phase G scenes (moon, moon-close) are in git history.
+# Audit package 9: the FRA400 frame on M81 with every target drawn (this map scene also fetches the sky pack), Also
+# in this field with the recommended framing over real sky (M81, and the Rosette as NGC 2239), then measured dust on
+# dark nebulae (LDN 1622, LDN 1235 the Shark) and a reflection nebula (NGC 1909, the Witch Head).
+frame-m81 45 -skymapScene frame-m81
+field-m81 30 -fieldScene M81
+field-rosette 35 -fieldScene NGC2239
+dust-ldn1622 20 -dustScene LDN1622
+dust-shark 20 -dustScene LDN1235
+dust-witch 20 -dustScene NGC1909

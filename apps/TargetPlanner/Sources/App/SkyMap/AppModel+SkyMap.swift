@@ -81,7 +81,9 @@ extension AppModel {
         guard let t = target(id) else { return }
         let map = skyMap
         map.refreshViewpoint(observer: site, horizon: settings.site.horizon, night: night, timeZone: timeZone)
-        let planned = userLog.activePlan?.entries.first { $0.targetID == id }?.mosaic
+        let entry = userLog.activePlan?.entries.first { $0.targetID == id }
+        // A planned single frame with a moved centre (audit F15) starts there too.
+        let planned = entry?.mosaic ?? entry?.centre.map { MosaicSpec(rows: 1, columns: 1, angle: rig.cameraAngle, centre: $0) }
         let spec = (given ?? planned ?? MosaicSpec(rows: 1, columns: 1, angle: rig.cameraAngle)).shot(by: rig)
         let position = Equatorial(ra: t.raDeg, dec: t.decDeg)
         map.selectedID = id
@@ -126,10 +128,24 @@ extension AppModel {
         skyMap.placeFraming(at: p, rig: rig, fit: true)
     }
 
-    /// Add to plan from the map: the same entry as the mosaic editor makes; a mosaic keeps a moved centre.
+    /// Add to plan from the map: the same entry as the mosaic editor makes; a moved centre stays with it (a mosaic's
+    /// on the grid, a single frame's on the entry, audit F15).
     func addFramingToPlan() -> String {
         guard let f = skyMap.framing, let id = f.targetID, let t = target(id) else { return "Pick a target to plan." }
-        let spec = f.isMosaic ? f.planSpec(centre: skyMap.framingCentre()).shot(by: rig) : nil
-        return addToPlan(t, filter: defaultFilter(for: t), mosaic: spec)
+        let centre = skyMap.framingCentre()
+        let spec = f.isMosaic ? f.planSpec(centre: centre).shot(by: rig) : nil
+        return addToPlan(t, filter: defaultFilter(for: t), mosaic: spec, centre: f.isMosaic ? nil : f.savedCentre(centre))
+    }
+
+    /// Frame on map at the group's recommended centre (audit F15), as a single frame.
+    func startGroupFraming(_ group: FieldGroup, openMap: Bool = false) {
+        guard let c = group.recommendedCentre else { return }
+        startFraming(group.target.id, spec: MosaicSpec(rows: 1, columns: 1, angle: group.angle, centre: c), openMap: openMap)
+    }
+
+    /// Moves the current framing to its target's group centre (the frame card's button).
+    func moveFramingToGroupCentre(_ group: FieldGroup) {
+        guard let c = group.recommendedCentre else { return }
+        skyMap.placeFraming(at: c, rig: rig, fit: false)
     }
 }

@@ -55,13 +55,15 @@ public struct Target: Sendable, Identifiable, Hashable {
     public let paSource: String?
     /// The outline fitted to the survey's Hα, when the catalog build made one (targets of 10′ or more).
     public let fittedOutline: FittedOutline?
+    /// Planck dust measured inside the outline, for dark and reflection nebulae (audit D5).
+    public let dust: DustMeasure?
 
     public init(id: String, aliases: [String] = [], commonName: String? = nil, otherNames: [String] = [],
                 kind: TargetKind, raDeg: Double, decDeg: Double, majArcmin: Double, minArcmin: Double? = nil,
                 paDeg: Double? = nil, vmag: Double? = nil, bmag: Double? = nil, sbV: Double? = nil, haR: Double? = nil,
                 oiiiRatio: Double? = nil, siiRatio: Double? = nil, brightClass: Int? = nil, confidence: String? = nil,
                 constellation: String? = nil, survey: SurveyEmission? = nil, hasContinuum: Bool = false,
-                paSource: String? = nil, fittedOutline: FittedOutline? = nil) {
+                paSource: String? = nil, fittedOutline: FittedOutline? = nil, dust: DustMeasure? = nil) {
         self.id = id
         self.aliases = aliases
         self.commonName = commonName
@@ -85,6 +87,7 @@ public struct Target: Sendable, Identifiable, Hashable {
         self.hasContinuum = hasContinuum
         self.paSource = paSource
         self.fittedOutline = fittedOutline
+        self.dust = dust
     }
 
     /// The framing angle is the survey fit's, not a catalog's.
@@ -101,17 +104,18 @@ public struct Target: Sendable, Identifiable, Hashable {
         return id
     }
 
-    /// What the integration model needs. Emission kinds use line intensities; the rest use μV.
-    /// Targets with no brightness data are treated as faint (μV 24, low confidence).
+    /// What the integration model needs. Emission kinds use line intensities; the rest use μV (a measured dark
+    /// nebula's comes from its dust, audit D5). Targets with no brightness data are treated as faint (μV 24).
     public var signal: TargetSignal {
         if let ha = haR {
             return TargetSignal(haR: ha, oiiiRatio: oiiiRatio ?? 0, siiRatio: siiRatio ?? 0)
         }
-        return TargetSignal(muV: sbV ?? 24)
+        return TargetSignal(muV: rankingMuV ?? 24)
     }
 
-    /// The brightness is a type default, not a catalog value.
-    public var isBrightnessEstimate: Bool { confidence == "default" }
+    /// The brightness is a type default, not a catalog value or a measurement (a dark nebula with measured dust is
+    /// not one, audit D5).
+    public var isBrightnessEstimate: Bool { confidence == "default" && !isRankedOnDust }
 
     /// Hα comes from the survey measurement (confidence "measured", set by the catalog build).
     public var isSurveyMeasured: Bool { confidence == "measured" }
@@ -207,6 +211,12 @@ public struct Catalog: Sendable {
             return FittedOutline(majArcmin: maj, minArcmin: number("fit_min_arcmin") ?? maj, paDeg: number("fit_pa_deg"),
                                  quality: quality)
         }
+        func dust() -> DustMeasure? {
+            guard let fir = number("dust_857"), let av = number("dust_av") else { return nil }
+            return DustMeasure(farInfrared: fir, farInfraredBackground: number("dust_857_bg"),
+                               farInfraredP90: number("dust_857_p90"), extinction: av,
+                               extinctionBackground: number("dust_av_bg"), extinctionP90: number("dust_av_p90"))
+        }
 
         var rows: [Target] = []
         rows.reserveCapacity(16_000)
@@ -218,7 +228,7 @@ public struct Catalog: Sendable {
                                vmag: real(10), bmag: real(11), sbV: real(12), haR: real(13), oiiiRatio: real(14),
                                siiRatio: real(15), brightClass: real(16).map { Int($0) }, confidence: text(17),
                                constellation: text(18), survey: survey(), hasContinuum: (number("continuum") ?? 0) > 0,
-                               paSource: string("pa_source"), fittedOutline: fitted()))
+                               paSource: string("pa_source"), fittedOutline: fitted(), dust: dust()))
         }
 
         var attribution: String?
@@ -240,6 +250,8 @@ public struct Catalog: Sendable {
         // Audit package 2 (D2, D1, B10).
         "survey_ha_bg", "survey_oiii_bg", "survey_sii_bg", "survey_ha_p90", "survey_oiii_median", "survey_sii_median",
         "pa_source", "continuum", "fit_maj_arcmin", "fit_min_arcmin", "fit_pa_deg", "fit_quality",
+        // Audit D5 (2026-12-19): Planck dust in dark and reflection outlines.
+        "dust_857", "dust_857_bg", "dust_857_p90", "dust_av", "dust_av_bg", "dust_av_p90",
     ]
 
     /// Column names of a table, so older catalog files without the survey columns still load.

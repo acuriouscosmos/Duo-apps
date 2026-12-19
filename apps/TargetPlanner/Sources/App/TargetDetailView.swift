@@ -58,6 +58,12 @@ struct TargetDetailView: View {
                 LabeledContent("Score", value: String(format: "%.0f", row.score))
                 FactorStrip(row: row)
                 Text(row.reason).font(.callout).foregroundStyle(row.hidden == nil ? Color.secondary : Color.orange)
+                // Audit F15: a small target with company reads better with its neighbours named.
+                if let group = model.fieldGroup(for: t), !group.wholeOnTarget.isEmpty || group.recommendedCentre != nil {
+                    let n = max(group.wholeOnTarget.count, group.wholeRecommended.count)
+                    Text("Shares the field with \(n) more catalog target\(n == 1 ? "" : "s"): see Also in this field.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 LabeledContent("Usable", value: String(format: "%.1f of %.1f hours up", row.usableHours, row.track.upMinutes / 60))
                 LabeledContent("Transit", value: model.time(row.track.transit))
                 LabeledContent("Highest", value: String(format: "%.0f°", row.track.maxAltitude))
@@ -108,6 +114,11 @@ struct TargetDetailView: View {
                     Label("Frame on map", systemImage: "viewfinder")
                 }
             }
+            .task(id: "\(t.id) \(model.rig.id) \(model.rig.cameraAngle) \(model.catalog != nil)") {
+                await model.loadFieldGroup(for: t)
+            }
+
+            FieldNeighboursSection(target: t)
 
             BrightnessSection(target: t)
 
@@ -117,7 +128,9 @@ struct TargetDetailView: View {
                 LabeledContent("Size", value: String(format: "%.1f′ × %.1f′", t.majArcmin, t.minArcmin))
                 if let v = t.vmag { LabeledContent("V magnitude", value: String(format: "%.1f", v)) }
                 if let b = t.bmag { LabeledContent("B magnitude", value: String(format: "%.1f", b)) }
-                if let sb = t.sbV { LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", sb)) }
+                if let sb = t.sbV, !t.isRankedOnDust {
+                    LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", sb))
+                }
                 if t.isBrightnessEstimate {
                     Text("Brightness is a type default, not a catalog value.").font(.footnote).foregroundStyle(.orange)
                 }
@@ -299,7 +312,7 @@ struct BrightnessSection: View {
     private var survey: SurveyEmission? { target.survey }
 
     var body: some View {
-        if target.lineIntensities != nil || target.sbV != nil {
+        if target.lineIntensities != nil || target.sbV != nil || target.dust != nil {
             Section {
                 if let summary = target.lineSummary {
                     Text(summary).font(.callout.weight(.semibold))
@@ -321,9 +334,14 @@ struct BrightnessSection: View {
                         // Audit B10: also a reflection nebula. Shown only; ranking uses the line values.
                         LabeledContent("Reflected starlight", value: String(format: "about %.1f mag/arcsec²", mu))
                     }
-                } else if let mu = target.sbV {
-                    LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", mu)
-                                   + (target.isBrightnessEstimate ? " (estimate)" : ""))
+                } else {
+                    if let dust = target.dust {
+                        DustRows(dust: dust)
+                    }
+                    if let mu = target.sbV, !target.isRankedOnDust {
+                        LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", mu)
+                                       + (target.isBrightnessEstimate ? " (estimate)" : ""))
+                    }
                 }
                 percentiles
                 ladderRows
@@ -349,6 +367,9 @@ struct BrightnessSection: View {
                             .font(.callout)
                     }
                 }
+            } else if target.isRankedOnDust, let p = index.percentile(of: target) {
+                Text("Denser than \(Int((p * 100).rounded()))% of \(index.darkCount.formatted()) measured dark nebulae that fit \(model.rig.id)")
+                    .font(.callout)
             } else if let p = index.percentile(of: target) {
                 Text("Brighter than \(Int((p * 100).rounded()))% of the catalog's \(target.kind.label.lowercased())s that fit \(model.rig.id)")
                     .font(.callout)
@@ -384,7 +405,9 @@ struct BrightnessSection: View {
 
     private var footer: String {
         guard target.lineIntensities != nil else {
-            return "Mean surface brightness over the outline (V magnitudes per square arc-second; smaller is brighter)."
+            if target.isRankedOnDust { return DustRows.footer(target) }
+            let sb = "Mean surface brightness over the outline (V magnitudes per square arc-second; smaller is brighter)."
+            return target.dust != nil ? sb + " " + DustRows.footer(target) : sb
         }
         var sources = "Rayleighs. Survey values are measured; published values come from papers; \"about\" marks an estimate by object type and \"under\" the survey's limit where it didn't detect a line."
         if !target.lineStatistics.isEmpty {

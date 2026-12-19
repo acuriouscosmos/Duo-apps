@@ -536,3 +536,42 @@ path tests fail only on the scratch path.
 `sky-map/phase-g/`): 19 Dec, Moon 78% lit, highest at 7:45 PM ET, 65° up in the south; the disc at 2° is lit on the
 west (right, toward the set Sun) with the terminator bulging east, as a waxing gibbous should be. The step buttons
 wrapped on the outer display, so the "back to default" button moved beside the time.
+
+## 2026-12-19 — Audit package 9: dust brightness (D5) and Also in this field (F15) (PR 21; audit https://claude.ai/artifact/JqrFDZ4yfcVnSdR1D2vKHT)
+Jake picked D5 and F15 ("also in this field with recommended framing"); F17 (second site) and F18 (small
+conveniences) stay open.
+**D5, measured dust** (Jake, 2026-12-19, decision card: measured dust *ranks* dark nebulae, not display only).
+`tools/skydata/measure_dust.py` (in `sky-data`, after the Hα measure) reads Planck PR2 HFI 857 GHz as linear FITS HiPS
+from CDS (`PLANCK/R2/HFI_SkyMap_857_2048_R2.00`, galactic, order 3, 256-pixel tiles; `hips.Survey` now takes its tile
+width from the properties) and measures mean, median, 90th percentile inside each dark and reflection outline and
+the median of the 1.25–1.75 ring, as for Hα. Tile orientation is scored, not assumed: compact far-infrared peaks
+(Orion KL, W51, Sgr B2, M17, NGC 7538, W3) stand 1.17 dex above their fields only for (swap, flip y), which SFD over
+Taurus confirms (r 0.90; next best 0.18). Visual extinction: A_V = 3.1 × 0.0274 × I857 (E(B−V) per MJy/sr fitted
+on 295 rings against LAMBDA's SFD map, 0.02–0.5 mag; fallback 0.020). Catalog columns `dust_857`, `_bg`, `_p90`,
+`dust_av`, `_bg`, `_p90` (1,745 dark, 310 reflection). Report: `tools/skydata/out/DUST.md`.
+Ranking (`Catalog/Dust.swift`): Planck sees the whole sight line, so a cloud on the plane reads its column (LDN 443:
+80 mag inside and in the ring). The Lynds opacity class (a visual darkness from the plates) is the check: it
+rank-correlates 0.26 with the outline A_V, 0.14 with outline minus ring, 0.28 with outline minus half the ring (0.48
+off the plane, 0.20 within 5° of it; class is mostly size, −0.61). So `rankingExtinction` = outline − ½ ring, put on
+the old Lynds range logarithmically: 0.8 mag → μV 24, 9 mag → 22.5 (5th and 95th percentiles), no estimate halving.
+Words on the same value: dense ≥ 3 (28%), moderate ≥ 1.2 (56%), thin (16%). Reflection nebulae show dust only.
+Target page Brightness: summary line, grid (visual extinction and 857 GHz: outline, around it, densest tenth),
+"Denser than X% of N measured dark nebulae that fit <rig>"; rows read "Dense dust, visual extinction about …".
+The run also re-ran the outline fits (they start from the last run's angles, so they drift a little): 13 angle and
+4 survey-fit changes, all in `tools/catalog/REVIEW.md`.
+**F15, Also in this field** (`Imaging/FieldGroup.swift`): neighbours of a target in the active rig's frame at its
+camera angle (fixed 90° = long side north-south). Candidates: at least max(1.5′, 1.5% of the short side) (galaxies
+to magnitude 13, from 1.5′ at 11.5 or brighter), dark nebulae only moderate or dense. Each outline is 16 points plus
+its centre, tested on the frame's own tangent plane with a 3%-of-short-side margin: whole, partly, inside this
+target, around this target (larger and containing its centre). The recommended centre: a 25 × 25 grid over the room
+the target leaves (target stays whole), never dropping a neighbour the centred frame holds whole, scored
+Σ weight × fraction² (weight √(size/¼ short side), dark and clusters × 0.6); offered when it adds ≥ 0.45 and more
+whole neighbours; the middle of the near-best region is used. FRA400 examples: M81 77′ north-west adds NGC 2985 and
+NGC 3027; Rosette (NGC 2239) 122′ north-east; NGC 7000 36′ west adds the Pelican; M42 45′ north-east; M31, M66, NGC 7822 none.
+App: target page "Also in this field" (tap through), "Recommended framing" with a real-sky preview (group outlines
+in white), Frame the group on the map, Add to plan with the group centre, and the centre for the ASIAIR; the frame
+card on the map has "Move to the group centre". `PlanEntry.centreRA/centreDec` (optional) keep a single frame's
+moved centre: ASIAIR rows and Frame on map use it, and the map's Add to plan now keeps a moved single frame too
+(Phase F did not). Groups are worked out off the main thread and cached per target, rig and angle.
+**Local tests**: Swift 6.1 scratch package (Phase B recipe, `/tmp/Resources` symlink, CryptoKit stand-in, SQLite
+modulemap): 249 PlannerCore tests pass with the rebuilt catalog.

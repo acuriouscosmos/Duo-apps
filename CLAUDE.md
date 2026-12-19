@@ -75,9 +75,10 @@ A new app folder needs its own app record in App Store Connect (can't be created
   sky map framework (phases A–G, supersedes the plan's build sections) https://claude.ai/artifact/QGoW2L3XF1AaTYF27zSM8B .
   **Full history and technical notes: `apps/TargetPlanner/NOTES.md`** (read the relevant entry before touching a
   feature). Sky map handoff, one section per phase: `apps/TargetPlanner/SKYMAP.md`.
-  Current state (2026-12-19): spec phases, sky map Phase 0/1 and A–F, audit packages 0–8 merged (PRs 2–19; tile
-  packs on release `skytiles-nsns-dr0.2-v1`). Sky map Phase G (time scrubber, the Moon), the last phase, on PR 20.
-  The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure → build → review table).
+  Current state (2026-12-19): spec phases, sky map Phase 0/1 and A–G, audit packages 0–8 merged (PRs 2–20; tile
+  packs on release `skytiles-nsns-dr0.2-v1`). Audit package 9 picks D5 (measured dust ranks dark nebulae) and F15
+  (Also in this field, recommended group centre) on PR 21; F17, F18 left.
+  The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
   - Network hosts: Astrospheric v2 GetForecastData (key in Keychain), api.weather.gov (rain, US only), HiPS survey
