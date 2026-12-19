@@ -150,7 +150,9 @@ public enum ImageDisplay {
         public var gamma: Double
     }
 
-    public static let dust = DustStretch(black: 0.06, white: 0.75, gamma: 0.7)
+    /// White at 1: at 0.75 the galactic plane in Cassiopeia (tile brightness to 0.98) went flat; gamma 0.6 keeps
+    /// the Polaris Flare (about 0.1) visible.
+    public static let dust = DustStretch(black: 0.06, white: 1.0, gamma: 0.6)
     /// AKARI's colour tiles sit on a grey floor (median brightness 0.13 over the Polaris Flare, 0.3 in Taurus), so
     /// its black point is higher and its gamma nearer 1 to keep the noise down.
     public static let akariDust = DustStretch(black: 0.12, white: 0.6, gamma: 0.85)

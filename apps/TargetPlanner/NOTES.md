@@ -378,4 +378,13 @@ Scenes: M31 at 2.2° in DSS2 and Pan-STARRS (major axis north-east to south-west
 mirrored, so the HiPS JPEG orientation is the packs' one), the Polaris Flare as brown cirrus around the pole, Taurus
 in DSS2 with Lynds circles, then with dust (LDN 1495 and 1521 sit on dust filaments), Orion in DSS2 under HOO (M42 and
 IC 434 on the photo's nebulae). Copies in the project files, `sky-map/phase-e/`.
+**Dust detail** (Jake on build 160.1, 2026-12-19: "a bit splotchy and lacking detail"): Planck was capped at order 2
+(3.4′ pixels under a ~5′ beam); now orders 1–3 (1.7′), with orders 1–2 still prefetched. A temporary CI probe of every
+dust HiPS on the CDS MocServer (AKARI FIS, IRIS, WISE W3/W4, Planck R2/R3, SFD) found nothing sharper over the whole
+sky than AKARI FIS (about 1′; `CDS/P/AKARI/FIS/Color`, equatorial, order 5, 512-pixel JPEG): finer filaments in dense
+clouds, but grainy in faint cirrus (Polaris Flare) and with scan stripes. IRIS (4.3′) is no better than Planck; WISE
+12 µm is dominated by artefacts. Layers now has a Dust survey picker (Planck default, AKARI) with a stretch each
+(`ImageDisplay.stretch`); Planck's white point went from 0.75 to 1 (the Cassiopeia plane went flat) and gamma to 0.6.
+The real limit: at 2.3° a field holds only about 28 Planck beams, or 140 AKARI ones. Scenes `cas-dust`, `cas-akari`,
+`polaris-narrow`, `taurus-akari` (run 162).
 

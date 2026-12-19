@@ -150,6 +150,8 @@ What exists now (details in NOTES.md, "Sky map Phase E"):
   `SkyMapModel.imageTrouble` and dust prefetch on first use; Layers "Photo and dust" section; badge; Storage's
   cache section renamed "On-demand tiles"; credits (DSS2, Pan-STARRS, Planck, CDS, Lynds).
 - Scenes: `m31-dss`, `m31-panstarrs`, `polaris-dust`, `taurus-photo`, `taurus-dust`, `orion-photo`.
+- Dust survey picker (Jake on 160.1): Planck to order 3 (1.7′ pixels, ~5′ beam) or AKARI far-infrared (`akariDust`,
+  layer `akari`, ~1′, grainy in faint cirrus); `SkyMapSettings.dustSurvey`. Only Planck is prefetched.
 - Left to tune on the Duo: dust stretch and tint, default opacities, whether emission over the photo should be
   dimmer by default.
 
