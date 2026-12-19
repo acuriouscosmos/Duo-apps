@@ -96,6 +96,22 @@ public struct MapFraming: Sendable, Equatable {
 
     public var isMosaic: Bool { spec.panels > 1 }
 
+    /// A tap inside a frame on a target (audit F15, Jake on 197.1: M81 inside an NSNS frame could not be picked):
+    /// the target becomes the framing's target and the frame stays put, when it is another target that fits in one
+    /// frame (major axis no longer than the frame's long side). Otherwise (empty sky, the framing's own target, or a
+    /// large region the frames lie inside) the tap picks the panel, as before.
+    public func retargets(to hit: Target?, rig: Rig) -> Bool {
+        guard let hit, hit.id != targetID else { return false }
+        return hit.majArcmin <= rig.fovLongDeg * 60
+    }
+
+    /// The framing taking `hit` as its target, its frames where they are (Recentre then moves onto it).
+    public mutating func retarget(to hit: Target) {
+        targetID = hit.id
+        targetPosition = Equatorial(ra: hit.raDeg, dec: hit.decDeg)
+        selectedPanel = nil
+    }
+
     /// Below this offset (arcminutes) the framing counts as on the target and no moved centre is saved.
     public static let movedThresholdArcmin = 0.1
 

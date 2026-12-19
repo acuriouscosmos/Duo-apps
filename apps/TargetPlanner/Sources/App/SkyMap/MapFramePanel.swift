@@ -47,7 +47,7 @@ struct MapFramePanel: View {
                     Text("No target: this frame gives coordinates only.").font(.callout).foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Pan the map to move the frame; the sky moves beneath it. A long press moves it to that spot; a tap on a target outside the frame moves it onto that target.")
+                Text("Pan the map to move the frame; the sky moves beneath it. A long press moves it to that spot; a tap on a target outside the frame moves it onto that target; a tap on a target inside the frame makes it the frame's target and leaves the frame where it is.")
             }
 
             CoordinateCopySection(title: f.isMosaic ? "Mosaic centre for the ASIAIR" : "Frame centre for the ASIAIR",

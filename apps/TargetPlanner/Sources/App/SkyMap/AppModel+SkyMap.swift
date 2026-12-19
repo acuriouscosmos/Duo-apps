@@ -28,21 +28,30 @@ extension AppModel {
     }
 
     /// A single tap on the map: the tap rule picks a target, or clears the selection on empty sky. While framing, a
-    /// tap inside a frame picks that panel (its centre shows on the card); outside the frames the tap rule runs, and a
-    /// target moves the framing onto it (Jake on 184.1: he tapped targets while framing).
+    /// tap inside a frame on a target that fits in a frame makes it the framing's target and leaves the frame where it
+    /// is (Jake on 197.1: M81 inside an NSNS frame couldn't be picked); otherwise a tap inside a frame picks that
+    /// panel (its centre shows on the card). Outside the frames the tap rule runs, and a target moves the framing
+    /// onto it (Jake on 184.1: he tapped targets while framing).
     func mapTapped(at point: SIMD2<Double>) {
         let map = skyMap
-        if map.framing != nil {
+        if let framing = map.framing {
             // Worked out first: inside `map.framing?.… = rhs` the right side runs while `framing` is being modified,
             // and reading it there is an exclusive-access crash (build 184.1: any tap on the map while framing).
             let picked = framingOverlay(size: map.viewSize).panel(at: point)
+            let hit = MapHitTest.pick(at: point, in: mapOverlay(size: map.viewSize), after: map.tapMemory)
+            map.tapMemory = hit.memory
+            let hitTarget = hit.id.flatMap { target($0) }
             if picked == nil {
-                let hit = MapHitTest.pick(at: point, in: mapOverlay(size: map.viewSize), after: map.tapMemory)
-                map.tapMemory = hit.memory
                 if let id = hit.id {
                     startFraming(id)
                     return
                 }
+            } else if let hitTarget, framing.retargets(to: hitTarget, rig: rig) {
+                var f = framing
+                f.retarget(to: hitTarget)
+                map.selectedID = hitTarget.id
+                map.framing = f
+                return
             }
             map.framing?.selectedPanel = picked
             return

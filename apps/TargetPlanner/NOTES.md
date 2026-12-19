@@ -580,3 +580,6 @@ dust-shark, dust-witch (outer display; the inner shots come out black on the run
 targets only from 24 pt across, so M82 and the small M81 galaxies don't show at 9°; the target page lists them.
 The dust footer says the word and the ranking use the outline less half the ring (LDN 1622: 5.0 outline, 4.1 around
 = moderate).
+**Jake on 197.1**: M81 inside a frame on NSNS-H143.5 couldn't be picked (a tap inside a frame only picked the panel).
+Now a tap inside a frame on another target that fits in one frame (`MapFraming.retargets`) makes it the framing's
+target and leaves the frame where it is; the framing's own target or a region larger than the frame still picks the panel.
