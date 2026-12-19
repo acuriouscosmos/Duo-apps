@@ -149,7 +149,9 @@ struct DustRows: View {
     static func footer(_ t: Target) -> String {
         "Dust: Planck's 857 gigahertz far-infrared map (about 5′ across, the sky map's dust layer), averaged inside the "
             + "outline and in a ring just outside it. Visual extinction is converted from it with the SFD reddening "
-            + "map's scale: approximate, and low in the coldest cores. "
+            + "map's scale: approximate, and low in the coldest cores. The word (dense, moderate, thin) and the ranking "
+            + "use the outline less half of the dust around it, so a cloud on a dusty background reads lighter than its "
+            + "own figure. "
             + (t.isRankedOnDust
                ? "Ranking uses it: denser dust ranks a dark nebula as easier, on the same range the Lynds opacity class used to give."
                : "Shown only: a reflection nebula's light comes from its star, so ranking keeps its surface brightness.")

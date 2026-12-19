@@ -575,3 +575,8 @@ moved centre: ASIAIR rows and Frame on map use it, and the map's Add to plan now
 (Phase F did not). Groups are worked out off the main thread and cached per target, rig and angle.
 **Local tests**: Swift 6.1 scratch package (Phase B recipe, `/tmp/Resources` symlink, CryptoKit stand-in, SQLite
 modulemap): 249 PlannerCore tests pass with the rebuilt catalog.
+**CI** run 196: 314 tests pass, simulator build clean; scenes frame-m81, field-m81, field-rosette, dust-ldn1622,
+dust-shark, dust-witch (outer display; the inner shots come out black on the runner, as before). Map scenes draw
+targets only from 24 pt across, so M82 and the small M81 galaxies don't show at 9°; the target page lists them.
+The dust footer says the word and the ranking use the outline less half the ring (LDN 1622: 5.0 outline, 4.1 around
+= moderate).
