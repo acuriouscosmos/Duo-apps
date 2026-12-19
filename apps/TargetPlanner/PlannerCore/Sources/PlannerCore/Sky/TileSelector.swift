@@ -10,18 +10,21 @@ public enum TileSelector {
     public static let minimumOrder = 1
 
     /// The tile order for this view, clamped to what the data has.
+    /// `tileBits`: log2 of the tile width (9 for 512-pixel tiles, 8 for Planck's 256).
     public static func order(for view: ViewState, devicePixelsPerPoint: Double, maxOrder: Int,
-                             minOrder: Int = minimumOrder) -> Int {
+                             minOrder: Int = minimumOrder, tileBits: Int = HiPS.tileBits) -> Int {
         let devicePixel = view.degreesPerPoint / devicePixelsPerPoint
         var k = minOrder
-        while k < maxOrder, HEALPix.pixelWidth(k + HiPS.tileBits) > pixelRule * devicePixel { k += 1 }
+        while k < maxOrder, HEALPix.pixelWidth(k + tileBits) > pixelRule * devicePixel { k += 1 }
         return max(minOrder, min(maxOrder, k))
     }
 
     /// Tiles at `order` that may show in `view`, nearest the centre first (the load order).
+    /// `toLayer` takes J2000 to the layer's own frame (galactic for Planck dust), where its tiles live.
     public static func visible(_ view: ViewState, order: Int, layer: SkyLayer = .emission,
-                               covered: ((TileKey) -> Bool)? = nil) -> [TileKey] {
-        let cone = view.cone
+                               toLayer: SkyMatrix = .identity, covered: ((TileKey) -> Bool)? = nil) -> [TileKey] {
+        var cone = view.cone
+        cone.centre = toLayer * cone.centre
         var out: [(TileKey, Double)] = []
         func descend(_ key: TileKey) {
             let cap = HEALPix.cap(pixel: key.pixel, order: key.order)

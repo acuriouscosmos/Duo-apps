@@ -356,3 +356,42 @@ common name is a shared description ("Supernova remnant", "Uncatalogued … regi
 labelled before larger unnamed ones in the same tier (the Pelican lost its label to Lynds circles in Cygnus), and
 constellations are spelled out (`Constellation.name`, 88 IAU names plus Se1/Se2 for Serpens Caput and Cauda) on the
 card and the target page.
+
+## 2026-12-18 — Sky map Phase E: photo and dust (PR 16; framework row E)
+Built from SKYMAP.md "Phase E" and the framework's "On-demand layers" and "Passes"; what exists is listed in SKYMAP.md
+"Phase E".
+**Choices**: the photo draws opaque at its opacity, dust goes over it as a premultiplied brown glow, and emission now
+uses a max (lighten) blend instead of overwriting: an empty emission pixel leaves the photo, and a hairline drawn twice
+on a face boundary does not brighten (an additive blend would). Dust is the Planck colour tile's brightness through
+its own stretch (black 0.06, white 0.75, gamma 0.7; `ImageDisplay`), tinted brown so it reads apart from
+hydrogen-alpha red and oxygen; Planck's own colours were not used. Dust orders 1–2 only (256-pixel tiles; the 5′ beam
+is sampled at order 2) and the whole sky (240 tiles, a few MB) is fetched into the cache the first time dust is
+switched on. Tiles are chosen in each survey's own frame (`TileSelector.visible(toLayer:)`) and meshes carried to
+J2000, so the galactic Planck grid needs no shader change. Pan-STARRS tiles wholly south of −30° are never asked for.
+Hosts: alasky.cds.unistra.fr, then alaskybis. Lynds outlines show only while the photo or dust is on (switch in the
+section, on by default; the Phase D "All" kinds are unchanged), drawn in dust brown; LDN rows have no angle, so they
+are dashed circles. Dobashi was not attempted (framework: only if a source is reachable from CI).
+**Local tests**: Swift 6.1 scratch package (Phase B recipe) also needs `CatalogTests.swift` linked (its
+`BundledCatalog` helper is used by MapOverlayTests): 65 sky tests pass.
+**CI** (run 159 on PR 16): 238 PlannerCore tests pass on the Mac runner; the simulator build has no new warnings.
+Scenes: M31 at 2.2° in DSS2 and Pan-STARRS (major axis north-east to south-west, M110 north-west, M32 south: not
+mirrored, so the HiPS JPEG orientation is the packs' one), the Polaris Flare as brown cirrus around the pole, Taurus
+in DSS2 with Lynds circles, then with dust (LDN 1495 and 1521 sit on dust filaments), Orion in DSS2 under HOO (M42 and
+IC 434 on the photo's nebulae). Copies in the project files, `sky-map/phase-e/`.
+**Dust detail** (Jake on build 160.1, 2026-12-19: "a bit splotchy and lacking detail"): Planck was capped at order 2
+(3.4′ pixels under a ~5′ beam); now orders 1–3 (1.7′), with orders 1–2 still prefetched. A temporary CI probe of every
+dust HiPS on the CDS MocServer (AKARI FIS, IRIS, WISE W3/W4, Planck R2/R3, SFD) found nothing sharper over the whole
+sky than AKARI FIS (about 1′; `CDS/P/AKARI/FIS/Color`, equatorial, order 5, 512-pixel JPEG): finer filaments in dense
+clouds, but grainy in faint cirrus (Polaris Flare) and with scan stripes. IRIS (4.3′) is no better than Planck; WISE
+12 µm is dominated by artefacts. Layers now has a Dust survey picker (Planck default, AKARI) with a stretch each
+(`ImageDisplay.stretch`); Planck's white point went from 0.75 to 1 (the Cassiopeia plane went flat) and gamma to 0.6.
+The real limit: at 2.3° a field holds only about 28 Planck beams, or 140 AKARI ones. Scenes `cas-dust`, `cas-akari`,
+`polaris-narrow`, `taurus-akari` (run 162).
+**NSNS true colour** (Jake, 2026-12-19, as another photo layer): a temporary CI probe of the MocServer and simg.de
+found DR0.2 `rgb8` ("RGB continuum": red, green and blue continuum with the stars partly subtracted, 8-bit colour
+PNG, order 5, 65% of the sky), served by simg.de only (GAVO has the line tiles and `ohs8`, not this). DR0.1 called
+it `tc8`, "True-color". The survey's other colour sets are false colour (`hbr8`: hydrogen-alpha red, blue continuum
+green, red continuum blue; `ohs8`: oxygen, hydrogen-alpha, sulfur). Added as Photo "NSNS true colour"
+(`ImageSurvey.nsnsColour`, layer `nsnsColour`, `ext` png, south limit −21°); colour tiles now decode onto black so
+transparent PNG pixels stay dark. Scene `nsns-colour`.
+

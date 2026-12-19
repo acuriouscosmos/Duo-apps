@@ -8,7 +8,21 @@
   (https://github.com/ofrohn/d3-celestial), BSD 3-Clause, Copyright (c) 2015, Olaf Frohn. Right ascension converted
   to 0..360 degrees (tools/skymap/constellations.py).
 - Emission tiles (downloaded, not bundled): Northern Sky Narrowband Survey DR0.2 by Stefan Ziegenbalg (simg.de),
-  CC BY-NC-SA 4.0; see LICENSE-NSNS.txt on the sky tiles release.
+  CC BY-NC-SA 4.0; see LICENSE-NSNS.txt on the sky tiles release. The NSNS true colour photo layer is the same
+  survey's DR0.2 "RGB continuum" tiles, fetched on demand from simg.de, same licence.
+- Photo and dust tiles (fetched on demand from CDS, Strasbourg Astronomical Observatory, France, and cached; not
+  bundled): this app uses the HiPS tiles served by CDS.
+  - DSS2 colour: the Digitized Sky Surveys were produced at the Space Telescope Science Institute under U.S.
+    Government grant NAG W-2166, from photographic data of the Oschin Schmidt Telescope on Palomar Mountain and the
+    UK Schmidt Telescope. Coloured and tiled by CDS.
+  - Pan-STARRS colour: Pan-STARRS1 DR1 (PS1 Science Consortium; the Institute for Astronomy, University of Hawaii,
+    and partners). Colour tiles (z, z+g, g) by CDS.
+  - Planck dust: based on observations obtained with Planck (http://www.esa.int/Planck), an ESA science mission
+    with instruments and contributions directly funded by ESA Member States, NASA and Canada. HFI 353, 545 and
+    857 GHz colour tiles from the Planck Legacy Archive, by CDS.
+  - AKARI far-infrared: based on observations with AKARI, a JAXA project with the participation of ESA (FIS
+    all-sky survey, Doi et al. 2015). Colour tiles (65, 90 and 140 micrometres) by CDS.
+- Dark nebula outlines: Lynds, Catalogue of Dark Nebulae (1962), from the app's catalog.
 
 ## d3-celestial licence
 

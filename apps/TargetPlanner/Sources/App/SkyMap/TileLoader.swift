@@ -101,6 +101,62 @@ actor TileLoader {
         return .texture(tex)
     }
 
+    /// A photo or dust tile (Phase E): the survey's JPEG from the cache or the network, decoded to RGBA.
+    func loadImage(_ key: TileKey, survey: ImageSurvey, cacheCap: Int64) async -> TileLoad {
+        switch await fetcher.fetch(survey, key: key) {
+        case .missing: return .missing
+        case .failed: return .failed
+        case .data(let data):
+            cacheWrites += Int64(data.count)
+            if cacheWrites > 20 << 20 {
+                cacheWrites = 0
+                SurveyTileFetcher.trim(cap: cacheCap)
+            }
+            guard let tex = Self.colourTexture(data, width: survey.tileWidth, key: key, device: device.device) else {
+                return .missing
+            }
+            return .texture(tex)
+        }
+    }
+
+    /// Fetches tiles into the disk cache only (dust on first use), four at a time; tiles already cached are skipped.
+    func prefetch(_ keys: [TileKey], survey: ImageSurvey) async {
+        let f = fetcher
+        var start = 0
+        while start < keys.count {
+            let batch = keys[start..<min(start + 4, keys.count)]
+            await withTaskGroup(of: Void.self) { group in
+                for k in batch { group.addTask { _ = await f.fetch(survey, key: k) } }
+            }
+            start += 4
+        }
+    }
+
+    /// RGBA bytes of a colour tile (JPEG or PNG), drawn into an sRGB context (the file's own tones), as an rgba8 texture.
+    nonisolated static func colourTexture(_ data: Data, width w: Int, key: TileKey, device: MTLDevice) -> TileTexture? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
+              img.width == w, img.height == w,
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        // Starts black: a PNG's transparent pixels (outside a survey's footprint) stay dark sky.
+        var buf = [UInt8](repeating: 0, count: w * w * 4)
+        let drawn: Bool = buf.withUnsafeMutableBytes { raw in
+            guard let ctx = CGContext(data: raw.baseAddress, width: w, height: w, bitsPerComponent: 8, bytesPerRow: 4 * w,
+                                      space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: w))
+            return true
+        }
+        guard drawn else { return nil }
+        let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: w, height: w, mipmapped: false)
+        desc.usage = .shaderRead
+        desc.storageMode = .shared
+        guard let tex = device.makeTexture(descriptor: desc) else { return nil }
+        buf.withUnsafeBytes { raw in
+            tex.replace(region: MTLRegionMake2D(0, 0, w, w), mipmapLevel: 0, withBytes: raw.baseAddress!, bytesPerRow: 4 * w)
+        }
+        return TileTexture(key: key, texture: tex)
+    }
+
     /// 8-bit grey bytes of an image, row by row (raw when ImageIO gives grey; else drawn in grey).
     nonisolated static func grey(_ data: Data, width w: Int, height h: Int) -> [UInt8]? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),

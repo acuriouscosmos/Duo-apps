@@ -196,7 +196,9 @@ struct SkyMapView: UIViewRepresentable {
         func draw(in view: MTKView) {
             guard let engine = map.engine else { return }
             let s = map.settings
-            let layers = SkyMapEngine.Layers(lines: s.lines, brightness: s.brightness, stars: s.showStars, ground: s.showGround,
+            let layers = SkyMapEngine.Layers(lines: s.lines, photo: s.photo.survey, photoOpacity: s.photoOpacity,
+                                             dust: s.showDust ? s.dustSurvey : nil, dustOpacity: s.dustOpacity,
+                                             brightness: s.brightness, stars: s.showStars, ground: s.showGround,
                                              meridian: s.showMeridian, altAzGrid: s.showAltAzGrid,
                                              equatorialGrid: s.showEquatorialGrid)
             let info = engine.draw(in: view, camera: map.camera, viewpoint: map.viewpoint, horizon: map.horizon,

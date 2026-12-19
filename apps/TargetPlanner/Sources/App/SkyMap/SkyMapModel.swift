@@ -34,6 +34,8 @@ final class SkyMapModel {
             if settings.detailDownload != oldValue.detailDownload || settings.cellularPacks != oldValue.cellularPacks {
                 startDetail()
             }
+            if settings.showDust, settings.dustSurvey == .planck,
+               !oldValue.showDust || oldValue.dustSurvey != .planck { prefetchDust() }
             requestDraw()
         }
     }
@@ -60,6 +62,8 @@ final class SkyMapModel {
     private(set) var detail: DetailStatus = .idle
     /// True while order-6 survey tiles fail on the network (the map says detail is unavailable and keeps working).
     private(set) var surveyTrouble = false
+    /// True while photo or dust tiles fail on the network.
+    private(set) var imageTrouble = false
     private(set) var manifest: PackManifest?
     /// Names of the pack files verified on disk.
     private(set) var verified: Set<String> = []
@@ -109,6 +113,8 @@ final class SkyMapModel {
     @ObservationIgnored private var fineWanted: [PackManifest.File] = []
     /// Screenshot scenes fetch only the packs of the region under the camera.
     @ObservationIgnored private var sceneDetail = false
+    /// The dust layer's whole sky was asked for this session.
+    @ObservationIgnored private var dustPrefetched = false
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
     /// Network: any connection, and one that is not cellular or a hotspot.
     @ObservationIgnored private var online = true
@@ -240,11 +246,69 @@ final class SkyMapModel {
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false
+        case "nsns-colour":
+            // NSNS true colour over Cygnus (North America and Pelican, gamma Cygni), emission off.
+            camera = SkyCamera(ra: 309, dec: 42, degreesPerPoint: 14.0 / 466)
+            settings.alignmentDiagnostics = false
+            settings.photo = .nsnsColour
+            settings.photoOpacity = 1
+            settings.showDust = false
+            settings.showGround = false
+            settings.targetSet = .off
+        case "m31-dss", "m31-panstarrs":
+            // Phase E: M31 at about the RC6 field (1.4° × 1.0°) in each photo, emission off, stars on the photo.
+            camera = SkyCamera(ra: 10.68, dec: 41.27, degreesPerPoint: 2.2 / 466)
+            settings.alignmentDiagnostics = false
+            settings.photo = scene == "m31-dss" ? .dss2 : .panSTARRS
+            settings.photoOpacity = 1
+            settings.showDust = false
+            settings.showGround = false
+            settings.targetSet = .off
+        case "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari":
+            // Dust detail (Jake on build 160.1): Cassiopeia at 13° as he saw it, in Planck at order 3 and in AKARI;
+            // the pole at 2.3° in Planck; Taurus at 6° in AKARI.
+            switch scene {
+            case "cas-dust", "cas-akari": camera = SkyCamera(ra: 14.4, dec: 60.9, degreesPerPoint: 13.0 / 466)
+            case "polaris-narrow": camera = SkyCamera(ra: 50, dec: 88.9, degreesPerPoint: 2.3 / 466)
+            default: camera = SkyCamera(ra: 66, dec: 26.5, degreesPerPoint: 6.0 / 466)
+            }
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .off
+            settings.photo = .none
+            settings.showDust = true
+            settings.dustSurvey = scene == "cas-akari" || scene == "taurus-akari" ? .akari : .planck
+            settings.dustOpacity = ImageDisplay.defaultDustOpacity
+            settings.darkNebulaOutlines = false
+        case "polaris-dust", "taurus-photo", "taurus-dust", "orion-photo":
+            // Dust alone around the pole (the Polaris Flare); Taurus in DSS2 with Lynds outlines, then with dust over
+            // it; Orion in DSS2 under HOO emission (the nebulae should sit on each other).
+            switch scene {
+            case "polaris-dust": camera = SkyCamera(ra: 30, dec: 84, degreesPerPoint: 36.0 / 466)
+            case "taurus-photo", "taurus-dust": camera = SkyCamera(ra: 66, dec: 26, degreesPerPoint: 20.0 / 466)
+            default: camera = SkyCamera(ra: 84.5, dec: -3, degreesPerPoint: 14.0 / 466)
+            }
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .off
+            settings.photo = scene == "polaris-dust" ? .none : .dss2
+            settings.photoOpacity = ImageDisplay.defaultPhotoOpacity
+            settings.showDust = scene == "polaris-dust" || scene == "taurus-dust"
+            settings.dustSurvey = .planck
+            settings.darkNebulaOutlines = true
         default:
             break
         }
         let detailScenes: Set = ["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]
         if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene) { settings.lines = [.hydrogen, .oxygen] }
+        // Photo scenes show the photo alone; the others never carry a photo or dust over from a saved map.
+        let photoScenes: Set = ["m31-dss", "m31-panstarrs", "polaris-dust", "taurus-photo", "taurus-dust", "orion-photo",
+                                "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari", "nsns-colour"]
+        if photoScenes.contains(scene), scene != "orion-photo" { settings.lines = [] }
+        if !photoScenes.contains(scene) {
+            settings.photo = .none
+            settings.showDust = false
+        }
         // These scenes fetch the packs of the region under the camera (not the whole detail download).
         sceneDetail = detailScenes.contains(scene)
     }
@@ -264,9 +328,20 @@ final class SkyMapModel {
         engine.onSurveyTrouble = { [weak self] trouble in
             if self?.surveyTrouble != trouble { self?.surveyTrouble = trouble }
         }
+        engine.onImageTrouble = { [weak self] trouble in
+            if self?.imageTrouble != trouble { self?.imageTrouble = trouble }
+        }
+        if settings.showDust, settings.dustSurvey == .planck { prefetchDust() }
         applyToEngine()
         Task.detached(priority: .utility) { [cap = Int64(settings.cacheCapMB) << 20] in SurveyTileFetcher.trim(cap: cap) }
         await loadPacks(engine)
+    }
+
+    /// Dust comes whole on first use (about 240 small tiles, into the on-demand cache).
+    private func prefetchDust() {
+        guard !dustPrefetched, started, let engine else { return }
+        dustPrefetched = true
+        engine.prefetchDust()
     }
 
     func retry() async {

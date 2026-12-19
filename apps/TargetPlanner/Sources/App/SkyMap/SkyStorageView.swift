@@ -58,9 +58,9 @@ struct SkyStorageView: View {
                     cacheBytes = 0
                 }
             } header: {
-                Text("Finest survey tiles")
+                Text("On-demand tiles")
             } footer: {
-                Text("Past the packs, tiles come from the survey's servers on any connection and are kept here, oldest used first to go.")
+                Text("Past the packs, emission tiles come from the survey's servers, and photos and dust from CDS, on any connection. They are kept here, oldest used first to go.")
             }
         }
         .navigationTitle("Sky map storage")

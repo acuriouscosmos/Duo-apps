@@ -29,6 +29,13 @@ struct EmissionUniforms {
     var colour2: SIMD4<Float>
 }
 
+/// Photo and dust passes (Shaders.metal `ImageUniforms`).
+struct ImageUniforms {
+    var params: SIMD4<Float>
+    var tint: SIMD4<Float>
+    var weights: SIMD4<Float>
+}
+
 /// Orientation overlay (Shaders.metal `OverlayUniforms`).
 struct OverlayUniforms {
     var viewToHorizon0: SIMD4<Float>
@@ -56,6 +63,10 @@ struct MapFrameInfo: Equatable {
     var loading = 0
     /// Order-6 tiles drawn from the survey this frame.
     var survey = 0
+    /// Photo and dust tiles drawn (Phase E), and their orders.
+    var photo = 0
+    var photoOrder = 0
+    var dust = 0
     var milliseconds = 0.0
 }
 
@@ -66,6 +77,8 @@ final class SkyMapEngine {
     let device: MTLDevice
     let queue: MTLCommandQueue
     private let tilePipeline: MTLRenderPipelineState
+    private let photoPipeline: MTLRenderPipelineState
+    private let dustPipeline: MTLRenderPipelineState
     private let starPipeline: MTLRenderPipelineState
     private let overlayPipeline: MTLRenderPipelineState
     private var horizonBuffer: MTLBuffer?
@@ -79,8 +92,9 @@ final class SkyMapEngine {
 
     /// Mesh cells per tile edge (framework: a 16 × 16 mesh on the true HEALPix boundary).
     static let meshCells = 16
-    /// Textures kept (1 MB… 0.75 MB each); halved on a memory warning.
+    /// Textures kept per layer (framework "Memory": emission 96, photo 64, dust 32); halved on a memory warning.
     private(set) var textureBudget = 96
+    private var budgetScale = 1.0
 
     private var textures: [TileKey: TileTexture] = [:]
     private var lastUsed: [TileKey: UInt64] = [:]
@@ -106,6 +120,10 @@ final class SkyMapEngine {
     var onTileArrived: (() -> Void)?
     /// Called with true when order-6 tiles fail on the network, false when one arrives again.
     var onSurveyTrouble: ((Bool) -> Void)?
+    /// The same for photo and dust tiles.
+    var onImageTrouble: ((Bool) -> Void)?
+    /// Photo or dust tiles asked for at once, per layer (the session allows four connections a host).
+    static let imageInFlight = 6
     /// Order-6 tiles requested at once (three requests each; the session allows four connections a host).
     static let surveyInFlight = 4
     private let surveyLUT: SurveyLUT?
@@ -120,7 +138,7 @@ final class SkyMapEngine {
         self.queue = queue
 
         func pipeline(_ vertex: String, _ fragment: String, additive: Bool,
-                      over: Bool = false) -> MTLRenderPipelineState? {
+                      over: Bool = false, lighten: Bool = false) -> MTLRenderPipelineState? {
             let d = MTLRenderPipelineDescriptor()
             d.vertexFunction = library.makeFunction(name: vertex)
             d.fragmentFunction = library.makeFunction(name: fragment)
@@ -135,6 +153,13 @@ final class SkyMapEngine {
                 c.sourceAlphaBlendFactor = .one
                 c.destinationAlphaBlendFactor = .one
             }
+            if lighten {
+                // Emission over the photo and dust: the brighter of the two, so an empty emission pixel leaves what is
+                // below and a seam drawn twice does not brighten.
+                c.isBlendingEnabled = true
+                c.rgbBlendOperation = .max
+                c.alphaBlendOperation = .max
+            }
             if over {
                 // Premultiplied colour over what is drawn.
                 c.isBlendingEnabled = true
@@ -147,10 +172,14 @@ final class SkyMapEngine {
             }
             return try? device.makeRenderPipelineState(descriptor: d)
         }
-        guard let tp = pipeline("tileVertex", "emissionFragment", additive: false),
+        guard let tp = pipeline("tileVertex", "emissionFragment", additive: false, lighten: true),
+              let pp = pipeline("tileVertex", "photoFragment", additive: false),
+              let dp = pipeline("tileVertex", "dustFragment", additive: false, over: true),
               let sp = pipeline("starVertex", "starFragment", additive: true),
               let op = pipeline("overlayVertex", "overlayFragment", additive: false, over: true) else { return nil }
         tilePipeline = tp
+        photoPipeline = pp
+        dustPipeline = dp
         starPipeline = sp
         overlayPipeline = op
 
@@ -219,18 +248,27 @@ final class SkyMapEngine {
     func setPacks(_ refs: [PackRef], coverage: PackCoverage) async {
         await loader.setPacks(refs)
         self.coverage = coverage
-        missing = missing.filter { $0.order == SurveyTiles.order }
+        missing = missing.filter { $0.layer != .emission || $0.order == SurveyTiles.order }
         onTileArrived?()
     }
 
     func memoryWarning() {
+        budgetScale = max(0.25, budgetScale / 2)
         textureBudget = max(24, textureBudget / 2)
-        evict(keep: [])
+        for layer in SkyLayer.allCases { evict(layer, keep: []) }
         meshes.removeAll()
         meshUsed.removeAll()
     }
 
-    private var surveyPending: Int { pending.lazy.filter { $0.order == SurveyTiles.order }.count }
+    private var surveyPending: Int { pending.lazy.filter { $0.layer == .emission && $0.order == SurveyTiles.order }.count }
+
+    private func budget(_ layer: SkyLayer) -> Int {
+        switch layer {
+        case .emission: textureBudget
+        case .dss2, .panSTARRS, .nsnsColour: max(16, Int(64 * budgetScale))
+        case .dust, .akari: max(8, Int(32 * budgetScale))
+        }
+    }
 
     /// Loads a tile: orders 0–5 from the packs, order 6 from the survey.
     private func request(_ key: TileKey) {
@@ -256,8 +294,43 @@ final class SkyMapEngine {
         }
     }
 
+    /// Loads a photo or dust tile from its survey (disk cache first).
+    private func requestImage(_ key: TileKey, survey: ImageSurvey) {
+        guard !pending.contains(key), !missing.contains(key), textures[key] == nil else { return }
+        guard pending.lazy.filter({ $0.layer == key.layer }).count < Self.imageInFlight else { return }
+        if let t = retryAfter[key], t > Date() { return }
+        pending.insert(key)
+        let cap = cacheCap
+        Task { [weak self, loader] in
+            let result = await loader.loadImage(key, survey: survey, cacheCap: cap)
+            self?.arrived(key, result)
+        }
+    }
+
+    /// Fetches every dust tile into the disk cache once (framework: dust comes whole on first use, about 240 tiles).
+    func prefetchDust() {
+        let survey = ImageSurvey.planckDust
+        Task { [loader] in await loader.prefetch(survey.wholeSky(upTo: 2), survey: survey) }
+    }
+
     private func arrived(_ key: TileKey, _ result: TileLoad) {
         pending.remove(key)
+        if key.layer != .emission {
+            switch result {
+            case .texture(let tex):
+                textures[key] = tex
+                lastUsed[key] = frameCounter
+                retryAfter[key] = nil
+                onImageTrouble?(false)
+            case .missing:
+                missing.insert(key)
+            case .failed:
+                retryAfter[key] = Date().addingTimeInterval(20)
+                onImageTrouble?(true)
+            }
+            onTileArrived?()
+            return
+        }
         switch result {
         case .texture(let tex):
             textures[key] = tex
@@ -275,11 +348,13 @@ final class SkyMapEngine {
         onTileArrived?()
     }
 
-    private func evict(keep: Set<TileKey>) {
-        guard textures.count > textureBudget else { return }
-        let victims = textures.keys.filter { !keep.contains($0) }
+    private func evict(_ layer: SkyLayer, keep: Set<TileKey>) {
+        let mine = textures.keys.filter { $0.layer == layer }
+        let cap = budget(layer)
+        guard mine.count > cap else { return }
+        let victims = mine.filter { !keep.contains($0) }
             .sorted { (lastUsed[$0] ?? 0) < (lastUsed[$1] ?? 0) }
-        for k in victims.prefix(textures.count - textureBudget) {
+        for k in victims.prefix(mine.count - cap) {
             textures[k] = nil
             lastUsed[k] = nil
         }
@@ -315,8 +390,10 @@ final class SkyMapEngine {
         return (nil, .whole)
     }
 
-    /// The tile's 17 × 17 vertices on its true boundary: J2000 unit vectors and its own texture coordinates.
+    /// The tile's 17 × 17 vertices on its true boundary: J2000 unit vectors and its own texture coordinates. A
+    /// photo or dust tile is laid out in its survey's frame and orientation (Planck: galactic).
     private func mesh(_ key: TileKey) -> MTLBuffer? {
+        let survey = Self.survey(for: key.layer)
         if let m = meshes[key] {
             meshUsed[key] = frameCounter
             return m
@@ -329,8 +406,9 @@ final class SkyMapEngine {
         for j in 0...n {
             for i in 0...n {
                 let x = Double(i) / Double(n), y = Double(j) / Double(n)
-                let v = HEALPix.vector(face: face, x: (Double(ix) + x) / ns, y: (Double(iy) + y) / ns)
-                let uv = orientation.texture(x: x, y: y)
+                var v = HEALPix.vector(face: face, x: (Double(ix) + x) / ns, y: (Double(iy) + y) / ns)
+                if let survey, survey.frame != .equatorial { v = survey.toJ2000 * v }
+                let uv = (survey?.orientation ?? orientation).texture(x: x, y: y)
                 verts.append(TileVertex(position: SIMD4(Float(v.x), Float(v.y), Float(v.z), 0),
                                         uv: SIMD2(Float(uv.x), Float(uv.y))))
             }
@@ -349,10 +427,25 @@ final class SkyMapEngine {
         return buf
     }
 
+    static func survey(for layer: SkyLayer) -> ImageSurvey? {
+        switch layer {
+        case .emission: nil
+        case .dss2: .dss2
+        case .panSTARRS: .panSTARRS
+        case .dust: .planckDust
+        case .akari: .akariDust
+        case .nsnsColour: .nsnsColour
+        }
+    }
+
     // MARK: Drawing
 
     struct Layers {
         var lines: Set<EmissionLine> = [.hydrogen, .oxygen]
+        var photo: ImageSurvey?
+        var photoOpacity = ImageDisplay.defaultPhotoOpacity
+        var dust: DustLayer?
+        var dustOpacity = ImageDisplay.defaultDustOpacity
         var brightness = EmissionDisplay.defaultBrightness
         var stars = true
         var ground = true
@@ -382,6 +475,23 @@ final class SkyMapEngine {
         var frame = FrameUniforms(right: f4(m.r0), up: f4(m.r1), forward: f4(m.r2),
                                   scale: SIMD4(Float(2 * k / size.x), Float(2 * k / size.y), Float(scale), 0))
 
+        // Photo, then dust over it, then emission lightening both (framework "Passes").
+        if let photo = layers.photo, layers.photoOpacity > 0.01 {
+            var u = ImageUniforms(params: SIMD4(Float(layers.photoOpacity), 0, 0, 0), tint: .zero, weights: .zero)
+            let (n, order) = drawImages(photo, pipeline: photoPipeline, uniforms: &u, state: state, scale: scale,
+                                        frame: &frame, enc: enc)
+            info.photo = n
+            info.photoOrder = order
+        }
+        if let dust = layers.dust, layers.dustOpacity > 0.01 {
+            let s = ImageDisplay.stretch(dust), t = ImageDisplay.dustTint, w = ImageDisplay.dustWeights
+            var u = ImageUniforms(params: SIMD4(Float(layers.dustOpacity), Float(s.black), Float(s.white), Float(s.gamma)),
+                                  tint: SIMD4(Float(t.x), Float(t.y), Float(t.z), 0),
+                                  weights: SIMD4(Float(w.x), Float(w.y), Float(w.z), 0))
+            info.dust = drawImages(dust.survey, pipeline: dustPipeline, uniforms: &u, state: state, scale: scale,
+                                   frame: &frame, enc: enc).drawn
+        }
+
         let packDeepest = coverage.deepestAnywhere
         if !layers.lines.isEmpty, packDeepest >= 0 {
             let maxOrder = surveyEnabled && surveyRemap != nil ? SurveyTiles.order : packDeepest
@@ -409,7 +519,7 @@ final class SkyMapEngine {
                                           indexBuffer: indexBuffer, indexBufferOffset: 0)
                 info.drawn += 1
             }
-            evict(keep: used)
+            evict(.emission, keep: used)
         }
 
         if layers.stars, let starBuffer, let stars {
@@ -451,6 +561,52 @@ final class SkyMapEngine {
         info.loading = pending.count
         info.milliseconds = (CACurrentMediaTime() - t0) * 1000
         return info
+    }
+
+    /// One photo or dust pass: tiles at the survey's order for this view, chosen in its own frame; each draws its own
+    /// texture or its deepest loaded ancestor while it loads. Returns tiles drawn and the order.
+    private func drawImages(_ survey: ImageSurvey, pipeline: MTLRenderPipelineState, uniforms: inout ImageUniforms,
+                            state: ViewState, scale: Double, frame: inout FrameUniforms,
+                            enc: MTLRenderCommandEncoder) -> (drawn: Int, order: Int) {
+        let order = TileSelector.order(for: state, devicePixelsPerPoint: scale, maxOrder: survey.maxOrder,
+                                       minOrder: survey.minOrder, tileBits: survey.tileBits)
+        let keys = TileSelector.visible(state, order: order, layer: survey.layer, toLayer: survey.toSurvey,
+                                        covered: survey.covers)
+        enc.setRenderPipelineState(pipeline)
+        enc.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
+        enc.setFragmentBytes(&uniforms, length: MemoryLayout<ImageUniforms>.stride, index: 0)
+        enc.setFragmentSamplerState(sampler, index: 0)
+        var used = Set<TileKey>()
+        var drawn = 0
+        for key in keys {
+            var tex: TileTexture?
+            var rect = TextureRect.whole
+            if let t = textures[key] {
+                tex = t
+            } else {
+                requestImage(key, survey: survey)
+                if let fb = TileSelector.fallback(for: key, orientation: survey.orientation,
+                                                  isLoaded: { textures[$0] != nil }) {
+                    tex = textures[fb.tile]
+                    rect = fb.rect
+                } else if key.order > survey.minOrder {
+                    // Nothing above it yet: the coarsest tile fills the area fast.
+                    requestImage(key.ancestor(at: survey.minOrder), survey: survey)
+                }
+            }
+            guard let tex, let mesh = mesh(key) else { continue }
+            used.insert(tex.key)
+            lastUsed[tex.key] = frameCounter
+            var tu = SIMD4<Float>(Float(rect.offset.x), Float(rect.offset.y), Float(rect.scale), 0)
+            enc.setVertexBuffer(mesh, offset: 0, index: 0)
+            enc.setVertexBytes(&tu, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
+            enc.setFragmentTexture(tex.texture, index: 0)
+            enc.drawIndexedPrimitives(type: .triangle, indexCount: indexCount, indexType: .uint16,
+                                      indexBuffer: indexBuffer, indexBufferOffset: 0)
+            drawn += 1
+        }
+        evict(survey.layer, keep: used)
+        return (drawn, order)
     }
 
     /// Your horizon profile per degree of azimuth, radians (the shader interpolates between degrees).
