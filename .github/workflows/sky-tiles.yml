@@ -40,8 +40,8 @@ on:
         description: Release tag
         default: skytiles-nsns-dr0.2-v2
       budget_mb:
-        description: First download goes to order 5 if all packs fit this many MB, else to order 4
-        default: '700'
+        description: First download goes to order 5 if all packs fit this many MB, else to order 4 (v2 framework, at most 250 MB)
+        default: '250'
 
 permissions:
   contents: write
@@ -228,7 +228,7 @@ jobs:
           path: /tmp/artifacts
       - name: Manifest and size report
         run: |
-          python tools/skymap/build_packs.py publish --artifacts /tmp/artifacts --out /tmp/release --tag "${{ inputs.tag }}" --budget-mb "${{ inputs.budget_mb || '700' }}" \
+          python tools/skymap/build_packs.py publish --artifacts /tmp/artifacts --out /tmp/release --tag "${{ inputs.tag }}" --budget-mb "${{ inputs.budget_mb || '250' }}" \
             ${{ inputs.codec && format('--codec {0}', inputs.codec) || '' }} \
             ${{ inputs.level && format('--level {0}', inputs.level) || '' }}
           cat tools/skymap/out/PACKS.md | head -8
@@ -275,7 +275,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Manifest and licence
         run: |
-          python tools/skymap/build_packs.py publish --artifacts /tmp/artifacts --out /tmp/release --tag "${{ inputs.tag }}" --budget-mb "${{ inputs.budget_mb || '700' }}" \
+          python tools/skymap/build_packs.py publish --artifacts /tmp/artifacts --out /tmp/release --tag "${{ inputs.tag }}" --budget-mb "${{ inputs.budget_mb || '250' }}" \
             ${{ inputs.codec && format('--codec {0}', inputs.codec) || '' }} \
             ${{ inputs.level && format('--level {0}', inputs.level) || '' }}
           ls -l /tmp/release | head -60
