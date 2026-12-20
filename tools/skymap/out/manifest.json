@@ -2,7 +2,7 @@
  "format_version": 1,
  "survey": "NSNS DR0.2",
  "codec": "jpeg",
- "level": "45",
+ "level": "60",
  "curve": {
   "formula": "code = base + span * asinh(R / knee) / asinh(top / knee); clamp 1..255; 0 = no data",
   "base": 16,
@@ -26,12 +26,42 @@
   false
  ],
  "orientation_note": "hips.tile_rc semantics (swap axes, flip columns, flip rows) from the nested sub-index (x even bits, y odd bits) to (row, col); same as the survey PNG tiles",
- "tag": "skytiles-nsns-dr0.2-v1",
- "created": "2026-12-18T10:44Z",
+ "tag": "skytiles-nsns-dr0.2-v2",
+ "dot_clip": {
+  "rule": "dot clip (star removal review 2026-12-20)",
+  "threshold_rayleighs": {
+   "halpha": 0.3,
+   "oiii": 0.1,
+   "sii": 0.3
+  },
+  "relative": 0.03,
+  "reach": 2,
+  "passes": 3,
+  "directions": [
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    -1
+   ]
+  ],
+  "guarded_targets": 4068
+ },
+ "created": "2026-12-20T21:43Z",
  "first_download_to_order": 4,
  "bytes_to_order": {
-  "4": 183312384,
-  "5": 817500160
+  "4": 168644608,
+  "5": 654016512
  },
  "coverage_order3": [
   0,
@@ -568,8 +598,8 @@
  "files": [
   {
    "name": "base.sqlite",
-   "bytes": 7639040,
-   "sha256": "42c6eb2e3012e632135ec57e50490fcf672615d15fa5e26e41637d79d9f380d6",
+   "bytes": 8962048,
+   "sha256": "4b7e311b5b1d30f033aea4ca5684ebfb98cc861ae6f3248f78aa9a470e734470",
    "tiles": 252,
    "orders": [
     0,
@@ -581,8 +611,8 @@
   },
   {
    "name": "region-00-o5.sqlite",
-   "bytes": 20299776,
-   "sha256": "c9c0664d826237d0be1852193629364e5782683033a19ea893c20f434464db4e",
+   "bytes": 16171008,
+   "sha256": "3bee79bf41bfd3d303243c3c73ca88c83ae70491bbc440f66e8ae407b7e9da7a",
    "tiles": 256,
    "orders": [
     5
@@ -592,8 +622,8 @@
   },
   {
    "name": "region-00.sqlite",
-   "bytes": 5533696,
-   "sha256": "1ee99e5bc4003d8a779dc95b26c18608565b456fa817af7fee923df41f48beed",
+   "bytes": 5255168,
+   "sha256": "dd98cb1fa33025c6e8dd02b2dfad3e59046b11fa93e16e436545ffe0d50c319a",
    "tiles": 80,
    "orders": [
     3,
@@ -604,8 +634,8 @@
   },
   {
    "name": "region-01-o5.sqlite",
-   "bytes": 22323200,
-   "sha256": "10800a615f657c28af36e621159eef853d76b1bf2436fb65b1fde7fa66caaca2",
+   "bytes": 16175104,
+   "sha256": "7bed6d8ce2c369c41e9eb65a4dacb06f10afcf15496c5ddf50ea7286cd693238",
    "tiles": 256,
    "orders": [
     5
@@ -615,8 +645,8 @@
   },
   {
    "name": "region-01.sqlite",
-   "bytes": 6262784,
-   "sha256": "3e383f09a23f2b796f200eee269cabddd4463cc57b8844982cc440540e09783a",
+   "bytes": 5373952,
+   "sha256": "329c748c8256e5a6e8ffc814edfaf7dcac2a498401da6ec962baebee5889f79a",
    "tiles": 80,
    "orders": [
     3,
@@ -627,8 +657,8 @@
   },
   {
    "name": "region-02-o5.sqlite",
-   "bytes": 20803584,
-   "sha256": "ff8f4449fee6be5084c7d84a907de331285105c6cd3b6dae13f656ba97230046",
+   "bytes": 15892480,
+   "sha256": "67d4d1c177191c3eb9853ec801e0a649101f353d528e8acf091da494c5a19f68",
    "tiles": 256,
    "orders": [
     5
@@ -638,8 +668,8 @@
   },
   {
    "name": "region-02.sqlite",
-   "bytes": 5791744,
-   "sha256": "3faa7794e8e582e65d0ee295bced414519c8bbb36137d72bddda1445d0cf6cdf",
+   "bytes": 5283840,
+   "sha256": "aba088918855b315252826b2eaad7626394a1114ce012c0cfe5a8bd5a2d14f04",
    "tiles": 80,
    "orders": [
     3,
@@ -650,8 +680,8 @@
   },
   {
    "name": "region-03-o5.sqlite",
-   "bytes": 23588864,
-   "sha256": "cb7549a1858b7efa7ffb2e8dc632dbcd3098a6cf3b5ab7870e807e050208518a",
+   "bytes": 17420288,
+   "sha256": "934f765ab98a63408c4f7542d4e322cc9b64c79313d166acc47adc2b0ad9db30",
    "tiles": 256,
    "orders": [
     5
@@ -661,8 +691,8 @@
   },
   {
    "name": "region-03.sqlite",
-   "bytes": 6332416,
-   "sha256": "4c723809bbda58bbd931c341692d80a5ef7253b4f887aa1ce67c9de5231a40c6",
+   "bytes": 5705728,
+   "sha256": "994f18cb083f77cf7b2d46e9490c9182ef105253a0fedeed555c9931e8bd2c71",
    "tiles": 80,
    "orders": [
     3,
@@ -673,8 +703,8 @@
   },
   {
    "name": "region-04-o5.sqlite",
-   "bytes": 18726912,
-   "sha256": "dac4dc9573d117c2be688f9b9faab9fc3d58e8ae44cc374ddece3bc3560ddf93",
+   "bytes": 15212544,
+   "sha256": "4377a79db73ff1a5054c9caf91897a8cd1a5f8f74b34c16a26be020cd58d1e92",
    "tiles": 256,
    "orders": [
     5
@@ -684,8 +714,8 @@
   },
   {
    "name": "region-04.sqlite",
-   "bytes": 5099520,
-   "sha256": "c123c856b68e435a7fd7c632db1f3a2a404c207279584ee1bf59f047d5913732",
+   "bytes": 4890624,
+   "sha256": "3f0817c8499267dab4621f6728ac4d0e360f255abf2765af23587ddbbcd933b4",
    "tiles": 80,
    "orders": [
     3,
@@ -696,8 +726,8 @@
   },
   {
    "name": "region-05-o5.sqlite",
-   "bytes": 16592896,
-   "sha256": "bf170a77286466b34eb5ea42f67e1fa6ae974344d4b3a3cd8a5f7b90627abd4f",
+   "bytes": 13062144,
+   "sha256": "c38c37b53aa89a6494e52bdbdd9ecf09d17222064b44dfdf32ab6946cb2db32b",
    "tiles": 256,
    "orders": [
     5
@@ -707,8 +737,8 @@
   },
   {
    "name": "region-05.sqlite",
-   "bytes": 4395008,
-   "sha256": "ff1f2998bc7b5d04eba618da4b8cb74be8a822f7e4db3c518349d0f29dcef7bc",
+   "bytes": 4071424,
+   "sha256": "abbb5c55cb0dce0a8f82eb4908bc31f78972170ffd6e4a849d7d8c58e5162d7e",
    "tiles": 80,
    "orders": [
     3,
@@ -719,8 +749,8 @@
   },
   {
    "name": "region-06-o5.sqlite",
-   "bytes": 20402176,
-   "sha256": "19a16a104af7375c94f729ad3e0e9e8dfde7b533b806e7fbb28134b6b9d4c17c",
+   "bytes": 15609856,
+   "sha256": "7b1663ab3b2cabe9cbe93a9caa726ce3595a358b7d882c5c1056412b481ba4b6",
    "tiles": 256,
    "orders": [
     5
@@ -730,8 +760,8 @@
   },
   {
    "name": "region-06.sqlite",
-   "bytes": 5640192,
-   "sha256": "64797de1dd813aaa342dbef30e17243aed80250df652af7170de4d85fe91b752",
+   "bytes": 5033984,
+   "sha256": "f58591bec55e9aaa908a1b01f3199314dd07f9a3f9c0dd3cf625e94fe3ec0ae0",
    "tiles": 80,
    "orders": [
     3,
@@ -742,8 +772,8 @@
   },
   {
    "name": "region-07-o5.sqlite",
-   "bytes": 16662528,
-   "sha256": "d202db59c539394b188cb278d9ded0b8e2600582988f176b2a9eb80bfcdd224a",
+   "bytes": 13795328,
+   "sha256": "c6c8c20fa739a238820a7b61f476ab35b53bbcf51035fd34241bcac619d5d709",
    "tiles": 256,
    "orders": [
     5
@@ -753,8 +783,8 @@
   },
   {
    "name": "region-07.sqlite",
-   "bytes": 4456448,
-   "sha256": "d5e97e75474d356a0d9e8b5a8bf1fdc1c2492c2bf9e18aea7a5efbd73bcd9014",
+   "bytes": 4337664,
+   "sha256": "9723b8edf1e5fa2682db4eb141a2ed2e2b8969801c2f8f1e318050b8e5526a15",
    "tiles": 80,
    "orders": [
     3,
@@ -765,8 +795,8 @@
   },
   {
    "name": "region-08-o5.sqlite",
-   "bytes": 17256448,
-   "sha256": "26420809374b11d8d8d523c671e15f1574795cceaca4cde94199103e80a6888b",
+   "bytes": 13582336,
+   "sha256": "b9f004cf7aa04f70d4af87489224befa8b84865bf518300027efdae0fec04972",
    "tiles": 256,
    "orders": [
     5
@@ -776,8 +806,8 @@
   },
   {
    "name": "region-08.sqlite",
-   "bytes": 4706304,
-   "sha256": "8afe5c5f36c0f38ef9b636a411118ca23df6ec7e76f2180287450315cac90a10",
+   "bytes": 4333568,
+   "sha256": "bac7a3361f0ceaf65fffcc967a4edc63b5387c80adfac8af4de468105a1206c9",
    "tiles": 80,
    "orders": [
     3,
@@ -788,8 +818,8 @@
   },
   {
    "name": "region-09-o5.sqlite",
-   "bytes": 17735680,
-   "sha256": "42a7d53361398bf026ba5336c0c215cb5726daa575bb4809015070d9eae72aec",
+   "bytes": 14041088,
+   "sha256": "bc533f3a1af37a42ab1f34a68c95d3fe1da79c48a8d47565193365cb9e49dce6",
    "tiles": 256,
    "orders": [
     5
@@ -799,8 +829,8 @@
   },
   {
    "name": "region-09.sqlite",
-   "bytes": 4820992,
-   "sha256": "d5366df950ec729c26be8f336f1b7263f8d63784362f1476a484376f1e79f117",
+   "bytes": 4440064,
+   "sha256": "c0fd3b7eed77220552ba53887dda7f593bc5f16d8c06d5546f0fdd4d54ea32ea",
    "tiles": 80,
    "orders": [
     3,
@@ -811,8 +841,8 @@
   },
   {
    "name": "region-10-o5.sqlite",
-   "bytes": 14561280,
-   "sha256": "f4b7cd1d171db0ec64a446d400ec314280e8c8a00bd19244f71d44950df2d210",
+   "bytes": 11784192,
+   "sha256": "1199fa2bd135d9589314d5c33045c124ee2cd5712b965d27caf06be51f439936",
    "tiles": 256,
    "orders": [
     5
@@ -822,8 +852,8 @@
   },
   {
    "name": "region-10.sqlite",
-   "bytes": 3903488,
-   "sha256": "f92866b26180f11451a306a6bdab6ffd3ed0de9fe98150643d3bf92cf1b4e458",
+   "bytes": 3706880,
+   "sha256": "e66ecc53fa8515190a98a0ae8d937121a7c93b2767d3febe7fcc1f0ea18ffa0b",
    "tiles": 80,
    "orders": [
     3,
@@ -834,8 +864,8 @@
   },
   {
    "name": "region-11-o5.sqlite",
-   "bytes": 16691200,
-   "sha256": "d5050934edd1b701b9089d4079f7a9b0690da80ed15095f350b4f5f750bf03e3",
+   "bytes": 13185024,
+   "sha256": "d7b4d0e1b7b9312094867d9a42caf02123a873e0b58f2e1c579ca8962a63ad6d",
    "tiles": 256,
    "orders": [
     5
@@ -845,8 +875,8 @@
   },
   {
    "name": "region-11.sqlite",
-   "bytes": 4403200,
-   "sha256": "0bb35b9ee0abe57c58903144b605f8a6111610a1530003a361d5a597915443a1",
+   "bytes": 4116480,
+   "sha256": "469f167744c7f5a0de062d68212a8728ed1263de376966a3fa3155f858133132",
    "tiles": 80,
    "orders": [
     3,
@@ -857,8 +887,8 @@
   },
   {
    "name": "region-12-o5.sqlite",
-   "bytes": 24440832,
-   "sha256": "8dbe39db3b20ff8d389a8650335f02e909e1ce95dc220c3c74a1fd2293c38fe4",
+   "bytes": 17870848,
+   "sha256": "c9c3de83b0d23ed9dfb5f0463120a678fa42528f83b24fa0f989d2d0bf19812d",
    "tiles": 256,
    "orders": [
     5
@@ -868,8 +898,8 @@
   },
   {
    "name": "region-12.sqlite",
-   "bytes": 6918144,
-   "sha256": "b2c769c4edbb9e6306bef88ec9073e950695abdf9a04a73488967a2bec370b33",
+   "bytes": 6045696,
+   "sha256": "df3f42ac6f5381adc9fd0021a0dad97b875cb0fc6e84a0db80924a5df9a4bbbc",
    "tiles": 80,
    "orders": [
     3,
@@ -880,8 +910,8 @@
   },
   {
    "name": "region-13-o5.sqlite",
-   "bytes": 22110208,
-   "sha256": "d952ed3562a8c85c6d204453165af64fc8885d71eb0faa81310209e132e745ef",
+   "bytes": 16474112,
+   "sha256": "beeddfef08d5984be000540c79283e0c4f2d0c6f2d01ff290593dd90bde5355f",
    "tiles": 256,
    "orders": [
     5
@@ -891,8 +921,8 @@
   },
   {
    "name": "region-13.sqlite",
-   "bytes": 6242304,
-   "sha256": "6af37865feb60c61607f2b445c8b79de1d2686d333d4bd6ef40e14b529c73c76",
+   "bytes": 5619712,
+   "sha256": "35c3e593176530de85d6d6ca2be75ebb985387a3614f59900f2760244b2fe7bc",
    "tiles": 80,
    "orders": [
     3,
@@ -903,8 +933,8 @@
   },
   {
    "name": "region-14-o5.sqlite",
-   "bytes": 22302720,
-   "sha256": "15cac588537b457846030943ce40c14a9c15bddc38cb1ef6fa494ba4d69a13c9",
+   "bytes": 16539648,
+   "sha256": "c7fe003453ab64ad4997e82692924c6d58992e7b69713ea0dd9dba494a8954d9",
    "tiles": 256,
    "orders": [
     5
@@ -914,8 +944,8 @@
   },
   {
    "name": "region-14.sqlite",
-   "bytes": 6418432,
-   "sha256": "17c94767ec23ad308a7262cf38fb918eac10975f6728004237acf125723a0abc",
+   "bytes": 5767168,
+   "sha256": "f0aa9745881b57e29ab4eb0801a67cc083f72370cd15f4de960b56c2c30582d7",
    "tiles": 80,
    "orders": [
     3,
@@ -926,8 +956,8 @@
   },
   {
    "name": "region-15-o5.sqlite",
-   "bytes": 19046400,
-   "sha256": "a29fc0e0a489a70ece1ba6054de05f69bd0a4f611a30edd87a6eda5069c004f7",
+   "bytes": 14671872,
+   "sha256": "e1795b9570834a8204505bda72b6f3cd8920fe616d43f5a2e54591018593d590",
    "tiles": 256,
    "orders": [
     5
@@ -937,8 +967,8 @@
   },
   {
    "name": "region-15.sqlite",
-   "bytes": 5238784,
-   "sha256": "c6b17b6eca9575fd1f8f17594e2731c289c1fa09034f06989d556405886f2425",
+   "bytes": 4931584,
+   "sha256": "837f04c11785b869df5f2279f3b4d05d7b10e759275d63f6f1350de29f1d648b",
    "tiles": 80,
    "orders": [
     3,
@@ -949,8 +979,8 @@
   },
   {
    "name": "region-16-o5.sqlite",
-   "bytes": 8286208,
-   "sha256": "3508f6ca0e3fca2647c33cd4dabfd71d2b19aa3aa329b33cca799e69c83993db",
+   "bytes": 6311936,
+   "sha256": "20a55696e06e3acc9fd2ca02ec50c671ec0c55256d77f5ea1e1e39d7f5cf3fab",
    "tiles": 105,
    "orders": [
     5
@@ -960,8 +990,8 @@
   },
   {
    "name": "region-16.sqlite",
-   "bytes": 2342912,
-   "sha256": "cab652e0916b352d7f76f6ecca8ea8fcfe92f5d6fdf54707b37ed1b00a3c99b0",
+   "bytes": 2093056,
+   "sha256": "b6d8663df761ca5a88c9f794113bf12c58daf42b82261ecad46fa152d3410c35",
    "tiles": 38,
    "orders": [
     3,
@@ -972,8 +1002,8 @@
   },
   {
    "name": "region-17-o5.sqlite",
-   "bytes": 20971520,
-   "sha256": "878d384fb2d9946ea40603a6205f72808e14d4abce609fb710db440f2dab893a",
+   "bytes": 15929344,
+   "sha256": "a40e6c0bb21ddacb2cb0908344650d8d571b728f4c77f43572dbaf63d7db7c45",
    "tiles": 255,
    "orders": [
     5
@@ -983,8 +1013,8 @@
   },
   {
    "name": "region-17.sqlite",
-   "bytes": 5722112,
-   "sha256": "57f69fab131583e68e330a36e52b0df006353ea9056b897ff2f00a278858e348",
+   "bytes": 5132288,
+   "sha256": "b0421f98791f292b4c6380307420c2811de223ab402d6ef0a867ad962373a972",
    "tiles": 80,
    "orders": [
     3,
@@ -995,8 +1025,8 @@
   },
   {
    "name": "region-18-o5.sqlite",
-   "bytes": 21958656,
-   "sha256": "2fccde7577c604571f5a1ce270152a832724f67ede756168d5ec328f06be737f",
+   "bytes": 17035264,
+   "sha256": "4e8f5ffccc886f5296723e3b525f005faad3005e609cda4e144820b2abb97025",
    "tiles": 255,
    "orders": [
     5
@@ -1006,8 +1036,8 @@
   },
   {
    "name": "region-18.sqlite",
-   "bytes": 6090752,
-   "sha256": "a676a49d35b0e50dfc1f737a542ff5e084e6f552470509804c423f43c69fddab",
+   "bytes": 5541888,
+   "sha256": "87e408825c1595d7e4e8ba050a5d264c0c85594718cfa5b1f924fed2c939bdfa",
    "tiles": 80,
    "orders": [
     3,
@@ -1018,8 +1048,8 @@
   },
   {
    "name": "region-19-o5.sqlite",
-   "bytes": 18776064,
-   "sha256": "69ba2ee3de26de1b1f1e69b8e833dc247db45fc442528443414b488e7abb0e64",
+   "bytes": 15003648,
+   "sha256": "5e08fe08758c821fd8c2e9bec3a9b5c5cf9a56c7ab147b7084caea5ebb4792bc",
    "tiles": 256,
    "orders": [
     5
@@ -1029,8 +1059,8 @@
   },
   {
    "name": "region-19.sqlite",
-   "bytes": 5099520,
-   "sha256": "da3b2cb4232749b1a602e65a1bbaf7fe40c6fe9810119d91f9253ff50a1b5192",
+   "bytes": 4763648,
+   "sha256": "80091bae2f0cd75cd4bd56d14669fddbed7d209f9b17c922c074b73b2062a869",
    "tiles": 80,
    "orders": [
     3,
@@ -1041,8 +1071,8 @@
   },
   {
    "name": "region-20-o5.sqlite",
-   "bytes": 6316032,
-   "sha256": "e614bdb12fbb9a2f4d52cf9112137a486cee40e251d0272f4bfc4ca346b29c73",
+   "bytes": 4648960,
+   "sha256": "d1decafb05611edc21aa3e939f99ba9b64f72932a38ef5852adf87401af15804",
    "tiles": 105,
    "orders": [
     5
@@ -1052,8 +1082,8 @@
   },
   {
    "name": "region-20.sqlite",
-   "bytes": 1835008,
-   "sha256": "a9222e416557db31d00dc2c12818f17329f0a9e120084812b603de6b892fe1c3",
+   "bytes": 1617920,
+   "sha256": "7c46476cc0dff9ea04e1dfb0bb3a2f3cb9f70fe2c72259f6c1b657fc8c0caffb",
    "tiles": 38,
    "orders": [
     3,
@@ -1064,8 +1094,8 @@
   },
   {
    "name": "region-21-o5.sqlite",
-   "bytes": 23142400,
-   "sha256": "c8535ed384c66b10024f3f71cd60d6417e7b1e60b6e376bcf615ce386e5dbe0a",
+   "bytes": 16691200,
+   "sha256": "05dcb994ca05caf709fa8870bc38c389edea7e8745d0e80899dcd7946828ae0f",
    "tiles": 255,
    "orders": [
     5
@@ -1075,8 +1105,8 @@
   },
   {
    "name": "region-21.sqlite",
-   "bytes": 6639616,
-   "sha256": "b66912933afd7931a33ef88910d03492adee8ddf1fc2de3c2f491b00b98c7b45",
+   "bytes": 5660672,
+   "sha256": "74a0480bd31889472e34bb879a869ca7f8d6a30206b75a0113bdada81502472b",
    "tiles": 80,
    "orders": [
     3,
@@ -1087,8 +1117,8 @@
   },
   {
    "name": "region-22-o5.sqlite",
-   "bytes": 18763776,
-   "sha256": "0eb94f7a579d4494456b8fcf7a54a63930073e4c056bdb6b1d50a5355ae751ff",
+   "bytes": 14659584,
+   "sha256": "725b7ba22b0aed2619cfd5e9b3d7bd5a0c946289f9e78a50335f03da1225af9f",
    "tiles": 255,
    "orders": [
     5
@@ -1098,8 +1128,8 @@
   },
   {
    "name": "region-22.sqlite",
-   "bytes": 5136384,
-   "sha256": "0057f0773b5a06a8ab5f5c40853acd9fd1b63873263e608febe18f30cf79e2f0",
+   "bytes": 4976640,
+   "sha256": "f6b5ba9cb76b6ad33eae951ad5413231c8eb29bbb40bd19d1cbd84a0bab3a3d0",
    "tiles": 80,
    "orders": [
     3,
@@ -1110,8 +1140,8 @@
   },
   {
    "name": "region-23-o5.sqlite",
-   "bytes": 21483520,
-   "sha256": "b456fa0b3662f40b56f2b0ab6b7acb2b875c7262583bbfe9c11ec1d9911107e5",
+   "bytes": 15421440,
+   "sha256": "c0203c6f64f23b4b39d321fcaefe04cd24e7e4c9099567c6f1e90db8d79df26f",
    "tiles": 256,
    "orders": [
     5
@@ -1121,8 +1151,8 @@
   },
   {
    "name": "region-23.sqlite",
-   "bytes": 6033408,
-   "sha256": "7e2fa9d77e54d55455cfc3f511eaee5a7159a8f54d2204ebb35de28e43f9750e",
+   "bytes": 5263360,
+   "sha256": "60738f41c2177e70ee686c230f57ef169bcd4c3366d5adaa7d89bd585e0eec4e",
    "tiles": 80,
    "orders": [
     3,
@@ -1133,8 +1163,8 @@
   },
   {
    "name": "region-24-o5.sqlite",
-   "bytes": 7512064,
-   "sha256": "46059916a7a2a9d8b5b69ff1b2bf0a74bb0c0a01ebe1339581c43ab95d781a4e",
+   "bytes": 5853184,
+   "sha256": "f82117b86947df7397b57a07e8bef7a45f1ce74ac5994d944bb3085231e08784",
    "tiles": 105,
    "orders": [
     5
@@ -1144,8 +1174,8 @@
   },
   {
    "name": "region-24.sqlite",
-   "bytes": 2117632,
-   "sha256": "dd271ffa828c104262559ebde52e2e3dbe477c881307cb81abbe54cf2009dbb0",
+   "bytes": 1933312,
+   "sha256": "bb84eced97cd36b024012d5a43f63f595392b032d73b3e65028d2b6559b4398c",
    "tiles": 38,
    "orders": [
     3,
@@ -1156,8 +1186,8 @@
   },
   {
    "name": "region-25-o5.sqlite",
-   "bytes": 18661376,
-   "sha256": "6de3a1a697b66833b327c8ac054ec8e0e157963bcd1212dc8d2b10155aa3ec1b",
+   "bytes": 15011840,
+   "sha256": "c020be2cc911e76ab0df064aa558d1f756ca0aacd0116fab18dacddc6503f42e",
    "tiles": 255,
    "orders": [
     5
@@ -1167,8 +1197,8 @@
   },
   {
    "name": "region-25.sqlite",
-   "bytes": 5115904,
-   "sha256": "84a87d834b33fdd117b80a5fba878f7c814f1dceeb9d67a8eb91cfd57db9e9e5",
+   "bytes": 4861952,
+   "sha256": "9204040844c1be935f861cb432d9688f7f75a52b5c2bd72194cf87ed02b0a595",
    "tiles": 80,
    "orders": [
     3,
@@ -1179,8 +1209,8 @@
   },
   {
    "name": "region-26-o5.sqlite",
-   "bytes": 19136512,
-   "sha256": "04e01e858fd1ffbc792d92ca1a9da4564f365ef99ea6816f38e797134edfd7f0",
+   "bytes": 15523840,
+   "sha256": "e042828e44dab2844945475e1ebecdd87240d7e9ae55b3e217a200c588c61885",
    "tiles": 255,
    "orders": [
     5
@@ -1190,8 +1220,8 @@
   },
   {
    "name": "region-26.sqlite",
-   "bytes": 5259264,
-   "sha256": "dd8eb68650b80129f80a225569df74c8b5f8219e176e7dcf5ffab80303246020",
+   "bytes": 5005312,
+   "sha256": "cc93845c291854a75116cf304cb44f24d66a3a4b10d1e3af6893c9aa3595f828",
    "tiles": 80,
    "orders": [
     3,
@@ -1202,8 +1232,8 @@
   },
   {
    "name": "region-27-o5.sqlite",
-   "bytes": 14979072,
-   "sha256": "d1608ecb052a8ba6d95aeabb71fb9f05509c00613ad251b315dd0273fe37b9d4",
+   "bytes": 12222464,
+   "sha256": "851ae64895cbdc94029848c1e0f6f2d1ee2bbcb690fe5182fac37210bad059f5",
    "tiles": 256,
    "orders": [
     5
@@ -1213,8 +1243,8 @@
   },
   {
    "name": "region-27.sqlite",
-   "bytes": 4075520,
-   "sha256": "e7ccb3458c5f25028270916c9055132422cb48bdba036ce9a21cf61e9ff7bd3b",
+   "bytes": 3923968,
+   "sha256": "feccbe616ba384ce91c70199daf9fd0a39c5337dc1bd25cd8ca5be6955c9d86c",
    "tiles": 80,
    "orders": [
     3,
@@ -1225,8 +1255,8 @@
   },
   {
    "name": "region-28-o5.sqlite",
-   "bytes": 9781248,
-   "sha256": "bded3d8147165b361670d33661d91c6d8e6024fe417cb98271739da001ae290f",
+   "bytes": 7090176,
+   "sha256": "239fc7d4a18f8f0a1ed2e585ad4399bec4ad10d3a9c4b9037e29be8a8a90f59a",
    "tiles": 105,
    "orders": [
     5
@@ -1236,8 +1266,8 @@
   },
   {
    "name": "region-28.sqlite",
-   "bytes": 2760704,
-   "sha256": "5bf29a629107fbea07d40ff7f5bebe2a5288d4d3e48646089b1b3e6b08c3c439",
+   "bytes": 2457600,
+   "sha256": "5450531a87434c0f0b72cbe76413d57954ae267986c90ffc6b41d61e5cb1f13e",
    "tiles": 38,
    "orders": [
     3,
@@ -1248,8 +1278,8 @@
   },
   {
    "name": "region-29-o5.sqlite",
-   "bytes": 27045888,
-   "sha256": "060db2f14ce16c67718a25e339614c7ce70e2bad353304e0bae3f22593c05348",
+   "bytes": 19251200,
+   "sha256": "f08164da7f16a3d7ec9e8b77b2132057d8977a39894419a3cc8c5638386fad8a",
    "tiles": 255,
    "orders": [
     5
@@ -1259,8 +1289,8 @@
   },
   {
    "name": "region-29.sqlite",
-   "bytes": 7680000,
-   "sha256": "580679d290c3b3ff411bece4c492e44a2ca90added68964648068d763f9c57a3",
+   "bytes": 6508544,
+   "sha256": "d5f292f12356cd5b0c35897f34a561f43602571214c3f76c7c2357105128f37b",
    "tiles": 80,
    "orders": [
     3,
@@ -1271,8 +1301,8 @@
   },
   {
    "name": "region-30-o5.sqlite",
-   "bytes": 23117824,
-   "sha256": "439f6f0cf8d58a2e683ffba2c9705a33b6e84385ff62dbc7af48ee1d29060c2f",
+   "bytes": 17838080,
+   "sha256": "2a68aae5d9bf2aee86a2ef117bc14bfbf11118cb54a5c3f531d3e9b5c9e8ef46",
    "tiles": 255,
    "orders": [
     5
@@ -1282,8 +1312,8 @@
   },
   {
    "name": "region-30.sqlite",
-   "bytes": 6381568,
-   "sha256": "3b7b8aeed519f8ac977f094137a6c0a286bf4be89c4e736560bc33eee52ac6dc",
+   "bytes": 5906432,
+   "sha256": "18ba4d1be60f5edaa27eacf64767495140428f7242a5770e01eecf97f8dd265d",
    "tiles": 80,
    "orders": [
     3,
@@ -1294,8 +1324,8 @@
   },
   {
    "name": "region-31-o5.sqlite",
-   "bytes": 25432064,
-   "sha256": "f457dcc2dd92473a199bd7497211b04a6be651a0461f2ca72a52c16947fab4a9",
+   "bytes": 18391040,
+   "sha256": "3dab9e9142c7c3c7d8bc35898c0bd5892b391f18a8b2ff655dab79f0075366c6",
    "tiles": 256,
    "orders": [
     5
@@ -1305,8 +1335,8 @@
   },
   {
    "name": "region-31.sqlite",
-   "bytes": 7172096,
-   "sha256": "9677bd968a9f772b55e9f7541c256a367dd5b114ace82601474c84e87a7fda79",
+   "bytes": 6111232,
+   "sha256": "5863dcb9d4714d463b4e17fc9a5b2d0d79c2fe0e73888dbfa2ec6be0e7ab8fb9",
    "tiles": 80,
    "orders": [
     3,
@@ -1317,8 +1347,8 @@
   },
   {
    "name": "region-35-o5.sqlite",
-   "bytes": 6819840,
-   "sha256": "e249ecbeed8d212175fc9ae5b1341bdefe24ce296b19d5a7f5afee23d211d88d",
+   "bytes": 5484544,
+   "sha256": "10cbe882fc5edaa2b4e3d9305152ede964a53613fcf9548c9d5b0e2e70188e66",
    "tiles": 105,
    "orders": [
     5
@@ -1328,8 +1358,8 @@
   },
   {
    "name": "region-35.sqlite",
-   "bytes": 1945600,
-   "sha256": "9316496ecf00d48014077fd4ae5d83e3d3e45962c4852d46bff2399836b0c301",
+   "bytes": 1855488,
+   "sha256": "bab557035ea58f0f8524d35696082d2aeccde04a4a505ce17f296a7f09624f9a",
    "tiles": 38,
    "orders": [
     3,
@@ -1340,8 +1370,8 @@
   },
   {
    "name": "region-39-o5.sqlite",
-   "bytes": 8916992,
-   "sha256": "bd9f472941885442a0fb51d2c778a60c3b6c55fc04cdf47ade49b6d8aa1b5a14",
+   "bytes": 6717440,
+   "sha256": "ee71928fcf66c4c337dff9a29c1a2283d23b33f7f1ea1aac76ad9a2072785120",
    "tiles": 105,
    "orders": [
     5
@@ -1351,8 +1381,8 @@
   },
   {
    "name": "region-39.sqlite",
-   "bytes": 2600960,
-   "sha256": "2192743ffd563df156a0c722f77b34e741e6f096a459426c14b98fc6c0b893b6",
+   "bytes": 2260992,
+   "sha256": "ff1fa04201974ac5830909596fc0a27b270eadb65cbb1b701c89da79d981c68c",
    "tiles": 38,
    "orders": [
     3,
@@ -1363,8 +1393,8 @@
   },
   {
    "name": "region-43-o5.sqlite",
-   "bytes": 9220096,
-   "sha256": "269fdaba8e783695e6dffda71c414b8ad9b256b0005e219c4cbb85a4a81d4eaa",
+   "bytes": 7122944,
+   "sha256": "4c493f6ca6d2b7875149ca831176644748c9d94a2bf850f8e9513ed5fd15eff3",
    "tiles": 105,
    "orders": [
     5
@@ -1374,8 +1404,8 @@
   },
   {
    "name": "region-43.sqlite",
-   "bytes": 2588672,
-   "sha256": "44e6e9a2f8418056980e2628ebacc189751da4b3ecbefa5c81590d697d556792",
+   "bytes": 2363392,
+   "sha256": "d34b0e52fc8ad6aa264fd5aad6ec382f625fcf5f24266eabf3dd8bc1cc8cbe12",
    "tiles": 38,
    "orders": [
     3,
@@ -1386,8 +1416,8 @@
   },
   {
    "name": "region-47-o5.sqlite",
-   "bytes": 10321920,
-   "sha256": "c151da5f3a3700ccea0fef2096b5147fa80767b076429ff162e95c1823512cc4",
+   "bytes": 7675904,
+   "sha256": "910cc9feb1d5a28d1c7e56beb316c27ac2661a8b6e899873924346f6c4ab1e1e",
    "tiles": 105,
    "orders": [
     5
@@ -1397,8 +1427,8 @@
   },
   {
    "name": "region-47.sqlite",
-   "bytes": 2912256,
-   "sha256": "d0812fd9e0617088827dcbbc03364415f81578da7719bbf904e315df9382cb33",
+   "bytes": 2531328,
+   "sha256": "efca22f35ad1a4e9acd699b44a8d462e2ae8d283e855ac793cc6e6c0d0f66703",
    "tiles": 38,
    "orders": [
     3,
