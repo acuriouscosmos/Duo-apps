@@ -5,10 +5,12 @@ name: Sky tiles
 #   probe   - encoding test on ~60 NSNS tiles, contact sheets, lookup tables for the survey's 8-bit tiles,
 #             on-demand survey properties (ubuntu), ImageIO decode check (Mac), report committed to the branch.
 #             Also runs on a push of the probe's own files to a non-main branch.
-#   build   - one shard per order-1 pixel in coverage (six at a time, four connections each) plus the base pack;
-#             each uploads its packs as an artifact (one folder per codec:level variant, all from one crawl); a last
-#             job writes the manifest and PACKS.md for the chosen variant. A failed shard is
-#             retried with "Re-run failed jobs", which keeps the shards that finished.
+#   build   - v2 (2026-12-20, dot clip): one shard per order-1 pixel in coverage (six at a time, four connections
+#             each) clips the survey's order-5 tiles (tools/skymap/dotclip.py) and builds orders 3-5 from them; the
+#             base pack (orders 0-2) follows from the shards' order-2 means. Each uploads its packs as an artifact; a
+#             last job writes the manifest, PACKS.md and the acceptance report DOTCLIP.md with sheets (Gaia stars
+#             for it come from the star review branch). Nothing is published. A failed shard is retried with
+#             "Re-run failed jobs", which keeps the shards that finished.
 #   publish - takes the packs from a build run (from_run), writes manifest.json and LICENSE-NSNS.txt, and creates
 #             the public release. Jake approved publishing once the tiles pass the encoding check (2026-12-17).
 # The survey hosts are not reachable from Claude's sandbox; GitHub's runners reach them.
@@ -30,13 +32,13 @@ on:
         default: ''
       variants:
         description: For build, extra codec:level settings encoded from the same crawl (comma-separated)
-        default: 'jpeg:80,avif:50'
+        default: ''
       from_run:
         description: For publish, the build run whose packs to release
         default: ''
       tag:
         description: Release tag
-        default: skytiles-nsns-dr0.2-v1
+        default: skytiles-nsns-dr0.2-v2
       budget_mb:
         description: First download goes to order 5 if all packs fit this many MB, else to order 4
         default: '700'
@@ -55,7 +57,8 @@ concurrency:
 
 env:
   UA: "TargetPlanner-sky-data (personal iPhone app build; github.com/acuriouscosmos/Duo-apps)"
-  PIP: numpy astropy healpy imagecodecs pillow
+  PIP: numpy scipy astropy healpy imagecodecs pillow
+  STAR_REVIEW_BRANCH: claude/project-thread-km6m38
 
 jobs:
   probe:
@@ -156,7 +159,7 @@ jobs:
   region:
     needs: shards
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       max-parallel: 6
@@ -180,6 +183,7 @@ jobs:
           retention-days: 30
 
   base:
+    needs: region
     if: inputs.stage == 'build'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -194,9 +198,13 @@ jobs:
           mkdir -p /tmp/fink
           curl -sS -L --fail --max-time 600 -A "$UA" -o /tmp/fink/Halpha_fwhm06_1024.fits \
             "https://lambda.gsfc.nasa.gov/data/foregrounds/fink_halpha/Halpha_fwhm06_1024.fits"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: region-*
+          path: /tmp/regions
       - name: Base pack (orders 0 to 2)
         run: |
-          python tools/skymap/build_packs.py base --out /tmp/packs --finkbeiner /tmp/fink/Halpha_fwhm06_1024.fits \
+          python tools/skymap/build_packs.py base --out /tmp/packs --finkbeiner /tmp/fink/Halpha_fwhm06_1024.fits --lowres /tmp/regions \
             ${{ inputs.codec && format('--codec {0}', inputs.codec) || '' }} \
             ${{ inputs.level && format('--level {0}', inputs.level) || '' }} --variants "${{ inputs.variants }}" 2>&1 | grep -v ' hips WARNING'
       - uses: actions/upload-artifact@v4
@@ -223,14 +231,32 @@ jobs:
           python tools/skymap/build_packs.py publish --artifacts /tmp/artifacts --out /tmp/release --tag "${{ inputs.tag }}" --budget-mb "${{ inputs.budget_mb || '700' }}" \
             ${{ inputs.codec && format('--codec {0}', inputs.codec) || '' }} \
             ${{ inputs.level && format('--level {0}', inputs.level) || '' }}
-          cat tools/skymap/out/PACKS.md | head -60
+          cat tools/skymap/out/PACKS.md | head -8
+      - name: Gaia stars of the five test cells (star review branch, not committed here)
+        continue-on-error: true
+        run: |
+          git fetch --depth=1 origin "$STAR_REVIEW_BRANCH"
+          mkdir -p /tmp/starprobe
+          for f in $(git ls-tree --name-only FETCH_HEAD tools/skymap/out/starprobe/ | grep -E '\.(npz|json)$'); do
+            git show "FETCH_HEAD:$f" > "/tmp/starprobe/$(basename "$f")"
+          done
+          ls /tmp/starprobe
+      - name: Dot clip acceptance report
+        run: |
+          python tools/skymap/dotclip_check.py build --artifacts /tmp/artifacts --release /tmp/release --starprobe /tmp/starprobe --v1 /tmp/v1packs
+          head -3 tools/skymap/out/DOTCLIP.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-preview
+          path: /tmp/release
+          retention-days: 30
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/skymap/out/PACKS.md
+          git add tools/skymap/out/PACKS.md tools/skymap/out/DOTCLIP.md tools/skymap/out/sheets/dotclip-*.png
           git diff --cached --quiet && { echo "No changes"; exit 0; }
-          git commit -m "TargetPlanner sky map: tile pack sizes [skip ci]"
+          git commit -m "TargetPlanner sky map: v2 pack sizes and dot clip report [skip ci]"
           for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
 
   publish:
@@ -263,6 +289,7 @@ jobs:
             echo
             echo "Re-tiled from the Northern Sky Narrowband Survey DR0.2 by Stefan Ziegenbalg (simg.de; GAVO mirror),"
             echo "CC BY-NC-SA 4.0. South of the survey, orders 0 to 2 carry Finkbeiner (2003) hydrogen-alpha."
+            echo "From v2: faint stars the survey left in were removed with a small median rule (the dot clip; see LICENSE-NSNS.txt)."
             echo "These files are shared under the same licence; see LICENSE-NSNS.txt for credit and what was changed."
             echo
             head -3 tools/skymap/out/PACKS.md
