@@ -136,6 +136,30 @@ jobs:
           git commit -m "TargetPlanner sky map: tile encoding test, contact sheets, lookup tables [skip ci]"
           for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
 
+  # Star removal review (2026-12-20, read-only): a few survey tiles, Gaia stars and DSS2 tiles for five test
+  # fields, committed to the review branch so the sandbox can study them. Publishes nothing.
+  starprobe:
+    if: inputs.stage == 'starprobe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet $PIP
+      - name: Fetch
+        run: python tools/skymap/star_probe_fetch.py --cache /tmp/starprobe 2>&1 | grep -v ' hips WARNING'
+      - name: Commit
+        run: |
+          du -sh tools/skymap/out/starprobe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/skymap/out/starprobe
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "Star removal review: test field tiles [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
+
   shards:
     if: inputs.stage == 'build'
     runs-on: ubuntu-latest
