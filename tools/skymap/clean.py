@@ -362,20 +362,23 @@ class Setting:
     isolated_scales: int = 2
     parent_k: float = 0.0         # also keep |w_j| > parent_k sigma_j where scale j+1 is kept there (0 = off)
     iterations: int = 0           # residual passes through the kept support (restores amplitude, adds no support)
+    rule: str = "hard"            # hard: keep w as is; garrote: w - t^2 / w (continuous at the threshold t)
 
     def gentler(self, by: float = 0.5) -> "Setting":
         return Setting(f"{self.name}-gentle", tuple(round(v - by, 2) for v in self.k), self.min_neighbours,
-                       self.isolated_scales, self.parent_k, self.iterations)
+                       self.isolated_scales, self.parent_k, self.iterations, self.rule)
 
 
-# The framework's thresholds as written ("spec"), and the same thresholds with the multiresolution support filled in
-# down the scales and two residual passes ("support"); each with the gentler setting (every threshold 0.5 lower).
+# The framework's thresholds as written ("spec"); the same with the multiresolution support filled in down the scales
+# and two residual passes ("support"); and that with the garrote rule ("smooth"), which fades faint structure out
+# instead of cutting it into beads. Each also with the gentler setting (every threshold 0.5 lower).
 SPEC = Setting("spec", (4.0, 3.5, 3.0, 3.0, 3.0))
 SUPPORT = Setting("support", SPEC.k, parent_k=2.0, iterations=2)
-SETTINGS = {s.name: s for s in (SPEC, SPEC.gentler(), SUPPORT, SUPPORT.gentler())}
-DEFAULT = SUPPORT
-# Pick order when several pass every numeric test: keep the most faint signal first.
-PREFERENCE = ["support-gentle", "support", "spec-gentle", "spec"]
+SMOOTH = Setting("smooth", SPEC.k, parent_k=2.0, iterations=2, rule="garrote")
+SETTINGS = {s.name: s for s in (SPEC, SPEC.gentler(), SUPPORT, SUPPORT.gentler(), SMOOTH, SMOOTH.gentler())}
+DEFAULT = SMOOTH
+# Pick order when several pass every numeric test: least texture first (synthetic tests), then the most faint signal.
+PREFERENCE = ["smooth-gentle", "smooth", "support-gentle", "support", "spec-gentle", "spec"]
 
 
 @dataclass
@@ -384,6 +387,15 @@ class Cleaned:
     noise: list[float] = field(default_factory=list)       # median sigma per scale
     kept: list[float] = field(default_factory=list)        # fraction of valid coefficients kept per scale
     pixel_noise: np.ndarray | None = None     # per-pixel noise of the original, sqrt(sum sigma_j^2)
+
+
+def shrink(w: np.ndarray, keep: np.ndarray, t: np.ndarray, rule: str) -> np.ndarray:
+    """Kept coefficients: as they are (hard) or pulled in by t^2 / w (non-negative garrote), which meets zero at
+    the threshold, so a structure near the noise fades out instead of breaking into beads."""
+    if rule == "garrote":
+        safe = np.where(keep, w, 1.0)
+        return np.where(keep, w - np.sign(w) * np.minimum(np.abs(w), t * t / np.abs(safe)), 0).astype(np.float32)
+    return np.where(keep, w, 0)
 
 
 def support(planes: list[np.ndarray], valid: np.ndarray, setting: Setting):
@@ -412,7 +424,7 @@ def clean(img: np.ndarray, setting: Setting = DEFAULT, want_noise: bool = False)
     planes, rec = starlet(img, valid)
     keep, sigs, meds = support(planes, valid, setting)
     for j, w in enumerate(planes):
-        rec = rec + np.where(keep[j], w, 0)
+        rec = rec + shrink(w, keep[j], setting.k[j] * sigs[j], setting.rule)
     base = np.where(valid, img, 0).astype(np.float32)
     for _ in range(setting.iterations):
         # Residual pass: what the reconstruction misses on the support goes back in (Starck & Murtagh's

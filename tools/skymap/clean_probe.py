@@ -416,7 +416,7 @@ def run(cache: Path, workers: int):
     chosen = next((n for n in C.PREFERENCE if verdicts[n]["pass"]), None)
     jpeg = {}
     pick_level = None
-    for name in ([chosen] if chosen else []) + [n for n in ("support", "support-gentle") if n != chosen]:
+    for name in ([chosen] if chosen else []) + [n for n in ("smooth", "support") if n != chosen]:
         jpeg[name] = jpeg_test(samples[name], layout)
     if chosen:
         for level in LEVELS:
@@ -496,10 +496,10 @@ def write_md(r: dict):
           "order (not sky orientation).", "", "## Hosts", "", "| Host | Tiles | MB | MB/s (4 connections) |", "|---|---|---|---|"]
     for h, v in r["hosts"].items():
         L.append(f"| {h} | {v['tiles']} | {v['MB']:.1f} | {v['MB_per_s']:.2f} |")
-    L += ["", "## Verdicts", "", "| Setting | Thresholds | Support fill | Residual passes | Pass | Fails |", "|---|---|---|---|---|---|"]
+    L += ["", "## Verdicts", "", "| Setting | Thresholds | Rule | Support fill | Residual passes | Pass | Fails |", "|---|---|---|---|---|---|---|"]
     for n, v in r["verdicts"].items():
         s = r["settings"][n]
-        L.append(f"| {n} | {'/'.join(str(k) for k in s['k'])} | {s['parent_k'] or 'off'} | {s['iterations']} | "
+        L.append(f"| {n} | {'/'.join(str(k) for k in s['k'])} | {s['rule']} | {s['parent_k'] or 'off'} | {s['iterations']} | "
                  f"{'yes' if v['pass'] else 'no'} | {'; '.join(v['fails'][:6])}{' …' if len(v['fails']) > 6 else ''} |")
     for n in r["results"]:
         L += ["", f"## Setting `{n}`", "", "| Field | Line | Noise ratio | Flux blocks passing | Worst block (R) | "
