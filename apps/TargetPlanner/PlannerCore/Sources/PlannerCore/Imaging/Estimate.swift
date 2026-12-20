@@ -42,14 +42,101 @@ public enum SIIRatio {
     /// The ratio, its source, and whether it is the survey's upper limit. Where the survey looked and didn't
     /// detect sulfur, a published or class ratio is capped at the survey's 3σ limit (audit B6: 108 larger
     /// targets showed more than 1.5 times that ceiling); the capped value counts as the survey's ("under").
+    /// Measured sulfur counts in rayleighs in its own right (sulfur options A, 2026-12-20): where Hα is too weak for
+    /// the survey's ratio, the ratio here is sulfur over the catalog's Hα, so rows, sorts and the model all see the
+    /// measured sulfur.
     public static func resolve(_ t: Target) -> (ratio: Double, source: RatioSource, isLimit: Bool) {
         if let s = t.survey?.siiRatio { return (s, .survey, false) }
+        if let sii = t.surveySulfurR, let ha = t.haR, ha > 0 { return (min(max(sii / ha, 0.01), 3), .survey, false) }
         let fallback: (ratio: Double, source: RatioSource) = SIILiterature.value(for: t).map { ($0.ratio, .literature) }
             ?? (typeDefault(t), .typeDefault)
         if let limit = t.survey?.siiLimit, let ha = t.haR, ha > 0, fallback.ratio * ha > limit {
             return (limit / ha, .survey, true)
         }
         return (fallback.ratio, fallback.source, false)
+    }
+}
+
+/// [SII]/Hα as the target page shows it and the Sulfur-rich tag reads it (sulfur options A, 2026-12-20).
+public struct SulfurRatio: Sendable, Equatable {
+    public enum Basis: Sendable, Equatable {
+        /// Each line's mean less its ring: Hα stands at least 30% over its surroundings.
+        case aboveSurroundings
+        /// Outline means, sight line included (Hα too close to its surroundings to take the ring off).
+        case outline
+        /// Sulfur over Hα's ceiling: Hα too weak for a ratio, so this is the least it can be.
+        case atLeast
+        /// A published value.
+        case published
+    }
+
+    public let value: Double
+    public let basis: Basis
+    /// The outline-mean ratio beside an above-surroundings one, for the target page.
+    public let outlineValue: Double?
+    /// The object's own sulfur (above its ring) in rayleighs; nil for a published value.
+    public let ownSulfurR: Double?
+
+    public init(value: Double, basis: Basis, outlineValue: Double? = nil, ownSulfurR: Double? = nil) {
+        self.value = value
+        self.basis = basis
+        self.outlineValue = outlineValue
+        self.ownSulfurR = ownSulfurR
+    }
+
+    /// "0.60 above the surroundings (0.35 over the outline)", "at least 0.82", "0.15 published".
+    public var text: String {
+        let v = String(format: "%.2f", value)
+        switch basis {
+        case .aboveSurroundings:
+            return v + " above the surroundings" + (outlineValue.map { String(format: " (%.2f over the outline)", $0) } ?? "")
+        case .outline: return v + " over the outline"
+        case .atLeast: return "at least " + v
+        case .published: return v + " (published)"
+        }
+    }
+}
+
+extension Target {
+    /// Survey sulfur in rayleighs that counts for this target: always where the survey's own ratio exists, and
+    /// otherwise where the survey is trusted for the target (it set Hα, or it is a radio remnant measured above
+    /// its ring) and the sulfur passes `SurveyEmission.siiDetectedR`'s check. Planetary nebulae under 1′ keep their
+    /// catalog values (NSNS star removal eats compact objects), so their lone sulfur doesn't count.
+    public var surveySulfurR: Double? {
+        guard let s = survey, let sii = s.siiDetectedR else { return nil }
+        if s.siiRatio != nil || isSurveyMeasured || isRadioRemnant { return sii }
+        return nil
+    }
+
+    /// Peak sulfur (the outline's brightest tenth) in rayleighs, where the survey measured the target's sulfur.
+    public var sulfurPeakR: Double? {
+        guard let s = survey, s.source == .nsns, lineIntensities?.kind(.sulfur) == .measured, let p90 = s.siiP90R
+        else { return nil }
+        return p90 * SurveyEmission.siiCalibration
+    }
+
+    /// [SII]/Hα for display and the Sulfur-rich tag: the survey's (above the surroundings where Hα stands out,
+    /// else over the outline, else at least sulfur over Hα's ceiling), then a published value. Nil for a class
+    /// estimate or where the survey only set a limit.
+    public var sulfurRatio: SulfurRatio? {
+        if let s = survey, surveySulfurR != nil {
+            let excess = isRadioRemnant
+            let own = s.siiOwnR(isExcess: excess)
+            if let outline = s.siiRatio {
+                if let above = s.siiExcessRatio(isExcess: excess) {
+                    return SulfurRatio(value: above, basis: .aboveSurroundings, outlineValue: excess ? nil : outline,
+                                       ownSulfurR: own)
+                }
+                return SulfurRatio(value: outline, basis: .outline, ownSulfurR: own)
+            }
+            if let sii = s.siiDetectedR, let ceiling = s.haCeilingR, ceiling > 0 {
+                return SulfurRatio(value: min(sii / ceiling, 3), basis: .atLeast, ownSulfurR: own)
+            }
+            return nil
+        }
+        let resolved = SIIRatio.resolve(self)
+        guard resolved.source == .literature, !resolved.isLimit else { return nil }
+        return SulfurRatio(value: resolved.ratio, basis: .published)
     }
 }
 

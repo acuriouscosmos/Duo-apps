@@ -1,6 +1,6 @@
 # Dust measurements (audit D5)
 
-2055 dark and reflection nebulae measured on Planck 857 GHz from 249 tiles in 1.0 min.
+2055 dark and reflection nebulae measured on Planck 857 GHz from 249 tiles in 0.8 min.
 
 ## Tile orientation
 

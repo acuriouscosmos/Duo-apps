@@ -583,3 +583,36 @@ The dust footer says the word and the ranking use the outline less half the ring
 **Jake on 197.1**: M81 inside a frame on NSNS-H143.5 couldn't be picked (a tap inside a frame only picked the panel).
 Now a tap inside a frame on another target that fits in one frame (`MapFraming.retargets`) makes it the framing's
 target and leaves the frame where it is; the framing's own target or a region larger than the frame still picks the panel.
+
+## 2026-12-20 — More measured sulfur: options A + C (options review https://claude.ai/artifact/UaaC7fsGrMCgtMPkawSkpq)
+Jake asked how to get more SII targets; he picked "A + C: use survey sulfur better" on the review's card (B, a search
+of the sulfur map for new objects, not chosen). No new measuring: the columns were already in emission-measured.csv.
+**A, sulfur in its own right** (`SurveyEmission.siiDetectedR`, `Target.surveySulfurR`): survey sulfur at S/N ≥ 3
+counts in rayleighs whether or not Hα reaches S/N 5. `SIIRatio.resolve` then gives sulfur over the catalog's Hα, so
+rows, the Sulfur II sort, percentiles and the model see the measured value. Without the survey's own ratio the
+sulfur must sit at or under Hα's ceiling (`haCeilingR`: 3σ when Hα is undetected, mean + 2σ at S/N 3–5) and the
+survey must be trusted for the target (it set Hα, or a radio remnant): 34 targets gain measured sulfur (31 remnants
+such as CTB 1, Cassiopeia A, G65.3+5.7, Kes 78); 10 compact objects are dropped as star-removal artefacts (Sh2-186,
+NGC 588 and NGC 5471/5455 in M33/M101, small planetaries; sulfur 1.1 to 5.5 times the Hα ceiling).
+**A, ratio above the surroundings** (`Target.sulfurRatio`, `SulfurRatio`): where the survey's ratio exists and Hα
+stands ≥ 30% over its ring (as REFLECTION_EXCESS), [SII]/Hα = (sulfur − ring) / (Hα − ring); else the outline
+ratio; without an Hα ratio, "at least" sulfur / Hα ceiling; else a published value. Radio remnants are already
+excess (no second subtraction). Rows and the model keep the outline mean in rayleighs; the ratio is display and tag
+only. Target page: "Sulfur to hydrogen-alpha" row with its basis; line summary "sulfur 60% above the surroundings",
+"at least 82%", or "sulfur 17 rayleighs" beside a guessed or limit Hα.
+**Sulfur-rich** (`Target.isSulfurRich`): ratio ≥ 0.35 and, for a survey ratio, ≥ 3 R of the object's own sulfur
+(`LineTag.sulfurRichMinR`; mean − ring, six times the 0.5 R noise floor). Hα a class guess still earns no tag,
+except radio remnants. Counts on the local rebuild: 70 → 146 (82 gained, 6 lost); at 0/2/5/10 R: 179/168/113/60.
+**Peak sulfur**: `survey_sii_p90` (brightest tenth; radio remnants less the ring, Hα p90 too) in the catalog,
+"Bright parts" for sulfur in the Brightness grid; the grid now also shows for radio remnants with measured sulfur.
+Sulfur II sort (Jake, 2026-12-20, after 207.1: "a toggle to change the sulfur sort to either peak or mean"; 3 R
+minimum kept): Targets options menu shows "Sulfur II by: Outline mean / Peak (brightest tenth)" while the sort is
+Sulfur II (`@AppStorage("sulfurSortPeak")`, default mean). Peak = `Target.sulfurPeakR` where the survey measured
+the sulfur; published, estimate and limit values sort on their mean in the same list.
+**C, published values south of the survey** (`SIILiterature`): Lagoon 0.13 (SDSS-V LVM whole field), Trifid 0.16
+(García-Rojas 2006), NGC 2467 0.18 (García-Rojas 2005, S 311), Helix 0.10 (LVM integrated), W28 0.7 (Mavromatakis
+2004, ratio imaging; Sulfur-rich). Five, not the ~12 hoped for: NGC 6357, NGC 6334, Sh2-9, Kepler and NGC 1360 had
+no [SII]/Hα I could verify (papers give only density from the doublet, or plots).
+**Review table**: `tools/catalog/sulfur_review.py` mirrors the Swift rules (checked: same 146 ids as the Swift code
+on the same catalog) and writes `tools/catalog/SULFUR-REVIEW.md`; the sky-data workflow runs it against main.
+**Local tests**: Swift 6.1 scratch package (Phase B recipe, /tmp/pc): 302 PlannerCore tests pass. CI on 207.1: 321.

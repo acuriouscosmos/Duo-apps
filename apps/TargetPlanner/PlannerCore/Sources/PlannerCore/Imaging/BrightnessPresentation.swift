@@ -113,8 +113,12 @@ public enum LineTag: String, Sendable, CaseIterable, Hashable, Identifiable {
     /// [OIII]/Hα at or above this: about the top fifth of the 578 survey ratios (median 0.08).
     public static let oxygenRichRatio = 0.25
     /// [SII]/Hα at or above this: about the top tenth of the 830 survey ratios (median 0.21); remnants and
-    /// shock fronts.
+    /// shock fronts. Read on `Target.sulfurRatio`: above the surroundings where Hα stands out (sulfur options A,
+    /// 2026-12-20).
     public static let sulfurRichRatio = 0.35
+    /// The object's own sulfur (above its ring) must reach this many rayleighs for the survey's ratio to earn the
+    /// tag, so faint patches with a high ratio don't (sulfur options A; six times the survey's 0.5 R noise floor).
+    public static let sulfurRichMinR = 3.0
 
     public var label: String {
         switch self {
@@ -125,42 +129,69 @@ public enum LineTag: String, Sendable, CaseIterable, Hashable, Identifiable {
 }
 
 extension Target {
-    /// Tags from measured or published line ratios.
+    /// Tags from measured or published line ratios. Sulfur reads `sulfurRatio`, which needs no Hα value of the
+    /// catalog's own: a remnant whose Hα is under the survey's limit is tagged on the least its ratio can be.
     public var lineTags: Set<LineTag> {
-        guard let l = lineIntensities, l.kind(.hydrogen) != .estimate else { return [] }
+        guard let l = lineIntensities else { return [] }
         var tags: Set<LineTag> = []
-        if l.countedValue(.oxygen) != nil, let r = l.ratio(.oxygen), r >= LineTag.oxygenRichRatio { tags.insert(.oxygenRich) }
-        if l.countedValue(.sulfur) != nil, let r = l.ratio(.sulfur), r >= LineTag.sulfurRichRatio { tags.insert(.sulfurRich) }
+        if l.kind(.hydrogen) != .estimate, l.countedValue(.oxygen) != nil, let r = l.ratio(.oxygen), r >= LineTag.oxygenRichRatio {
+            tags.insert(.oxygenRich)
+        }
+        // As before, a target whose Hα is a class guess earns no tag, except a radio remnant: its survey values are
+        // its own light above the ring, and its ratio is the least it can be.
+        if l.kind(.hydrogen) != .estimate || isRadioRemnant, isSulfurRich { tags.insert(.sulfurRich) }
         return tags
+    }
+
+    /// [SII]/Hα at or above 0.35, and for a survey ratio at least 3 rayleighs of the object's own sulfur.
+    public var isSulfurRich: Bool {
+        guard let r = sulfurRatio, r.value >= LineTag.sulfurRichRatio else { return false }
+        return r.basis == .published || (r.ownSulfurR ?? 0) >= LineTag.sulfurRichMinR
     }
 
     /// One line in words (audit F5, replaces "Suggested filter", B11): "Hydrogen-alpha strong, oxygen 4% of it,
     /// sulfur 26%". Limits read "under", estimates "about"; nil for continuum targets.
     public var lineSummary: String? {
         guard let l = lineIntensities else { return nil }
+        // Measured sulfur beside an Hα that is only a limit or a guess reads in rayleighs (sulfur options A).
+        let sulfurAlone = surveySulfurR.map { "sulfur " + LineIntensities.value($0, source: .survey, isLimit: false) + " rayleighs" }
         if l.haIsLimit {
             return "The survey didn't detect it: hydrogen-alpha under " + LineIntensities.value(l.haR, source: l.haSource, isLimit: false)
-                + " rayleighs"
+                + " rayleighs" + (sulfurAlone.map { ", " + $0 } ?? "")
         }
         let ha = "Hydrogen-alpha " + HydrogenStrength(rayleighs: l.haR).label + (l.kind(.hydrogen) == .estimate ? " (estimate)" : "")
         guard l.haR > 0 else { return ha }
+        func percent(_ pct: Double) -> String { pct >= 1 ? String(format: "%.0f%%", pct) : String(format: "%.1f%%", pct) }
         func share(_ line: EmissionLine) -> String {
-            let pct = l.value(line) / l.haR * 100
-            let n = pct >= 1 ? String(format: "%.0f%%", pct) : String(format: "%.1f%%", pct)
+            let n = percent(l.value(line) / l.haR * 100)
             return switch l.kind(line) {
             case .limit: "under " + n
             case .estimate: "about " + n
             case .measured, .published: n
             }
         }
-        return ha + ", oxygen " + share(.oxygen) + " of it, sulfur " + share(.sulfur)
+        let sulfur: String
+        if l.kind(.hydrogen) == .estimate, let sulfurAlone {
+            sulfur = sulfurAlone
+        } else if let r = sulfurRatio {
+            sulfur = switch r.basis {
+            case .aboveSurroundings: "sulfur " + percent(r.value * 100) + " above the surroundings"
+            case .atLeast: "sulfur at least " + percent(r.value * 100)
+            case .outline, .published: "sulfur " + percent(r.value * 100)
+            }
+        } else {
+            sulfur = "sulfur " + share(.sulfur)
+        }
+        return ha + ", oxygen " + share(.oxygen) + " of it, " + sulfur
     }
 
     /// Four numbers per line where the narrowband survey measured the target (audit F6, D3, D4): the mean in the
-    /// outline, the mean above the ring around it, the median ("typical") and Hα's 90th percentile ("bright
-    /// parts"). Empty for targets the survey didn't measure. A line the survey didn't detect shows only its limit.
+    /// outline, the mean above the ring around it, the median ("typical") and the 90th percentile ("bright
+    /// parts", Hα and sulfur). Empty for targets the survey didn't measure. A line the survey didn't detect shows only its limit.
     public var lineStatistics: [LineStatistics] {
-        guard isSurveyMeasured, let s = survey, s.source == .nsns, let l = lineIntensities else { return [] }
+        // A radio remnant whose Hα the survey couldn't separate still shows its measured sulfur (sulfur options A).
+        guard isSurveyMeasured || (isRadioRemnant && surveySulfurR != nil), let s = survey, s.source == .nsns,
+              let l = lineIntensities else { return [] }
         // A radio remnant's survey values are already the excess over the ring.
         let excess = !isRadioRemnant
         func stats(_ line: EmissionLine, mean: Double?, median: Double?, background: Double?, p90: Double?,
@@ -176,7 +207,7 @@ extension Target {
         return [
             stats(.hydrogen, mean: s.haR, median: s.haMedianR, background: s.haBackgroundR, p90: s.haP90R),
             stats(.oxygen, mean: s.oiiiR, median: s.oiiiMedianR, background: s.oiiiBackgroundR, p90: nil),
-            stats(.sulfur, mean: s.siiR, median: s.siiMedianR, background: s.siiBackgroundR, p90: nil,
+            stats(.sulfur, mean: s.siiR, median: s.siiMedianR, background: s.siiBackgroundR, p90: s.siiP90R,
                   scale: SurveyEmission.siiCalibration),
         ]
     }
@@ -193,7 +224,7 @@ public struct LineStatistics: Sendable, Equatable, Identifiable {
     public let aboveSurroundings: Double?
     /// Median over the outline.
     public let typical: Double?
-    /// 90th percentile over the outline (Hα only).
+    /// 90th percentile over the outline (Hα and sulfur; sulfur options A).
     public let brightParts: Double?
 
     public var id: EmissionLine { line }

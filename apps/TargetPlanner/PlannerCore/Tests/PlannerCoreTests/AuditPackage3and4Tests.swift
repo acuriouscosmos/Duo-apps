@@ -16,7 +16,8 @@ import Testing
 
     // F5: the lines in words; limits and estimates marked.
     @Test func lineSummaryInWords() throws {
-        #expect(Self.measured().lineSummary == "Hydrogen-alpha strong, oxygen 4% of it, sulfur 26%")
+        // Sulfur reads above the surroundings where Hα stands out (sulfur options A): (169 − 9) / (650 − 50).
+        #expect(Self.measured().lineSummary == "Hydrogen-alpha strong, oxygen 4% of it, sulfur 27% above the surroundings")
         #expect(HydrogenStrength(rayleighs: 120) == .moderate && HydrogenStrength(rayleighs: 20) == .faint
                 && HydrogenStrength(rayleighs: 3) == .veryFaint)
         // Faint LBN: oxygen is the class estimate, sulfur only a survey limit.

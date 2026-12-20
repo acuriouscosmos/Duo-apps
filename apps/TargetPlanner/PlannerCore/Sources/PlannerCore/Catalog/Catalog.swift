@@ -203,7 +203,8 @@ public struct Catalog: Sendable {
                                   haMedianR: number("survey_ha_median"),
                                   haBackgroundR: number("survey_ha_bg"), oiiiBackgroundR: number("survey_oiii_bg"),
                                   siiBackgroundR: number("survey_sii_bg"), haP90R: number("survey_ha_p90"),
-                                  oiiiMedianR: number("survey_oiii_median"), siiMedianR: number("survey_sii_median"))
+                                  oiiiMedianR: number("survey_oiii_median"), siiMedianR: number("survey_sii_median"),
+                                  siiP90R: number("survey_sii_p90"))
         }
         func fitted() -> FittedOutline? {
             guard let quality = string("fit_quality").flatMap(FittedOutline.Quality.init(rawValue:)),
@@ -252,6 +253,8 @@ public struct Catalog: Sendable {
         "pa_source", "continuum", "fit_maj_arcmin", "fit_min_arcmin", "fit_pa_deg", "fit_quality",
         // Audit D5 (2026-12-19): Planck dust in dark and reflection outlines.
         "dust_857", "dust_857_bg", "dust_857_p90", "dust_av", "dust_av_bg", "dust_av_p90",
+        // Sulfur options A (2026-12-20): the brightest tenth of sulfur.
+        "survey_sii_p90",
     ]
 
     /// Column names of a table, so older catalog files without the survey columns still load.

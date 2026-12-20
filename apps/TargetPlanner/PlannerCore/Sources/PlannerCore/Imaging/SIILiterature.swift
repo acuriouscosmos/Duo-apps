@@ -2,8 +2,8 @@ import Foundation
 
 /// Published [S II] 6717+6731 / Hα ratios for popular targets (spec, Target brightness inputs:
 /// confidence "literature"). Each value is a typical figure for the bright filaments or the main body;
-/// real nebulae vary across the face, so the user's own D1/D2 measurement overrides these.
-/// Collected 2026-12-13. Line ratios this close in wavelength barely change with reddening.
+/// real nebulae vary across the face, and the narrowband survey outranks these wherever it measured sulfur.
+/// Collected 2026-12-13; southern entries 2026-12-20. Line ratios this close in wavelength barely change with reddening.
 public enum SIILiterature {
     public struct Entry: Sendable {
         public let ids: [String]          // catalog ids that share this value
@@ -26,6 +26,18 @@ public enum SIILiterature {
               source: "Esteban et al. 2016, MNRAS (arXiv 1605.07800): 0.04 to 0.19 across six apertures"),
         Entry(ids: ["Sh2-308"], ratio: 0.07,
               source: "Esteban et al. 2016, MNRAS (arXiv 1605.07800): 0.066"),
+        // Sulfur options C (2026-12-20): popular targets between declination −16° and −37°, south of the narrowband
+        // survey, where every other line target has only an estimate by type. Ratios from (6717 + 6731) / 6563.
+        Entry(ids: ["M8", "NGC6530", "Sh2-25"], ratio: 0.13,
+              source: "Singh et al. 2026, ApJ (SDSS-V Local Volume Mapper; arXiv 2603.22382): 0.13 averaged over the whole field, 0.11 around Herschel 36; Mavromatakis et al. 2004 (ratio imaging): about 0.3"),
+        Entry(ids: ["M20"], ratio: 0.16,
+              source: "García-Rojas et al. 2006, MNRAS 368, 253 (arXiv astro-ph/0601595): 0.16 near the centre; Mavromatakis et al. 2004, A&A 426, 567: 0.1 in the centre to 0.25 outside"),
+        Entry(ids: ["NGC2467", "Sh2-311"], ratio: 0.18,
+              source: "García-Rojas et al. 2005, MNRAS 362, 301 (arXiv astro-ph/0506409, S 311): 0.18"),
+        Entry(ids: ["NGC7293"], ratio: 0.10,
+              source: "Sánchez et al., SDSS-V Local Volume Mapper Helix release (arXiv 2602.10072): 0.10 integrated; Henry et al. 1999, ApJ 517, 782: 0.02 to 0.13 by position"),
+        Entry(ids: ["G6.4-0.1", "W28"], ratio: 0.7,
+              source: "Mavromatakis, Xilouris & Boumis 2004, A&A 426, 567: about 0.7 on the bright filaments, 0.6 to 1.1 across the remnant (ratio imaging)"),
     ]
 
     private static let byID: [String: Entry] = {

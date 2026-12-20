@@ -10,12 +10,12 @@ Downloaded 2026-12-13T16:37Z by .github/workflows/catalog-sources.yml
 | Abell PN | 81 |
 | LBN | 1,125 |
 | LDN | 1,787 |
-| NSNS discoveries | 112 |
+| NSNS discoveries | 107 |
 | Green SNRs | 310 |
 | Supplementary | 3 |
 
-Merged objects: 15,604; dropped without a size: 172; written: 15,432
-File size: 3.72 MB
+Merged objects: 15,599; dropped without a size: 172; written: 15,427
+File size: 3.75 MB
 
 | Primary family | Rows |
 |---|---|
@@ -26,7 +26,7 @@ File size: 3.72 MB
 | LDN | 1,744 |
 | M | 109 |
 | NGC | 7,511 |
-| NSNS | 112 |
+| NSNS | 107 |
 | Sh2 | 275 |
 | Supp | 3 |
 | other | 58 |
@@ -36,7 +36,7 @@ File size: 3.72 MB
 |---|---|
 | cluster_neb | 58 |
 | dark | 1,745 |
-| emission | 1,163 |
+| emission | 1,158 |
 | galaxy | 10,792 |
 | globular | 208 |
 | open_cluster | 637 |
@@ -46,8 +46,8 @@ File size: 3.72 MB
 
 | Survey measurements | Rows |
 |---|---|
-| nsns detected | 1,008 |
-| nsns upper limit | 76 |
+| nsns detected | 1,004 |
+| nsns upper limit | 75 |
 | finkbeiner | 125 |
 | kept catalog value | 416 |
 | remnant not separable (default kept) | 123 |
@@ -63,8 +63,8 @@ File size: 3.72 MB
 | new common names | 121 |
 | aliases added | 23 |
 | unmatched keys | 0 |
-| fits read | 867 |
-| good fits | 378 |
-| angles from fit | 124 |
+| fits read | 862 |
+| good fits | 387 |
+| angles from fit | 136 |
 
 Sizes taken from a larger merged entry (audit B9): 62
