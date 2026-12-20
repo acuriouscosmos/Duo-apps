@@ -1,0 +1,295 @@
+{
+ "fields": {
+  "veil": {
+   "title": "Veil, east (NGC 6992)",
+   "ra": 313.75,
+   "dec": 31.6,
+   "cell5": 3314,
+   "tiles6": [
+    13256,
+    13257,
+    13258,
+    13259
+   ],
+   "hosts": {
+    "halpha/6/13256": "simg",
+    "halpha/6/13257": "simg",
+    "halpha/6/13258": "simg",
+    "halpha/6/13259": "simg",
+    "oiii/6/13256": "simg",
+    "oiii/6/13257": "simg",
+    "oiii/6/13258": "simg",
+    "oiii/6/13259": "simg",
+    "sii/6/13256": "simg",
+    "sii/6/13257": "simg",
+    "sii/6/13258": "simg",
+    "sii/6/13259": "simg",
+    "sn_halpha/5/3314": "simg",
+    "sn_oiii/5/3314": "simg",
+    "sn_sii/5/3314": "simg",
+    "vc/5/3314": "simg",
+    "sn_vc/5/3314": "simg"
+   },
+   "missing": [],
+   "shape_sn_halpha": [
+    512,
+    512
+   ],
+   "shape_sn_oiii": [
+    512,
+    512
+   ],
+   "shape_sn_sii": [
+    512,
+    512
+   ],
+   "shape_vc": [
+    512,
+    512
+   ],
+   "shape_sn_vc": [
+    512,
+    512
+   ],
+   "gaia_route": "vizier.cfa",
+   "gaia_count": 135268,
+   "npz_mb": 8.7,
+   "seconds": 147
+  },
+  "sh2-240": {
+   "title": "Sh2-240",
+   "ra": 84.75,
+   "dec": 27.9,
+   "cell5": 6115,
+   "tiles6": [
+    24460,
+    24461,
+    24462,
+    24463
+   ],
+   "hosts": {
+    "halpha/6/24460": "simg",
+    "halpha/6/24461": "simg",
+    "halpha/6/24462": "simg",
+    "halpha/6/24463": "simg",
+    "oiii/6/24460": "simg",
+    "oiii/6/24461": "simg",
+    "oiii/6/24462": "simg",
+    "oiii/6/24463": "simg",
+    "sii/6/24460": "simg",
+    "sii/6/24461": "simg",
+    "sii/6/24462": "simg",
+    "sii/6/24463": "simg",
+    "sn_halpha/5/6115": "simg",
+    "sn_oiii/5/6115": "simg",
+    "sn_sii/5/6115": "simg",
+    "vc/5/6115": "simg",
+    "sn_vc/5/6115": "simg"
+   },
+   "missing": [],
+   "shape_sn_halpha": [
+    512,
+    512
+   ],
+   "shape_sn_oiii": [
+    512,
+    512
+   ],
+   "shape_sn_sii": [
+    512,
+    512
+   ],
+   "shape_vc": [
+    512,
+    512
+   ],
+   "shape_sn_vc": [
+    512,
+    512
+   ],
+   "gaia_route": "vizier.cfa",
+   "gaia_count": 49695,
+   "npz_mb": 6.75,
+   "seconds": 70
+  },
+  "squid": {
+   "title": "Squid (Ou 4)",
+   "ra": 317.95,
+   "dec": 59.98,
+   "cell5": 3894,
+   "tiles6": [
+    15576,
+    15577,
+    15578,
+    15579
+   ],
+   "hosts": {
+    "halpha/6/15576": "simg",
+    "halpha/6/15577": "simg",
+    "halpha/6/15578": "simg",
+    "halpha/6/15579": "simg",
+    "oiii/6/15576": "simg",
+    "oiii/6/15577": "simg",
+    "oiii/6/15578": "simg",
+    "oiii/6/15579": "simg",
+    "sii/6/15576": "simg",
+    "sii/6/15577": "simg",
+    "sii/6/15578": "simg",
+    "sii/6/15579": "simg",
+    "sn_halpha/5/3894": "simg",
+    "sn_oiii/5/3894": "simg",
+    "sn_sii/5/3894": "simg",
+    "vc/5/3894": "simg",
+    "sn_vc/5/3894": "simg"
+   },
+   "missing": [],
+   "shape_sn_halpha": [
+    512,
+    512
+   ],
+   "shape_sn_oiii": [
+    512,
+    512
+   ],
+   "shape_sn_sii": [
+    512,
+    512
+   ],
+   "shape_vc": [
+    512,
+    512
+   ],
+   "shape_sn_vc": [
+    512,
+    512
+   ],
+   "gaia_route": "vizier.cfa",
+   "gaia_count": 59871,
+   "npz_mb": 6.78,
+   "seconds": 122
+  },
+  "nan": {
+   "title": "North America",
+   "ra": 314.7,
+   "dec": 44.3,
+   "cell5": 3840,
+   "tiles6": [
+    15360,
+    15361,
+    15362,
+    15363
+   ],
+   "hosts": {
+    "halpha/6/15360": "simg",
+    "halpha/6/15361": "simg",
+    "halpha/6/15362": "simg",
+    "halpha/6/15363": "simg",
+    "oiii/6/15360": "simg",
+    "oiii/6/15361": "simg",
+    "oiii/6/15362": "simg",
+    "oiii/6/15363": "simg",
+    "sii/6/15360": "simg",
+    "sii/6/15361": "simg",
+    "sii/6/15362": "simg",
+    "sii/6/15363": "simg",
+    "sn_halpha/5/3840": "simg",
+    "sn_oiii/5/3840": "simg",
+    "sn_sii/5/3840": "simg",
+    "vc/5/3840": "simg",
+    "sn_vc/5/3840": "simg"
+   },
+   "missing": [],
+   "shape_sn_halpha": [
+    512,
+    512
+   ],
+   "shape_sn_oiii": [
+    512,
+    512
+   ],
+   "shape_sn_sii": [
+    512,
+    512
+   ],
+   "shape_vc": [
+    512,
+    512
+   ],
+   "shape_sn_vc": [
+    512,
+    512
+   ],
+   "gaia_route": "vizier.cfa",
+   "gaia_count": 120894,
+   "npz_mb": 8.02,
+   "seconds": 253
+  },
+  "blank": {
+   "title": "Blank field",
+   "ra": 180.0,
+   "dec": 50.0,
+   "cell5": 2747,
+   "tiles6": [
+    10988,
+    10989,
+    10990,
+    10991
+   ],
+   "hosts": {
+    "halpha/6/10988": "simg",
+    "halpha/6/10989": "simg",
+    "halpha/6/10990": "simg",
+    "halpha/6/10991": "simg",
+    "oiii/6/10988": "simg",
+    "oiii/6/10989": "simg",
+    "oiii/6/10990": "simg",
+    "oiii/6/10991": "simg",
+    "sii/6/10988": "simg",
+    "sii/6/10989": "simg",
+    "sii/6/10990": "simg",
+    "sii/6/10991": "simg",
+    "sn_halpha/5/2747": "simg",
+    "sn_oiii/5/2747": "simg",
+    "sn_sii/5/2747": "simg",
+    "vc/5/2747": "simg",
+    "sn_vc/5/2747": "simg"
+   },
+   "missing": [],
+   "shape_sn_halpha": [
+    512,
+    512
+   ],
+   "shape_sn_oiii": [
+    512,
+    512
+   ],
+   "shape_sn_sii": [
+    512,
+    512
+   ],
+   "shape_vc": [
+    512,
+    512
+   ],
+   "shape_sn_vc": [
+    512,
+    512
+   ],
+   "gaia_route": "vizier.cfa",
+   "gaia_count": 4416,
+   "npz_mb": 6.38,
+   "seconds": 29
+  }
+ },
+ "properties": {
+  "simg-halpha": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = H-alpha (without continuum), background-corrected and intensity-calibrated to Rayleighs using WHAM (Wisconsin H-Alpha Mapper) data. This dataset only contains FITS images with linear intensity and full dynamic range. See http://www.simg.de/nebulae3/dr0_2 for other HIPSs.\nobs_ack              = I acknowledge use of WHAM data for background correction and intensity calibration. The Wisconsin H-alpha Mapper (WHAM) and its H-alpha Sky Survey have been funded primarily by the National Science Foundation. The facility was designed and built with the help of the University of Wisconsin Graduate School, Physical Sciences Lab, and Space Astronomy Lab. NOAO staff at Kitt Peak and Cerro Tololo provided on-site support for its remote operation.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Gas-lines/Halpha\nclient_sort_key      = 04225\nclient_application   = AladinDesktop\nem_min               = 6.563E-7\nem_max               = 6.563E-7\nt_min                = 58432\nt_max                = 60761\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/halpha\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/halpha\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: H-alpha\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T18:39Z\nhips_frame           = equatorial\nhips_order           = 6\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.001789\ns_pixel_scale        = 0.001389\ndataproduct_type     = image\nhipsgen_date         = 2025-05-16T08:49Z\nhipsgen_params       = in=tmp/h out=./h img=tmp/h/003_003.fits \"mode=overlayFading treeMean\" order=6 frame=equatorial id=simg.de/P/NSNS/DR0_2/halpha \"title=Northern Sky Narrowband Survey, DR0.2, H-alpha\" \"pixelcut=0 1500 log\" \"datarange=0 75000\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" CLEAN INDEX TILES ALLSKY CHECKCODE DETAILS\nhips_creation_date   = 2025-05-16T08:49Z\nhips_pixel_bitpix    = -32\ndata_pixel_bitpix    = -32\nhips_sampling        = bilinear\nhips_overlay         = overlayFading mergeOverwriteTile treeMean\nhips_tile_format     = fits\nhips_pixel_cut       = 0 1000\nhips_data_range      = 0 75000\nmoc_sky_fraction     = 0.6464\nhipsgen_date_1       = 2025-05-17T10:16Z\nhipsgen_params_1     = out=./h id=simg.de/P/NSNS/DR0_2/halpha \"title=Northern Sky Narrowband Survey, DR0.2, H-alpha\" \"pixelcut=0 1000 log\" \"datarange=0 75000\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" UPDATE CHECKCODE DETAILS\nhips_estsize         = 43863907\nhips_nb_tiles        = 42601\nhips_check_code      = fits:298701929\n",
+  "simg-oiii": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = OIII at 500.7 nm with linear intensity and full dynamic range in Rayleighs. See http://www.simg.de/nebulae3/dr0_2 other data sets.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Gas-lines/OIII\nclient_sort_key      = 04245\nclient_application   = AladinDesktop\nem_min               = 5.007E-7\nem_max               = 5.007E-7\nt_min                = 59926\nt_max                = 60769\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/oiii\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/oiii\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: [OIII]\n#obs_ack             = Acknowledgement mention\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T16:20Z\nhips_frame           = equatorial\nhips_order           = 6\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.001789\ns_pixel_scale        = 0.001389\ndataproduct_type     = image\nhipsgen_date         = 2025-05-16T15:53Z\nhipsgen_params       = in=tmp/o out=./o img=tmp/o/003_003.fits \"mode=overlayFading treeMean\" order=6 frame=equatorial id=simg.de/P/NSNS/DR0_2/oiii \"title=Northern Sky Narrowband Survey, DR0.2, OIII\" \"pixelcut=0 250 log\" \"datarange=-1 22000\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" CLEAN INDEX TILES ALLSKY CHECKCODE DETAILS\nhips_creation_date   = 2025-05-16T15:53Z\nhips_pixel_bitpix    = -32\ndata_pixel_bitpix    = -32\nhips_sampling        = bilinear\nhips_overlay         = overlayFading mergeOverwriteTile treeMean\nhips_tile_format     = fits\nhips_pixel_cut       = -0.1 250\nhips_data_range      = -1 22000\nmoc_sky_fraction     = 0.6464\nhips_estsize         = 43863907\nhips_nb_tiles        = 42601\nhips_check_code      = fits:298701929\n",
+  "simg-sii": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = SII at 671.7 nm and 673.0 nm with linear intensity and full dynamic range in Rayleighs. See http://www.simg.de/nebulae3/dr0_2 other data sets.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Gas-lines/SII\nclient_sort_key      = 04245\nclient_application   = AladinDesktop\nem_min               = 6.717E-7\nem_max               = 6.730E-7\nt_min                = 59926\nt_max                = 60769\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/sii\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/sii\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: [SII]\n#obs_ack             = Acknowledgement mention\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T18:22Z\nhips_frame           = equatorial\nhips_order           = 6\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.001789\ns_pixel_scale        = 0.001389\ndataproduct_type     = image\nhipsgen_date         = 2025-05-16T17:47Z\nhipsgen_params       = in=tmp/s out=./s img=tmp/s/003_003.fits \"mode=overlayFading treeMean\" order=6 frame=equatorial id=simg.de/P/NSNS/DR0_2/sii \"title=Northern Sky Narrowband Survey, DR0.2, SII\" \"pixelcut=0 200 log\" \"datarange=-2 15000\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" CLEAN INDEX TILES ALLSKY CHECKCODE DETAILS\nhips_creation_date   = 2025-05-16T17:47Z\nhips_pixel_bitpix    = -32\ndata_pixel_bitpix    = -32\nhips_sampling        = bilinear\nhips_overlay         = overlayFading mergeOverwriteTile treeMean\nhips_tile_format     = fits\nhips_pixel_cut       = -0.1 250\nhips_data_range      = -2 15000\nmoc_sky_fraction     = 0.6464\nhips_estsize         = 43863907\nhips_nb_tiles        = 42601\nhips_check_code      = fits:298701929\n",
+  "simg-sn_halpha": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = Estimated variance (square noise) of H-alpha (HiPS simg.de/P/NSNS/DR0_2/halpha) normalized to 30\" pixels. Use these data to assess the accuracy of the continuum-subtracted H-alpha, which is mainly determined by photon noise, whether from the signal of interest or from contamination.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Gas-lines/Halpha\nclient_sort_key      = 04227\nclient_application   = AladinDesktop\n# client_application   = AladinLite\nem_min               = 6.563E-7\nem_max               = 6.563E-7\nt_min                = 58432\nt_max                = 60761\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/sn_halpha\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/sn-halpha\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: Estimated variance of H-alpha\n#obs_ack             = Acknowledgement mention\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T10:01Z\nhips_frame           = equatorial\nhips_order           = 5\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.003579\ns_pixel_scale        = 0.001389\ndataproduct_type     = image\nhipsgen_date         = 2025-05-16T08:51Z\nhipsgen_params       = in=tmp/sn_h out=./sn_h img=tmp/sn_h/003_003.fits \"mode=overlayFading treeMean\" order=5 frame=equatorial id=simg.de/P/NSNS/DR0_2/sn-halpha \"title=Northern Sky Narrowband Survey, DR0.2, Estimated variance of H-alpha\" \"pixelcut=0.25 25 sqrt\" \"datarange=0.2 5e5\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" CLEAN INDEX TILES ALLSKY CHECKCODE DETAILS\nhips_creation_date   = 2025-05-16T08:51Z\nhips_pixel_bitpix    = -32\ndata_pixel_bitpix    = -32\nhips_sampling        = bilinear\nhips_overlay         = overlayFading mergeOverwriteTile treeMean\nhips_tile_format     = fits\nhips_pixel_cut       = 0.25 25\nhips_data_range      = 0.2 500000\nmoc_sky_fraction     = 0.6466\nhips_estsize         = 11055667\nhips_nb_tiles        = 10729\nhips_check_code      = fits:1794725865\n",
+  "simg-sn_oiii": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = Estimated variance (square noise) of OIII (HiPS simg.de/P/NSNS/DR0_2/oiii) normalized to 30\" pixels. Use these data to assess the accuracy of the continuum-subtracted OIII, which is mainly determined by photon noise, whether from the signal of interest or from contamination.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Gas-lines/OIII\nclient_sort_key      = 04247\nclient_application   = AladinDesktop\n# client_application   = AladinLite\nem_min               = 5.007E-7\nem_max               = 5.007E-7\nt_min                = 59926\nt_max                = 60769\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/sn_oiii\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/sn-oiii\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: Estimated variance of [OIII]\n#obs_ack             = Acknowledgement mention\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T11:14Z\nhips_frame           = equatorial\nhips_order           = 5\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.003579\ns_pixel_scale        = 0.001389\ndataproduct_type     = image\nhipsgen_date         = 2025-05-17T10:42Z\nhipsgen_params       = in=tmp/sn_o out=./sn_o img=tmp/sn_o/003_003.fits \"mode=overlayFading treeMean\" order=5 frame=equatorial id=simg.de/P/NSNS/DR0_2/sn-oiii \"title=Northern Sky Narrowband Survey, DR0.2, Estimated variance of OIII\" \"pixelcut=0.5 25 sqrt\" \"datarange=0.4 7e5\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" CLEAN INDEX TILES ALLSKY CHECKCODE DETAILS\nhips_creation_date   = 2025-05-17T10:42Z\nhips_pixel_bitpix    = -32\ndata_pixel_bitpix    = -32\nhips_sampling        = bilinear\nhips_overlay         = overlayFading mergeOverwriteTile treeMean\nhips_tile_format     = fits\nhips_pixel_cut       = 0.5 25\nhips_data_range      = 0.4 700000\nmoc_sky_fraction     = 0.6466\nhips_estsize         = 11055667\nhips_nb_tiles        = 10729\nhips_check_code      = fits:1794725865\n",
+  "simg-sn_sii": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = Estimated variance (square noise) of SII (HiPS simg.de/P/NSNS/DR0_2/sii) normalized to 30\" pixels. Use these data to assess the accuracy of the continuum-subtracted SII, which is mainly determined by photon noise, whether from the signal of interest or from contamination.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Gas-lines/SII\nclient_sort_key      = 04267\nclient_application   = AladinDesktop\n# client_application   = AladinLite\nem_min               = 6.717E-7\nem_max               = 6.730E-7\nt_min                = 59926\nt_max                = 60769\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/sn_sii\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/sn-sii\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: Estimated variance of [SII]\n#obs_ack             = Acknowledgement mention\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T07:57Z\nhips_frame           = equatorial\nhips_order           = 5\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.003579\ns_pixel_scale        = 0.001389\ndataproduct_type     = image\nhipsgen_date         = 2025-05-17T07:37Z\nhipsgen_params       = in=tmp/sn_s out=./sn_s img=tmp/sn_s/003_003.fits \"mode=overlayFading treeMean\" order=5 frame=equatorial id=simg.de/P/NSNS/DR0_2/sn-sii \"title=Northern Sky Narrowband Survey, DR0.2, Estimated variance of SII\" \"pixelcut=1 40 sqrt\" \"datarange=0.8 1.7e6\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" CLEAN INDEX TILES ALLSKY CHECKCODE DETAILS\nhips_creation_date   = 2025-05-17T07:37Z\nhips_pixel_bitpix    = -32\ndata_pixel_bitpix    = -32\nhips_sampling        = bilinear\nhips_overlay         = overlayFading mergeOverwriteTile treeMean\nhips_tile_format     = fits\nhips_pixel_cut       = 1 40\nhips_data_range      = 0.8 1700000\nmoc_sky_fraction     = 0.6466\nhips_estsize         = 11055667\nhips_nb_tiles        = 10729\nhips_check_code      = fits:1794725865\n",
+  "simg-vc": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = Star-subtracted visible continuum as a combination of the red, green, and blue color channel in Rayleighs per nm. H-alpha was subtracted, but the data still contains some emission from SII, OIII and H-beta. See http://www.simg.de/nebulae3/dr0_2 for other HIPS.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Optical\nclient_sort_key      = 04525\nclient_application   = AladinDesktop\n# client_application   = AladinLite\nem_min               = 4.4e-7\nem_max               = 7.0e-7\nt_min                = 58432\nt_max                = 59826\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/vc\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/vc\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: Visual continuum\n#obs_ack             = Acknowledgement mention\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T10:20Z\nhips_frame           = equatorial\nhips_order           = 5\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.003579\ns_pixel_scale        = 0.001389\ndataproduct_type     = image\nhipsgen_date         = 2025-05-16T19:07Z\nhipsgen_params       = in=tmp/vc out=./vc img=tmp/vc/003_003.fits \"mode=overlayFading treeMean\" order=5 frame=equatorial id=simg.de/P/NSNS/DR0_2/vc \"title=Northern Sky Narrowband Survey, DR0.2, visual continuum\" \"pixelcut=0 100 log\" \"datarange=0 950\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" CLEAN INDEX TILES ALLSKY CHECKCODE DETAILS\nhips_creation_date   = 2025-05-16T19:07Z\nhips_pixel_bitpix    = -32\ndata_pixel_bitpix    = -32\nhips_sampling        = bilinear\nhips_overlay         = overlayFading mergeOverwriteTile treeMean\nhips_tile_format     = fits\nhips_pixel_cut       = 0 20\nhips_data_range      = 0 950\nmoc_sky_fraction     = 0.6464\nhipsgen_date_1       = 2025-05-17T10:20Z\nhipsgen_params_1     = out=./vc id=simg.de/P/NSNS/DR0_2/vc \"title=Northern Sky Narrowband Survey, DR0.2, visual continuum\" \"pixelcut=0 20 log\" \"datarange=0 950\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" UPDATE CHECKCODE DETAILS\nhips_estsize         = 11055667\nhips_nb_tiles        = 10729\nhips_check_code      = fits:1794725865\n",
+  "simg-sn_vc": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = Estimated variance (square noise) of visual continuum (HiPS simg.de/P/NSNS/DR0_2/vc) normalized to 30\" pixels. Use these data to assess the accuracy of the star and H-alpha subtracted continuum, which is mainly determined by photon noise, whether from the signal of interest or from contamination.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Optical\nclient_sort_key      = 04527\nclient_application   = AladinDesktop\n# client_application   = AladinLite\nem_min               = 4.4e-7\nem_max               = 7.0e-7\nt_min                = 58432\nt_max                = 59826\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/sn_vc\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/sn-vc\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: Estimated variance of visual continuum\n#obs_ack             = Acknowledgement mention\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T20:48Z\nhips_frame           = equatorial\nhips_order           = 5\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.003579\ns_pixel_scale        = 0.001389\ndataproduct_type     = image\nhipsgen_date         = 2025-05-16T20:06Z\nhipsgen_params       = in=tmp/sn_vc out=./sn_vc img=tmp/sn_vc/003_003.fits \"mode=overlayFading treeMean\" order=5 frame=equatorial id=simg.de/P/NSNS/DR0_2/sn-vc \"title=Northern Sky Narrowband Survey, DR0.2, Estimated variance of visual continuum\" \"pixelcut=1e-3 0.05 sqrt\" \"datarange=7e-4 8000\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" CLEAN INDEX TILES ALLSKY CHECKCODE DETAILS\nhips_creation_date   = 2025-05-16T20:06Z\nhips_pixel_bitpix    = -32\ndata_pixel_bitpix    = -32\nhips_sampling        = bilinear\nhips_overlay         = overlayFading mergeOverwriteTile treeMean\nhips_tile_format     = fits\nhips_pixel_cut       = 0.001 0.05\nhips_data_range      = 7.0E-4 8000\nmoc_sky_fraction     = 0.6466\nhips_estsize         = 11055667\nhips_nb_tiles        = 10729\nhips_check_code      = fits:1794725865\n",
+  "simg-rgb8": "obs_collection       = Northern Sky Narrowband Survey\nobs_description      = Red, green and blue continuum with partially subtracted stars as compressed 8-bit color HIPS for easy visualization. See http://www.simg.de/nebulae3/dr0_2 for other data sets.\nprov_progenitor      = Calculated from 5\" intermediate data of the Northern Sky Narrowband Survey DR0.2, see http://www.simg.de/nebulae3/dr0_2\nobs_copyright        = Northern Sky Narrowband Survey by Stefan Ziegenbalg. The material can be freely used and distributed under Creative Commons Attribution-Noncommercial-Share Alike 4.0 license (CC-BY-NC-SA).\nobs_copyright_url    = http://www.simg.de/nebulae3/dr0_2\nobs_regime           = Optical\nclient_category      = Image/Optical\nclient_sort_key      = 04743\nclient_application   = AladinLite\nclient_application   = AladinDesktop\nem_min               = 4.4e-7\nem_max               = 7.0e-7\nt_min                = 58432\nt_max                = 59826\nhips_service_url     = http://www.simg.de/nebulae3/dr0_2/rgb8\n# --- generated by hipsgen ---\ncreator_did          = ivo://simg.de/P/NSNS/DR0_2/rgb8\nhips_creator         = S. Ziegenbalg\n#hips_copyright      = Copyright mention of the HiPS\nobs_title            = NSNS DR0.2: RGB continuum\n#obs_ack             = Acknowledgement mention\n#bib_reference       = Bibcode for bibliographic reference\n#bib_reference_url   = URL to bibliographic reference\nhips_builder         = Aladin/HipsGen v12.119\nhips_version         = 1.4\nhips_release_date    = 2025-06-07T16:19Z\nhips_frame           = equatorial\nhips_order           = 5\nhips_order_min       = 0\nhips_tile_width      = 512\nhips_status          = public master clonable\nhips_initial_ra      = 60.0\nhips_initial_dec     = 60.0\nhips_initial_fov     = 150.0\nhips_pixel_scale     = 0.003579\ndataproduct_type     = image\nhips_rgb_red         = NSNS DR0.2: RGB continuum [0.0 NaN 1.0 Linear]\nhips_rgb_green       = NSNS DR0.2: RGB continuum [0.0 NaN 1.0 Linear]\nhips_rgb_blue        = NSNS DR0.2: RGB continuum [0.0 NaN 1.0 Linear]\nhipsgen_date         = 2025-06-07T16:19Z\nhipsgen_params       = inRed=./rgb8-0 inGreen=./rgb8-1 inBlue=./rgb8-2 out=./rgb8 id=simg.de/P/NSNS/DR0_2/rgb8 \"title=NSNS DR0.2: RGB continuum\" \"pixelcut=0 1\" \"datarange=0 1\" \"creator=S. Ziegenbalg\" \"target=60 60 150\" \"status=public master clonable\" RGB CHECKCODE ALLSKY DETAILS\nhips_creation_date   = 2025-06-07T16:19Z\nhips_overlay         = overlayMean mergeOverwriteTile treeMedian\nhips_tile_format     = png\nmoc_sky_fraction     = 0.651\ndataproduct_subtype  = color\n"
+ }
+}
