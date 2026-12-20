@@ -11,6 +11,13 @@ codec and level the probe chose (tools/skymap/out/encoding.json).
 --variants jpeg:80,avif:50 encodes extra settings from the same crawl, each in its own folder (<codec>-<level>/);
 publish picks one with --codec/--level.
 
+v2 (cleaned packs, framework "Build framework: cleaned NSNS packs" in
+https://claude.ai/artifact/CXd7q6iqxLZd4HcQW8v4F7; cleaning in clean.py, probe in clean_probe.py):
+    region6 --pixel N        order-6 float tiles cleaned per order-3 cell; orders 5 to 3 as 2 x 2 means of the cleaned
+                             order 6; region-NN.sqlite (3, 4), region-NN-o5.sqlite, region-NN-o6.sqlite, and the
+                             cleaned order-3 floats (low/region-NN-o3.npz) for the base pack
+    base6 --low DIR          orders 0 to 2 as means of the regions' cleaned order 3; Finkbeiner south of the survey
+
 Splitting order 5 into its own files lets the app take the first download to order 5 or, if that is over budget,
 to order 4 with order 5 fetched by region (Jake's decision 2, 2026-12-17) from the same release.
 FITS tiles are streamed, encoded and dropped; nothing is cached on disk. Runs in GitHub Actions (sky-tiles.yml).
@@ -224,6 +231,119 @@ def build_base(st: Settings, out: Path, finkbeiner: Path | None) -> dict:
     return stats
 
 
+def encode_codes(st: Settings, codes: dict[str, np.ndarray]) -> dict[str, bytes] | None:
+    if not any(bool((c > 0).any()) for c in codes.values()):
+        return None
+    img = tc.stack(codes)
+    out = {}
+    for v in st.variants:
+        codec, level = v.split(":")
+        out[v] = tc.encode_image(img, codec, None if level == "None" else level)
+    return out
+
+
+def build_region_v2(st: Settings, pixel: int, out: Path, setting_name: str, cache: Path) -> dict:
+    """One order-1 region from cleaned order-6 data (clean.py)."""
+    import clean as C
+    setting = C.SETTINGS[setting_name]
+    layout = C.Layout(st.orientation, st.transform)
+    src = C.TileSource(layout, cache, connections=CONNECTIONS)
+    cells = [p for p in range(pixel * 16, pixel * 16 + 16) if p in st.coverage3]
+    plan = {c: C.cell_tiles(c) for c in cells}
+    for c in cells:
+        src.prefetch(plan[c])
+    log.info("region %d: %d cells, %d order-6 tiles to fetch, setting %s", pixel, len(cells),
+             len(set().union(*map(set, plan.values()))) if plan else 0, setting_name)
+    tiles: dict[tuple[int, int], dict[str, bytes]] = {}
+    low: dict[str, np.ndarray] = {}
+    t0 = time.time()
+    for n, c in enumerate(cells, 1):
+        canvas, _ = C.build_canvas(c, src)
+        levels = {ln: C.cell_levels(C.core(C.clean(canvas[ln], setting).image)) for ln in tc.LINES}
+        del canvas
+        for o in (6, 5, 4, 3):
+            per_line = {ln: C.level_tiles(c, o, levels[ln][o]) for ln in tc.LINES}
+            for npix in per_line[tc.LINES[0]]:
+                codes = {ln: tc.encode_line(layout.xy_to_pack(per_line[ln][npix]), ln) for ln in tc.LINES}
+                enc = encode_codes(st, codes)
+                if enc is not None:
+                    tiles[(o, npix)] = enc
+        low[str(c)] = np.stack([levels[ln][3] for ln in tc.LINES]).astype(np.float16)
+        src.forget(plan[c])
+        log.info("region %d: cell %d (%d/%d) done, %.0f s, fetched %s", pixel, c, n, len(cells), time.time() - t0,
+                 {h: (v["tiles"], round(v["bytes"] / 1024 ** 2)) for h, v in src.stats["by_host"].items()})
+    for v in st.variants:
+        d = variant_dir(out, v)
+        stats = {"pixel": pixel, "variant": v, "setting": setting_name, "files": []}
+        groups = [(f"region-{pixel:02d}.sqlite", (3, 4)), (f"region-{pixel:02d}-o5.sqlite", (5,)),
+                  (f"region-{pixel:02d}-o6.sqlite", (6,))]
+        for name, orders in groups:
+            part = {k: t[v] for k, t in tiles.items() if k[0] in orders}
+            stats["files"].append(write(d / name, st, part, {"region_order1_pixel": pixel, "orders": list(orders),
+                                                             "cleaning": setting_name}, v))
+        stats["order3"] = sorted(p for (o, p) in tiles if o == 3)
+        (d / f"region-{pixel:02d}.json").write_text(json.dumps(stats, indent=1))
+        log.info("region %d %s: %s", pixel, v, [(f["file"], f["tiles"], f["bytes"]) for f in stats["files"]])
+    lowdir = out / "low"
+    lowdir.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(lowdir / f"region-{pixel:02d}-o3.npz", **low)
+    return stats
+
+
+def build_base_v2(st: Settings, out: Path, lowdir: Path, finkbeiner: Path | None, setting_name: str) -> dict:
+    """Orders 0 to 2 as 2 x 2 means of the regions' cleaned order 3 (face x, y layout), Finkbeiner hydrogen-alpha
+    where the survey has no data."""
+    import clean as C
+    layout = C.Layout(st.orientation, st.transform)
+    fink = Finkbeiner(finkbeiner, st.orientation) if finkbeiner else None
+    level: dict[int, np.ndarray] = {}
+    for f in sorted(lowdir.rglob("region-*-o3.npz")):
+        with np.load(f) as z:
+            for k in z.files:
+                level[int(k)] = z[k].astype(np.float32)
+    log.info("base: %d cleaned order-3 tiles", len(level))
+    empty = np.full((len(tc.LINES), C.TILE, C.TILE), np.nan, np.float32)
+    per_order: dict[int, dict[int, np.ndarray]] = {3: level}
+    for o in (2, 1, 0):
+        child = per_order[o + 1]
+        cur = {}
+        for p in range(12 * 4 ** o):
+            kids = [child.get(4 * p + k) for k in range(4)]
+            if all(k is None for k in kids):
+                continue
+            big = np.full((len(tc.LINES), 2 * C.TILE, 2 * C.TILE), np.nan, np.float32)
+            for k, a in enumerate(kids):
+                if a is None:
+                    continue
+                i, j = k & 1, k >> 1          # child index: x in bit 0, y in bit 1
+                big[:, i * C.TILE:(i + 1) * C.TILE, j * C.TILE:(j + 1) * C.TILE] = a
+            cur[p] = np.stack([C.mean2(b) for b in big])
+        per_order[o] = cur
+    tiles = {}
+    for o in (0, 1, 2):
+        for p in range(12 * 4 ** o):
+            a = per_order[o].get(p, empty)
+            codes = {}
+            for i, ln in enumerate(tc.LINES):
+                r = layout.xy_to_pack(a[i])
+                if ln == "halpha" and fink is not None:
+                    r = np.where(np.isfinite(r), r, fink.tile(o, p))
+                codes[ln] = tc.encode_line(r, ln)
+            enc = encode_codes(st, codes)
+            if enc is not None:
+                tiles[(o, p)] = enc
+    for v in st.variants:
+        d = variant_dir(out, v)
+        stats = {"variant": v, "setting": setting_name,
+                 "files": [write(d / "base.sqlite", st, {k: t[v] for k, t in tiles.items()},
+                                 {"orders": [0, 1, 2], "cleaning": setting_name,
+                                  "south_fill": "Finkbeiner (2003) H-alpha where the survey has no data"
+                                  if fink else ""}, v)]}
+        (d / "base.json").write_text(json.dumps(stats, indent=1))
+        log.info("base %s: %s", v, stats["files"][0]["bytes"])
+    return stats
+
+
 LICENSE = """Sky map emission tiles for TargetPlanner (personal, non-commercial iPhone app)
 
 Data: Northern Sky Narrowband Survey (NSNS) DR0.2 by Stefan Ziegenbalg, http://www.simg.de/nebulae3/dr0_2
@@ -242,6 +362,13 @@ manifest.json (lossy), and grouped into SQLite files. These files are shared und
 CC BY-NC-SA 4.0. No endorsement by the survey's author is implied.
 """
 
+LICENSE_V2_CHANGES = """
+Release v2 (cleaned): the tiles are smoothed from NSNS DR0.2. Each line's order-6 float tiles were noise-reduced
+with a starlet (a trous) wavelet threshold whose noise level is measured from the data, keeping bright structure
+at full detail and the large-scale emission untouched (tools/skymap/clean.py); orders 5 to 0 are 2 x 2 means of
+the cleaned order 6. Order 6 is included (region-NN-o6.sqlite). Same licence, CC BY-NC-SA 4.0.
+"""
+
 
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -251,7 +378,7 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def publish(st: Settings, artifacts: Path, out: Path, tag: str, budget_mb: float) -> dict:
+def publish(st: Settings, artifacts: Path, out: Path, tag: str, budget_mb: float, cleaning: str = "") -> dict:
     """Collect every pack into out/, write manifest.json and LICENSE-NSNS.txt. Returns the manifest."""
     out.mkdir(parents=True, exist_ok=True)
     files, coverage = [], set()
@@ -271,32 +398,39 @@ def publish(st: Settings, artifacts: Path, out: Path, tag: str, budget_mb: float
             orders = sorted(int(o) for o in f["by_order"])
             files.append({"name": f["file"], "bytes": dst.stat().st_size, "sha256": sha256(dst), "tiles": f["tiles"],
                           "orders": orders, "region_order1_pixel": stats.get("pixel")})
-    to5 = sum(f["bytes"] for f in files)
+    to6 = sum(f["bytes"] for f in files)
+    to5 = sum(f["bytes"] for f in files if max(f["orders"]) <= 5)
     to4 = sum(f["bytes"] for f in files if max(f["orders"]) <= 4)
-    first = 5 if to5 <= budget_mb * 1024 ** 2 else 4
+    # v2 (cleaned, with order 6): the first download stays orders 0 to 4 (framework); order 5 and 6 by region.
+    first = 4 if cleaning else (5 if to5 <= budget_mb * 1024 ** 2 else 4)
     for f in files:
         f["first_download"] = max(f["orders"]) <= first
     manifest = {**st.meta(), "tag": tag, "created": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
-                "first_download_to_order": first, "bytes_to_order": {"4": to4, "5": to5},
+                "first_download_to_order": first,
+                "bytes_to_order": {"4": to4, "5": to5, **({"6": to6} if to6 > to5 else {})},
+                **({"cleaning": cleaning} if cleaning else {}),
                 "coverage_order3": sorted(coverage), "licence": "CC BY-NC-SA 4.0; see LICENSE-NSNS.txt",
                 "credit": "Northern Sky Narrowband Survey DR0.2, Stefan Ziegenbalg (simg.de); Finkbeiner (2003)",
                 "files": sorted(files, key=lambda f: f["name"])}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
-    (out / "LICENSE-NSNS.txt").write_text(LICENSE)
-    log.info("manifest: %d files, %.0f MB to order 5, %.0f MB to order 4; first download to order %d",
-             len(files), to5 / 1024 ** 2, to4 / 1024 ** 2, first)
+    (out / "LICENSE-NSNS.txt").write_text(LICENSE + (LICENSE_V2_CHANGES if cleaning else ""))
+    log.info("manifest: %d files, %.0f MB to order 6, %.0f MB to order 5, %.0f MB to order 4; first download to "
+             "order %d", len(files), to6 / 1024 ** 2, to5 / 1024 ** 2, to4 / 1024 ** 2, first)
     return manifest
 
 
 def report(manifest: dict, path: Path):
     mb = 1024 ** 2
-    L = [f"**Packs to order 5: {manifest['bytes_to_order']['5'] / mb:,.0f} MB; to order 4: "
+    to6 = manifest["bytes_to_order"].get("6")
+    L = [(f"**Packs to order 6: {to6 / mb:,.0f} MB; " if to6 else "**")
+         + f"to order 5: {manifest['bytes_to_order']['5'] / mb:,.0f} MB; to order 4: "
          f"{manifest['bytes_to_order']['4'] / mb:,.0f} MB. First download goes to order "
          f"{manifest['first_download_to_order']}.**", "",
          f"# Sky map tile packs ({manifest['tag']})", "",
          f"Built {manifest['created']} by `.github/workflows/sky-tiles.yml`: {manifest['codec'].upper()} level "
          f"{manifest['level']}, {len(manifest['files'])} files, {len(manifest['coverage_order3'])} order-3 tiles in "
-         "coverage.", "", "| File | Orders | Tiles | MB | First download |", "|---|---|---|---|---|"]
+         "coverage." + (f" Cleaned with setting `{manifest['cleaning']}` (tools/skymap/out/CLEANING.md)."
+                        if manifest.get("cleaning") else ""), "", "| File | Orders | Tiles | MB | First download |", "|---|---|---|---|---|"]
     for f in manifest["files"]:
         L.append(f"| {f['name']} | {', '.join(map(str, f['orders']))} | {f['tiles']} | {f['bytes'] / mb:.1f} | "
                  f"{'yes' if f['first_download'] else 'by region'} |")
@@ -306,7 +440,10 @@ def report(manifest: dict, path: Path):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["base", "region", "publish", "shards"])
+    ap.add_argument("stage", choices=["base", "region", "publish", "shards", "region6", "base6"])
+    ap.add_argument("--setting", default="", help="v2: cleaning setting (clean.SETTINGS); default from cleaning.json")
+    ap.add_argument("--cache", type=Path, default=Path("/tmp/o6cache"))
+    ap.add_argument("--low", type=Path, help="base6: folder holding the regions' low/region-NN-o3.npz")
     ap.add_argument("--encoding", type=Path, default=HERE / "out" / "encoding.json")
     ap.add_argument("--codec")
     ap.add_argument("--level")
@@ -318,17 +455,33 @@ def main():
     ap.add_argument("--tag", default="skytiles-nsns-dr0.2-v1")
     ap.add_argument("--budget-mb", type=float, default=700)
     a = ap.parse_args()
+    cleaning = HERE / "out" / "cleaning.json"
+    v2 = a.stage in ("region6", "base6") or bool(a.setting)
+    if v2 and cleaning.exists():
+        probe = json.loads(cleaning.read_text())
+        a.setting = a.setting or probe.get("chosen") or ""
+        if a.level in (None, ""):
+            a.codec, a.level = "jpeg", str(probe.get("jpeg_level") or "")
+    if v2 and not a.setting:
+        raise SystemExit("no cleaning setting: run the clean-probe stage first or pass --setting")
+    if v2 and not a.level:
+        raise SystemExit("no JPEG quality: the clean-probe found none in 70-92 that passes; pass --level")
     st = Settings(a.encoding, a.codec, a.level, a.variants)
     if a.stage == "shards":       # the order-1 pixels with coverage, as a JSON list for the workflow matrix
         print(json.dumps(sorted({p >> 4 for p in st.coverage3})))
         return
     a.out.mkdir(parents=True, exist_ok=True)
-    if a.stage == "base":
+    setting = a.setting
+    if a.stage == "region6":
+        build_region_v2(st, a.pixel, a.out, setting, a.cache)
+    elif a.stage == "base6":
+        build_base_v2(st, a.out, a.low, a.finkbeiner, setting)
+    elif a.stage == "base":
         build_base(st, a.out, a.finkbeiner)
     elif a.stage == "region":
         build_region(st, a.pixel, a.out)
     else:
-        m = publish(st, a.artifacts, a.out, a.tag, a.budget_mb)
+        m = publish(st, a.artifacts, a.out, a.tag, a.budget_mb, a.setting)
         report(m, HERE / "out" / "PACKS.md")
 
 

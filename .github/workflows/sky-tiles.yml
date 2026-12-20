@@ -11,6 +11,12 @@ name: Sky tiles
 #             retried with "Re-run failed jobs", which keeps the shards that finished.
 #   publish - takes the packs from a build run (from_run), writes manifest.json and LICENSE-NSNS.txt, and creates
 #             the public release. Jake approved publishing once the tiles pass the encoding check (2026-12-17).
+#   clean-probe - v2 (cleaned packs, framework in claude.ai/artifact/CXd7q6iqxLZd4HcQW8v4F7): cleans the order-6
+#             cells of the Veil, Sh2-240, the Squid, North America and a blank field with each setting, runs the
+#             acceptance tests, picks the setting and JPEG quality, commits out/CLEANING.md, cleaning.json, sheets.
+#   build6  - v2 build: one shard per order-1 pixel (cleaned order 6, orders 5-3 as means), then the base pack from the
+#             regions' cleaned order 3, then the manifest and PACKS.md for the tag (default skytiles-nsns-dr0.2-v2).
+#             Publish as before with stage publish, from_run = the build6 run, tag = the v2 tag.
 # The survey hosts are not reachable from Claude's sandbox; GitHub's runners reach them.
 on:
   push:
@@ -20,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: probe, build or publish
+        description: probe, build, publish (v1 or v2), clean-probe or build6 (v2)
         default: probe
       codec:
         description: Override the codec the probe chose (jpeg, avif, jxl, png)
@@ -40,6 +46,9 @@ on:
       budget_mb:
         description: First download goes to order 5 if all packs fit this many MB, else to order 4
         default: '700'
+      setting:
+        description: v2 cleaning setting (clean.SETTINGS); empty = the probe's choice in out/cleaning.json
+        default: ''
 
 permissions:
   contents: write
@@ -55,7 +64,7 @@ concurrency:
 
 env:
   UA: "TargetPlanner-sky-data (personal iPhone app build; github.com/acuriouscosmos/Duo-apps)"
-  PIP: numpy astropy healpy imagecodecs pillow
+  PIP: numpy scipy astropy healpy imagecodecs pillow
 
 jobs:
   probe:
@@ -244,15 +253,24 @@ jobs:
       - run: pip install --quiet $PIP
       - uses: actions/download-artifact@v4
         with:
+          pattern: '{region-*,base}'
           path: /tmp/artifacts
           run-id: ${{ inputs.from_run }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Manifest and licence
         run: |
+          # v1 tag: as built in Phase A. Any later tag: the cleaned v2 packs (setting and quality from cleaning.json).
+          extra=""
+          if [[ "${{ inputs.tag }}" != *-v1 ]]; then
+            setting="${{ inputs.setting }}"
+            [[ -n "$setting" ]] || setting=$(python -c "import json; print(json.load(open('tools/skymap/out/cleaning.json'))['chosen'])")
+            extra="--setting $setting"
+          fi
           python tools/skymap/build_packs.py publish --artifacts /tmp/artifacts --out /tmp/release --tag "${{ inputs.tag }}" --budget-mb "${{ inputs.budget_mb || '700' }}" \
             ${{ inputs.codec && format('--codec {0}', inputs.codec) || '' }} \
-            ${{ inputs.level && format('--level {0}', inputs.level) || '' }}
-          ls -l /tmp/release | head -60
+            ${{ inputs.level && format('--level {0}', inputs.level) || '' }} $extra
+          ls -l /tmp/release | wc -l
+          du -sh /tmp/release
       - name: Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -263,6 +281,13 @@ jobs:
             echo
             echo "Re-tiled from the Northern Sky Narrowband Survey DR0.2 by Stefan Ziegenbalg (simg.de; GAVO mirror),"
             echo "CC BY-NC-SA 4.0. South of the survey, orders 0 to 2 carry Finkbeiner (2003) hydrogen-alpha."
+            if [[ "$TAG" != *-v1 ]]; then
+              echo
+              echo "These tiles are smoothed from NSNS DR0.2: each line's order-6 data was noise-reduced with a starlet"
+              echo "wavelet threshold (tools/skymap/clean.py; tests in tools/skymap/out/CLEANING.md), and orders 5 to 0"
+              echo "are means of the cleaned order 6. Order 6 is included. Not the survey's own values: for measurements"
+              echo "use the survey itself."
+            fi
             echo "These files are shared under the same licence; see LICENSE-NSNS.txt for credit and what was changed."
             echo
             head -3 tools/skymap/out/PACKS.md
@@ -278,3 +303,155 @@ jobs:
           git diff --cached --quiet && { echo "No changes"; exit 0; }
           git commit -m "TargetPlanner sky map: release ${{ inputs.tag }} manifest [skip ci]"
           for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
+
+  # ------------------------------------------------------------------ v2: cleaned packs
+
+  clean-probe:
+    if: inputs.stage == 'clean-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet $PIP
+      - name: Cleaning probe
+        run: |
+          cd tools/skymap
+          python clean_probe.py --cache /tmp/o6cache 2>&1 | grep -v ' hips WARNING'
+          head -3 out/CLEANING.md
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/skymap/out
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "TargetPlanner sky map: cleaning probe (v2 packs) [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
+
+  shards6:
+    if: inputs.stage == 'build6'
+    runs-on: ubuntu-latest
+    outputs:
+      pixels: ${{ steps.p.outputs.pixels }}
+      level: ${{ steps.p.outputs.level }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet $PIP
+      - id: p
+        run: |
+          pixels=$(python tools/skymap/build_packs.py shards --codec jpeg)
+          level="${{ inputs.level }}"
+          [[ -n "$level" ]] || level=$(python -c "import json; print(json.load(open('tools/skymap/out/cleaning.json'))['jpeg_level'] or '')")
+          echo "Order-1 pixels: $pixels; JPEG quality: $level"
+          [[ -n "$level" ]] || { echo "No JPEG quality from the probe; pass the level input"; exit 1; }
+          echo "pixels=$pixels" >> "$GITHUB_OUTPUT"
+          echo "level=$level" >> "$GITHUB_OUTPUT"
+
+  region6:
+    needs: shards6
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        pixel: ${{ fromJSON(needs.shards6.outputs.pixels) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet $PIP
+      - name: Region ${{ matrix.pixel }}
+        run: |
+          cd tools/skymap
+          python build_packs.py region6 --pixel ${{ matrix.pixel }} --out /tmp/packs --cache /tmp/o6cache \
+            --codec jpeg --level "${{ needs.shards6.outputs.level }}" \
+            ${{ inputs.setting && format('--setting {0}', inputs.setting) || '' }} 2>&1 | grep -v ' hips WARNING'
+          rm -rf /tmp/o6cache
+          mkdir -p /tmp/low && mv /tmp/packs/low/* /tmp/low/ && rmdir /tmp/packs/low
+      - uses: actions/upload-artifact@v4
+        with:
+          name: region-${{ matrix.pixel }}
+          path: /tmp/packs
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: low-${{ matrix.pixel }}
+          path: /tmp/low
+          retention-days: 30
+
+  base6:
+    needs: [shards6, region6]
+    if: always() && needs.shards6.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet $PIP
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: low-*
+          path: /tmp/low
+          merge-multiple: true
+      - name: Finkbeiner Hα map
+        run: |
+          mkdir -p /tmp/fink
+          curl -sS -L --fail --max-time 600 -A "$UA" -o /tmp/fink/Halpha_fwhm06_1024.fits \
+            "https://lambda.gsfc.nasa.gov/data/foregrounds/fink_halpha/Halpha_fwhm06_1024.fits"
+      - name: Base pack (orders 0 to 2, from the cleaned order 3)
+        run: |
+          cd tools/skymap
+          ls /tmp/low | wc -l
+          python build_packs.py base6 --out /tmp/packs --low /tmp/low --finkbeiner /tmp/fink/Halpha_fwhm06_1024.fits \
+            --codec jpeg --level "${{ needs.shards6.outputs.level }}" \
+            ${{ inputs.setting && format('--setting {0}', inputs.setting) || '' }} 2>&1 | grep -v ' hips WARNING'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base
+          path: /tmp/packs
+          retention-days: 30
+
+  collect6:
+    needs: [shards6, region6, base6]
+    if: always() && needs.base6.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet $PIP
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: region-*
+          path: /tmp/artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: base
+          path: /tmp/artifacts/base
+      - name: Manifest and size report
+        run: |
+          setting="${{ inputs.setting }}"
+          [[ -n "$setting" ]] || setting=$(python -c "import json; print(json.load(open('tools/skymap/out/cleaning.json'))['chosen'])")
+          python tools/skymap/build_packs.py publish --artifacts /tmp/artifacts --out /tmp/release --tag "${{ inputs.tag }}" \
+            --budget-mb "${{ inputs.budget_mb }}" --codec jpeg --level "${{ needs.shards6.outputs.level }}" --setting "$setting"
+          head -8 tools/skymap/out/PACKS.md
+          grep -c . tools/skymap/out/PACKS.md
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/skymap/out/PACKS.md
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "TargetPlanner sky map: v2 tile pack sizes [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
+
