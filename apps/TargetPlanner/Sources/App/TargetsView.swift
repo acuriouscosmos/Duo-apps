@@ -51,6 +51,8 @@ struct TargetsView: View {
     @State private var search = ""
     @State private var kinds = Set(KindGroup.allCases)
     @State private var sort = TargetSort.score
+    /// Sulfur II sorts on peak sulfur (brightest tenth) or the outline mean (Jake, 2026-12-20). Kept between launches.
+    @AppStorage("sulfurSortPeak") private var sulfurSortPeak = false
     @State private var showHidden = false
     @State private var minSize = 0.0
     @State private var mosaicsOnly = false
@@ -100,7 +102,7 @@ struct TargetsView: View {
         case .hours: rows.sort { $0.track.usableMinutes > $1.track.usableMinutes }
         case .hydrogen: rows = TargetList.sorted(rows, by: .hydrogen)
         case .oxygen: rows = TargetList.sorted(rows, by: .oxygen)
-        case .sulfur: rows = TargetList.sorted(rows, by: .sulfur)
+        case .sulfur: rows = TargetList.sorted(rows, by: .sulfur, sulfurPeak: sulfurSortPeak)
         case .seasonEnding:
             // Audit F2: targets leaving their season soonest first; the rest keep their score order.
             let ends = model.seasonEnds
@@ -201,6 +203,12 @@ struct TargetsView: View {
                 .disabled(model.nightOffset != 0)
             Picker("Sort", selection: $sort) {
                 ForEach(TargetSort.allCases) { Text($0.rawValue).tag($0) }
+            }
+            if sort == .sulfur {
+                Picker("Sulfur II by", selection: $sulfurSortPeak) {
+                    Text("Outline mean").tag(false)
+                    Text("Peak (brightest tenth)").tag(true)
+                }
             }
             Picker("Minimum size", selection: $minSize) {
                 Text("Any size").tag(0.0)

@@ -108,6 +108,27 @@ import Testing
         #expect(pn.isSulfurRich && pn.lineTags.isEmpty)
     }
 
+    // The Sulfur II sort on peak or mean (Jake, 2026-12-20: a toggle).
+    @Test func sulfurSortPeakOrMean() {
+        // Broad: mean 40, peak 120. Filamentary: mean 30, peak 200. Lagoon: published 0.13 × 1000 = 130, no peak.
+        let broad = Self.nebula(ha: 200, haBg: 20, sii: 40, siiBg: 5, id: "Broad")
+        let filament = Self.nebula(ha: 150, haBg: 20, sii: 30, siiBg: 5, id: "Filament")
+        let filamentPeak = SurveyEmission(source: .nsns, haR: 150, siiR: 30, haSNR: 50, siiSNR: 20, haBackgroundR: 20,
+                                          siiBackgroundR: 5, siiP90R: 200)
+        let fil = Target(id: "Filament", kind: .snr, raDeg: 312, decDeg: 30.7, majArcmin: 60, haR: 150,
+                         confidence: "measured", survey: filamentPeak)
+        // A published value has no peak: it sorts on its mean.
+        let lagoon = Target(id: "M8", kind: .emission, raDeg: 270.9, decDeg: -24.4, majArcmin: 45, haR: 1000,
+                            confidence: "measured", survey: SurveyEmission(source: .finkbeiner, haR: 1000))
+        #expect(broad.sulfurPeakR == 120 && fil.sulfurPeakR == 200 && lagoon.sulfurPeakR == nil)
+        #expect(filament.sulfurPeakR == 90)
+        let rows = [broad, fil, lagoon].map {
+            Scorer.score($0, track: ScorerFactorTests.track(), rig: .fra400, flag: nil, moonIllumination: 0)
+        }
+        #expect(TargetList.sorted(rows, by: .sulfur).map(\.target.id) == ["M8", "Broad", "Filament"])
+        #expect(TargetList.sorted(rows, by: .sulfur, sulfurPeak: true).map(\.target.id) == ["Filament", "M8", "Broad"])
+    }
+
     // C: published values south of the survey.
     @Test func southernPublishedValues() throws {
         let lagoon = Target(id: "M8", aliases: ["NGC6523", "Sh2-25"], kind: .emission, raDeg: 270.9, decDeg: -24.4,

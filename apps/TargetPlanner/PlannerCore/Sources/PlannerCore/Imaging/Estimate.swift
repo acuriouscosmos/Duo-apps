@@ -108,6 +108,13 @@ extension Target {
         return nil
     }
 
+    /// Peak sulfur (the outline's brightest tenth) in rayleighs, where the survey measured the target's sulfur.
+    public var sulfurPeakR: Double? {
+        guard let s = survey, s.source == .nsns, lineIntensities?.kind(.sulfur) == .measured, let p90 = s.siiP90R
+        else { return nil }
+        return p90 * SurveyEmission.siiCalibration
+    }
+
     /// [SII]/Hα for display and the Sulfur-rich tag: the survey's (above the surroundings where Hα stands out,
     /// else over the outline, else at least sulfur over Hα's ceiling), then a published value. Nil for a class
     /// estimate or where the survey only set a limit.

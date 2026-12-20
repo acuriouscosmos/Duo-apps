@@ -605,11 +605,14 @@ only. Target page: "Sulfur to hydrogen-alpha" row with its basis; line summary "
 except radio remnants. Counts on the local rebuild: 70 → 146 (82 gained, 6 lost); at 0/2/5/10 R: 179/168/113/60.
 **Peak sulfur**: `survey_sii_p90` (brightest tenth; radio remnants less the ring, Hα p90 too) in the catalog,
 "Bright parts" for sulfur in the Brightness grid; the grid now also shows for radio remnants with measured sulfur.
-The Sulfur II sort stays on the outline mean; mean against peak is in the review table for Jake to choose.
+Sulfur II sort (Jake, 2026-12-20, after 207.1: "a toggle to change the sulfur sort to either peak or mean"; 3 R
+minimum kept): Targets options menu shows "Sulfur II by: Outline mean / Peak (brightest tenth)" while the sort is
+Sulfur II (`@AppStorage("sulfurSortPeak")`, default mean). Peak = `Target.sulfurPeakR` where the survey measured
+the sulfur; published, estimate and limit values sort on their mean in the same list.
 **C, published values south of the survey** (`SIILiterature`): Lagoon 0.13 (SDSS-V LVM whole field), Trifid 0.16
 (García-Rojas 2006), NGC 2467 0.18 (García-Rojas 2005, S 311), Helix 0.10 (LVM integrated), W28 0.7 (Mavromatakis
 2004, ratio imaging; Sulfur-rich). Five, not the ~12 hoped for: NGC 6357, NGC 6334, Sh2-9, Kepler and NGC 1360 had
 no [SII]/Hα I could verify (papers give only density from the doublet, or plots).
 **Review table**: `tools/catalog/sulfur_review.py` mirrors the Swift rules (checked: same 146 ids as the Swift code
 on the same catalog) and writes `tools/catalog/SULFUR-REVIEW.md`; the sky-data workflow runs it against main.
-**Local tests**: Swift 6.1 scratch package (Phase B recipe, /tmp/pc): 301 PlannerCore tests pass.
+**Local tests**: Swift 6.1 scratch package (Phase B recipe, /tmp/pc): 302 PlannerCore tests pass. CI on 207.1: 321.
