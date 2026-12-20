@@ -49,6 +49,7 @@ struct SkyStorageView: View {
                 Toggle("Survey tiles when zoomed in (6″)", isOn: $map.settings.surveyDetail)
                 Toggle("Remove star specks from emission layers", isOn: $map.settings.removeStarSpecks)
                     .disabled(!map.settings.surveyDetail)
+                Toggle("Soften faint sulfur and oxygen noise", isOn: $map.settings.softenFaintNoise)
                 LabeledContent("Cache", value: cacheBytes.map(size) ?? "…")
                 Picker("Cache limit", selection: $map.settings.cacheCapMB) {
                     ForEach(TileCache.capChoices, id: \.self) { mb in
@@ -62,7 +63,7 @@ struct SkyStorageView: View {
             } header: {
                 Text("On-demand tiles")
             } footer: {
-                Text("Past the packs, emission tiles come from the survey's servers, and photos and dust from CDS, on any connection. They are kept here, oldest used first to go. The survey leaves stars fainter than magnitude 16 in its emission images as single-pixel specks; the packs have them removed, and this switch removes them from the zoomed-in survey tiles too. Planetary nebulae and other targets under a few arcminutes are left alone.")
+                Text("Past the packs, emission tiles come from the survey's servers, and photos and dust from CDS, on any connection. They are kept here, oldest used first to go. The survey leaves stars fainter than magnitude 16 in its emission images as single-pixel specks; the packs have them removed, and this switch removes them from the zoomed-in survey tiles too. Planetary nebulae and other targets under a few arcminutes are left alone. Softening turns down the survey's blotchy noise where sulfur and oxygen are faint, at the two finest zoom levels; bright nebulae and hydrogen-alpha are not changed.")
             }
         }
         .navigationTitle("Sky map storage")

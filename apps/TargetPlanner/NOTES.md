@@ -636,4 +636,12 @@ which failed its probe); its v1 → v2 migration code is reused here, its order-
   `PackMigration`: v1 files draw until the same-named v2 file verifies, then are deleted; replacements download
   first. Tests `SkyDotClipTests`, `SkyPacksV2Tests`.
 - Open: bright-star rings (OIII), survey mottling, IPHAS/MDW, clip speed on the phone (unmeasured).
+- Later the same day (TestFlight 211.1): Jake on Sh2-124 / LBN 426 (2.8°, SHO, photo on) couldn't tell the difference.
+  Measured v1 against v2 on that tile: fine speckle down 50–60 %, but faint sulfur and oxygen (~6 R and ~3 R there)
+  carry the survey's blotchy noise; raising the black point only dims them. He asked to "tone it down a bit":
+  `FaintTone` (PlannerCore; reference `tools/skymap/faint_tone.py`, fixture `faint-tone.json`) moves each sulfur
+  and oxygen pixel toward a Gaussian blur (sigma 2 px) by 0.85 / (1 + (g / (8 × noise))²), noise 1.3 R sulfur,
+  0.55 R oxygen, at orders 5 and 6 only, in a detached task on tile load (~40 ms a tile on the sandbox). Bright
+  nebulae and hydrogen-alpha are unchanged. Storage switch "Soften faint sulfur and oxygen noise"
+  (`softenFaintNoise`, on). Scenes `tone-sh2-124(-off)`.
 

@@ -117,12 +117,17 @@ final class SkyMapEngine {
     /// The dot clip on order-6 survey tiles (Storage switch "Remove star specks", on by default; the v2 packs are
     /// clipped when built). A change drops the order-6 tiles so they load again the other way.
     var clipSpecks = true {
-        didSet { if clipSpecks != oldValue { resetOrderSix() } }
+        didSet { if clipSpecks != oldValue { resetFine(from: SurveyTiles.order) } }
+    }
+    /// Faint sulfur and oxygen softened at orders 5 and 6 (FaintTone; Storage switch, on by default). A change
+    /// drops those tiles so they load again the other way.
+    var toneFaint = true {
+        didSet { if toneFaint != oldValue { resetFine(from: FaintTone.minimumOrder) } }
     }
     /// Small catalog objects the clip leaves alone; set once the catalog is in.
     var clipGuard: ClipGuard?
-    /// Bumped when the order-6 tiles are dropped; a load started before is ignored when it arrives.
-    private var orderSixGeneration = 0
+    /// Bumped when the finest tiles are dropped; a load started before is ignored when it arrives.
+    private var fineGeneration = 0
     /// On-demand cache cap, bytes.
     var cacheCap: Int64 = Int64(TileCache.defaultCapMB) << 20
     /// Called when a tile arrives, so the paused view draws again.
@@ -269,17 +274,17 @@ final class SkyMapEngine {
         meshUsed.removeAll()
     }
 
-    private static func isOrderSix(_ key: TileKey) -> Bool { key.layer == .emission && key.order == SurveyTiles.order }
-
-    private func resetOrderSix() {
-        orderSixGeneration += 1
-        for k in textures.keys where Self.isOrderSix(k) {
+    /// Drops emission tiles at `order` and finer, and ignores loads of them already under way.
+    private func resetFine(from order: Int) {
+        fineGeneration += 1
+        let fine = { (k: TileKey) in k.layer == .emission && k.order >= order }
+        for k in textures.keys where fine(k) {
             textures[k] = nil
             lastUsed[k] = nil
         }
-        pending = pending.filter { !Self.isOrderSix($0) }
-        missing = missing.filter { !Self.isOrderSix($0) }
-        retryAfter = retryAfter.filter { !Self.isOrderSix($0.key) }
+        pending = pending.filter { !fine($0) }
+        missing = missing.filter { !fine($0) }
+        retryAfter = retryAfter.filter { !fine($0.key) }
         onTileArrived?()
     }
 
@@ -304,18 +309,23 @@ final class SkyMapEngine {
             let lines = curve.lines.compactMap(EmissionLine.init(packKey:))
             let cap = cacheCap
             let clip = clipSpecks ? surveyLUT.map { SurveyClip(lut: $0, curve: curve, orientation: orientation, guard: clipGuard) } : nil
-            let generation = orderSixGeneration
+            let tone = toneFaint ? curve : nil
+            let generation = fineGeneration
             Task { [weak self, loader] in
                 let result = await loader.loadSurvey(key, lines: lines.count == 3 ? lines : [.hydrogen, .oxygen, .sulfur],
-                                                     remap: remap, clip: clip, cacheCap: cap)
-                guard let self, generation == self.orderSixGeneration else { return }
+                                                     remap: remap, clip: clip, tone: tone, cacheCap: cap)
+                guard let self, generation == self.fineGeneration else { return }
                 self.arrived(key, result)
             }
         } else {
             pending.insert(key)
+            let tone = toneFaint && key.order >= FaintTone.minimumOrder ? curve : nil
+            let generation = fineGeneration
             Task { [weak self, loader] in
-                let result = await loader.load(key)
-                self?.arrived(key, result)
+                let result = await loader.load(key, tone: tone)
+                guard let self else { return }
+                if key.order >= FaintTone.minimumOrder, generation != self.fineGeneration { return }
+                self.arrived(key, result)
             }
         }
     }

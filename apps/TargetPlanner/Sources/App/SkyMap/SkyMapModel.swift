@@ -458,6 +458,19 @@ final class SkyMapModel {
             }
             settings.surveyDetail = true
             settings.removeStarSpecks = scene != "dotclip-veil-off"
+            settings.softenFaintNoise = true
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .off
+            settings.brightness = EmissionDisplay.defaultBrightness
+        case "tone-sh2-124", "tone-sh2-124-off":
+            // Faint sulfur and oxygen toned down (on, or off where the name says): Jake's view of Sh2-124 and
+            // LBN 426 on build 211.1, all three lines (SHO), no photo, so only the emission shows.
+            camera = SkyCamera(ra: 324.84, dec: 50.35, degreesPerPoint: 2.8 / 466)
+            settings.lines = Set(EmissionLine.allCases)
+            settings.surveyDetail = true
+            settings.removeStarSpecks = true
+            settings.softenFaintNoise = scene == "tone-sh2-124"
             settings.alignmentDiagnostics = false
             settings.showGround = false
             settings.targetSet = .off
@@ -524,7 +537,8 @@ final class SkyMapModel {
         default:
             break
         }
-        let clipScenes: Set = ["dotclip-veil", "dotclip-veil-off", "dotclip-sh2-240", "dotclip-blank", "dotclip-corner"]
+        let clipScenes: Set = ["dotclip-veil", "dotclip-veil-off", "dotclip-sh2-240", "dotclip-blank", "dotclip-corner",
+                               "tone-sh2-124", "tone-sh2-124-off"]
         let detailScenes = Set(["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]).union(clipScenes)
         if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene), !clipScenes.contains(scene) {
             settings.lines = [.hydrogen, .oxygen]
@@ -581,6 +595,7 @@ final class SkyMapModel {
         guard let engine else { return }
         engine.surveyEnabled = settings.surveyDetail
         engine.clipSpecks = settings.removeStarSpecks
+        engine.toneFaint = settings.softenFaintNoise
         if engine.clipGuard == nil, let clipGuard { engine.clipGuard = clipGuard }
         engine.cacheCap = Int64(settings.cacheCapMB) << 20
     }

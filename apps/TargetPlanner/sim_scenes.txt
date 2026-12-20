@@ -7,11 +7,9 @@
 # Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
 # Phase G scenes (moon, moon-close) are in git history.
 # Audit package 9 scenes (frame-m81, field-m81, field-rosette, dust-ldn1622, dust-shark, dust-witch) are in git history.
-# Star specks removed (v2 packs, dot clip): the eastern Veil at 1 degree with the clip on and off (the first scene also
-# fetches the v2 sky pack and the region's packs), Sh2-240 in hydrogen-alpha and sulfur, a blank high-latitude field,
-# and the corner where four order-6 survey tiles meet, at full zoom (no seam should show).
-dotclip-veil 60 -skymapScene dotclip-veil
-dotclip-veil-off 40 -skymapScene dotclip-veil-off
-dotclip-sh2-240 45 -skymapScene dotclip-sh2-240
-dotclip-blank 40 -skymapScene dotclip-blank
+# Star specks removed (v2 packs, dot clip) scenes (dotclip-veil, dotclip-veil-off, dotclip-sh2-240, dotclip-blank) are in
+# git history. Faint sulfur and oxygen softened: Jake's Sh2-124 view (2.8 degrees, SHO, no photo) on and off (the first
+# scene also fetches the sky pack and the region's packs), then the four-tile corner at full zoom (no seam should show).
+tone-sh2-124 60 -skymapScene tone-sh2-124
+tone-sh2-124-off 40 -skymapScene tone-sh2-124-off
 dotclip-corner 40 -skymapScene dotclip-corner

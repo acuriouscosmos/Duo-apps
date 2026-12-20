@@ -21,6 +21,8 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     /// Dot clip (SpikeClip) on those order-6 tiles: faint star residuals the survey left in. The packs are clipped
     /// when they are built, so this only changes the finest zoom.
     public var removeStarSpecks = true
+    /// Faint sulfur and oxygen softened at the finest zoom (FaintTone), packs and survey tiles alike.
+    public var softenFaintNoise = true
     /// On-demand tile cache cap, megabytes.
     public var cacheCapMB = TileCache.defaultCapMB
     /// Ground below the horizon, the horizon line, your horizon profile and the cardinal points.
@@ -80,7 +82,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
 
     enum CodingKeys: String, CodingKey {
         case camera, showStars, showGround, showMeridian, showAltAzGrid, showEquatorialGrid, alignmentDiagnostics, version
-        case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB, removeStarSpecks
+        case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB, removeStarSpecks, softenFaintNoise
         case targetSet, targetKinds, showConstellations, showStarNames
         case photo, photoOpacity, showDust, dustOpacity, darkNebulaOutlines, dustSurvey, showMoon
         case showEmission   // Phase B's single emission switch; read only
@@ -104,6 +106,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         cellularPacks = (try? c.decodeIfPresent(Bool.self, forKey: .cellularPacks)) ?? d.cellularPacks
         surveyDetail = (try? c.decodeIfPresent(Bool.self, forKey: .surveyDetail)) ?? d.surveyDetail
         removeStarSpecks = (try? c.decodeIfPresent(Bool.self, forKey: .removeStarSpecks)) ?? d.removeStarSpecks
+        softenFaintNoise = (try? c.decodeIfPresent(Bool.self, forKey: .softenFaintNoise)) ?? d.softenFaintNoise
         let cap = (try? c.decodeIfPresent(Int.self, forKey: .cacheCapMB)) ?? d.cacheCapMB
         cacheCapMB = cap > 0 ? cap : d.cacheCapMB
         showGround = (try? c.decodeIfPresent(Bool.self, forKey: .showGround)) ?? d.showGround
@@ -157,6 +160,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         try c.encode(cellularPacks, forKey: .cellularPacks)
         try c.encode(surveyDetail, forKey: .surveyDetail)
         try c.encode(removeStarSpecks, forKey: .removeStarSpecks)
+        try c.encode(softenFaintNoise, forKey: .softenFaintNoise)
         try c.encode(cacheCapMB, forKey: .cacheCapMB)
         try c.encode(targetSet, forKey: .targetSet)
         try c.encode(targetKinds.map(\.rawValue).sorted(), forKey: .targetKinds)
