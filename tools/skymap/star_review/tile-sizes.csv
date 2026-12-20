@@ -1,0 +1,13 @@
+variant,order,quality,kb_per_tile
+survey,6,45,61.6
+survey,6,60,75.9
+survey,6,75,100.6
+survey,5,45,71.5
+survey,5,60,89.8
+survey,5,75,122.0
+dots removed,6,45,45.3
+dots removed,6,60,55.8
+dots removed,6,75,74.0
+dots removed,5,45,57.2
+dots removed,5,60,71.5
+dots removed,5,75,96.0
