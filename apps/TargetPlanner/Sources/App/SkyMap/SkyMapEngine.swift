@@ -119,10 +119,10 @@ final class SkyMapEngine {
     var clipSpecks = true {
         didSet { if clipSpecks != oldValue { resetFine(from: SurveyTiles.order) } }
     }
-    /// Faint sulfur and oxygen softened at orders 5 and 6 (FaintTone; Storage switch, on by default). A change
-    /// drops those tiles so they load again the other way.
-    var toneFaint = true {
-        didSet { if toneFaint != oldValue { resetFine(from: FaintTone.minimumOrder) } }
+    /// Larger sulfur and oxygen specks toned down at orders 5 and 6 (SpeckTone; Storage switch, on by default). A
+    /// change drops those tiles so they load again the other way.
+    var toneSpecks = true {
+        didSet { if toneSpecks != oldValue { resetFine(from: SpeckTone.minimumOrder) } }
     }
     /// Small catalog objects the clip leaves alone; set once the catalog is in.
     var clipGuard: ClipGuard?
@@ -309,7 +309,7 @@ final class SkyMapEngine {
             let lines = curve.lines.compactMap(EmissionLine.init(packKey:))
             let cap = cacheCap
             let clip = clipSpecks ? surveyLUT.map { SurveyClip(lut: $0, curve: curve, orientation: orientation, guard: clipGuard) } : nil
-            let tone = toneFaint ? curve : nil
+            let tone = toneSpecks ? SpeckJob(curve: curve, orientation: orientation, guard: clipGuard) : nil
             let generation = fineGeneration
             Task { [weak self, loader] in
                 let result = await loader.loadSurvey(key, lines: lines.count == 3 ? lines : [.hydrogen, .oxygen, .sulfur],
@@ -319,12 +319,13 @@ final class SkyMapEngine {
             }
         } else {
             pending.insert(key)
-            let tone = toneFaint && key.order >= FaintTone.minimumOrder ? curve : nil
+            let tone = toneSpecks && key.order >= SpeckTone.minimumOrder
+                ? SpeckJob(curve: curve, orientation: orientation, guard: clipGuard) : nil
             let generation = fineGeneration
             Task { [weak self, loader] in
                 let result = await loader.load(key, tone: tone)
                 guard let self else { return }
-                if key.order >= FaintTone.minimumOrder, generation != self.fineGeneration { return }
+                if key.order >= SpeckTone.minimumOrder, generation != self.fineGeneration { return }
                 self.arrived(key, result)
             }
         }

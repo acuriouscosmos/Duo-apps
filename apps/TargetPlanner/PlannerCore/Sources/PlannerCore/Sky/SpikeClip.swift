@@ -21,10 +21,12 @@ public enum SpikeClip {
     public static let reach = 2
     public static let passes = 3
 
-    /// Clips a row-major plane (`width` × `height`) in place.
+    /// Clips a row-major plane (`width` × `height`) in place. `near` and `far` are the neighbour offsets (1 and 2
+    /// for the dot clip; SpeckTone uses a ring further out); `clipLow` false leaves dips alone.
     public static func clip(_ values: inout [Float], width w: Int, height h: Int, threshold: Float,
-                            guarded: [Bool]? = nil, passes: Int = SpikeClip.passes) {
-        precondition(values.count == w * h && w > reach && h > reach)
+                            guarded: [Bool]? = nil, passes: Int = SpikeClip.passes,
+                            near: Int = 1, far: Int = reach, clipLow: Bool = true) {
+        precondition(values.count == w * h && w > far && h > far && near >= 1 && far > near)
         var next = values
         for _ in 0..<passes {
             var changed = false
@@ -37,11 +39,12 @@ public enum SpikeClip {
                             out[i] = v
                             guard v.isFinite, guarded?[i] != true else { continue }
                             guard let (up, lo) = medians(a, x: x, y: y, width: w, height: h, value: v,
-                                                         threshold: threshold) else { continue }
+                                                         threshold: threshold, near: near, far: far,
+                                                         clipLow: clipLow) else { continue }
                             if v - up > max(threshold, relative * abs(up)) {
                                 out[i] = up
                                 changed = true
-                            } else if lo - v > max(threshold, relative * abs(lo)) {
+                            } else if clipLow, lo - v > max(threshold, relative * abs(lo)) {
                                 out[i] = lo
                                 changed = true
                             }
@@ -65,24 +68,25 @@ public enum SpikeClip {
     /// result as the full rule and skips most pixels).
     @inline(__always)
     static func medians(_ a: UnsafeBufferPointer<Float>, x: Int, y: Int, width w: Int, height h: Int,
-                        value v: Float, threshold: Float) -> (Float, Float)? {
+                        value v: Float, threshold: Float, near n: Int = 1, far f: Int = reach,
+                        clipLow: Bool = true) -> (Float, Float)? {
         var up = -Float.infinity, lo = Float.infinity
         var any = false
-        var canHigh = true, canLow = true
-        let inside = x >= reach && y >= reach && x < w - reach && y < h - reach
+        var canHigh = true, canLow = clipLow
+        let inside = x >= f && y >= f && x < w - f && y < h - f
         for k in 0..<4 {
             let (dy, dx) = k == 0 ? (0, 1) : (k == 1 ? (1, 0) : (k == 2 ? (1, 1) : (1, -1)))
             var q0: Float, q1: Float, q2: Float, q3: Float
             if inside {
-                q0 = a[(y - 2 * dy) * w + x - 2 * dx]
-                q1 = a[(y - dy) * w + x - dx]
-                q2 = a[(y + dy) * w + x + dx]
-                q3 = a[(y + 2 * dy) * w + x + 2 * dx]
+                q0 = a[(y - f * dy) * w + x - f * dx]
+                q1 = a[(y - n * dy) * w + x - n * dx]
+                q2 = a[(y + n * dy) * w + x + n * dx]
+                q3 = a[(y + f * dy) * w + x + f * dx]
             } else {
-                q0 = a[reflect(y - 2 * dy, h) * w + reflect(x - 2 * dx, w)]
-                q1 = a[reflect(y - dy, h) * w + reflect(x - dx, w)]
-                q2 = a[reflect(y + dy, h) * w + reflect(x + dx, w)]
-                q3 = a[reflect(y + 2 * dy, h) * w + reflect(x + 2 * dx, w)]
+                q0 = a[reflect(y - f * dy, h) * w + reflect(x - f * dx, w)]
+                q1 = a[reflect(y - n * dy, h) * w + reflect(x - n * dx, w)]
+                q2 = a[reflect(y + n * dy, h) * w + reflect(x + n * dx, w)]
+                q3 = a[reflect(y + f * dy, h) * w + reflect(x + f * dx, w)]
             }
             guard let m = median4(q0, q1, q2, q3) else { continue }
             any = true

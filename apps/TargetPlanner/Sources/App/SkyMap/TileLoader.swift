@@ -45,6 +45,13 @@ nonisolated struct SurveyClip: Sendable {
     let `guard`: ClipGuard?
 }
 
+/// What speck toning needs for a tile: the pack curve, the tile orientation (for the guard mask) and the guard list.
+nonisolated struct SpeckJob: Sendable {
+    let curve: EmissionCurve
+    let orientation: TileOrientation
+    let `guard`: ClipGuard?
+}
+
 /// Reads, decodes and uploads tiles off the main actor: pack or survey → ImageIO → texture. Owns the pack readers.
 actor TileLoader {
     private let device: MetalDevice
@@ -70,21 +77,22 @@ actor TileLoader {
         }
     }
 
-    /// A pack tile (orders 0–5). With `tone` (the pack curve), faint sulfur and oxygen are softened
-    /// (PlannerCore FaintTone) in a detached task, so the loader stays free meanwhile.
-    func load(_ key: TileKey, tone: EmissionCurve? = nil) async -> TileLoad {
+    /// A pack tile (orders 0–5). With `tone`, the larger sulfur and oxygen specks are toned down (PlannerCore
+    /// SpeckTone) in a detached task, so the loader stays free meanwhile.
+    func load(_ key: TileKey, tone: SpeckJob? = nil) async -> TileLoad {
         let candidates = key.order < 3 ? base : (regions[key.ancestor(at: 1).pixel] ?? [])
         guard let entry = candidates.first(where: { $0.orders.contains(key.order) }),
               let data = entry.reader.tile(order: key.order, pixel: key.pixel) else { return .missing }
-        if let curve = tone {
+        if let tone {
             let w = HiPS.tileWidth
             guard let grey = Self.grey(data, width: w, height: 3 * w) else { return .missing }
-            let lines = curve.lines.compactMap(EmissionLine.init(packKey:))
+            let lines = tone.curve.lines.compactMap(EmissionLine.init(packKey:))
             guard lines.count == 3 else { return .missing }
             let planes: [[UInt8]] = await Task.detached(priority: .userInitiated) {
-                (0..<3).map { i in
+                let mask = tone.guard?.mask(for: key, orientation: tone.orientation)
+                return (0..<3).map { i in
                     let plane = Array(grey[(i * w * w)..<((i + 1) * w * w)])
-                    return FaintTone.codes(plane, line: lines[i], curve: curve, width: w)
+                    return SpeckTone.codes(plane, line: lines[i], curve: tone.curve, guarded: mask, width: w)
                 }
             }.value
             guard let tex = Self.texture(planes: planes, key: key, device: device.device) else { return .missing }
@@ -98,7 +106,7 @@ actor TileLoader {
     /// curve, one slice each in `lines` order. A line the survey lacks stays "no data". With `clip`, each line goes
     /// through the dot clip (PlannerCore SurveyTileClip) in a detached task, so the loader stays free meanwhile.
     func loadSurvey(_ key: TileKey, lines: [EmissionLine], remap: [EmissionLine: [UInt8]], clip: SurveyClip?,
-                    tone: EmissionCurve? = nil, cacheCap: Int64) async -> TileLoad {
+                    tone: SpeckJob? = nil, cacheCap: Int64) async -> TileLoad {
         let f = fetcher, pixel = key.pixel
         async let a = f.fetch(lines[0], pixel: pixel)
         async let b = f.fetch(lines[1], pixel: pixel)
@@ -117,7 +125,7 @@ actor TileLoader {
         }
         let any = greys.contains { $0 != nil }
         let planes: [[UInt8]] = await Task.detached(priority: .userInitiated) { [greys] in
-            let mask = clip?.guard?.mask(for: key, orientation: clip?.orientation ?? .pack)
+            let mask = (clip?.guard ?? tone?.guard)?.mask(for: key, orientation: clip?.orientation ?? tone?.orientation ?? .pack)
             return greys.enumerated().map { i, grey -> [UInt8] in
                 guard let grey, let table = remap[lines[i]] else { return [UInt8](repeating: 0, count: w * w) }
                 var codes = grey.map { table[Int($0)] }
@@ -125,8 +133,8 @@ actor TileLoader {
                     codes = SurveyTileClip.codes(grey, line: lines[i], rayleigh: rayleigh, remap: table,
                                                  curve: clip.curve, guarded: mask, width: w)
                 }
-                if let tone, FaintTone.applies(order: key.order, line: lines[i]) {
-                    codes = FaintTone.codes(codes, line: lines[i], curve: tone, width: w)
+                if let tone, SpeckTone.applies(order: key.order, line: lines[i]) {
+                    codes = SpeckTone.codes(codes, line: lines[i], curve: tone.curve, guarded: mask, width: w)
                 }
                 return codes
             }

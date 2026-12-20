@@ -458,7 +458,7 @@ final class SkyMapModel {
             }
             settings.surveyDetail = true
             settings.removeStarSpecks = scene != "dotclip-veil-off"
-            settings.softenFaintNoise = true
+            settings.toneDownSpecks = true
             settings.alignmentDiagnostics = false
             settings.showGround = false
             settings.targetSet = .off
@@ -470,7 +470,7 @@ final class SkyMapModel {
             settings.lines = Set(EmissionLine.allCases)
             settings.surveyDetail = true
             settings.removeStarSpecks = true
-            settings.softenFaintNoise = scene == "tone-sh2-124"
+            settings.toneDownSpecks = scene == "tone-sh2-124"
             settings.alignmentDiagnostics = false
             settings.showGround = false
             settings.targetSet = .off
@@ -595,7 +595,7 @@ final class SkyMapModel {
         guard let engine else { return }
         engine.surveyEnabled = settings.surveyDetail
         engine.clipSpecks = settings.removeStarSpecks
-        engine.toneFaint = settings.softenFaintNoise
+        engine.toneSpecks = settings.toneDownSpecks
         if engine.clipGuard == nil, let clipGuard { engine.clipGuard = clipGuard }
         engine.cacheCap = Int64(settings.cacheCapMB) << 20
     }
