@@ -75,9 +75,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   sky map framework (phases A–G, supersedes the plan's build sections) https://claude.ai/artifact/QGoW2L3XF1AaTYF27zSM8B .
   **Full history and technical notes: `apps/TargetPlanner/NOTES.md`** (read the relevant entry before touching a
   feature). Sky map handoff, one section per phase: `apps/TargetPlanner/SKYMAP.md`.
-  Current state (2026-12-19): spec phases, sky map Phase 0/1 and A–G, audit packages 0–8 merged (PRs 2–20; tile
-  packs on release `skytiles-nsns-dr0.2-v1`). Audit package 9 picks D5 (measured dust ranks dark nebulae) and F15
-  (Also in this field, recommended group centre) on PR 21; F17, F18 left.
+  Current state (2026-12-20): spec phases, sky map Phase 0/1 and A–G, audit packages 0–9 merged (PRs 2–21; tile
+  packs on release `skytiles-nsns-dr0.2-v1`); audit F17, F18 left. Integration-time Phase 5 (hour ranges from measured
+  constants, framework https://claude.ai/artifact/KxLVn6DKrAVYAqp1YsuAjD ) on its own PR.
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
@@ -87,8 +87,10 @@ A new app folder needs its own app record in App Store Connect (can't be created
     `sky-tiles`, `nws-sample`).
   - App and widget share data through a keychain access group (no App Groups, see Signing).
   - One PR per phase; Jake merges. TestFlight = manual `build.yml` run on the branch.
-  - No hour estimates in the UI (Jake, 2026-12-17); the SNR model only ranks and picks a filter. Jake's own image
-    data (integration results log) is record only and never feeds the model.
+  - Hours show only as ranges from `IntegrationHours` (measured constants from Jake's subs and stacks; Jake,
+    2026-12-19, Phase 5), FRA400 D1/D2 only, oxygen and sulfur provisional. The old `SNRModel` still only ranks and
+    picks a filter. The integration results log (PixInsight dB) stays record only; new measurements come from Claude
+    reading his subs and stacks (`apps/TargetPlanner/NOTES.md`, Phase 5 entry).
   - UI: no letter-only labels; spell names out (Right ascension, hours, Hydrogen-alpha). Proper names stay (D1, D2,
     L-Quad, FRA400, RC6, J2000, JNow).
 

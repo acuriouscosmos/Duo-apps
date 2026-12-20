@@ -583,3 +583,35 @@ The dust footer says the word and the ranking use the outline less half the ring
 **Jake on 197.1**: M81 inside a frame on NSNS-H143.5 couldn't be picked (a tap inside a frame only picked the panel).
 Now a tap inside a frame on another target that fits in one frame (`MapFraming.retargets`) makes it the framing's
 target and leaves the frame where it is; the framing's own target or a region larger than the frame still picks the panel.
+
+## 2026-12-20 — Integration time Phase 5: hour ranges (framework https://claude.ai/artifact/KxLVn6DKrAVYAqp1YsuAjD)
+Jake pressed "Yes, hours as ranges" after the Phase 4 check (held-out FRA400 stacks: noise within 10% on all 10 final
+stacks, hydrogen-alpha signal within 15% on 5 fields, oxygen and sulfur on 2 fields each). Analysis files: project files
+`integration-time/` (phase3/, phase4/ READMEs) and Jake's `Data/_claude_analysis/integration_time_*_2026-12-19`.
+**Model** (`Imaging/IntegrationHours.swift`; `SNRModel` is untouched and still only ranks and picks a filter):
+per channel, sky = L·airmass^a (all-fields phase 4 fit, airmass 1/sin alt) × site factor (1 within 50 km of East
+Providence, else zenith sky against Bortle 7); noise per 30.4″ element = κ·√((sky·t + 2.4 + signal·t)/(photosites·subs))/t,
+κ 0.969/0.972/0.956, photosites = (30.4/scale)² × colour share; hydrogen-alpha and sulfur from red, oxygen from green and
+blue in quadrature; throughput 1.68/1.70/0.95 (D1) and 1.24/1.45/0.80 (D2) × 1e-4 e-/s per photosite per rayleigh.
+Airmass term = mean over hour angles ±4 h where the target clears the horizon profile. Checks: dark D1 depth 7.9 R/√h
+hydrogen-alpha and 6.6 oxygen at dec 60 (phase 3: about 8 and 6.7).
+**Two skies**: Moon down, and "Nights like yours" = moonless sky × the mean measured sky of all Jake's kept FRA400 subs
+over the moonless model for the same subs (D1 1.37, D2 red 1.30, green/blue 1.18; Moon up for 59% of D1 and 38% of D2
+subs; twilight and haze included). A first try used the mean K&S moonlight (267 nL) and came out too dark: his real
+stacks sit at 10–11 R/√h, the Moon-only figure at 8.7–9.
+**Goal** (`IntegrationGoal`, Settings → Planning → Integration goal): Jake named NGC 7822, V433 Aurigae and 10 Lacertae
+as good enough (2026-12-19). Value = survey median hydrogen-alpha over the stack's field (phase 3 cutouts) ÷ the stack's
+recorded depth: NGC 7822 D1 13h20m 14.80/2.729 = 5.4, V433 Aur D1 41h10m 10.91/1.626 = 6.7 (default), 10 Lac D1 43h40m
+listed (39h40m unique; doubled subs change noise about 1%) 17.28/1.601 = 10.8. The same signal-to-noise applies to each
+line at its typical brightness (survey median Hα × resolved OIII/SII ratio). Above 17.28 R (brightest goal field) the
+goal holds the depth it gives there: a straight relative goal gave NGC 7000 six minutes. Hours = (goal / SNR per hour)².
+**Ranges**: true ÷ model 1/1.4 to 1/0.7 (Moon down) and 1/1.6 to 1/0.6 (your nights) for hydrogen-alpha; 0.5 to 2 and
+"Provisional" for oxygen and sulfur. Formatting: tenths under 3 h, whole hours to 30, fives above, "more than 300".
+Survey upper limits give "at least"; estimated brightness and lines under 2 R (Hα) / 1 R get a note. Hours left = the
+"Nights like yours" range minus hours logged in plans for that filter. Only the FRA400 rig id gets hours; the RC6 page
+says it needs its stacks measured (scaling by aperture alone gave it hours 3–4 times shorter than the FRA400). UV/IR cut
+and IR pass have no data yet (Jake: just went in the wheel). Sample (FRA400, V433 goal, Moon down / your nights):
+Sh2-240 Hα 11–23 / 13–35 h, NGC 6960 Hα 13–26 / 16–40 h, Sh2-216 Hα 7–13 / 8–21 h, NGC 7000 Hα 10–21 / 11–30 h.
+**Next measurements**: when Jake grants read access after new nights, measure subs and stacks the same way (phase 1
+per-sub sky, phase 3 depth), check them against these ranges, and update the constants here and in the framework doc.
+Open: RC6 constants, L-Quad/UV-IR, more OIII and SII fields, plan goals still start at 10 hours (not the range).

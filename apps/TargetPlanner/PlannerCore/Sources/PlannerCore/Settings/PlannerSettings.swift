@@ -34,6 +34,8 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var flipMinutes = 10.0
     /// Mosaics: the least time a panel gets in a night; a block shoots one or two panels (those with the fewest hours).
     public var minimumPanelHours = 2.0
+    /// Integration hours aim for the depth of one of Jake's finished images (Phase 5; default the middle one).
+    public var integrationGoal: IntegrationGoal = .defaultGoal
 
     public init() {}
 
@@ -49,7 +51,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower,
              thresholds, notificationsOn, notifyHour, notifyMinute, meridianFlipLoss,
              mosaicRigIDs, filtersInWheel, narrowbandMoonlight, logReminderOn, setupMinutes, flipMinutes,
-             minimumPanelHours
+             minimumPanelHours, integrationGoal
     }
 
     public init(from decoder: Decoder) throws {
@@ -76,6 +78,10 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         setupMinutes = try c.field(Double.self, .setupMinutes, lenient: l) ?? d.setupMinutes
         flipMinutes = try c.field(Double.self, .flipMinutes, lenient: l) ?? d.flipMinutes
         minimumPanelHours = try c.field(Double.self, .minimumPanelHours, lenient: l) ?? d.minimumPanelHours
+        // An unknown goal (a later version's) falls back to the default rather than failing the file.
+        if let raw = try c.field(String.self, .integrationGoal, lenient: l) {
+            integrationGoal = IntegrationGoal(rawValue: raw) ?? d.integrationGoal
+        }
         // Unknown filter names (a later version's) are skipped rather than failing the whole file.
         if let names = try c.field([String].self, .filtersInWheel, lenient: l) {
             filtersInWheel = Set(names.compactMap(ImagingFilter.init(rawValue:)))

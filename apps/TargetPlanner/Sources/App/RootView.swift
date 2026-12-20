@@ -12,9 +12,9 @@ struct RootView: View {
     /// -rigScene <rig id> (rig editor), -verdictScene 1 (the verdict card on a sample night with every package 8 line).
     /// Sky map Phase F: -framingScene <target id> (the target page's framing preview over real sky).
     /// Audit package 9: -fieldScene <target id> (Also in this field and the recommended framing), -dustScene <target id>
-    /// (the Brightness section with measured dust).
+    /// (the Brightness section with measured dust). Integration-time Phase 5: -hoursScene <target id> (hour ranges).
     @State private var packageScene: String? = ["mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
-                                                "dustScene"]
+                                                "dustScene", "hoursScene"]
         .first { UserDefaults.standard.string(forKey: $0) != nil }
 
     var body: some View {
@@ -93,6 +93,15 @@ struct PackageSceneView: View {
             NavigationStack {
                 if model.catalog != nil, let t = model.target(value) {
                     List { Section("Framing on \(model.rig.name)") { FramingPreview(rig: model.rig, target: t) } }
+                        .navigationTitle(t.displayName)
+                } else {
+                    ProgressView("Loading the catalog…")
+                }
+            }
+        case "hoursScene":
+            NavigationStack {
+                if model.catalog != nil, let t = model.target(value) {
+                    List { IntegrationHoursSection(target: t) }
                         .navigationTitle(t.displayName)
                 } else {
                     ProgressView("Loading the catalog…")

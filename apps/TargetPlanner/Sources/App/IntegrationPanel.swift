@@ -2,7 +2,8 @@ import PlannerCore
 import SwiftUI
 
 /// Imaging on the active rig: hours logged so far, the line ratios behind the filter choice, hours captured
-/// outside plans and Add to plan. The app shows no hour estimates (Jake, 2026-12-17).
+/// outside plans and Add to plan, then recommended hours as ranges from the measured constants (Phase 5, 2026-12-19;
+/// hours were hidden from 2026-12-17 until the model passed its check on held-out stacks).
 struct IntegrationPanel: View {
     @Environment(AppModel.self) private var model
     let row: ScoredTarget
@@ -18,6 +19,7 @@ struct IntegrationPanel: View {
         } header: {
             Text("Imaging on \(model.rig.id)")
         }
+        IntegrationHoursSection(target: t)
         Section {
             TargetResultsRows(target: t)
         } header: {

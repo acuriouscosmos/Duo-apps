@@ -6,12 +6,8 @@
 # Audit packages 5 to 8 scenes (season-*, mosaic-*, rig-editor, verdict-sample) are in git history.
 # Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
 # Phase G scenes (moon, moon-close) are in git history.
-# Audit package 9: the FRA400 frame on M81 with every target drawn (this map scene also fetches the sky pack), Also
-# in this field with the recommended framing over real sky (M81, and the Rosette as NGC 2239), then measured dust on
-# dark nebulae (LDN 1622, LDN 1235 the Shark) and a reflection nebula (NGC 1909, the Witch Head).
-frame-m81 45 -skymapScene frame-m81
-field-m81 30 -fieldScene M81
-field-rosette 35 -fieldScene NGC2239
-dust-ldn1622 20 -dustScene LDN1622
-dust-shark 20 -dustScene LDN1235
-dust-witch 20 -dustScene NGC1909
+# Audit package 9 scenes (frame-m81, field-m81, field-rosette, dust-ldn1622, dust-shark, dust-witch) are in git history.
+# Integration-time Phase 5: hour ranges on the target page (Spaghetti Nebula, the Veil's western arc, the Bubble).
+hours-sh2-240 20 -hoursScene Sh2-240
+hours-ngc6960 20 -hoursScene NGC6960
+hours-ngc7635 20 -hoursScene NGC7635
