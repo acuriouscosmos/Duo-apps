@@ -94,12 +94,18 @@ jobs:
           cat tools/skydata/out/DUST.md
           python tools/catalog/build_catalog.py | tail -40
           python tools/catalog/review.py --old /tmp/targets-before.sqlite
+          # Sulfur options A + C (2026-12-20): Sulfur-rich tags gained and lost against main's rules and catalog.
+          git fetch --quiet --depth 1 origin main
+          git show FETCH_HEAD:apps/TargetPlanner/Resources/targets.sqlite > /tmp/targets-main.sqlite
+          git show FETCH_HEAD:apps/TargetPlanner/PlannerCore/Sources/PlannerCore/Imaging/SIILiterature.swift > /tmp/SIILiterature-main.swift
+          python tools/catalog/sulfur_review.py --old /tmp/targets-main.sqlite --old-literature /tmp/SIILiterature-main.swift
       - name: Commit
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tools/skydata/out "$SRC" tools/catalog/REPORT.md tools/catalog/REVIEW.md tools/catalog/review.csv \
+            tools/catalog/SULFUR-REVIEW.md \
             apps/TargetPlanner/Resources/targets.sqlite || true
           git diff --cached --quiet && { echo "No changes"; exit 0; }
           git commit -m "TargetPlanner: catalog rebuild, outline fits, emission measurements, review table [skip ci]"

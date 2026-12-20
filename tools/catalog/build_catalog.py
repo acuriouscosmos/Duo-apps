@@ -624,7 +624,10 @@ SURVEY_COLUMNS = ["survey_source", "survey_ha_R", "survey_oiii_R", "survey_sii_R
                   "survey_sii_snr", "survey_ha_fill", "catalog_ha_R", "survey_ha_median",
                   # audit D3, D4 (2026-12-18): ring background, bright parts and typical oxygen and sulfur
                   "survey_ha_bg", "survey_oiii_bg", "survey_sii_bg", "survey_ha_p90", "survey_oiii_median",
-                  "survey_sii_median"]
+                  "survey_sii_median",
+                  # Sulfur options A (2026-12-20): the brightest tenth of sulfur, so filamentary remnants show their
+                  # filaments beside the outline mean
+                  "survey_sii_p90"]
 FIT_COLUMNS = ["fit_maj_arcmin", "fit_min_arcmin", "fit_pa_deg", "fit_quality"]
 # Audit D5 (2026-12-19): Planck 857 GHz dust inside dark and reflection outlines (MJy/sr) and the visual extinction
 # it implies (magnitudes), written by tools/skydata/measure_dust.py.
@@ -674,9 +677,10 @@ def _excess(m: dict) -> dict:
             continue
         sigma = math.hypot(abs(mean / snr) if snr else 0.0, BG_STRUCTURE * abs(bg))
         out[f"{line}_mean"] = mean - bg
-        median = _num(m.get(f"{line}_median"))
-        if median is not None:
-            out[f"{line}_median"] = median - bg
+        for stat in ("median", "p90"):
+            v = _num(m.get(f"{line}_{stat}"))
+            if v is not None:
+                out[f"{line}_{stat}"] = v - bg
         out[f"{line}_snr"] = (mean - bg) / sigma if sigma else 0.0
     return out
 
@@ -688,8 +692,9 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
     upper limit, since the survey shows it is that faint. Planetary nebulae under 1' keep their derived
     value (NSNS star removal can eat compact objects). Finkbeiner (south of NSNS) only for targets of 10'
     or more. [OIII]/Hα becomes the survey ratio when both lines are measured, or is capped at the 3 sigma
-    limit when [OIII] is not detected. [SII] stays raw: the app takes the survey's ratio first, then
-    literature, then its class default (Jake, 2026-12-17). Green-only remnants use their excess over the ring background
+    limit when [OIII] is not detected. [SII] stays raw: the app takes the survey's sulfur first (in rayleighs,
+    whether or not Hα is measured well enough for a ratio; sulfur options A, 2026-12-20), then literature, then its
+    class default (Jake, 2026-12-17). Green-only remnants use their excess over the ring background
     and keep the default when that excess is not detected; Finkbeiner's 6' map can't separate them at all.
     """
     counts = {"nsns detected": 0, "nsns upper limit": 0, "finkbeiner": 0, "kept catalog value": 0,
@@ -726,7 +731,7 @@ def apply_survey(rows: list[dict]) -> dict[str, int]:
                  survey_ha_median=_num(m["halpha_median"]),
                  survey_ha_bg=_num(m["halpha_bg"]), survey_oiii_bg=_num(m["oiii_bg"]), survey_sii_bg=_num(m["sii_bg"]),
                  survey_ha_p90=_num(m["halpha_p90"]), survey_oiii_median=_num(m["oiii_median"]),
-                 survey_sii_median=_num(m["sii_median"]))
+                 survey_sii_median=_num(m["sii_median"]), survey_sii_p90=_num(m["sii_p90"]))
         if ha is None or ha_snr is None or (r["kind"] == "pn" and r["maj_arcmin"] < 1.0):
             counts["kept catalog value"] += 1
             continue
@@ -847,7 +852,7 @@ CREATE TABLE target (
   survey_source TEXT, survey_ha_R REAL, survey_oiii_R REAL, survey_sii_R REAL, survey_ha_snr REAL,
   survey_oiii_snr REAL, survey_sii_snr REAL, survey_ha_fill REAL, catalog_ha_R REAL,
   survey_ha_median REAL, survey_ha_bg REAL, survey_oiii_bg REAL, survey_sii_bg REAL, survey_ha_p90 REAL,
-  survey_oiii_median REAL, survey_sii_median REAL,
+  survey_oiii_median REAL, survey_sii_median REAL, survey_sii_p90 REAL,
   pa_source TEXT, continuum INTEGER, fit_maj_arcmin REAL, fit_min_arcmin REAL, fit_pa_deg REAL, fit_quality TEXT,
   dust_857 REAL, dust_857_bg REAL, dust_857_p90 REAL, dust_av REAL, dust_av_bg REAL, dust_av_p90 REAL
 );
