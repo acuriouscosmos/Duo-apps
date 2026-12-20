@@ -213,14 +213,22 @@ def _blocks32(a):
     return a.reshape(n, 32, n, 32).transpose(0, 2, 1, 3).reshape(n, n, 1024)
 
 
-def jpeg_score(raw: np.ndarray, cl: np.ndarray, codes: np.ndarray, dec: np.ndarray, line: str) -> float | None:
-    """Phase A's score with the original survey noise: RMS over 32-pixel blocks of (codec error / reference),
-    reference = max(raw noise from neighbour differences, the 8-bit curve's own rounding error)."""
-    d = np.full_like(raw, np.nan)
-    d[:, :-1] = raw[:, 1:] - raw[:, :-1]
-    db = _blocks32(d)
-    med = np.nanmedian(db, axis=2)
-    sig = 1.4826 * np.nanmedian(np.abs(db - med[..., None]), axis=2) / np.sqrt(2.0)
+def jpeg_score(raw: np.ndarray, cl: np.ndarray, codes: np.ndarray, dec: np.ndarray, line: str,
+               reference: str = "removed") -> float | None:
+    """Phase A's score against the original survey noise: RMS over 32-pixel blocks of (codec error / reference),
+    reference = max(survey noise, the 8-bit curve's own rounding error). Survey noise "removed" is the robust spread
+    of what cleaning took out (raw - clean), the grain the eye sees; "diff" is Phase A's neighbour-difference
+    estimate, which reads low at order 6 because the survey's pixels there are correlated."""
+    if reference == "diff":
+        d = np.full_like(raw, np.nan)
+        d[:, :-1] = raw[:, 1:] - raw[:, :-1]
+        db = _blocks32(d)
+        med = np.nanmedian(db, axis=2)
+        sig = 1.4826 * np.nanmedian(np.abs(db - med[..., None]), axis=2) / np.sqrt(2.0)
+    else:
+        db = _blocks32(raw - cl)
+        med = np.nanmedian(db, axis=2)
+        sig = 1.4826 * np.nanmedian(np.abs(db - med[..., None]), axis=2)
     m = codes > 0
     rc = tc.decode_line(codes, line)
     q = np.sqrt(np.nanmean(_blocks32(np.where(m & (cl <= tc.TOP), (rc - cl) ** 2, np.nan)), axis=2))
@@ -237,7 +245,7 @@ def jpeg_test(samples: list[dict], layout: C.Layout) -> dict:
     """samples: {order, raw: {line: xy}, clean: {line: xy}}. Per level: pass fraction, mean bytes per order."""
     out = {}
     for level in LEVELS:
-        checks, sizes = [], {}
+        checks, checks_diff, sizes = [], [], {}
         for s in samples:
             codes = {ln: tc.encode_line(layout.xy_to_pack(s["clean"][ln]), ln) for ln in tc.LINES}
             img = tc.stack(codes)
@@ -245,11 +253,15 @@ def jpeg_test(samples: list[dict], layout: C.Layout) -> dict:
             dec = tc.unstack(tc.decode_image(data, "jpeg"))
             sizes.setdefault(s["order"], []).append(len(data))
             for ln in tc.LINES:
-                sc = jpeg_score(layout.xy_to_pack(s["raw"][ln]), layout.xy_to_pack(s["clean"][ln]), codes[ln],
-                                dec[ln], ln)
+                raw_p, cl_p = layout.xy_to_pack(s["raw"][ln]), layout.xy_to_pack(s["clean"][ln])
+                sc = jpeg_score(raw_p, cl_p, codes[ln], dec[ln], ln)
                 if sc is not None:
                     checks.append(sc)
+                sd = jpeg_score(raw_p, cl_p, codes[ln], dec[ln], ln, reference="diff")
+                if sd is not None:
+                    checks_diff.append(sd)
         out[level] = {"pass_fraction": float(np.mean(np.array(checks) < 0.5)) if checks else 0.0,
+                      "pass_fraction_diff": float(np.mean(np.array(checks_diff) < 0.5)) if checks_diff else 0.0,
                       "median_score": float(np.median(checks)) if checks else None, "checks": len(checks),
                       "mean_bytes": {o: float(np.mean(v)) for o, v in sorted(sizes.items())}}
         log.info("jpeg %d: pass %.3f, bytes %s", level, out[level]["pass_fraction"],
@@ -416,7 +428,7 @@ def run(cache: Path, workers: int):
     chosen = next((n for n in C.PREFERENCE if verdicts[n]["pass"]), None)
     jpeg = {}
     pick_level = None
-    for name in ([chosen] if chosen else []) + [n for n in ("smooth", "support") if n != chosen]:
+    for name in ([chosen] if chosen else []) + [n for n in ("smooth", "support") if n != chosen and n in samples]:
         jpeg[name] = jpeg_test(samples[name], layout)
     if chosen:
         for level in LEVELS:
@@ -525,12 +537,15 @@ def write_md(r: dict):
         L.append(f"- {s['pair']}: " + ", ".join(f"{ln} {e['ratio']:.2f}" for ln, e in s["lines"].items() if "ratio" in e))
     L += ["", "## JPEG", ""]
     for n, per in r["jpeg"].items():
-        L += [f"Setting `{n}`:", "", "| Quality | Tile-lines passing | Median score | KB order 6 | KB order 5 | KB order 4 | "
-              "KB order 3 | First download MB | Order 6 MB |", "|---|---|---|---|---|---|---|---|---|"]
+        L += [f"Setting `{n}`. Passing = codec error under half the survey noise (what cleaning removed); the "
+              "next column uses Phase A's neighbour-difference noise instead.", "",
+              "| Quality | Tile-lines passing | Passing (Phase A noise) | Median score | KB order 6 | KB order 5 | "
+              "KB order 4 | KB order 3 | First download MB | Order 6 MB |", "|---|---|---|---|---|---|---|---|---|---|"]
         for lv, v in per.items():
             b = v["mean_bytes"]
             sz = r["sizes"][n][lv]
-            L.append(f"| {lv} | {v['pass_fraction']:.3f} | {v['median_score']:.2f} | {b.get(6, 0) / 1024:.1f} | "
+            L.append(f"| {lv} | {v['pass_fraction']:.3f} | {v.get('pass_fraction_diff', 0):.3f} | "
+                     f"{v['median_score']:.2f} | {b.get(6, 0) / 1024:.1f} | "
                      f"{b.get(5, 0) / 1024:.1f} | {b.get(4, 0) / 1024:.1f} | {b.get(3, 0) / 1024:.1f} | "
                      f"{sz['first_download_MB']:.0f} | {sz['order6_MB']:.0f} |")
         L.append("")
