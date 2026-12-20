@@ -16,8 +16,9 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var detailDownload = DetailChoice.notAsked
     /// Pack downloads on cellular (off: Wi-Fi only). On-demand tiles use any connection.
     public var cellularPacks = false
-    /// Order-6 tiles from the survey when zoomed in past the packs.
-    public var surveyDetail = true
+    /// Comparison switch (v2 packs): the survey's own raw order-6 tiles instead of the cleaned packs when zoomed in.
+    /// Off by default; version 3 turns it off once on a saved map.
+    public var surveyDetail = false
     /// On-demand tile cache cap, megabytes.
     public var cacheCapMB = TileCache.defaultCapMB
     /// Ground below the horizon, the horizon line, your horizon profile and the cardinal points.
@@ -26,9 +27,9 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var showAltAzGrid = false
     public var showEquatorialGrid = true
     /// Bumped when the defaults change in a way that should reach a saved map once (2: facing north with the
-    /// equatorial grid, Jake 2026-12-18).
+    /// equatorial grid, Jake 2026-12-18; 3: raw survey tiles off, the cleaned v2 packs draw order 6, 2026-12-20).
     public var version = SkyMapSettings.currentVersion
-    public static let currentVersion = 2
+    public static let currentVersion = 3
     /// Targets on the map (Phase D): which set, the kinds "All" draws, constellation figures and bright star names.
     public var targetSet = MapTargetSet.tonightsBest
     public var targetKinds = MapOverlay.defaultKinds
@@ -122,11 +123,13 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         showMoon = (try? c.decodeIfPresent(Bool.self, forKey: .showMoon)) ?? d.showMoon
         alignmentDiagnostics = (try? c.decodeIfPresent(Bool.self, forKey: .alignmentDiagnostics))
             ?? d.alignmentDiagnostics
-        // An older file gets the new opening view and grid once; its other switches stay.
-        if ((try? c.decodeIfPresent(Int.self, forKey: .version)) ?? 1) < Self.currentVersion {
+        // An older file gets each new default once; its other switches stay.
+        let saved = (try? c.decodeIfPresent(Int.self, forKey: .version)) ?? 1
+        if saved < 2 {
             camera = d.camera
             showEquatorialGrid = d.showEquatorialGrid
         }
+        if saved < 3 { surveyDetail = false }
         version = Self.currentVersion
         // A camera saved with a bad value, or from before the horizon mode (no mode), falls back to the start view.
         if !camera.longitude.isFinite || !camera.latitude.isFinite || !(camera.degreesPerPoint > 0) { camera = d.camera }

@@ -308,11 +308,12 @@ struct DetailOfferCard: View {
 
     var body: some View {
         if map.packStatus == .ready, map.settings.detailDownload == .notAsked, map.manifest != nil {
-            let detail = map.regionCounts(fine: false)
-            let fine = map.regionCounts(fine: true)
+            let detail = map.regionCounts(order: nil)
+            let fine = map.regionCounts(order: 5)
+            let finest = map.regionCounts(order: 6)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Sky detail").font(.headline)
-                Text("Download the survey area down to 26″ a pixel: \(mb(detail.allBytes - detail.bytes)), on Wi-Fi. The finest detail (13″, about \(mb(fine.allBytes / Int64(max(fine.all, 1)))) a region) then downloads where you zoom in.")
+                Text("Download the survey area down to 26″ a pixel: \(mb(detail.allBytes - detail.bytes)), on Wi-Fi. Finer detail then downloads where you zoom in: 13″ (about \(mb(fine.allBytes / Int64(max(fine.all, 1)))) a region) and the survey's finest, 6″ (about \(mb(finest.allBytes / Int64(max(finest.all, 1)))) a region).")
                     .font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {

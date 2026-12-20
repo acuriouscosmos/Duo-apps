@@ -150,7 +150,7 @@ import Testing
         // Phase B files: HOO, middle Brightness, not asked about detail.
         let b2 = try JSONDecoder().decode(SkyMapSettings.self, from: Fixture.data("saved/skymap-b2.json"))
         #expect(b2.lines == [.hydrogen, .oxygen] && b2.brightness == 0.5 && b2.detailDownload == .notAsked)
-        #expect(!b2.cellularPacks && b2.surveyDetail && b2.cacheCapMB == TileCache.defaultCapMB)
+        #expect(!b2.cellularPacks && !b2.surveyDetail && b2.cacheCapMB == TileCache.defaultCapMB)
         let off = try JSONDecoder().decode(SkyMapSettings.self, from: Data(#"{"showEmission":false,"version":2}"#.utf8))
         #expect(off.lines.isEmpty)
         let clamp = try JSONDecoder().decode(SkyMapSettings.self, from: Data(#"{"brightness":7,"cacheCapMB":-1}"#.utf8))

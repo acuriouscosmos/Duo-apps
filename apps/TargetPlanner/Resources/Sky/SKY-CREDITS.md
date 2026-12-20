@@ -8,7 +8,10 @@
   (https://github.com/ofrohn/d3-celestial), BSD 3-Clause, Copyright (c) 2015, Olaf Frohn. Right ascension converted
   to 0..360 degrees (tools/skymap/constellations.py).
 - Emission tiles (downloaded, not bundled): Northern Sky Narrowband Survey DR0.2 by Stefan Ziegenbalg (simg.de),
-  CC BY-NC-SA 4.0; see LICENSE-NSNS.txt on the sky tiles release. The NSNS true colour photo layer is the same
+  CC BY-NC-SA 4.0; see LICENSE-NSNS.txt on the sky tiles release. The packs (release skytiles-nsns-dr0.2-v2) are
+  smoothed from the survey: each line's finest tiles were noise-reduced with a wavelet threshold measured from the
+  data (tools/skymap/clean.py), and the coarser levels are means of the cleaned tiles. They are shared under the
+  same licence. The Storage switch "Raw survey tiles" draws the survey's own unsmoothed tiles instead. The NSNS true colour photo layer is the same
   survey's DR0.2 "RGB continuum" tiles, fetched on demand from simg.de, same licence.
 - Photo and dust tiles (fetched on demand from CDS, Strasbourg Astronomical Observatory, France, and cached; not
   bundled): this app uses the HiPS tiles served by CDS.

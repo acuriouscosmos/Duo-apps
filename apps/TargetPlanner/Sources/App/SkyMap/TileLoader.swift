@@ -61,7 +61,7 @@ actor TileLoader {
         }
     }
 
-    /// A pack tile (orders 0–5).
+    /// A pack tile (orders 0–6; order 6 from the v2 region files).
     func load(_ key: TileKey) -> TileLoad {
         let candidates = key.order < 3 ? base : (regions[key.ancestor(at: 1).pixel] ?? [])
         guard let entry = candidates.first(where: { $0.orders.contains(key.order) }),

@@ -112,8 +112,13 @@ final class SkyMapEngine {
     var curve: EmissionCurve = .nsns {
         didSet { if curve != oldValue { surveyRemap = surveyLUT.map(Self.remapTables(curve)) } }
     }
-    /// Order 6 from the survey when zoomed in past the packs (Storage switch).
-    var surveyEnabled = true
+    /// Order 6 from the survey's own raw tiles instead of the cleaned packs (Storage comparison switch, off by
+    /// default). Both sources use the same order-6 keys, so a change drops the other source's order-6 tiles.
+    var surveyEnabled = false {
+        didSet { if surveyEnabled != oldValue { resetOrderSix() } }
+    }
+    /// Bumped when the order-6 source changes; a load started before is dropped when it arrives.
+    private var orderSixGeneration = 0
     /// On-demand cache cap, bytes.
     var cacheCap: Int64 = Int64(TileCache.defaultCapMB) << 20
     /// Called when a tile arrives, so the paused view draws again.
@@ -248,7 +253,8 @@ final class SkyMapEngine {
     func setPacks(_ refs: [PackRef], coverage: PackCoverage) async {
         await loader.setPacks(refs)
         self.coverage = coverage
-        missing = missing.filter { $0.layer != .emission || $0.order == SurveyTiles.order }
+        // Pack tiles marked missing may be in a pack that just opened; raw survey 404s stay remembered.
+        missing = missing.filter { $0.layer != .emission || ($0.order == SurveyTiles.order && surveyEnabled) }
         onTileArrived?()
     }
 
@@ -258,6 +264,21 @@ final class SkyMapEngine {
         for layer in SkyLayer.allCases { evict(layer, keep: []) }
         meshes.removeAll()
         meshUsed.removeAll()
+    }
+
+    private static func isOrderSix(_ key: TileKey) -> Bool { key.layer == .emission && key.order == SurveyTiles.order }
+
+    private func resetOrderSix() {
+        orderSixGeneration += 1
+        for k in textures.keys where Self.isOrderSix(k) {
+            textures[k] = nil
+            lastUsed[k] = nil
+        }
+        pending = pending.filter { !Self.isOrderSix($0) }
+        missing = missing.filter { !Self.isOrderSix($0) }
+        retryAfter = retryAfter.filter { !Self.isOrderSix($0.key) }
+        onSurveyTrouble?(false)
+        onTileArrived?()
     }
 
     private var surveyPending: Int { pending.lazy.filter { $0.layer == .emission && $0.order == SurveyTiles.order }.count }
@@ -270,10 +291,11 @@ final class SkyMapEngine {
         }
     }
 
-    /// Loads a tile: orders 0–5 from the packs, order 6 from the survey.
+    /// Loads a tile from the packs (orders 0–6), or order 6 from the survey's raw tiles while that switch is on.
     private func request(_ key: TileKey) {
         guard !pending.contains(key), !missing.contains(key), textures[key] == nil else { return }
-        let survey = key.order == SurveyTiles.order
+        let survey = key.order == SurveyTiles.order && surveyEnabled
+        let generation = orderSixGeneration
         if survey {
             guard let remap = surveyRemap, surveyPending < Self.surveyInFlight else { return }
             if let t = retryAfter[key], t > Date() { return }
@@ -283,13 +305,13 @@ final class SkyMapEngine {
             Task { [weak self, loader] in
                 let result = await loader.loadSurvey(key, lines: lines.count == 3 ? lines : [.hydrogen, .oxygen, .sulfur],
                                                      remap: remap, cacheCap: cap)
-                self?.arrived(key, result)
+                self?.arrived(key, result, generation: generation)
             }
         } else {
             pending.insert(key)
             Task { [weak self, loader] in
                 let result = await loader.load(key)
-                self?.arrived(key, result)
+                self?.arrived(key, result, generation: generation)
             }
         }
     }
@@ -313,7 +335,9 @@ final class SkyMapEngine {
         Task { [loader] in await loader.prefetch(survey.wholeSky(upTo: 2), survey: survey) }
     }
 
-    private func arrived(_ key: TileKey, _ result: TileLoad) {
+    private func arrived(_ key: TileKey, _ result: TileLoad, generation: Int? = nil) {
+        // An order-6 tile from the source in use before the raw switch changed: dropped (its key is not pending).
+        if Self.isOrderSix(key), let generation, generation != orderSixGeneration { return }
         pending.remove(key)
         if key.layer != .emission {
             switch result {
@@ -335,7 +359,7 @@ final class SkyMapEngine {
         case .texture(let tex):
             textures[key] = tex
             lastUsed[key] = frameCounter
-            if key.order == SurveyTiles.order {
+            if key.order == SurveyTiles.order, surveyEnabled {
                 retryAfter[key] = nil
                 onSurveyTrouble?(false)
             }

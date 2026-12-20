@@ -53,8 +53,8 @@ public struct PackCoverage: Sendable, Equatable {
 }
 
 /// The detail download (Phase C): which region files to fetch and in what order. "Detail" files are the region
-/// packs the manifest marks for the first download (orders 3–4 on this release); "fine" files are the rest (order 5),
-/// fetched by region as you zoom in (Jake's decision 2, 2026-12-17).
+/// packs the manifest marks for the first download (orders 3–4); "fine" files are the rest (order 5, and order 6
+/// from release v2), fetched by region as you zoom in (Jake's decision 2, 2026-12-17), order 5 first.
 public enum DetailPlan {
     /// The order-1 region holding a direction.
     public static func region(of v: SkyVector) -> Int64 { HEALPix.pixel(of: v, order: 1) }
@@ -67,9 +67,15 @@ public enum DetailPlan {
         m.files.filter { $0.regionOrder1Pixel != nil && !$0.firstDownload }
     }
 
-    /// Files for one region (`fine` picks the order-5 file, else the detail file).
+    /// Region files whose deepest order is `order` (5: the order-5 files, 6: the order-6 files).
+    public static func files(_ m: PackManifest, order: Int) -> [PackManifest.File] {
+        m.files.filter { $0.regionOrder1Pixel != nil && ($0.orders.max() ?? -1) == order }
+    }
+
+    /// Files for one region (`fine` picks the order-5 and order-6 files, in that order, else the detail file).
     public static func files(_ m: PackManifest, region: Int64, fine: Bool) -> [PackManifest.File] {
         (fine ? fineFiles(m) : detailFiles(m)).filter { $0.regionOrder1Pixel.map(Int64.init) == region }
+            .sorted { ($0.orders.max() ?? 0, $0.name) < ($1.orders.max() ?? 0, $1.name) }
     }
 
     /// Files still to fetch, the region under `centre` first, then the rest by distance (a killed app loses at most one region, and the part of the
@@ -96,8 +102,9 @@ public enum DetailPlan {
 
     public static func bytes(_ files: [PackManifest.File]) -> Int64 { files.reduce(0) { $0 + $1.bytes } }
 
-    /// The order-5 files to fetch for a view: the regions under its centre and the four mid-edge points, nearest
-    /// first, when the view draws at order 5 or deeper.
+    /// The fine files to fetch for a view: the regions under its centre and the four mid-edge points, nearest
+    /// first. A view drawn at order 5 asks for the order-5 files; at order 6, each region's order-6 file follows its
+    /// order-5 file.
     public static func fineQueue(_ m: PackManifest, verified: Set<String>, view: ViewState,
                                  order: Int) -> [PackManifest.File] {
         guard order >= 5 else { return [] }
@@ -108,7 +115,8 @@ public enum DetailPlan {
         for p in points {
             let r = region(of: view.sky(at: p))
             guard seen.insert(r).inserted else { continue }
-            out += files(m, region: r, fine: true).filter { !verified.contains($0.name) }
+            out += files(m, region: r, fine: true)
+                .filter { !verified.contains($0.name) && ($0.orders.max() ?? 0) <= order }
         }
         return out
     }
