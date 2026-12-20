@@ -37,12 +37,15 @@ public struct SurveyEmission: Sendable, Hashable {
     public let haP90R: Double?
     public let oiiiMedianR: Double?
     public let siiMedianR: Double?
+    /// 90th percentile of [SII] inside the outline: the filaments of a remnant whose shell fills a small part of its
+    /// ellipse (sulfur options A, 2026-12-20). For a radio remnant it is the excess over the ring.
+    public let siiP90R: Double?
 
     public init(source: Source, haR: Double? = nil, oiiiR: Double? = nil, siiR: Double? = nil,
                 haSNR: Double? = nil, oiiiSNR: Double? = nil, siiSNR: Double? = nil, haFill: Double? = nil,
                 catalogHaR: Double? = nil, haMedianR: Double? = nil, haBackgroundR: Double? = nil,
                 oiiiBackgroundR: Double? = nil, siiBackgroundR: Double? = nil, haP90R: Double? = nil,
-                oiiiMedianR: Double? = nil, siiMedianR: Double? = nil) {
+                oiiiMedianR: Double? = nil, siiMedianR: Double? = nil, siiP90R: Double? = nil) {
         self.source = source
         self.haR = haR
         self.oiiiR = oiiiR
@@ -59,6 +62,7 @@ public struct SurveyEmission: Sendable, Hashable {
         self.haP90R = haP90R
         self.oiiiMedianR = oiiiMedianR
         self.siiMedianR = siiMedianR
+        self.siiP90R = siiP90R
     }
 
     /// Hα above the ring around the outline, when the survey measured both.
@@ -95,6 +99,56 @@ public struct SurveyEmission: Sendable, Hashable {
         guard source == .nsns, let ha = haR, ha > 0, (haSNR ?? 0) >= Self.minHaSNRForRatio,
               let sii = siiR, (siiSNR ?? 0) >= Self.minLineSNR else { return nil }
         return min(max(sii / ha * Self.siiCalibration, 0.01), 3)
+    }
+
+    /// Hα's ceiling where it is too weak for a ratio (S/N under 5): the 3σ limit when it wasn't detected, else the
+    /// mean plus 2σ. Sulfur over this ceiling is the least the ratio can be.
+    public var haCeilingR: Double? {
+        guard source == .nsns, let ha = haR, let snr = haSNR, snr != 0 else { return nil }
+        let sigma = abs(ha / snr)
+        return snr < Self.minLineSNR || ha <= 0 ? 3 * sigma : ha + 2 * sigma
+    }
+
+    /// Sulfur detected by the survey, in rayleighs, whether or not Hα is measured well enough for a ratio
+    /// (sulfur options A, 2026-12-20: 31 remnants such as CTB 1 and Cassiopeia A showed sulfur the survey had
+    /// measured while their Hα couldn't be separated from the Milky Way's glow). Without a ratio, sulfur above Hα's
+    /// ceiling is taken as a star-removal artefact (compact H II regions in M33 and M101, Sh2-186: sulfur 3 to 5
+    /// times the Hα limit) and dropped. Whether the survey is trusted for the target at all is `Target`'s call.
+    public var siiDetectedR: Double? {
+        guard source == .nsns, let sii = siiR, sii > 0, (siiSNR ?? 0) >= Self.minLineSNR else { return nil }
+        if siiRatio == nil {
+            guard let ceiling = haCeilingR, ceiling > 0, sii * Self.siiCalibration <= ceiling else { return nil }
+        }
+        return sii * Self.siiCalibration
+    }
+
+    /// Hα at least this share over its ring before the ratio uses each line's excess over the ring (the same test
+    /// that keeps an emission target out of the reflection nebulae in the catalog build, REFLECTION_EXCESS).
+    public static let minHaExcessForRatio = 0.3
+
+    /// Hα stands at least 30% over the ring around the outline. `isExcess`: the survey values are already the
+    /// excess over the ring (radio remnants).
+    public func haStandsOut(isExcess: Bool) -> Bool {
+        guard let ha = haR, let bg = haBackgroundR else { return false }
+        if bg <= 0 { return true }
+        return (isExcess ? ha : ha - bg) / bg >= Self.minHaExcessForRatio
+    }
+
+    /// [SII]/Hα of the object itself: each line's mean less its ring, where the outline ratio exists and Hα stands
+    /// at least 30% over the ring (sulfur options A: the outline mean pulls every ratio toward the sight line's,
+    /// median 0.20; Western Veil 0.35 becomes 0.60 against a published 0.6). Nil elsewhere.
+    public func siiExcessRatio(isExcess: Bool) -> Double? {
+        guard siiRatio != nil, haStandsOut(isExcess: isExcess), let ha = haR, let sii = siiR else { return nil }
+        if isExcess { return min(max(sii / ha * Self.siiCalibration, 0.01), 3) }
+        guard let haBg = haBackgroundR, let siiBg = siiBackgroundR, ha - haBg > 0 else { return nil }
+        return min(max((sii - siiBg) / (ha - haBg) * Self.siiCalibration, 0.01), 3)
+    }
+
+    /// Sulfur of the object itself in rayleighs: the mean less the ring (already so for a radio remnant).
+    public func siiOwnR(isExcess: Bool) -> Double? {
+        guard let sii = siiR else { return nil }
+        guard !isExcess, let bg = siiBackgroundR else { return sii * Self.siiCalibration }
+        return (sii - bg) * Self.siiCalibration
     }
 
     /// [OIII]/Hα from the survey under the same rule.

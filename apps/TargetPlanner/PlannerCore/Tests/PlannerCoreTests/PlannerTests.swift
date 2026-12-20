@@ -33,9 +33,11 @@ import Testing
         let measured = SIIRatio.resolve(crescent(sii: 30, siiSNR: 10))
         #expect(measured.source == .survey)
         #expect(abs(measured.ratio - 0.2 * SurveyEmission.siiCalibration) < 1e-9)
-        // Weak [SII] or weak Hα: back to the published value.
+        // Weak [SII]: back to the published value.
         #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 2)).source == .literature)
-        #expect(SIIRatio.resolve(crescent(sii: 30, siiSNR: 10, haSNR: 4)).source == .literature)
+        // Weak Hα no longer drops measured sulfur (sulfur options A, 2026-12-20): sulfur over the catalog's Hα.
+        let weakHa = SIIRatio.resolve(crescent(sii: 30, siiSNR: 10, haSNR: 4))
+        #expect(weakHa.source == .survey && abs(weakHa.ratio - 0.2) < 1e-9)
         // Finkbeiner has no [SII].
         let south = Target(id: "G9", kind: .snr, raDeg: 120, decDeg: -40, majArcmin: 60, haR: 20,
                            survey: SurveyEmission(source: .finkbeiner, haR: 20))

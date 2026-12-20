@@ -330,6 +330,10 @@ struct BrightnessSection: View {
                     } else {
                         LineStatisticsGrid(stats: stats)
                     }
+                    if let ratio = target.sulfurRatio {
+                        // Sulfur options A (2026-12-20): the ratio the Sulfur-rich tag reads, and its basis.
+                        LabeledContent("Sulfur to hydrogen-alpha", value: ratio.text).monospacedDigit()
+                    }
                     if target.hasContinuum, let mu = target.sbV {
                         // Audit B10: also a reflection nebula. Shown only; ranking uses the line values.
                         LabeledContent("Reflected starlight", value: String(format: "about %.1f mag/arcsec²", mu))
@@ -412,6 +416,9 @@ struct BrightnessSection: View {
         var sources = "Rayleighs. Survey values are measured; published values come from papers; \"about\" marks an estimate by object type and \"under\" the survey's limit where it didn't detect a line."
         if !target.lineStatistics.isEmpty {
             sources += " Outline: the mean inside the outline, which rows and ranking use; it includes the Milky Way's glow along the sight line. Above surroundings: that mean minus a ring just outside the outline. Typical: the median. Bright parts: the brightest tenth."
+        }
+        if target.sulfurRatio != nil {
+            sources += " Sulfur to hydrogen-alpha takes each line's surroundings off where hydrogen-alpha stands at least 30% above them; \"at least\" means hydrogen-alpha is too faint to measure, so its ceiling is used. Sulfur-rich: 0.35 or more, with at least 3 rayleighs of the nebula's own sulfur."
         }
         guard let survey else { return sources }
         if target.isRadioRemnant {
