@@ -322,7 +322,15 @@ jobs:
           path: /tmp/o6cache
           key: clean-probe-o6-v1-${{ github.run_id }}
           restore-keys: clean-probe-o6-v1-
+      - name: Host check (one order-6 tile from each)
+        run: |
+          for u in "https://www.simg.de/nebulae3/dr0_2/halpha/Norder6/Dir10000/Npix13212.fits" \
+                   "https://dc.g-vo.org/nsns/q/halpha/hips/Norder6/Dir10000/Npix13212.fits"; do
+            curl -sS -A "$UA" -o /dev/null --max-time 120 -w "%{http_code} %{size_download} bytes %{time_total} s $u\n" "$u" || echo "failed $u"
+          done
       - name: Cleaning probe
+        env:
+          PYTHONUNBUFFERED: '1'
         run: |
           cd tools/skymap
           python clean_probe.py --cache /tmp/o6cache 2>&1 | grep -v ' hips WARNING'
