@@ -1,0 +1,5477 @@
+{
+ "created": "2026-12-20T15:08Z",
+ "hosts": {
+  "www.simg.de": {
+   "tiles": 0,
+   "MB": 0.0,
+   "wall_s": 0.0035200119018554688,
+   "MB_per_s": 0.0
+  },
+  "dc.g-vo.org": {
+   "tiles": 8,
+   "MB": 8.0419921875,
+   "wall_s": 22.829100847244263,
+   "MB_per_s": 0.35226933558667783
+  }
+ },
+ "fetch": {
+  "tiles": 0,
+  "bytes": 0,
+  "seconds": 0.0,
+  "by_host": {
+   "www.simg.de": {
+    "tiles": 2208,
+    "bytes": 2327408640,
+    "seconds": 2480.327939271927
+   }
+  }
+ },
+ "seam_pairs": [
+  [
+   "same face",
+   207,
+   218,
+   "x+"
+  ],
+  [
+   "across a face edge",
+   223,
+   47,
+   "x+"
+  ]
+ ],
+ "settings": {
+  "spec": {
+   "name": "spec",
+   "k": [
+    4.0,
+    3.5,
+    3.0,
+    3.0,
+    3.0
+   ],
+   "min_neighbours": 3,
+   "isolated_scales": 2,
+   "parent_k": 0.0,
+   "iterations": 0,
+   "rule": "hard"
+  },
+  "spec-gentle": {
+   "name": "spec-gentle",
+   "k": [
+    3.5,
+    3.0,
+    2.5,
+    2.5,
+    2.5
+   ],
+   "min_neighbours": 3,
+   "isolated_scales": 2,
+   "parent_k": 0.0,
+   "iterations": 0,
+   "rule": "hard"
+  },
+  "support": {
+   "name": "support",
+   "k": [
+    4.0,
+    3.5,
+    3.0,
+    3.0,
+    3.0
+   ],
+   "min_neighbours": 3,
+   "isolated_scales": 2,
+   "parent_k": 2.0,
+   "iterations": 2,
+   "rule": "hard"
+  },
+  "support-gentle": {
+   "name": "support-gentle",
+   "k": [
+    3.5,
+    3.0,
+    2.5,
+    2.5,
+    2.5
+   ],
+   "min_neighbours": 3,
+   "isolated_scales": 2,
+   "parent_k": 2.0,
+   "iterations": 2,
+   "rule": "hard"
+  },
+  "smooth": {
+   "name": "smooth",
+   "k": [
+    4.0,
+    3.5,
+    3.0,
+    3.0,
+    3.0
+   ],
+   "min_neighbours": 3,
+   "isolated_scales": 2,
+   "parent_k": 2.0,
+   "iterations": 2,
+   "rule": "garrote"
+  },
+  "smooth-gentle": {
+   "name": "smooth-gentle",
+   "k": [
+    3.5,
+    3.0,
+    2.5,
+    2.5,
+    2.5
+   ],
+   "min_neighbours": 3,
+   "isolated_scales": 2,
+   "parent_k": 2.0,
+   "iterations": 2,
+   "rule": "garrote"
+  }
+ },
+ "results": {
+  "spec": {
+   "fields": {
+    "veil": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.454833984375,
+       "worst_R": 6.9954833984375,
+       "worst_over_tol": 15.027727127075195
+      },
+      "bright": {
+       "pixels": 6526485,
+       "mean_ratio": 0.9577226042747498,
+       "ridge_pixels": 2199051,
+       "width_growth_median": 5.1086015701293945,
+       "width_growth_p90": 18.806499481201172
+      },
+      "noise": {
+       "raw": 3.046842336654663,
+       "clean": 0.20915940403938293,
+       "ratio": 0.06864792494285522
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.025634765625,
+       "worst_R": 1.4114711284637451,
+       "worst_over_tol": 28.229421615600586
+      },
+      "bright": {
+       "pixels": 786566,
+       "mean_ratio": 0.981681764125824,
+       "ridge_pixels": 493515,
+       "width_growth_median": -0.011950194835662842,
+       "width_growth_p90": 0.0680774450302124
+      },
+      "noise": {
+       "raw": 0.5022274851799011,
+       "clean": 0.1763860285282135,
+       "ratio": 0.3512074383285313
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.035400390625,
+       "worst_R": 3.668747901916504,
+       "worst_over_tol": 31.93197250366211
+      },
+      "bright": {
+       "pixels": 739519,
+       "mean_ratio": 0.9303328394889832,
+       "ridge_pixels": 485473,
+       "width_growth_median": 0.0076961517333984375,
+       "width_growth_p90": 0.287384033203125
+      },
+      "noise": {
+       "raw": 1.8768082857131958,
+       "clean": 0.33693182468414307,
+       "ratio": 0.17952383695711754
+      }
+     }
+    },
+    "sh2-240": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.297119140625,
+       "worst_R": 4.448480606079102,
+       "worst_over_tol": 17.142019271850586
+      },
+      "bright": {
+       "pixels": 3096373,
+       "mean_ratio": 0.9153705835342407,
+       "ridge_pixels": 1248535,
+       "width_growth_median": 1.0691251754760742,
+       "width_growth_p90": 14.845064163208008
+      },
+      "noise": {
+       "raw": 1.8272830247879028,
+       "clean": 0.14751401543617249,
+       "ratio": 0.08072860823149977
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.02197265625,
+       "worst_R": 1.044172763824463,
+       "worst_over_tol": 14.322266578674316
+      },
+      "bright": {
+       "pixels": 723830,
+       "mean_ratio": 0.9589775800704956,
+       "ridge_pixels": 429934,
+       "width_growth_median": -0.013383984565734863,
+       "width_growth_p90": 0.09723854064941406
+      },
+      "noise": {
+       "raw": 0.3706054091453552,
+       "clean": 0.09805400669574738,
+       "ratio": 0.2645779156916989
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.021240234375,
+       "worst_R": 5.024152755737305,
+       "worst_over_tol": 38.353965759277344
+      },
+      "bright": {
+       "pixels": 701142,
+       "mean_ratio": 0.9214213490486145,
+       "ridge_pixels": 459336,
+       "width_growth_median": -0.010031461715698242,
+       "width_growth_p90": 0.10715913772583008
+      },
+      "noise": {
+       "raw": 1.1551185846328735,
+       "clean": 0.27431777119636536,
+       "ratio": 0.23748018155516962
+      }
+     }
+    },
+    "squid": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.477294921875,
+       "worst_R": 12.058189392089844,
+       "worst_over_tol": 9.06583309173584
+      },
+      "bright": {
+       "pixels": 4844213,
+       "mean_ratio": 0.9616498947143555,
+       "ridge_pixels": 1668161,
+       "width_growth_median": 4.796597957611084,
+       "width_growth_p90": 18.5335636138916
+      },
+      "noise": {
+       "raw": 1.7271047830581665,
+       "clean": 0.1011057049036026,
+       "ratio": 0.058540573736687695
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.185302734375,
+       "worst_R": 0.40226197242736816,
+       "worst_over_tol": 7.713232040405273
+      },
+      "bright": {
+       "pixels": 552608,
+       "mean_ratio": 0.9719575643539429,
+       "ridge_pixels": 353663,
+       "width_growth_median": -0.014149308204650879,
+       "width_growth_p90": 0.05819439888000488
+      },
+      "noise": {
+       "raw": 0.17825216054916382,
+       "clean": 0.05087088420987129,
+       "ratio": 0.28538719560619613
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.0458984375,
+       "worst_R": 4.629186630249023,
+       "worst_over_tol": 20.798816680908203
+      },
+      "bright": {
+       "pixels": 729265,
+       "mean_ratio": 0.9084932208061218,
+       "ridge_pixels": 480908,
+       "width_growth_median": -0.0009082555770874023,
+       "width_growth_p90": 0.35851967334747314
+      },
+      "noise": {
+       "raw": 0.8078317046165466,
+       "clean": 0.16476310789585114,
+       "ratio": 0.2039572190027615
+      }
+     }
+    },
+    "nan-sii": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.587158203125,
+       "worst_R": 51.66766357421875,
+       "worst_over_tol": 13.980484008789062
+      },
+      "bright": {
+       "pixels": 12374396,
+       "mean_ratio": 0.9926050901412964,
+       "ridge_pixels": 2996855,
+       "width_growth_median": 3.7978429794311523,
+       "width_growth_p90": 16.818944931030273
+      },
+      "noise": {
+       "raw": 2.8235905170440674,
+       "clean": 0.2388700544834137,
+       "ratio": 0.08459798013965553
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.13720703125,
+       "worst_R": 12.663215637207031,
+       "worst_over_tol": 58.15176773071289
+      },
+      "bright": {
+       "pixels": 1644499,
+       "mean_ratio": 0.9808878302574158,
+       "ridge_pixels": 633151,
+       "width_growth_median": 0.0028859376907348633,
+       "width_growth_p90": 6.688134670257568
+      },
+      "noise": {
+       "raw": 0.6825435161590576,
+       "clean": 0.16553664207458496,
+       "ratio": 0.24252906687345757
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.104248046875,
+       "worst_R": 7.478801727294922,
+       "worst_over_tol": 24.828561782836914
+      },
+      "bright": {
+       "pixels": 766231,
+       "mean_ratio": 0.8750528693199158,
+       "ridge_pixels": 450736,
+       "width_growth_median": 0.0374455451965332,
+       "width_growth_p90": 2.3328490257263184
+      },
+      "noise": {
+       "raw": 2.7536258697509766,
+       "clean": 0.34820228815078735,
+       "ratio": 0.12645228677426573
+      }
+     }
+    },
+    "blank": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.031494140625,
+       "worst_R": 0.2862290143966675,
+       "worst_over_tol": 5.72458028793335
+      },
+      "bright": {
+       "pixels": 924077,
+       "mean_ratio": 0.9394347071647644,
+       "ridge_pixels": 715099,
+       "width_growth_median": -0.021365582942962646,
+       "width_growth_p90": 0.05740225315093994
+      },
+      "noise": {
+       "raw": 0.18616828322410583,
+       "clean": 0.09854187816381454,
+       "ratio": 0.5293161458936145
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.349853515625,
+       "worst_R": 0.18349069356918335,
+       "worst_over_tol": 3.669813871383667
+      },
+      "bright": {
+       "pixels": 353983,
+       "mean_ratio": 0.9438920617103577,
+       "ridge_pixels": 278730,
+       "width_growth_median": -0.023693442344665527,
+       "width_growth_p90": 0.04224133491516113
+      },
+      "noise": {
+       "raw": 0.16692209243774414,
+       "clean": 0.0313497893512249,
+       "ratio": 0.1878109056350179
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.04248046875,
+       "worst_R": 0.310041606426239,
+       "worst_over_tol": 6.200831890106201
+      },
+      "bright": {
+       "pixels": 349732,
+       "mean_ratio": 0.9438595175743103,
+       "ridge_pixels": 264842,
+       "width_growth_median": -0.027558445930480957,
+       "width_growth_p90": 0.0266876220703125
+      },
+      "noise": {
+       "raw": 0.30239441990852356,
+       "clean": 0.056448791176080704,
+       "ratio": 0.18667272760243678
+      }
+     }
+    }
+   },
+   "seams": [
+    {
+     "pair": "same face",
+     "a": 207,
+     "b": 218,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.05275440216064453,
+       "inside_median": 0.052609920501708984,
+       "ratio": 1.0027462244033813,
+       "offset_mean": 0.09157148003578186,
+       "margin_rms_diff": 0.6519662737846375
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.013781994581222534,
+       "inside_median": 0.013434410095214844,
+       "ratio": 1.0258727073669434,
+       "offset_mean": 0.00043608248233795166,
+       "margin_rms_diff": 0.11604784429073334
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.02938544750213623,
+       "inside_median": 0.029135048389434814,
+       "ratio": 1.0085943937301636,
+       "offset_mean": 0.028055882081389427,
+       "margin_rms_diff": 0.5814241170883179
+      }
+     }
+    },
+    {
+     "pair": "across a face edge",
+     "a": 223,
+     "b": 47,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.06255912780761719,
+       "inside_median": 0.06271743774414062,
+       "ratio": 0.997475802898407,
+       "offset_mean": 0.003983517177402973,
+       "margin_rms_diff": 0.9225454926490784
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.015098035335540771,
+       "inside_median": 0.01549828052520752,
+       "ratio": 0.9741748571395874,
+       "offset_mean": -0.042959511280059814,
+       "margin_rms_diff": 0.12996476888656616
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.030353546142578125,
+       "inside_median": 0.030339717864990234,
+       "ratio": 1.0004557371139526,
+       "offset_mean": -0.03292771428823471,
+       "margin_rms_diff": 0.6811187863349915
+      }
+     }
+    }
+   ]
+  },
+  "spec-gentle": {
+   "fields": {
+    "veil": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.439453125,
+       "worst_R": 5.46337890625,
+       "worst_over_tol": 14.578954696655273
+      },
+      "bright": {
+       "pixels": 6526485,
+       "mean_ratio": 0.9646679759025574,
+       "ridge_pixels": 2195143,
+       "width_growth_median": 2.5663952827453613,
+       "width_growth_p90": 16.39262580871582
+      },
+      "noise": {
+       "raw": 3.046842336654663,
+       "clean": 0.24327051639556885,
+       "ratio": 0.07984348696646779
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.024658203125,
+       "worst_R": 1.196007251739502,
+       "worst_over_tol": 23.92014503479004
+      },
+      "bright": {
+       "pixels": 786566,
+       "mean_ratio": 0.9871636629104614,
+       "ridge_pixels": 493759,
+       "width_growth_median": -0.008280336856842041,
+       "width_growth_p90": 0.054102420806884766
+      },
+      "noise": {
+       "raw": 0.5022274851799011,
+       "clean": 0.19222186505794525,
+       "ratio": 0.3827386408155064
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.0283203125,
+       "worst_R": 3.41802978515625,
+       "worst_over_tol": 32.2808723449707
+      },
+      "bright": {
+       "pixels": 739519,
+       "mean_ratio": 0.9515116810798645,
+       "ridge_pixels": 487023,
+       "width_growth_median": 0.007045626640319824,
+       "width_growth_p90": 0.2025376558303833
+      },
+      "noise": {
+       "raw": 1.8768082857131958,
+       "clean": 0.395725816488266,
+       "ratio": 0.21085042063200843
+      }
+     }
+    },
+    "sh2-240": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.267578125,
+       "worst_R": 3.900592803955078,
+       "worst_over_tol": 16.850269317626953
+      },
+      "bright": {
+       "pixels": 3096373,
+       "mean_ratio": 0.9330922961235046,
+       "ridge_pixels": 1248570,
+       "width_growth_median": 0.46064162254333496,
+       "width_growth_p90": 12.67705249786377
+      },
+      "noise": {
+       "raw": 1.8272830247879028,
+       "clean": 0.17511086165905,
+       "ratio": 0.09583127478534724
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.017578125,
+       "worst_R": 0.9498710632324219,
+       "worst_over_tol": 12.019486427307129
+      },
+      "bright": {
+       "pixels": 723830,
+       "mean_ratio": 0.972001850605011,
+       "ridge_pixels": 430352,
+       "width_growth_median": -0.009211421012878418,
+       "width_growth_p90": 0.07518768310546875
+      },
+      "noise": {
+       "raw": 0.3706054091453552,
+       "clean": 0.10576198995113373,
+       "ratio": 0.285376271746894
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.016845703125,
+       "worst_R": 4.368111610412598,
+       "worst_over_tol": 37.836769104003906
+      },
+      "bright": {
+       "pixels": 701142,
+       "mean_ratio": 0.9473121166229248,
+       "ridge_pixels": 459915,
+       "width_growth_median": -0.007312476634979248,
+       "width_growth_p90": 0.08487534523010254
+      },
+      "noise": {
+       "raw": 1.1551185846328735,
+       "clean": 0.3108533024787903,
+       "ratio": 0.2691094287757369
+      }
+     }
+    },
+    "squid": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.4404296875,
+       "worst_R": 10.12445068359375,
+       "worst_over_tol": 8.379415512084961
+      },
+      "bright": {
+       "pixels": 4844213,
+       "mean_ratio": 0.9689731597900391,
+       "ridge_pixels": 1665159,
+       "width_growth_median": 2.154639720916748,
+       "width_growth_p90": 16.03939437866211
+      },
+      "noise": {
+       "raw": 1.7271047830581665,
+       "clean": 0.12000907957553864,
+       "ratio": 0.06948569696103776
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.1689453125,
+       "worst_R": 0.3493623733520508,
+       "worst_over_tol": 6.709099769592285
+      },
+      "bright": {
+       "pixels": 552608,
+       "mean_ratio": 0.9799941778182983,
+       "ridge_pixels": 353876,
+       "width_growth_median": -0.009880423545837402,
+       "width_growth_p90": 0.045744895935058594
+      },
+      "noise": {
+       "raw": 0.17825216054916382,
+       "clean": 0.05500116944313049,
+       "ratio": 0.3085582204091186
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.037109375,
+       "worst_R": 3.604541778564453,
+       "worst_over_tol": 20.71060562133789
+      },
+      "bright": {
+       "pixels": 729265,
+       "mean_ratio": 0.9351235628128052,
+       "ridge_pixels": 481687,
+       "width_growth_median": -0.00044977664947509766,
+       "width_growth_p90": 0.228629469871521
+      },
+      "noise": {
+       "raw": 0.8078317046165466,
+       "clean": 0.18891528248786926,
+       "ratio": 0.23385475143927614
+      }
+     }
+    },
+    "nan-sii": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.61376953125,
+       "worst_R": 39.02821350097656,
+       "worst_over_tol": 13.908098220825195
+      },
+      "bright": {
+       "pixels": 12374396,
+       "mean_ratio": 0.9946257472038269,
+       "ridge_pixels": 2992919,
+       "width_growth_median": 2.3246443271636963,
+       "width_growth_p90": 14.707342147827148
+      },
+      "noise": {
+       "raw": 2.8235905170440674,
+       "clean": 0.28476014733314514,
+       "ratio": 0.10085036963194367
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.12451171875,
+       "worst_R": 12.140766143798828,
+       "worst_over_tol": 57.190093994140625
+      },
+      "bright": {
+       "pixels": 1644499,
+       "mean_ratio": 0.9849303960800171,
+       "ridge_pixels": 633297,
+       "width_growth_median": 0.0024633407592773438,
+       "width_growth_p90": 5.131077766418457
+      },
+      "noise": {
+       "raw": 0.6825435161590576,
+       "clean": 0.17826229333877563,
+       "ratio": 0.2611735209821171
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.09033203125,
+       "worst_R": 7.541679382324219,
+       "worst_over_tol": 26.667606353759766
+      },
+      "bright": {
+       "pixels": 766231,
+       "mean_ratio": 0.9045242667198181,
+       "ridge_pixels": 452255,
+       "width_growth_median": 0.030293941497802734,
+       "width_growth_p90": 0.8745946884155273
+      },
+      "noise": {
+       "raw": 2.7536258697509766,
+       "clean": 0.42171281576156616,
+       "ratio": 0.15314818922721105
+      }
+     }
+    },
+    "blank": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.02783203125,
+       "worst_R": 0.27664637565612793,
+       "worst_over_tol": 5.532927513122559
+      },
+      "bright": {
+       "pixels": 924077,
+       "mean_ratio": 0.9564478397369385,
+       "ridge_pixels": 715114,
+       "width_growth_median": -0.01753789186477661,
+       "width_growth_p90": 0.05002164840698242
+      },
+      "noise": {
+       "raw": 0.18616828322410583,
+       "clean": 0.11484960466623306,
+       "ratio": 0.6169128418506137
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.267333984375,
+       "worst_R": 0.16564905643463135,
+       "worst_over_tol": 3.312981128692627
+      },
+      "bright": {
+       "pixels": 353983,
+       "mean_ratio": 0.9601914882659912,
+       "ridge_pixels": 278800,
+       "width_growth_median": -0.01893019676208496,
+       "width_growth_p90": 0.034795284271240234
+      },
+      "noise": {
+       "raw": 0.16692209243774414,
+       "clean": 0.03447398543357849,
+       "ratio": 0.20652739808204856
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.0185546875,
+       "worst_R": 0.29781410098075867,
+       "worst_over_tol": 5.956282138824463
+      },
+      "bright": {
+       "pixels": 349732,
+       "mean_ratio": 0.960565447807312,
+       "ridge_pixels": 264862,
+       "width_growth_median": -0.021861016750335693,
+       "width_growth_p90": 0.022125840187072754
+      },
+      "noise": {
+       "raw": 0.30239441990852356,
+       "clean": 0.06288205087184906,
+       "ratio": 0.20794712710264734
+      }
+     }
+    }
+   },
+   "seams": [
+    {
+     "pair": "same face",
+     "a": 207,
+     "b": 218,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.05466938018798828,
+       "inside_median": 0.05521726608276367,
+       "ratio": 0.9900776147842407,
+       "offset_mean": 0.10862665623426437,
+       "margin_rms_diff": 0.6146254539489746
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.020178988575935364,
+       "inside_median": 0.016463473439216614,
+       "ratio": 1.2256823778152466,
+       "offset_mean": 0.003819805569946766,
+       "margin_rms_diff": 0.11339233070611954
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.04341471195220947,
+       "inside_median": 0.043083906173706055,
+       "ratio": 1.0076781511306763,
+       "offset_mean": 0.03949242830276489,
+       "margin_rms_diff": 0.5633021593093872
+      }
+     }
+    },
+    {
+     "pair": "across a face edge",
+     "a": 223,
+     "b": 47,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.06962299346923828,
+       "inside_median": 0.06945991516113281,
+       "ratio": 1.0023478269577026,
+       "offset_mean": 0.05138072744011879,
+       "margin_rms_diff": 0.8566321730613708
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.01768648624420166,
+       "inside_median": 0.017732977867126465,
+       "ratio": 0.9973782300949097,
+       "offset_mean": -0.03996795415878296,
+       "margin_rms_diff": 0.13236527144908905
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.03714632987976074,
+       "inside_median": 0.0368800163269043,
+       "ratio": 1.0072211027145386,
+       "offset_mean": -0.04943401366472244,
+       "margin_rms_diff": 0.7376549243927002
+      }
+     }
+    }
+   ]
+  },
+  "support": {
+   "fields": {
+    "veil": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.973876953125,
+       "worst_R": 1.561981201171875,
+       "worst_over_tol": 2.0428597927093506
+      },
+      "bright": {
+       "pixels": 6526485,
+       "mean_ratio": 0.9624860286712646,
+       "ridge_pixels": 2144647,
+       "width_growth_median": 3.862910270690918,
+       "width_growth_p90": 14.027213096618652
+      },
+      "noise": {
+       "raw": 3.046842336654663,
+       "clean": 0.3374865651130676,
+       "ratio": 0.11076600881278853
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.748779296875,
+       "worst_R": 0.24066829681396484,
+       "worst_over_tol": 3.2659547328948975
+      },
+      "bright": {
+       "pixels": 786566,
+       "mean_ratio": 0.9922148585319519,
+       "ridge_pixels": 493497,
+       "width_growth_median": -0.005656003952026367,
+       "width_growth_p90": 0.020015358924865723
+      },
+      "noise": {
+       "raw": 0.5022274851799011,
+       "clean": 0.22986675798892975,
+       "ratio": 0.45769450054409105
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.479736328125,
+       "worst_R": 0.7103176116943359,
+       "worst_over_tol": 5.382839202880859
+      },
+      "bright": {
+       "pixels": 739519,
+       "mean_ratio": 0.9659647345542908,
+       "ridge_pixels": 485365,
+       "width_growth_median": -2.7060508728027344e-05,
+       "width_growth_p90": 0.1324707269668579
+      },
+      "noise": {
+       "raw": 1.8768082857131958,
+       "clean": 0.474379301071167,
+       "ratio": 0.25275852876518
+      }
+     }
+    },
+    "sh2-240": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.9111328125,
+       "worst_R": 1.0599842071533203,
+       "worst_over_tol": 3.6493945121765137
+      },
+      "bright": {
+       "pixels": 3096373,
+       "mean_ratio": 0.9381387829780579,
+       "ridge_pixels": 1233194,
+       "width_growth_median": 0.5360223054885864,
+       "width_growth_p90": 11.456855773925781
+      },
+      "noise": {
+       "raw": 1.8272830247879028,
+       "clean": 0.22521018981933594,
+       "ratio": 0.12324866305014606
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.884521484375,
+       "worst_R": 0.23785781860351562,
+       "worst_over_tol": 2.7448623180389404
+      },
+      "bright": {
+       "pixels": 723830,
+       "mean_ratio": 0.982117772102356,
+       "ridge_pixels": 430130,
+       "width_growth_median": -0.006421089172363281,
+       "width_growth_p90": 0.03176987171173096
+      },
+      "noise": {
+       "raw": 0.3706054091453552,
+       "clean": 0.13817238807678223,
+       "ratio": 0.3728288488703348
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.429931640625,
+       "worst_R": 1.0158767700195312,
+       "worst_over_tol": 7.84778356552124
+      },
+      "bright": {
+       "pixels": 701142,
+       "mean_ratio": 0.9722017645835876,
+       "ridge_pixels": 459533,
+       "width_growth_median": -0.006642520427703857,
+       "width_growth_p90": 0.04625141620635986
+      },
+      "noise": {
+       "raw": 1.1551185846328735,
+       "clean": 0.38738706707954407,
+       "ratio": 0.3353656258614051
+      }
+     }
+    },
+    "squid": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.968994140625,
+       "worst_R": 1.8994636535644531,
+       "worst_over_tol": 3.3425447940826416
+      },
+      "bright": {
+       "pixels": 4844213,
+       "mean_ratio": 0.9659590721130371,
+       "ridge_pixels": 1630054,
+       "width_growth_median": 3.7406673431396484,
+       "width_growth_p90": 14.145403861999512
+      },
+      "noise": {
+       "raw": 1.7271047830581665,
+       "clean": 0.15877516567707062,
+       "ratio": 0.09193140290882008
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.992431640625,
+       "worst_R": 0.0745423436164856,
+       "worst_over_tol": 1.490846872329712
+      },
+      "bright": {
+       "pixels": 552608,
+       "mean_ratio": 0.9853928685188293,
+       "ridge_pixels": 353624,
+       "width_growth_median": -0.006122708320617676,
+       "width_growth_p90": 0.016667842864990234
+      },
+      "noise": {
+       "raw": 0.17825216054916382,
+       "clean": 0.0710526704788208,
+       "ratio": 0.3986076256238349
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.70068359375,
+       "worst_R": 1.0212249755859375,
+       "worst_over_tol": 4.8111090660095215
+      },
+      "bright": {
+       "pixels": 729265,
+       "mean_ratio": 0.9536800980567932,
+       "ridge_pixels": 480663,
+       "width_growth_median": -0.002406775951385498,
+       "width_growth_p90": 0.1611936092376709
+      },
+      "noise": {
+       "raw": 0.8078317046165466,
+       "clean": 0.23294074833393097,
+       "ratio": 0.28835306537579003
+      }
+     }
+    },
+    "nan-sii": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.97607421875,
+       "worst_R": 12.4908447265625,
+       "worst_over_tol": 2.997349977493286
+      },
+      "bright": {
+       "pixels": 12374396,
+       "mean_ratio": 0.9938579201698303,
+       "ridge_pixels": 2911160,
+       "width_growth_median": 2.9633800983428955,
+       "width_growth_p90": 12.34774398803711
+      },
+      "noise": {
+       "raw": 2.8235905170440674,
+       "clean": 0.38951411843299866,
+       "ratio": 0.1379499315080465
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.80078125,
+       "worst_R": 3.672576904296875,
+       "worst_over_tol": 9.896049499511719
+      },
+      "bright": {
+       "pixels": 1644499,
+       "mean_ratio": 0.9902611970901489,
+       "ridge_pixels": 628505,
+       "width_growth_median": 0.0003571510314941406,
+       "width_growth_p90": 5.103886604309082
+      },
+      "noise": {
+       "raw": 0.6825435161590576,
+       "clean": 0.22273460030555725,
+       "ratio": 0.32633025592122383
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.685302734375,
+       "worst_R": 2.2011871337890625,
+       "worst_over_tol": 6.711613655090332
+      },
+      "bright": {
+       "pixels": 766231,
+       "mean_ratio": 0.9244756102561951,
+       "ridge_pixels": 450408,
+       "width_growth_median": 0.014419794082641602,
+       "width_growth_p90": 1.9804606437683105
+      },
+      "noise": {
+       "raw": 2.7536258697509766,
+       "clean": 0.5138452053070068,
+       "ratio": 0.18660676127126752
+      }
+     }
+    },
+    "blank": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.966796875,
+       "worst_R": 0.07362180948257446,
+       "worst_over_tol": 1.4724361896514893
+      },
+      "bright": {
+       "pixels": 924077,
+       "mean_ratio": 0.9745106101036072,
+       "ridge_pixels": 715126,
+       "width_growth_median": -0.018513381481170654,
+       "width_growth_p90": 0.011481046676635742
+      },
+      "noise": {
+       "raw": 0.18616828322410583,
+       "clean": 0.13027651607990265,
+       "ratio": 0.6997782534368556
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.999755859375,
+       "worst_R": 0.05073416233062744,
+       "worst_over_tol": 1.0146832466125488
+      },
+      "bright": {
+       "pixels": 353983,
+       "mean_ratio": 0.9807165861129761,
+       "ridge_pixels": 278732,
+       "width_growth_median": -0.013540148735046387,
+       "width_growth_p90": 0.021151065826416016
+      },
+      "noise": {
+       "raw": 0.16692209243774414,
+       "clean": 0.045940984040498734,
+       "ratio": 0.27522410826255994
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.968505859375,
+       "worst_R": 0.09574803709983826,
+       "worst_over_tol": 1.9149607419967651
+      },
+      "bright": {
+       "pixels": 349732,
+       "mean_ratio": 0.9809649586677551,
+       "ridge_pixels": 264847,
+       "width_growth_median": -0.015307426452636719,
+       "width_growth_p90": 0.014093756675720215
+      },
+      "noise": {
+       "raw": 0.30239441990852356,
+       "clean": 0.083900585770607,
+       "ratio": 0.27745414679274677
+      }
+     }
+    }
+   },
+   "seams": [
+    {
+     "pair": "same face",
+     "a": 207,
+     "b": 218,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.07729339599609375,
+       "inside_median": 0.07009267807006836,
+       "ratio": 1.1027313470840454,
+       "offset_mean": 0.06641269475221634,
+       "margin_rms_diff": 0.9945876002311707
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.017148137092590332,
+       "inside_median": 0.01540076732635498,
+       "ratio": 1.1134599447250366,
+       "offset_mean": -0.002438525203615427,
+       "margin_rms_diff": 0.12030402570962906
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.04458898305892944,
+       "inside_median": 0.0363926887512207,
+       "ratio": 1.2252181768417358,
+       "offset_mean": 0.0059680938720703125,
+       "margin_rms_diff": 0.8202531933784485
+      }
+     }
+    },
+    {
+     "pair": "across a face edge",
+     "a": 223,
+     "b": 47,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.08984184265136719,
+       "inside_median": 0.09643316268920898,
+       "ratio": 0.931648850440979,
+       "offset_mean": -0.01420398149639368,
+       "margin_rms_diff": 1.524671196937561
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.018861055374145508,
+       "inside_median": 0.017908692359924316,
+       "ratio": 1.0531787872314453,
+       "offset_mean": -0.02464071474969387,
+       "margin_rms_diff": 0.15617242455482483
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.0491788387298584,
+       "inside_median": 0.042470455169677734,
+       "ratio": 1.1579540967941284,
+       "offset_mean": -0.08092238008975983,
+       "margin_rms_diff": 1.103604793548584
+      }
+     }
+    }
+   ]
+  },
+  "support-gentle": {
+   "fields": {
+    "veil": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.984619140625,
+       "worst_R": 1.4117813110351562,
+       "worst_over_tol": 1.9961737394332886
+      },
+      "bright": {
+       "pixels": 6526485,
+       "mean_ratio": 0.9682973027229309,
+       "ridge_pixels": 2157487,
+       "width_growth_median": 1.6102027893066406,
+       "width_growth_p90": 12.06074333190918
+      },
+      "noise": {
+       "raw": 3.046842336654663,
+       "clean": 0.3803268373012543,
+       "ratio": 0.12482655657162792
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.798828125,
+       "worst_R": 0.214813232421875,
+       "worst_over_tol": 3.0710458755493164
+      },
+      "bright": {
+       "pixels": 786566,
+       "mean_ratio": 0.994884729385376,
+       "ridge_pixels": 493771,
+       "width_growth_median": -0.003913581371307373,
+       "width_growth_p90": 0.01601564884185791
+      },
+      "noise": {
+       "raw": 0.5022274851799011,
+       "clean": 0.24161146581172943,
+       "ratio": 0.4810797356603903
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.486572265625,
+       "worst_R": 0.5492515563964844,
+       "worst_over_tol": 5.038208961486816
+      },
+      "bright": {
+       "pixels": 739519,
+       "mean_ratio": 0.9788011908531189,
+       "ridge_pixels": 487039,
+       "width_growth_median": -1.4662742614746094e-05,
+       "width_growth_p90": 0.09268772602081299
+      },
+      "noise": {
+       "raw": 1.8768082857131958,
+       "clean": 0.5306987166404724,
+       "ratio": 0.2827666100369993
+      }
+     }
+    },
+    "sh2-240": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.932373046875,
+       "worst_R": 0.8764152526855469,
+       "worst_over_tol": 3.4733855724334717
+      },
+      "bright": {
+       "pixels": 3096373,
+       "mean_ratio": 0.9527926445007324,
+       "ridge_pixels": 1237973,
+       "width_growth_median": 0.1815413236618042,
+       "width_growth_p90": 9.705507278442383
+      },
+      "noise": {
+       "raw": 1.8272830247879028,
+       "clean": 0.26198408007621765,
+       "ratio": 0.1433735642055925
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.915771484375,
+       "worst_R": 0.16405582427978516,
+       "worst_over_tol": 2.427410840988159
+      },
+      "bright": {
+       "pixels": 723830,
+       "mean_ratio": 0.9887319803237915,
+       "ridge_pixels": 430546,
+       "width_growth_median": -0.004316270351409912,
+       "width_growth_p90": 0.025442838668823242
+      },
+      "noise": {
+       "raw": 0.3706054091453552,
+       "clean": 0.14376133680343628,
+       "ratio": 0.38790944021826623
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.457275390625,
+       "worst_R": 0.7407989501953125,
+       "worst_over_tol": 7.13286828994751
+      },
+      "bright": {
+       "pixels": 701142,
+       "mean_ratio": 0.9835670590400696,
+       "ridge_pixels": 460116,
+       "width_growth_median": -0.004880666732788086,
+       "width_growth_p90": 0.03745007514953613
+      },
+      "noise": {
+       "raw": 1.1551185846328735,
+       "clean": 0.41950154304504395,
+       "ratio": 0.3631675125185284
+      }
+     }
+    },
+    "squid": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.978515625,
+       "worst_R": 1.7871170043945312,
+       "worst_over_tol": 2.962181806564331
+      },
+      "bright": {
+       "pixels": 4844213,
+       "mean_ratio": 0.9726143479347229,
+       "ridge_pixels": 1637386,
+       "width_growth_median": 1.324704647064209,
+       "width_growth_p90": 12.114706039428711
+      },
+      "noise": {
+       "raw": 1.7271047830581665,
+       "clean": 0.18592625856399536,
+       "ratio": 0.10765198521121438
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.9970703125,
+       "worst_R": 0.06805038452148438,
+       "worst_over_tol": 1.3610076904296875
+      },
+      "bright": {
+       "pixels": 552608,
+       "mean_ratio": 0.9897526502609253,
+       "ridge_pixels": 353873,
+       "width_growth_median": -0.0041484832763671875,
+       "width_growth_p90": 0.012939453125
+      },
+      "noise": {
+       "raw": 0.17825216054916382,
+       "clean": 0.07432130724191666,
+       "ratio": 0.4169447765061903
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.721435546875,
+       "worst_R": 0.8554315567016602,
+       "worst_over_tol": 4.681948184967041
+      },
+      "bright": {
+       "pixels": 729265,
+       "mean_ratio": 0.9704790115356445,
+       "ridge_pixels": 481761,
+       "width_growth_median": -0.0019683837890625,
+       "width_growth_p90": 0.1047133207321167
+      },
+      "noise": {
+       "raw": 0.8078317046165466,
+       "clean": 0.2559671401977539,
+       "ratio": 0.3168570120917126
+      }
+     }
+    },
+    "nan-sii": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.984375,
+       "worst_R": 9.011016845703125,
+       "worst_over_tol": 2.5765480995178223
+      },
+      "bright": {
+       "pixels": 12374396,
+       "mean_ratio": 0.9950560331344604,
+       "ridge_pixels": 2928251,
+       "width_growth_median": 1.7086181640625,
+       "width_growth_p90": 10.754911422729492
+      },
+      "noise": {
+       "raw": 2.8235905170440674,
+       "clean": 0.4495953619480133,
+       "ratio": 0.1592282447593291
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.820556640625,
+       "worst_R": 2.76611328125,
+       "worst_over_tol": 9.89062213897705
+      },
+      "bright": {
+       "pixels": 1644499,
+       "mean_ratio": 0.9927769303321838,
+       "ridge_pixels": 630010,
+       "width_growth_median": 0.00020933151245117188,
+       "width_growth_p90": 4.012860298156738
+      },
+      "noise": {
+       "raw": 0.6825435161590576,
+       "clean": 0.23766778409481049,
+       "ratio": 0.3482089837029896
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.70751953125,
+       "worst_R": 2.1273422241210938,
+       "worst_over_tol": 5.810104846954346
+      },
+      "bright": {
+       "pixels": 766231,
+       "mean_ratio": 0.9468487501144409,
+       "ridge_pixels": 452237,
+       "width_growth_median": 0.010351181030273438,
+       "width_growth_p90": 0.5832815170288086
+      },
+      "noise": {
+       "raw": 2.7536258697509766,
+       "clean": 0.6021042466163635,
+       "ratio": 0.21865869769403884
+      }
+     }
+    },
+    "blank": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.9775390625,
+       "worst_R": 0.0693671703338623,
+       "worst_over_tol": 1.387343406677246
+      },
+      "bright": {
+       "pixels": 924077,
+       "mean_ratio": 0.9820940494537354,
+       "ridge_pixels": 715128,
+       "width_growth_median": -0.014177381992340088,
+       "width_growth_p90": 0.009835124015808105
+      },
+      "noise": {
+       "raw": 0.18616828322410583,
+       "clean": 0.14199654757976532,
+       "ratio": 0.7627322179730937
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 1.0,
+       "worst_R": 0.04835277795791626,
+       "worst_over_tol": 0.9670555591583252
+      },
+      "bright": {
+       "pixels": 353983,
+       "mean_ratio": 0.9871812462806702,
+       "ridge_pixels": 278800,
+       "width_growth_median": -0.010370135307312012,
+       "width_growth_p90": 0.0166933536529541
+      },
+      "noise": {
+       "raw": 0.16692209243774414,
+       "clean": 0.049566905945539474,
+       "ratio": 0.29694634917200147
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.9765625,
+       "worst_R": 0.08709999918937683,
+       "worst_over_tol": 1.7419999837875366
+      },
+      "bright": {
+       "pixels": 349732,
+       "mean_ratio": 0.9873980283737183,
+       "ridge_pixels": 264860,
+       "width_growth_median": -0.011418521404266357,
+       "width_growth_p90": 0.010925769805908203
+      },
+      "noise": {
+       "raw": 0.30239441990852356,
+       "clean": 0.0912226140499115,
+       "ratio": 0.3016676500760397
+      }
+     }
+    }
+   },
+   "seams": [
+    {
+     "pair": "same face",
+     "a": 207,
+     "b": 218,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.09080886840820312,
+       "inside_median": 0.0719461441040039,
+       "ratio": 1.2621784210205078,
+       "offset_mean": 0.17183613777160645,
+       "margin_rms_diff": 0.9606552720069885
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.028689801692962646,
+       "inside_median": 0.019645512104034424,
+       "ratio": 1.460374355316162,
+       "offset_mean": 0.0017829504795372486,
+       "margin_rms_diff": 0.12063004076480865
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.061010122299194336,
+       "inside_median": 0.049577414989471436,
+       "ratio": 1.2306030988693237,
+       "offset_mean": 0.0008363723754882812,
+       "margin_rms_diff": 0.7517756819725037
+      }
+     }
+    },
+    {
+     "pair": "across a face edge",
+     "a": 223,
+     "b": 47,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.10796070098876953,
+       "inside_median": 0.09894371032714844,
+       "ratio": 1.0911325216293335,
+       "offset_mean": 0.012815374881029129,
+       "margin_rms_diff": 1.3020062446594238
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.02264617383480072,
+       "inside_median": 0.020932823419570923,
+       "ratio": 1.0818499326705933,
+       "offset_mean": -0.03604626655578613,
+       "margin_rms_diff": 0.1755140721797943
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.07446932792663574,
+       "inside_median": 0.045162081718444824,
+       "ratio": 1.6489348411560059,
+       "offset_mean": -0.10448246449232101,
+       "margin_rms_diff": 1.0198582410812378
+      }
+     }
+    }
+   ]
+  },
+  "smooth": {
+   "fields": {
+    "veil": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.96533203125,
+       "worst_R": 1.6642379760742188,
+       "worst_over_tol": 2.2517433166503906
+      },
+      "bright": {
+       "pixels": 6526485,
+       "mean_ratio": 0.9623898863792419,
+       "ridge_pixels": 2144440,
+       "width_growth_median": 3.9469995498657227,
+       "width_growth_p90": 14.000434875488281
+      },
+      "noise": {
+       "raw": 3.046842336654663,
+       "clean": 0.3247782588005066,
+       "ratio": 0.10659503279618429
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.730224609375,
+       "worst_R": 0.23586273193359375,
+       "worst_over_tol": 3.3792495727539062
+      },
+      "bright": {
+       "pixels": 786566,
+       "mean_ratio": 0.9912524819374084,
+       "ridge_pixels": 493521,
+       "width_growth_median": -0.006744861602783203,
+       "width_growth_p90": 0.01868271827697754
+      },
+      "noise": {
+       "raw": 0.5022274851799011,
+       "clean": 0.23027962446212769,
+       "ratio": 0.45851657119012523
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.41357421875,
+       "worst_R": 0.7486972808837891,
+       "worst_over_tol": 6.292619705200195
+      },
+      "bright": {
+       "pixels": 739519,
+       "mean_ratio": 0.9636812806129456,
+       "ridge_pixels": 485457,
+       "width_growth_median": -0.0009601116180419922,
+       "width_growth_p90": 0.14160418510437012
+      },
+      "noise": {
+       "raw": 1.8768082857131958,
+       "clean": 0.4552593529224396,
+       "ratio": 0.2425710480862668
+      }
+     }
+    },
+    "sh2-240": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.891845703125,
+       "worst_R": 1.1919116973876953,
+       "worst_over_tol": 3.9248151779174805
+      },
+      "bright": {
+       "pixels": 3096373,
+       "mean_ratio": 0.935445249080658,
+       "ridge_pixels": 1233271,
+       "width_growth_median": 0.6129274368286133,
+       "width_growth_p90": 11.43285083770752
+      },
+      "noise": {
+       "raw": 1.8272830247879028,
+       "clean": 0.21708793938159943,
+       "ratio": 0.11880367542231032
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.863525390625,
+       "worst_R": 0.26056480407714844,
+       "worst_over_tol": 2.890556812286377
+      },
+      "bright": {
+       "pixels": 723830,
+       "mean_ratio": 0.9788050055503845,
+       "ridge_pixels": 430187,
+       "width_growth_median": -0.008098244667053223,
+       "width_growth_p90": 0.031221747398376465
+      },
+      "noise": {
+       "raw": 0.3706054091453552,
+       "clean": 0.13886775076389313,
+       "ratio": 0.3747051374240136
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.3779296875,
+       "worst_R": 1.436349868774414,
+       "worst_over_tol": 7.950626373291016
+      },
+      "bright": {
+       "pixels": 701142,
+       "mean_ratio": 0.9673563241958618,
+       "ridge_pixels": 459591,
+       "width_growth_median": -0.008538603782653809,
+       "width_growth_p90": 0.04695141315460205
+      },
+      "noise": {
+       "raw": 1.1551185846328735,
+       "clean": 0.37960946559906006,
+       "ratio": 0.3286324630641362
+      }
+     }
+    },
+    "squid": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.960693359375,
+       "worst_R": 1.9496040344238281,
+       "worst_over_tol": 3.551931142807007
+      },
+      "bright": {
+       "pixels": 4844213,
+       "mean_ratio": 0.9656356573104858,
+       "ridge_pixels": 1630228,
+       "width_growth_median": 3.8181886672973633,
+       "width_growth_p90": 14.124603271484375
+      },
+      "noise": {
+       "raw": 1.7271047830581665,
+       "clean": 0.15215802192687988,
+       "ratio": 0.08810005242267656
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.98974609375,
+       "worst_R": 0.0742000937461853,
+       "worst_over_tol": 1.484001874923706
+      },
+      "bright": {
+       "pixels": 552608,
+       "mean_ratio": 0.9838236570358276,
+       "ridge_pixels": 353650,
+       "width_growth_median": -0.007499039173126221,
+       "width_growth_p90": 0.01547861099243164
+      },
+      "noise": {
+       "raw": 0.17825216054916382,
+       "clean": 0.07126197218894958,
+       "ratio": 0.3997818145339943
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.634521484375,
+       "worst_R": 1.1134815216064453,
+       "worst_over_tol": 4.872015476226807
+      },
+      "bright": {
+       "pixels": 729265,
+       "mean_ratio": 0.9501004815101624,
+       "ridge_pixels": 480879,
+       "width_growth_median": -0.0034942626953125,
+       "width_growth_p90": 0.17952179908752441
+      },
+      "noise": {
+       "raw": 0.8078317046165466,
+       "clean": 0.2277870625257492,
+       "ratio": 0.2819734125610641
+      }
+     }
+    },
+    "nan-sii": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.973388671875,
+       "worst_R": 12.313995361328125,
+       "worst_over_tol": 3.0605437755584717
+      },
+      "bright": {
+       "pixels": 12374396,
+       "mean_ratio": 0.9939708709716797,
+       "ridge_pixels": 2910772,
+       "width_growth_median": 3.0057992935180664,
+       "width_growth_p90": 12.284642219543457
+      },
+      "noise": {
+       "raw": 2.8235905170440674,
+       "clean": 0.37609782814979553,
+       "ratio": 0.13319843152877603
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.783447265625,
+       "worst_R": 3.816192626953125,
+       "worst_over_tol": 9.890958786010742
+      },
+      "bright": {
+       "pixels": 1644499,
+       "mean_ratio": 0.9899435043334961,
+       "ridge_pixels": 628881,
+       "width_growth_median": -1.5735626220703125e-05,
+       "width_growth_p90": 5.103851795196533
+      },
+      "noise": {
+       "raw": 0.6825435161590576,
+       "clean": 0.22148099541664124,
+       "ratio": 0.32449358930695354
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.62548828125,
+       "worst_R": 2.2639541625976562,
+       "worst_over_tol": 6.776023864746094
+      },
+      "bright": {
+       "pixels": 766231,
+       "mean_ratio": 0.9209185242652893,
+       "ridge_pixels": 450732,
+       "width_growth_median": 0.013613224029541016,
+       "width_growth_p90": 2.121758222579956
+      },
+      "noise": {
+       "raw": 2.7536258697509766,
+       "clean": 0.49262627959251404,
+       "ratio": 0.17890094838376303
+      }
+     }
+    },
+    "blank": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.947265625,
+       "worst_R": 0.08188837766647339,
+       "worst_over_tol": 1.6377675533294678
+      },
+      "bright": {
+       "pixels": 924077,
+       "mean_ratio": 0.9724624156951904,
+       "ridge_pixels": 715125,
+       "width_growth_median": -0.020617961883544922,
+       "width_growth_p90": 0.010763049125671387
+      },
+      "noise": {
+       "raw": 0.18616828322410583,
+       "clean": 0.12877753376960754,
+       "ratio": 0.6917264935756409
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.9990234375,
+       "worst_R": 0.05209961533546448,
+       "worst_over_tol": 1.0419923067092896
+      },
+      "bright": {
+       "pixels": 353983,
+       "mean_ratio": 0.9793819785118103,
+       "ridge_pixels": 278732,
+       "width_growth_median": -0.015547871589660645,
+       "width_growth_p90": 0.020892977714538574
+      },
+      "noise": {
+       "raw": 0.16692209243774414,
+       "clean": 0.044872187077999115,
+       "ratio": 0.26882113938713537
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.941162109375,
+       "worst_R": 0.10473054647445679,
+       "worst_over_tol": 2.0946109294891357
+      },
+      "bright": {
+       "pixels": 349732,
+       "mean_ratio": 0.9794727563858032,
+       "ridge_pixels": 264849,
+       "width_growth_median": -0.01797044277191162,
+       "width_growth_p90": 0.012970924377441406
+      },
+      "noise": {
+       "raw": 0.30239441990852356,
+       "clean": 0.0817188173532486,
+       "ratio": 0.2702391710070877
+      }
+     }
+    }
+   },
+   "seams": [
+    {
+     "pair": "same face",
+     "a": 207,
+     "b": 218,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.0768728256225586,
+       "inside_median": 0.07325315475463867,
+       "ratio": 1.0494132041931152,
+       "offset_mean": 0.07941051572561264,
+       "margin_rms_diff": 0.7570661306381226
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.015415623784065247,
+       "inside_median": 0.015163421630859375,
+       "ratio": 1.016632318496704,
+       "offset_mean": -0.0018989909440279007,
+       "margin_rms_diff": 0.09026452898979187
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.04785013198852539,
+       "inside_median": 0.0373530387878418,
+       "ratio": 1.2810238599777222,
+       "offset_mean": 0.005645833909511566,
+       "margin_rms_diff": 0.6650376915931702
+      }
+     }
+    },
+    {
+     "pair": "across a face edge",
+     "a": 223,
+     "b": 47,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.09180641174316406,
+       "inside_median": 0.0972757339477539,
+       "ratio": 0.9437750577926636,
+       "offset_mean": -0.013251204043626785,
+       "margin_rms_diff": 1.190049409866333
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.017203986644744873,
+       "inside_median": 0.016761064529418945,
+       "ratio": 1.0264256000518799,
+       "offset_mean": -0.0235219057649374,
+       "margin_rms_diff": 0.12530285120010376
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.050660133361816406,
+       "inside_median": 0.04444563388824463,
+       "ratio": 1.1398224830627441,
+       "offset_mean": -0.07683033496141434,
+       "margin_rms_diff": 0.9084272384643555
+      }
+     }
+    }
+   ]
+  },
+  "smooth-gentle": {
+   "fields": {
+    "veil": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.978515625,
+       "worst_R": 1.5149459838867188,
+       "worst_over_tol": 2.241933584213257
+      },
+      "bright": {
+       "pixels": 6526485,
+       "mean_ratio": 0.9677139520645142,
+       "ridge_pixels": 2156976,
+       "width_growth_median": 1.7938885688781738,
+       "width_growth_p90": 12.026996612548828
+      },
+      "noise": {
+       "raw": 3.046842336654663,
+       "clean": 0.3595104515552521,
+       "ratio": 0.11799443877689557
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.7900390625,
+       "worst_R": 0.20665216445922852,
+       "worst_over_tol": 3.468766212463379
+      },
+      "bright": {
+       "pixels": 786566,
+       "mean_ratio": 0.9941220283508301,
+       "ridge_pixels": 493795,
+       "width_growth_median": -0.004938840866088867,
+       "width_growth_p90": 0.0141526460647583
+      },
+      "noise": {
+       "raw": 0.5022274851799011,
+       "clean": 0.24118781089782715,
+       "ratio": 0.4802361838309827
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.422119140625,
+       "worst_R": 0.6177701950073242,
+       "worst_over_tol": 5.993833541870117
+      },
+      "bright": {
+       "pixels": 739519,
+       "mean_ratio": 0.9769848585128784,
+       "ridge_pixels": 487133,
+       "width_growth_median": -0.0008938312530517578,
+       "width_growth_p90": 0.09776449203491211
+      },
+      "noise": {
+       "raw": 1.8768082857131958,
+       "clean": 0.5061643719673157,
+       "ratio": 0.2696942334602764
+      }
+     }
+    },
+    "sh2-240": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.91357421875,
+       "worst_R": 0.8779525756835938,
+       "worst_over_tol": 3.5331027507781982
+      },
+      "bright": {
+       "pixels": 3096373,
+       "mean_ratio": 0.9496462941169739,
+       "ridge_pixels": 1238349,
+       "width_growth_median": 0.21199429035186768,
+       "width_growth_p90": 9.673460960388184
+      },
+      "noise": {
+       "raw": 1.8272830247879028,
+       "clean": 0.24854125082492828,
+       "ratio": 0.13601683343705176
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.900390625,
+       "worst_R": 0.1984548568725586,
+       "worst_over_tol": 2.5383923053741455
+      },
+      "bright": {
+       "pixels": 723830,
+       "mean_ratio": 0.9860262870788574,
+       "ridge_pixels": 430601,
+       "width_growth_median": -0.005841374397277832,
+       "width_growth_p90": 0.024015069007873535
+      },
+      "noise": {
+       "raw": 0.3706054091453552,
+       "clean": 0.1449163556098938,
+       "ratio": 0.3910260132038605
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.394287109375,
+       "worst_R": 0.8633441925048828,
+       "worst_over_tol": 7.383823394775391
+      },
+      "bright": {
+       "pixels": 701142,
+       "mean_ratio": 0.980025589466095,
+       "ridge_pixels": 460157,
+       "width_growth_median": -0.006597340106964111,
+       "width_growth_p90": 0.03709757328033447
+      },
+      "noise": {
+       "raw": 1.1551185846328735,
+       "clean": 0.40968501567840576,
+       "ratio": 0.3546692271500542
+      }
+     }
+    },
+    "squid": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.97216796875,
+       "worst_R": 1.8380012512207031,
+       "worst_over_tol": 3.2635090351104736
+      },
+      "bright": {
+       "pixels": 4844213,
+       "mean_ratio": 0.9717750549316406,
+       "ridge_pixels": 1637649,
+       "width_growth_median": 1.483943223953247,
+       "width_growth_p90": 12.073765754699707
+      },
+      "noise": {
+       "raw": 1.7271047830581665,
+       "clean": 0.17454104125499725,
+       "ratio": 0.1010599026574052
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.994873046875,
+       "worst_R": 0.06809532642364502,
+       "worst_over_tol": 1.3619065284729004
+      },
+      "bright": {
+       "pixels": 552608,
+       "mean_ratio": 0.9883754253387451,
+       "ridge_pixels": 353923,
+       "width_growth_median": -0.005366027355194092,
+       "width_growth_p90": 0.011564373970031738
+      },
+      "noise": {
+       "raw": 0.17825216054916382,
+       "clean": 0.07461731880903244,
+       "ratio": 0.41860541033078924
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.662109375,
+       "worst_R": 0.9370336532592773,
+       "worst_over_tol": 4.754737854003906
+      },
+      "bright": {
+       "pixels": 729265,
+       "mean_ratio": 0.9670393466949463,
+       "ridge_pixels": 481937,
+       "width_growth_median": -0.003065943717956543,
+       "width_growth_p90": 0.11320459842681885
+      },
+      "noise": {
+       "raw": 0.8078317046165466,
+       "clean": 0.2495734542608261,
+       "ratio": 0.30894238593828294
+      }
+     }
+    },
+    "nan-sii": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.981689453125,
+       "worst_R": 10.41485595703125,
+       "worst_over_tol": 2.7023158073425293
+      },
+      "bright": {
+       "pixels": 12374396,
+       "mean_ratio": 0.9950569868087769,
+       "ridge_pixels": 2928267,
+       "width_growth_median": 1.8015732765197754,
+       "width_growth_p90": 10.676048278808594
+      },
+      "noise": {
+       "raw": 2.8235905170440674,
+       "clean": 0.42325055599212646,
+       "ratio": 0.14989799457012443
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.814453125,
+       "worst_R": 2.87060546875,
+       "worst_over_tol": 9.996026992797852
+      },
+      "bright": {
+       "pixels": 1644499,
+       "mean_ratio": 0.9923926591873169,
+       "ridge_pixels": 630610,
+       "width_growth_median": -8.946657180786133e-05,
+       "width_growth_p90": 4.055633544921875
+      },
+      "noise": {
+       "raw": 0.6825435161590576,
+       "clean": 0.23441250622272491,
+       "ratio": 0.34343964988760983
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.645751953125,
+       "worst_R": 2.1971511840820312,
+       "worst_over_tol": 6.042827606201172
+      },
+      "bright": {
+       "pixels": 766231,
+       "mean_ratio": 0.9431874752044678,
+       "ridge_pixels": 452553,
+       "width_growth_median": 0.008723974227905273,
+       "width_growth_p90": 0.684680700302124
+      },
+      "noise": {
+       "raw": 2.7536258697509766,
+       "clean": 0.5741680860519409,
+       "ratio": 0.20851347031536482
+      }
+     }
+    },
+    "blank": {
+     "halpha": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.962890625,
+       "worst_R": 0.07391887903213501,
+       "worst_over_tol": 1.4783775806427002
+      },
+      "bright": {
+       "pixels": 924077,
+       "mean_ratio": 0.980568528175354,
+       "ridge_pixels": 715129,
+       "width_growth_median": -0.016079306602478027,
+       "width_growth_p90": 0.008727431297302246
+      },
+      "noise": {
+       "raw": 0.18616828322410583,
+       "clean": 0.14057661592960358,
+       "ratio": 0.755105077487233
+      }
+     },
+     "oiii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.99951171875,
+       "worst_R": 0.05075424909591675,
+       "worst_over_tol": 1.015084981918335
+      },
+      "bright": {
+       "pixels": 353983,
+       "mean_ratio": 0.9863348603248596,
+       "ridge_pixels": 278802,
+       "width_growth_median": -0.012272357940673828,
+       "width_growth_p90": 0.015870332717895508
+      },
+      "noise": {
+       "raw": 0.16692209243774414,
+       "clean": 0.048526372760534286,
+       "ratio": 0.29071270346453904
+      }
+     },
+     "sii": {
+      "valid_fraction": 1.0,
+      "flux": {
+       "blocks": 4096,
+       "pass_fraction": 0.953369140625,
+       "worst_R": 0.09736108779907227,
+       "worst_over_tol": 1.9472217559814453
+      },
+      "bright": {
+       "pixels": 349732,
+       "mean_ratio": 0.9865081906318665,
+       "ridge_pixels": 264861,
+       "width_growth_median": -0.01381009817123413,
+       "width_growth_p90": 0.009630799293518066
+      },
+      "noise": {
+       "raw": 0.30239441990852356,
+       "clean": 0.08910733461380005,
+       "ratio": 0.29467254931739695
+      }
+     }
+    }
+   },
+   "seams": [
+    {
+     "pair": "same face",
+     "a": 207,
+     "b": 218,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.08529281616210938,
+       "inside_median": 0.0747385025024414,
+       "ratio": 1.141216516494751,
+       "offset_mean": 0.16297665238380432,
+       "margin_rms_diff": 0.7001991271972656
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.023357272148132324,
+       "inside_median": 0.018618322908878326,
+       "ratio": 1.2545315027236938,
+       "offset_mean": -0.0002273747231811285,
+       "margin_rms_diff": 0.08689175546169281
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.058118194341659546,
+       "inside_median": 0.05013248324394226,
+       "ratio": 1.1592921018600464,
+       "offset_mean": 0.004672996699810028,
+       "margin_rms_diff": 0.5959199070930481
+      }
+     }
+    },
+    {
+     "pair": "across a face edge",
+     "a": 223,
+     "b": 47,
+     "side": "x+",
+     "lines": {
+      "halpha": {
+       "pixels": 4096,
+       "across_median": 0.1011209487915039,
+       "inside_median": 0.099639892578125,
+       "ratio": 1.0148640871047974,
+       "offset_mean": 0.011372841894626617,
+       "margin_rms_diff": 0.9870498180389404
+      },
+      "oiii": {
+       "pixels": 4096,
+       "across_median": 0.019284963607788086,
+       "inside_median": 0.019942283630371094,
+       "ratio": 0.9670388698577881,
+       "offset_mean": -0.029911484569311142,
+       "margin_rms_diff": 0.1336912363767624
+      },
+      "sii": {
+       "pixels": 4096,
+       "across_median": 0.06260490417480469,
+       "inside_median": 0.04744982719421387,
+       "ratio": 1.3193916082382202,
+       "offset_mean": -0.09873899817466736,
+       "margin_rms_diff": 0.8311348557472229
+      }
+     }
+    }
+   ]
+  }
+ },
+ "seam_survey": [
+  {
+   "pair": "same face",
+   "lines": {
+    "halpha": {
+     "pixels": 4096,
+     "across_median": 0.819206953048706,
+     "inside_median": 0.871673583984375,
+     "ratio": 0.9398093223571777,
+     "offset_mean": 0.020765341818332672,
+     "margin_rms_diff": 0.0
+    },
+    "oiii": {
+     "pixels": 4096,
+     "across_median": 0.07613416016101837,
+     "inside_median": 0.0757286548614502,
+     "ratio": 1.0053547620773315,
+     "offset_mean": -0.004387660883367062,
+     "margin_rms_diff": 0.0
+    },
+    "sii": {
+     "pixels": 4096,
+     "across_median": 0.44635772705078125,
+     "inside_median": 0.4422478675842285,
+     "ratio": 1.0092930793762207,
+     "offset_mean": 0.043721266090869904,
+     "margin_rms_diff": 0.0
+    }
+   }
+  },
+  {
+   "pair": "across a face edge",
+   "lines": {
+    "halpha": {
+     "pixels": 4096,
+     "across_median": 1.780625820159912,
+     "inside_median": 2.098740577697754,
+     "ratio": 0.8484258651733398,
+     "offset_mean": -0.07125593721866608,
+     "margin_rms_diff": 0.0
+    },
+    "oiii": {
+     "pixels": 4096,
+     "across_median": 0.18493089079856873,
+     "inside_median": 0.2304951250553131,
+     "ratio": 0.8023201823234558,
+     "offset_mean": -0.008907701820135117,
+     "margin_rms_diff": 0.0
+    },
+    "sii": {
+     "pixels": 4096,
+     "across_median": 1.206784725189209,
+     "inside_median": 1.4491376876831055,
+     "ratio": 0.8327605724334717,
+     "offset_mean": -0.12197800725698471,
+     "margin_rms_diff": 0.0
+    }
+   }
+  }
+ ],
+ "verdicts": {
+  "spec": {
+   "pass": false,
+   "fails": [
+    "blank halpha noise ratio 0.53 > 0.25",
+    "veil halpha flux 0.455 of blocks < 0.99",
+    "veil halpha bright mean 0.958",
+    "veil halpha filament width +511%",
+    "veil oiii flux 0.026 of blocks < 0.99",
+    "veil sii flux 0.035 of blocks < 0.99",
+    "veil sii bright mean 0.930",
+    "sh2-240 halpha flux 0.297 of blocks < 0.99",
+    "sh2-240 halpha bright mean 0.915",
+    "sh2-240 halpha filament width +107%",
+    "sh2-240 oiii flux 0.022 of blocks < 0.99",
+    "sh2-240 oiii bright mean 0.959",
+    "sh2-240 sii flux 0.021 of blocks < 0.99",
+    "sh2-240 sii bright mean 0.921",
+    "squid halpha flux 0.477 of blocks < 0.99",
+    "squid halpha bright mean 0.962",
+    "squid halpha filament width +480%",
+    "squid oiii flux 0.185 of blocks < 0.99",
+    "squid oiii bright mean 0.972",
+    "squid sii flux 0.046 of blocks < 0.99",
+    "squid sii bright mean 0.908",
+    "nan-sii halpha flux 0.587 of blocks < 0.99",
+    "nan-sii halpha filament width +380%",
+    "nan-sii oiii flux 0.137 of blocks < 0.99",
+    "nan-sii sii flux 0.104 of blocks < 0.99",
+    "nan-sii sii bright mean 0.875",
+    "blank halpha flux 0.031 of blocks < 0.99",
+    "blank halpha bright mean 0.939",
+    "blank oiii flux 0.350 of blocks < 0.99",
+    "blank oiii bright mean 0.944",
+    "blank sii flux 0.042 of blocks < 0.99",
+    "blank sii bright mean 0.944"
+   ]
+  },
+  "spec-gentle": {
+   "pass": false,
+   "fails": [
+    "blank halpha noise ratio 0.62 > 0.25",
+    "veil halpha flux 0.439 of blocks < 0.99",
+    "veil halpha bright mean 0.965",
+    "veil halpha filament width +257%",
+    "veil oiii flux 0.025 of blocks < 0.99",
+    "veil sii flux 0.028 of blocks < 0.99",
+    "veil sii bright mean 0.952",
+    "sh2-240 halpha flux 0.268 of blocks < 0.99",
+    "sh2-240 halpha bright mean 0.933",
+    "sh2-240 halpha filament width +46%",
+    "sh2-240 oiii flux 0.018 of blocks < 0.99",
+    "sh2-240 oiii bright mean 0.972",
+    "sh2-240 sii flux 0.017 of blocks < 0.99",
+    "sh2-240 sii bright mean 0.947",
+    "squid halpha flux 0.440 of blocks < 0.99",
+    "squid halpha bright mean 0.969",
+    "squid halpha filament width +215%",
+    "squid oiii flux 0.169 of blocks < 0.99",
+    "squid oiii bright mean 0.980",
+    "squid sii flux 0.037 of blocks < 0.99",
+    "squid sii bright mean 0.935",
+    "nan-sii halpha flux 0.614 of blocks < 0.99",
+    "nan-sii halpha filament width +232%",
+    "nan-sii oiii flux 0.125 of blocks < 0.99",
+    "nan-sii sii flux 0.090 of blocks < 0.99",
+    "nan-sii sii bright mean 0.905",
+    "blank halpha flux 0.028 of blocks < 0.99",
+    "blank halpha bright mean 0.956",
+    "blank oiii flux 0.267 of blocks < 0.99",
+    "blank oiii bright mean 0.960",
+    "blank sii flux 0.019 of blocks < 0.99",
+    "blank sii bright mean 0.961"
+   ]
+  },
+  "support": {
+   "pass": false,
+   "fails": [
+    "blank halpha noise ratio 0.70 > 0.25",
+    "blank oiii noise ratio 0.28 > 0.25",
+    "blank sii noise ratio 0.28 > 0.25",
+    "veil halpha flux 0.974 of blocks < 0.99",
+    "veil halpha bright mean 0.962",
+    "veil halpha filament width +386%",
+    "veil oiii flux 0.749 of blocks < 0.99",
+    "veil sii flux 0.480 of blocks < 0.99",
+    "veil sii bright mean 0.966",
+    "sh2-240 halpha flux 0.911 of blocks < 0.99",
+    "sh2-240 halpha bright mean 0.938",
+    "sh2-240 halpha filament width +54%",
+    "sh2-240 oiii flux 0.885 of blocks < 0.99",
+    "sh2-240 sii flux 0.430 of blocks < 0.99",
+    "sh2-240 sii bright mean 0.972",
+    "squid halpha flux 0.969 of blocks < 0.99",
+    "squid halpha bright mean 0.966",
+    "squid halpha filament width +374%",
+    "squid sii flux 0.701 of blocks < 0.99",
+    "squid sii bright mean 0.954",
+    "nan-sii halpha flux 0.976 of blocks < 0.99",
+    "nan-sii halpha filament width +296%",
+    "nan-sii oiii flux 0.801 of blocks < 0.99",
+    "nan-sii sii flux 0.685 of blocks < 0.99",
+    "nan-sii sii bright mean 0.924",
+    "blank halpha flux 0.967 of blocks < 0.99",
+    "blank halpha bright mean 0.975",
+    "blank sii flux 0.969 of blocks < 0.99"
+   ]
+  },
+  "support-gentle": {
+   "pass": false,
+   "fails": [
+    "blank halpha noise ratio 0.76 > 0.25",
+    "blank oiii noise ratio 0.30 > 0.25",
+    "blank sii noise ratio 0.30 > 0.25",
+    "veil halpha flux 0.985 of blocks < 0.99",
+    "veil halpha bright mean 0.968",
+    "veil halpha filament width +161%",
+    "veil oiii flux 0.799 of blocks < 0.99",
+    "veil sii flux 0.487 of blocks < 0.99",
+    "veil sii bright mean 0.979",
+    "sh2-240 halpha flux 0.932 of blocks < 0.99",
+    "sh2-240 halpha bright mean 0.953",
+    "sh2-240 halpha filament width +18%",
+    "sh2-240 oiii flux 0.916 of blocks < 0.99",
+    "sh2-240 sii flux 0.457 of blocks < 0.99",
+    "squid halpha flux 0.979 of blocks < 0.99",
+    "squid halpha bright mean 0.973",
+    "squid halpha filament width +132%",
+    "squid sii flux 0.721 of blocks < 0.99",
+    "squid sii bright mean 0.970",
+    "nan-sii halpha flux 0.984 of blocks < 0.99",
+    "nan-sii halpha filament width +171%",
+    "nan-sii oiii flux 0.821 of blocks < 0.99",
+    "nan-sii sii flux 0.708 of blocks < 0.99",
+    "nan-sii sii bright mean 0.947",
+    "blank halpha flux 0.978 of blocks < 0.99",
+    "blank sii flux 0.977 of blocks < 0.99",
+    "seam same face halpha across/inside 1.26 > 1.25",
+    "seam same face oiii across/inside 1.46 > 1.25",
+    "seam across a face edge sii across/inside 1.65 > 1.25"
+   ]
+  },
+  "smooth": {
+   "pass": false,
+   "fails": [
+    "blank halpha noise ratio 0.69 > 0.25",
+    "blank oiii noise ratio 0.27 > 0.25",
+    "blank sii noise ratio 0.27 > 0.25",
+    "veil halpha flux 0.965 of blocks < 0.99",
+    "veil halpha bright mean 0.962",
+    "veil halpha filament width +395%",
+    "veil oiii flux 0.730 of blocks < 0.99",
+    "veil sii flux 0.414 of blocks < 0.99",
+    "veil sii bright mean 0.964",
+    "sh2-240 halpha flux 0.892 of blocks < 0.99",
+    "sh2-240 halpha bright mean 0.935",
+    "sh2-240 halpha filament width +61%",
+    "sh2-240 oiii flux 0.864 of blocks < 0.99",
+    "sh2-240 oiii bright mean 0.979",
+    "sh2-240 sii flux 0.378 of blocks < 0.99",
+    "sh2-240 sii bright mean 0.967",
+    "squid halpha flux 0.961 of blocks < 0.99",
+    "squid halpha bright mean 0.966",
+    "squid halpha filament width +382%",
+    "squid oiii flux 0.990 of blocks < 0.99",
+    "squid sii flux 0.635 of blocks < 0.99",
+    "squid sii bright mean 0.950",
+    "nan-sii halpha flux 0.973 of blocks < 0.99",
+    "nan-sii halpha filament width +301%",
+    "nan-sii oiii flux 0.783 of blocks < 0.99",
+    "nan-sii sii flux 0.625 of blocks < 0.99",
+    "nan-sii sii bright mean 0.921",
+    "blank halpha flux 0.947 of blocks < 0.99",
+    "blank halpha bright mean 0.972",
+    "blank oiii bright mean 0.979",
+    "blank sii flux 0.941 of blocks < 0.99",
+    "blank sii bright mean 0.979",
+    "seam same face sii across/inside 1.28 > 1.25"
+   ]
+  },
+  "smooth-gentle": {
+   "pass": false,
+   "fails": [
+    "blank halpha noise ratio 0.76 > 0.25",
+    "blank oiii noise ratio 0.29 > 0.25",
+    "blank sii noise ratio 0.29 > 0.25",
+    "veil halpha flux 0.979 of blocks < 0.99",
+    "veil halpha bright mean 0.968",
+    "veil halpha filament width +179%",
+    "veil oiii flux 0.790 of blocks < 0.99",
+    "veil sii flux 0.422 of blocks < 0.99",
+    "veil sii bright mean 0.977",
+    "sh2-240 halpha flux 0.914 of blocks < 0.99",
+    "sh2-240 halpha bright mean 0.950",
+    "sh2-240 halpha filament width +21%",
+    "sh2-240 oiii flux 0.900 of blocks < 0.99",
+    "sh2-240 sii flux 0.394 of blocks < 0.99",
+    "squid halpha flux 0.972 of blocks < 0.99",
+    "squid halpha bright mean 0.972",
+    "squid halpha filament width +148%",
+    "squid sii flux 0.662 of blocks < 0.99",
+    "squid sii bright mean 0.967",
+    "nan-sii halpha flux 0.982 of blocks < 0.99",
+    "nan-sii halpha filament width +180%",
+    "nan-sii oiii flux 0.814 of blocks < 0.99",
+    "nan-sii sii flux 0.646 of blocks < 0.99",
+    "nan-sii sii bright mean 0.943",
+    "blank halpha flux 0.963 of blocks < 0.99",
+    "blank sii flux 0.953 of blocks < 0.99",
+    "seam same face oiii across/inside 1.25 > 1.25",
+    "seam across a face edge sii across/inside 1.32 > 1.25"
+   ]
+  }
+ },
+ "chosen": null,
+ "jpeg": {
+  "smooth": {
+   "70": {
+    "pass_fraction": 0.04,
+    "pass_fraction_diff": 0.0,
+    "median_score": 1.4829476413810336,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 78966.6,
+     "4": 87861.9,
+     "5": 85733.9,
+     "6": 67478.325
+    }
+   },
+   "75": {
+    "pass_fraction": 0.06666666666666667,
+    "pass_fraction_diff": 0.0,
+    "median_score": 1.3088632328528191,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 90947.8,
+     "4": 100983.9,
+     "5": 97532.25,
+     "6": 75777.525
+    }
+   },
+   "80": {
+    "pass_fraction": 0.08888888888888889,
+    "pass_fraction_diff": 0.0,
+    "median_score": 1.1698954373096533,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 110398.4,
+     "4": 121748.1,
+     "5": 116005.6,
+     "6": 88784.0
+    }
+   },
+   "85": {
+    "pass_fraction": 0.12444444444444444,
+    "pass_fraction_diff": 0.0,
+    "median_score": 0.991304822879243,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 137834.8,
+     "4": 150354.6,
+     "5": 141600.6,
+     "6": 106575.475
+    }
+   },
+   "88": {
+    "pass_fraction": 0.18222222222222223,
+    "pass_fraction_diff": 0.0044444444444444444,
+    "median_score": 0.8674719657160145,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 163669.2,
+     "4": 176708.6,
+     "5": 165445.95,
+     "6": 123413.75
+    }
+   },
+   "90": {
+    "pass_fraction": 0.21777777777777776,
+    "pass_fraction_diff": 0.017777777777777778,
+    "median_score": 0.7632656441338501,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 185893.0,
+     "4": 199289.6,
+     "5": 185729.15,
+     "6": 138125.825
+    }
+   },
+   "92": {
+    "pass_fraction": 0.29333333333333333,
+    "pass_fraction_diff": 0.07111111111111111,
+    "median_score": 0.657838483070203,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 208987.4,
+     "4": 222883.6,
+     "5": 207032.1,
+     "6": 153324.8
+    }
+   }
+  },
+  "support": {
+   "70": {
+    "pass_fraction": 0.035555555555555556,
+    "pass_fraction_diff": 0.0,
+    "median_score": 1.479491947687048,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 80198.0,
+     "4": 89972.9,
+     "5": 87628.85,
+     "6": 69042.45
+    }
+   },
+   "75": {
+    "pass_fraction": 0.057777777777777775,
+    "pass_fraction_diff": 0.0,
+    "median_score": 1.3288756504753998,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 92435.4,
+     "4": 103305.3,
+     "5": 99536.1,
+     "6": 77528.625
+    }
+   },
+   "80": {
+    "pass_fraction": 0.07555555555555556,
+    "pass_fraction_diff": 0.0,
+    "median_score": 1.2284927269532326,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 112197.6,
+     "4": 124365.5,
+     "5": 118214.3,
+     "6": 90810.5
+    }
+   },
+   "85": {
+    "pass_fraction": 0.10666666666666667,
+    "pass_fraction_diff": 0.0,
+    "median_score": 1.031547957028202,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 140055.8,
+     "4": 153369.8,
+     "5": 144127.85,
+     "6": 108995.2
+    }
+   },
+   "88": {
+    "pass_fraction": 0.16444444444444445,
+    "pass_fraction_diff": 0.0044444444444444444,
+    "median_score": 0.8906956191907749,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 166184.6,
+     "4": 180040.9,
+     "5": 168262.85,
+     "6": 126218.4
+    }
+   },
+   "90": {
+    "pass_fraction": 0.21333333333333335,
+    "pass_fraction_diff": 0.013333333333333334,
+    "median_score": 0.7661831947043609,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 188724.2,
+     "4": 202776.8,
+     "5": 188705.3,
+     "6": 141200.725
+    }
+   },
+   "92": {
+    "pass_fraction": 0.27111111111111114,
+    "pass_fraction_diff": 0.06222222222222222,
+    "median_score": 0.6692836979919727,
+    "checks": 225,
+    "mean_bytes": {
+     "3": 211890.0,
+     "4": 226560.3,
+     "5": 210251.35,
+     "6": 156800.225
+    }
+   }
+  }
+ },
+ "jpeg_level": null,
+ "sizes": {
+  "smooth": {
+   "70": {
+    "first_download_MB": 227.66450729370115,
+    "order5_MB": 654.0977478027344,
+    "order6_MB": 2051.037954711914,
+    "region_o5_o6_worst_MB": 86.82792968749999,
+    "region_o5_o6_mean_MB": 86.82792968749999
+   },
+   "75": {
+    "first_download_MB": 261.8053688049316,
+    "order5_MB": 744.1120147705078,
+    "order6_MB": 2303.296353149414,
+    "region_o5_o6_worst_MB": 97.81307373046874,
+    "region_o5_o6_mean_MB": 97.81307373046874
+   },
+   "80": {
+    "first_download_MB": 316.19541320800784,
+    "order5_MB": 885.052490234375,
+    "order6_MB": 2698.634765625,
+    "region_o5_o6_worst_MB": 115.0248046875,
+    "region_o5_o6_mean_MB": 115.0248046875
+   },
+   "85": {
+    "first_download_MB": 391.6034866333008,
+    "order5_MB": 1080.3268432617188,
+    "order6_MB": 3239.4156829833987,
+    "region_o5_o6_worst_MB": 138.6480712890625,
+    "region_o5_o6_mean_MB": 138.6480712890625
+   },
+   "88": {
+    "first_download_MB": 461.48921356201174,
+    "order5_MB": 1262.252426147461,
+    "order6_MB": 3751.223602294922,
+    "region_o5_o6_worst_MB": 160.91331787109374,
+    "region_o5_o6_mean_MB": 160.91331787109374
+   },
+   "90": {
+    "first_download_MB": 521.4351402282715,
+    "order5_MB": 1417.000961303711,
+    "order6_MB": 4198.404592895508,
+    "region_o5_o6_worst_MB": 180.23253173828127,
+    "region_o5_o6_mean_MB": 180.23253173828127
+   },
+   "92": {
+    "first_download_MB": 583.976277923584,
+    "order5_MB": 1579.5295715332031,
+    "order6_MB": 4660.385156249999,
+    "region_o5_o6_worst_MB": 200.27619628906248,
+    "region_o5_o6_mean_MB": 200.27619628906248
+   }
+  },
+  "support": {
+   "70": {
+    "first_download_MB": 232.63912811279295,
+    "order5_MB": 668.5550689697266,
+    "order6_MB": 2098.5803283691407,
+    "region_o5_o6_worst_MB": 88.81802978515626,
+    "region_o5_o6_mean_MB": 88.81802978515626
+   },
+   "75": {
+    "first_download_MB": 267.3750846862793,
+    "order5_MB": 759.4001770019531,
+    "order6_MB": 2356.521926879883,
+    "region_o5_o6_worst_MB": 100.012353515625,
+    "region_o5_o6_mean_MB": 100.012353515625
+   },
+   "80": {
+    "first_download_MB": 322.5660095214844,
+    "order5_MB": 901.9035339355469,
+    "order6_MB": 2760.2312622070312,
+    "region_o5_o6_worst_MB": 117.5430419921875,
+    "region_o5_o6_mean_MB": 117.5430419921875
+   },
+   "85": {
+    "first_download_MB": 399.0526588439941,
+    "order5_MB": 1099.6082305908203,
+    "order6_MB": 3312.964453125,
+    "region_o5_o6_worst_MB": 141.62808837890626,
+    "region_o5_o6_mean_MB": 141.62808837890626
+   },
+   "88": {
+    "first_download_MB": 469.7670387268066,
+    "order5_MB": 1283.743667602539,
+    "order6_MB": 3836.4723632812497,
+    "region_o5_o6_worst_MB": 164.33995361328124,
+    "region_o5_o6_mean_MB": 164.33995361328124
+   },
+   "90": {
+    "first_download_MB": 530.2456901550293,
+    "order5_MB": 1439.7071838378906,
+    "order6_MB": 4291.867739868164,
+    "region_o5_o6_worst_MB": 183.961962890625,
+    "region_o5_o6_mean_MB": 183.961962890625
+   },
+   "92": {
+    "first_download_MB": 593.2042739868164,
+    "order5_MB": 1604.0904998779297,
+    "order6_MB": 4766.022463989258,
+    "region_o5_o6_worst_MB": 204.45611572265625,
+    "region_o5_o6_mean_MB": 204.45611572265625
+   }
+  }
+ },
+ "region_o5_o6_worst_MB": null,
+ "kept": {
+  "spec": {
+   "207": {
+    "halpha": {
+     "noise": [
+      1.0273945331573486,
+      1.1523032188415527,
+      0.9506396651268005,
+      0.8194280862808228,
+      0.8568035960197449
+     ],
+     "kept": [
+      0.022417748263137974,
+      0.02200137867647059,
+      0.03334488918212046,
+      0.037554994998918685,
+      0.03899708256177011
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.07266450673341751,
+      0.1512354612350464,
+      0.21590614318847656,
+      0.22479163110256195,
+      0.1903706043958664
+     ],
+     "kept": [
+      0.19780179456031033,
+      0.17601879080274113,
+      0.1348044847534602,
+      0.07964422628541307,
+      0.051177978515625
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.5355967283248901,
+      0.8316824436187744,
+      0.7537313103675842,
+      0.5551171898841858,
+      0.43029630184173584
+     ],
+     "kept": [
+      0.18092552105860726,
+      0.08259941549862132,
+      0.06126044778262868,
+      0.05196182620566609,
+      0.04794707512773032
+     ]
+    }
+   },
+   "218": {
+    "halpha": {
+     "noise": [
+      0.7062963247299194,
+      0.8566099405288696,
+      0.767901599407196,
+      0.7065805196762085,
+      0.746545672416687
+     ],
+     "kept": [
+      0.03816608574151168,
+      0.028058431552768166,
+      0.03041968956125649,
+      0.02552330782669226,
+      0.027992327733023355
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.0379876084625721,
+      0.11050069332122803,
+      0.18333055078983307,
+      0.19772282242774963,
+      0.1675185114145279
+     ],
+     "kept": [
+      0.25960897161886354,
+      0.20816098117498377,
+      0.14464381656844724,
+      0.07878635498891652,
+      0.043609883133515354
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.48462623357772827,
+      0.7447130680084229,
+      0.6892791986465454,
+      0.5142863392829895,
+      0.4207899868488312
+     ],
+     "kept": [
+      0.20030603111821474,
+      0.08863587692947124,
+      0.058131287254676686,
+      0.042885539440960206,
+      0.03447900263908413
+     ]
+    }
+   },
+   "223": {
+    "halpha": {
+     "noise": [
+      0.943655252456665,
+      0.9307125806808472,
+      0.7644578218460083,
+      0.623098611831665,
+      0.6516978740692139
+     ],
+     "kept": [
+      0.021329305576205666,
+      0.020739809452043685,
+      0.02883853054376622,
+      0.03296241628257461,
+      0.03877099905047037
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04832825809717178,
+      0.10118025541305542,
+      0.13770021498203278,
+      0.1331123411655426,
+      0.10924956202507019
+     ],
+     "kept": [
+      0.1585795260630677,
+      0.1261774610895599,
+      0.10102010020747729,
+      0.06635366261624134,
+      0.052854966952314016
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.47755491733551025,
+      0.6755850315093994,
+      0.657922089099884,
+      0.4907901883125305,
+      0.40020233392715454
+     ],
+     "kept": [
+      0.15201650441311634,
+      0.07177998367890355,
+      0.05176863620850454,
+      0.04152455049402574,
+      0.03946487796347859
+     ]
+    }
+   },
+   "47": {
+    "halpha": {
+     "noise": [
+      1.216965913772583,
+      1.2050445079803467,
+      0.9211114048957825,
+      0.7008534669876099,
+      0.6686094403266907
+     ],
+     "kept": [
+      0.023286337670982916,
+      0.019609708687013408,
+      0.025372831879190094,
+      0.026933769041279195,
+      0.032372603366944204
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.065789595246315,
+      0.13796637952327728,
+      0.18770872056484222,
+      0.17282989621162415,
+      0.13276498019695282
+     ],
+     "kept": [
+      0.19516418879419875,
+      0.1318717349359321,
+      0.09502408248742972,
+      0.06140870618985186,
+      0.048735252301173225
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.6233584880828857,
+      0.8042157888412476,
+      0.7221249341964722,
+      0.530787467956543,
+      0.4177132248878479
+     ],
+     "kept": [
+      0.10796554195839642,
+      0.059028123901789575,
+      0.050238480617430796,
+      0.041310452259948095,
+      0.0331891333768112
+     ]
+    }
+   },
+   "382": {
+    "halpha": {
+     "noise": [
+      0.5435013175010681,
+      0.7094073295593262,
+      0.6209374666213989,
+      0.4399758577346802,
+      0.34029585123062134
+     ],
+     "kept": [
+      0.03612436472750865,
+      0.02950648535494161,
+      0.029899465171523573,
+      0.029413084670334128,
+      0.02765573679782115
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04097841680049896,
+      0.1093047559261322,
+      0.16074509918689728,
+      0.15600703656673431,
+      0.12148097157478333
+     ],
+     "kept": [
+      0.19171411850873163,
+      0.13287596389084128,
+      0.09596294680268706,
+      0.06518744762381055,
+      0.04868013058566717
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.23201538622379303,
+      0.4910393953323364,
+      0.5399739742279053,
+      0.4013434946537018,
+      0.2650302052497864
+     ],
+     "kept": [
+      0.23747406533845156,
+      0.1111115980313311,
+      0.06719875665684473,
+      0.04550714723791631,
+      0.03777146916900952
+     ]
+    }
+   },
+   "243": {
+    "halpha": {
+     "noise": [
+      0.6047016382217407,
+      0.6919212341308594,
+      0.555648922920227,
+      0.3812628388404846,
+      0.30204564332962036
+     ],
+     "kept": [
+      0.021640658791089964,
+      0.018526176267841695,
+      0.018984573522653547,
+      0.017905634579774007,
+      0.021172335403600778
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.02099934220314026,
+      0.05247294157743454,
+      0.08126644045114517,
+      0.08263232558965683,
+      0.06617899984121323
+     ],
+     "kept": [
+      0.17781679358036873,
+      0.14053302487700042,
+      0.10580502414373379,
+      0.0672879862537846,
+      0.052228723017814664
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.15776056051254272,
+      0.314562052488327,
+      0.34953388571739197,
+      0.26021337509155273,
+      0.18148399889469147
+     ],
+     "kept": [
+      0.17130034027627594,
+      0.08680545582490809,
+      0.050553265739889705,
+      0.032137544097372406,
+      0.029049144071691176
+     ]
+    }
+   },
+   "240": {
+    "halpha": {
+     "noise": [
+      0.7849108576774597,
+      0.9524452686309814,
+      0.9393113851547241,
+      1.0201400518417358,
+      1.1319398880004883
+     ],
+     "kept": [
+      0.028410914859969723,
+      0.02412076639881596,
+      0.028319414924172795,
+      0.023727839380812066,
+      0.02419653235834775
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.12100139260292053,
+      0.22257670760154724,
+      0.26041072607040405,
+      0.24222487211227417,
+      0.21160411834716797
+     ],
+     "kept": [
+      0.12941538668833802,
+      0.09914897139922145,
+      0.08565391883718101,
+      0.05667536646437067,
+      0.04096662791955017
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.8945871591567993,
+      1.129741907119751,
+      0.9626862406730652,
+      0.7600845098495483,
+      0.6810153126716614
+     ],
+     "kept": [
+      0.08498369368714857,
+      0.053502805505244375,
+      0.045611054839559906,
+      0.03526728540968317,
+      0.030584526721993945
+     ]
+    }
+   },
+   "171": {
+    "halpha": {
+     "noise": [
+      0.015089722350239754,
+      0.08476638793945312,
+      0.12150119245052338,
+      0.10473540425300598,
+      0.06859257817268372
+     ],
+     "kept": [
+      0.47779920109415547,
+      0.1733122300936689,
+      0.07677071647248053,
+      0.030365940608780277,
+      0.023107825678525085
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.03142249211668968,
+      0.061056748032569885,
+      0.0813087522983551,
+      0.07483966648578644,
+      0.05306157469749451
+     ],
+     "kept": [
+      0.12838027056525736,
+      0.08001212677741133,
+      0.050666149099805366,
+      0.0227937269375811,
+      0.017835465269517733
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.05257616937160492,
+      0.11377845704555511,
+      0.15597662329673767,
+      0.14284168183803558,
+      0.09824549406766891
+     ],
+     "kept": [
+      0.15798438049105212,
+      0.08929881587572988,
+      0.05322207546564122,
+      0.022850802200475778,
+      0.01753683651194853
+     ]
+    }
+   }
+  },
+  "spec-gentle": {
+   "207": {
+    "halpha": {
+     "noise": [
+      1.0273945331573486,
+      1.1523032188415527,
+      0.9506396651268005,
+      0.8194280862808228,
+      0.8568035960197449
+     ],
+     "kept": [
+      0.031540022589343644,
+      0.03309356795050281,
+      0.05426426659818339,
+      0.05858355987443231,
+      0.05986308061540333
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.07266450673341751,
+      0.1512354612350464,
+      0.21590614318847656,
+      0.22479163110256195,
+      0.1903706043958664
+     ],
+     "kept": [
+      0.21828009265516868,
+      0.20460811205801255,
+      0.17347157620228698,
+      0.10909358357888192,
+      0.07225976435783413
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.5355967283248901,
+      0.8316824436187744,
+      0.7537313103675842,
+      0.5551171898841858,
+      0.43029630184173584
+     ],
+     "kept": [
+      0.2034034597007461,
+      0.10628992628473724,
+      0.08823275978589966,
+      0.07645841288319095,
+      0.07059708433580233
+     ]
+    }
+   },
+   "218": {
+    "halpha": {
+     "noise": [
+      0.7062963247299194,
+      0.8566099405288696,
+      0.767901599407196,
+      0.7065805196762085,
+      0.746545672416687
+     ],
+     "kept": [
+      0.05063689868755407,
+      0.04200903024640463,
+      0.052772020386164575,
+      0.04629701396585748,
+      0.048810384677768166
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.0379876084625721,
+      0.11050069332122803,
+      0.18333055078983307,
+      0.19772282242774963,
+      0.1675185114145279
+     ],
+     "kept": [
+      0.28190876785859104,
+      0.23868679587816286,
+      0.18503488718844616,
+      0.11036835244782656,
+      0.06562525343317474
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.48462623357772827,
+      0.7447130680084229,
+      0.6892791986465454,
+      0.5142863392829895,
+      0.4207899868488312
+     ],
+     "kept": [
+      0.22130207206963667,
+      0.11319107002865485,
+      0.08568549238686743,
+      0.06645910137664901,
+      0.055834021122810336
+     ]
+    }
+   },
+   "223": {
+    "halpha": {
+     "noise": [
+      0.943655252456665,
+      0.9307125806808472,
+      0.7644578218460083,
+      0.623098611831665,
+      0.6516978740692139
+     ],
+     "kept": [
+      0.030138114744404195,
+      0.032058399028844074,
+      0.04906999528614295,
+      0.05347234072569745,
+      0.05967326972723832
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04832825809717178,
+      0.10118025541305542,
+      0.13770021498203278,
+      0.1331123411655426,
+      0.10924956202507019
+     ],
+     "kept": [
+      0.18021453540630405,
+      0.15354275290941286,
+      0.13543072868795955,
+      0.09315179211045632,
+      0.07609727060918577
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.47755491733551025,
+      0.6755850315093994,
+      0.657922089099884,
+      0.4907901883125305,
+      0.40020233392715454
+     ],
+     "kept": [
+      0.17424370260799632,
+      0.0951372826388138,
+      0.07837378689987025,
+      0.06442524735077855,
+      0.0615374291231888
+     ]
+    }
+   },
+   "47": {
+    "halpha": {
+     "noise": [
+      1.216965913772583,
+      1.2050445079803467,
+      0.9211114048957825,
+      0.7008534669876099,
+      0.6686094403266907
+     ],
+     "kept": [
+      0.03272725141584667,
+      0.030029296875,
+      0.043918068433715395,
+      0.04497852787427011,
+      0.052158659304714534
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.065789595246315,
+      0.13796637952327728,
+      0.18770872056484222,
+      0.17282989621162415,
+      0.13276498019695282
+     ],
+     "kept": [
+      0.2189943518193123,
+      0.16123249621539792,
+      0.12927003220290872,
+      0.08720440188081206,
+      0.07049539427443771
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.6233584880828857,
+      0.8042157888412476,
+      0.7221249341964722,
+      0.530787467956543,
+      0.4177132248878479
+     ],
+     "kept": [
+      0.1295583652377541,
+      0.0792216264665333,
+      0.07509325284858888,
+      0.06356426093817583,
+      0.05290121850670415
+     ]
+    }
+   },
+   "382": {
+    "halpha": {
+     "noise": [
+      0.5435013175010681,
+      0.7094073295593262,
+      0.6209374666213989,
+      0.4399758577346802,
+      0.34029585123062134
+     ],
+     "kept": [
+      0.04783287180336289,
+      0.04367947165941285,
+      0.05079434404736159,
+      0.048725642959964316,
+      0.047017450563635384
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04097841680049896,
+      0.1093047559261322,
+      0.16074509918689728,
+      0.15600703656673431,
+      0.12148097157478333
+     ],
+     "kept": [
+      0.21577279377973616,
+      0.161560797773843,
+      0.12994210530317366,
+      0.09161514229427985,
+      0.0712011528675119
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.23201538622379303,
+      0.4910393953323364,
+      0.5399739742279053,
+      0.4013434946537018,
+      0.2650302052497864
+     ],
+     "kept": [
+      0.2599857950705558,
+      0.1404707753534548,
+      0.09706775704882137,
+      0.06794036548442907,
+      0.059202781598048225
+     ]
+    }
+   },
+   "243": {
+    "halpha": {
+     "noise": [
+      0.6047016382217407,
+      0.6919212341308594,
+      0.555648922920227,
+      0.3812628388404846,
+      0.30204564332962036
+     ],
+     "kept": [
+      0.030516416556282438,
+      0.029516517084775085,
+      0.03663952045374676,
+      0.03397292826827422,
+      0.03846914957963884
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.02099934220314026,
+      0.05247294157743454,
+      0.08126644045114517,
+      0.08263232558965683,
+      0.06617899984121323
+     ],
+     "kept": [
+      0.20103269794820502,
+      0.1690859151134029,
+      0.14004817553457505,
+      0.09331462292522708,
+      0.07419879213748919
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.15776056051254272,
+      0.314562052488327,
+      0.34953388571739197,
+      0.26021337509155273,
+      0.18148399889469147
+     ],
+     "kept": [
+      0.19370008422429175,
+      0.11195753684918361,
+      0.07627134752108564,
+      0.05143500199367431,
+      0.048432082865889924
+     ]
+    }
+   },
+   "240": {
+    "halpha": {
+     "noise": [
+      0.7849108576774597,
+      0.9524452686309814,
+      0.9393113851547241,
+      1.0201400518417358,
+      1.1319398880004883
+     ],
+     "kept": [
+      0.0386505126953125,
+      0.03701798066135921,
+      0.05027660119079801,
+      0.044468388012948744,
+      0.044651493481698744
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.12100139260292053,
+      0.22257670760154724,
+      0.26041072607040405,
+      0.24222487211227417,
+      0.21160411834716797
+     ],
+     "kept": [
+      0.14865825085491458,
+      0.12331393020788278,
+      0.11777182186351103,
+      0.08308183610645545,
+      0.06268167990714209
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.8945871591567993,
+      1.129741907119751,
+      0.9626862406730652,
+      0.7600845098495483,
+      0.6810153126716614
+     ],
+     "kept": [
+      0.10216630453881921,
+      0.07148774354928092,
+      0.07031033525829909,
+      0.05756861280817474,
+      0.051502742569339316
+     ]
+    }
+   },
+   "171": {
+    "halpha": {
+     "noise": [
+      0.015089722350239754,
+      0.08476638793945312,
+      0.12150119245052338,
+      0.10473540425300598,
+      0.06859257817268372
+     ],
+     "kept": [
+      0.5026406680836397,
+      0.2144860924321475,
+      0.11018878448380731,
+      0.04958383104792928,
+      0.03874570853157439
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.03142249211668968,
+      0.061056748032569885,
+      0.0813087522983551,
+      0.07483966648578644,
+      0.05306157469749451
+     ],
+     "kept": [
+      0.1507956956909602,
+      0.10419741303862998,
+      0.07429240401640895,
+      0.0383230031155385,
+      0.030892500827881704
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.05257616937160492,
+      0.11377845704555511,
+      0.15597662329673767,
+      0.14284168183803558,
+      0.09824549406766891
+     ],
+     "kept": [
+      0.18406154540170847,
+      0.11571478926186743,
+      0.07852199250851535,
+      0.038686521325556875,
+      0.03121768727022059
+     ]
+    }
+   }
+  },
+  "support": {
+   "207": {
+    "halpha": {
+     "noise": [
+      1.0273945331573486,
+      1.1523032188415527,
+      0.9506396651268005,
+      0.8194280862808228,
+      0.8568035960197449
+     ],
+     "kept": [
+      0.032804918124189016,
+      0.03180887294888084,
+      0.041959557978752164,
+      0.04504537087410791,
+      0.03899708256177011
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.07266450673341751,
+      0.1512354612350464,
+      0.21590614318847656,
+      0.22479163110256195,
+      0.1903706043958664
+     ],
+     "kept": [
+      0.22921108787035036,
+      0.19638003445001623,
+      0.1439327253189879,
+      0.08550798356739295,
+      0.051177978515625
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.5355967283248901,
+      0.8316824436187744,
+      0.7537313103675842,
+      0.5551171898841858,
+      0.43029630184173584
+     ],
+     "kept": [
+      0.19659513585707722,
+      0.09521304859834559,
+      0.06995331127338343,
+      0.059559805582963886,
+      0.04794707512773032
+     ]
+    }
+   },
+   "218": {
+    "halpha": {
+     "noise": [
+      0.7062963247299194,
+      0.8566099405288696,
+      0.767901599407196,
+      0.7065805196762085,
+      0.746545672416687
+     ],
+     "kept": [
+      0.05036076212424308,
+      0.03758767731874459,
+      0.037340738369106834,
+      0.0325449907243458,
+      0.027992327733023355
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.0379876084625721,
+      0.11050069332122803,
+      0.18333055078983307,
+      0.19772282242774963,
+      0.1675185114145279
+     ],
+     "kept": [
+      0.29108727267044227,
+      0.2288237047030439,
+      0.15385595407452962,
+      0.08421890628379108,
+      0.043609883133515354
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.48462623357772827,
+      0.7447130680084229,
+      0.6892791986465454,
+      0.5142863392829895,
+      0.4207899868488312
+     ],
+     "kept": [
+      0.21501154388110943,
+      0.1003290724176849,
+      0.06557604515841263,
+      0.048970153175010814,
+      0.03447900263908413
+     ]
+    }
+   },
+   "223": {
+    "halpha": {
+     "noise": [
+      0.943655252456665,
+      0.9307125806808472,
+      0.7644578218460083,
+      0.623098611831665,
+      0.6516978740692139
+     ],
+     "kept": [
+      0.031144825232482697,
+      0.029927976403681878,
+      0.036891000081098614,
+      0.040675021372864405,
+      0.03877099905047037
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04832825809717178,
+      0.10118025541305542,
+      0.13770021498203278,
+      0.1331123411655426,
+      0.10924956202507019
+     ],
+     "kept": [
+      0.18406017263867863,
+      0.1433850456686581,
+      0.10994205672848184,
+      0.0732694315662846,
+      0.052854966952314016
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.47755491733551025,
+      0.6755850315093994,
+      0.657922089099884,
+      0.4907901883125305,
+      0.40020233392715454
+     ],
+     "kept": [
+      0.167936014881596,
+      0.08343548098237456,
+      0.05961123139800498,
+      0.04854866212627054,
+      0.03946487796347859
+     ]
+    }
+   },
+   "47": {
+    "halpha": {
+     "noise": [
+      1.216965913772583,
+      1.2050445079803467,
+      0.9211114048957825,
+      0.7008534669876099,
+      0.6686094403266907
+     ],
+     "kept": [
+      0.03201278105739079,
+      0.026840526752405926,
+      0.03156341235942907,
+      0.03349225001351644,
+      0.032372603366944204
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.065789595246315,
+      0.13796637952327728,
+      0.18770872056484222,
+      0.17282989621162415,
+      0.13276498019695282
+     ],
+     "kept": [
+      0.21914551414832936,
+      0.14759779141435986,
+      0.10324492669023032,
+      0.06780314198002271,
+      0.048735252301173225
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.6233584880828857,
+      0.8042157888412476,
+      0.7221249341964722,
+      0.530787467956543,
+      0.4177132248878479
+     ],
+     "kept": [
+      0.1237195288846237,
+      0.07031936381514922,
+      0.057334345517274,
+      0.04692584503068231,
+      0.0331891333768112
+     ]
+    }
+   },
+   "382": {
+    "halpha": {
+     "noise": [
+      0.5435013175010681,
+      0.7094073295593262,
+      0.6209374666213989,
+      0.4399758577346802,
+      0.34029585123062134
+     ],
+     "kept": [
+      0.049197292657871976,
+      0.038597027735726645,
+      0.03648619338302876,
+      0.03478940547956315,
+      0.02765573679782115
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04097841680049896,
+      0.1093047559261322,
+      0.16074509918689728,
+      0.15600703656673431,
+      0.12148097157478333
+     ],
+     "kept": [
+      0.2168816695163819,
+      0.14939885650951557,
+      0.1049929820130028,
+      0.07172396438757028,
+      0.04868013058566717
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.23201538622379303,
+      0.4910393953323364,
+      0.5399739742279053,
+      0.4013434946537018,
+      0.2650302052497864
+     ],
+     "kept": [
+      0.25583746359010057,
+      0.12419487448299632,
+      0.07493411793428309,
+      0.051489859716290005,
+      0.03777146916900952
+     ]
+    }
+   },
+   "243": {
+    "halpha": {
+     "noise": [
+      0.6047016382217407,
+      0.6919212341308594,
+      0.555648922920227,
+      0.3812628388404846,
+      0.30204564332962036
+     ],
+     "kept": [
+      0.030088853671064012,
+      0.024572669428525085,
+      0.023772031790657438,
+      0.022678626037386462,
+      0.021172335403600778
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.02099934220314026,
+      0.05247294157743454,
+      0.08126644045114517,
+      0.08263232558965683,
+      0.06617899984121323
+     ],
+     "kept": [
+      0.20579143378973833,
+      0.15742915064405819,
+      0.11422000871810122,
+      0.07359361483564014,
+      0.052228723017814664
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.15776056051254272,
+      0.314562052488327,
+      0.34953388571739197,
+      0.26021337509155273,
+      0.18148399889469147
+     ],
+     "kept": [
+      0.18777233506568988,
+      0.09648449115687176,
+      0.05635920857888192,
+      0.037185299355266,
+      0.029049144071691176
+     ]
+    }
+   },
+   "240": {
+    "halpha": {
+     "noise": [
+      0.7849108576774597,
+      0.9524452686309814,
+      0.9393113851547241,
+      1.0201400518417358,
+      1.1319398880004883
+     ],
+     "kept": [
+      0.04002258934364187,
+      0.033661627851967996,
+      0.035025626317852505,
+      0.029948039863348833,
+      0.02419653235834775
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.12100139260292053,
+      0.22257670760154724,
+      0.26041072607040405,
+      0.24222487211227417,
+      0.21160411834716797
+     ],
+     "kept": [
+      0.15214755048388842,
+      0.11558791427876297,
+      0.09404683360591479,
+      0.06255084503068231,
+      0.04096662791955017
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.8945871591567993,
+      1.129741907119751,
+      0.9626862406730652,
+      0.7600845098495483,
+      0.6810153126716614
+     ],
+     "kept": [
+      0.10016698078300713,
+      0.06458263991200801,
+      0.05274958099048443,
+      0.04129334552065311,
+      0.030584526721993945
+     ]
+    }
+   },
+   "171": {
+    "halpha": {
+     "noise": [
+      0.015089722350239754,
+      0.08476638793945312,
+      0.12150119245052338,
+      0.10473540425300598,
+      0.06859257817268372
+     ],
+     "kept": [
+      0.49287314233482915,
+      0.18388794367701125,
+      0.08100384246931769,
+      0.03401368877054498,
+      0.023107825678525085
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.03142249211668968,
+      0.061056748032569885,
+      0.0813087522983551,
+      0.07483966648578644,
+      0.05306157469749451
+     ],
+     "kept": [
+      0.14564883750202748,
+      0.08805065749013301,
+      0.053782532371864186,
+      0.025220771974345805,
+      0.017835465269517733
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.05257616937160492,
+      0.11377845704555511,
+      0.15597662329673767,
+      0.14284168183803558,
+      0.09824549406766891
+     ],
+     "kept": [
+      0.17578774422510274,
+      0.09760392660913171,
+      0.05644901896018058,
+      0.025512378521031574,
+      0.01753683651194853
+     ]
+    }
+   }
+  },
+  "support-gentle": {
+   "207": {
+    "halpha": {
+     "noise": [
+      1.0273945331573486,
+      1.1523032188415527,
+      0.9506396651268005,
+      0.8194280862808228,
+      0.8568035960197449
+     ],
+     "kept": [
+      0.04436696194447448,
+      0.044591091908385595,
+      0.061795983760002164,
+      0.06555571770585532,
+      0.05986308061540333
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.07266450673341751,
+      0.1512354612350464,
+      0.21590614318847656,
+      0.22479163110256195,
+      0.1903706043958664
+     ],
+     "kept": [
+      0.24930976418887868,
+      0.22460853022275087,
+      0.18082794928633217,
+      0.11408056767341587,
+      0.07225976435783413
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.5355967283248901,
+      0.8316824436187744,
+      0.7537313103675842,
+      0.5551171898841858,
+      0.43029630184173584
+     ],
+     "kept": [
+      0.2209579837363484,
+      0.11953561116254866,
+      0.09522091558647816,
+      0.0829113494978644,
+      0.07059708433580233
+     ]
+    }
+   },
+   "218": {
+    "halpha": {
+     "noise": [
+      0.7062963247299194,
+      0.8566099405288696,
+      0.767901599407196,
+      0.7065805196762085,
+      0.746545672416687
+     ],
+     "kept": [
+      0.06555080743809473,
+      0.0538573479569907,
+      0.059452571670901816,
+      0.053169963269085206,
+      0.048810384677768166
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.0379876084625721,
+      0.11050069332122803,
+      0.18333055078983307,
+      0.19772282242774963,
+      0.1675185114145279
+     ],
+     "kept": [
+      0.312511140499973,
+      0.25887053070596344,
+      0.19258582303268273,
+      0.11523696213032547,
+      0.06562525343317474
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.48462623357772827,
+      0.7447130680084229,
+      0.6892791986465454,
+      0.5142863392829895,
+      0.4207899868488312
+     ],
+     "kept": [
+      0.23786920989673443,
+      0.12596246527965507,
+      0.09207549309648032,
+      0.07206631036778223,
+      0.055834021122810336
+     ]
+    }
+   },
+   "223": {
+    "halpha": {
+     "noise": [
+      0.943655252456665,
+      0.9307125806808472,
+      0.7644578218460083,
+      0.623098611831665,
+      0.6516978740692139
+     ],
+     "kept": [
+      0.042222389300389275,
+      0.043074663947610295,
+      0.05620339997499459,
+      0.06059608327476211,
+      0.05967326972723832
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04832825809717178,
+      0.10118025541305542,
+      0.13770021498203278,
+      0.1331123411655426,
+      0.10924956202507019
+     ],
+     "kept": [
+      0.20640880756312174,
+      0.17097536502824934,
+      0.14252405925605535,
+      0.09891892799456639,
+      0.07609727060918577
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.47755491733551025,
+      0.6755850315093994,
+      0.657922089099884,
+      0.4907901883125305,
+      0.40020233392715454
+     ],
+     "kept": [
+      0.1921488620005677,
+      0.10790587956517625,
+      0.0849284135759083,
+      0.07064233271720913,
+      0.0615374291231888
+     ]
+    }
+   },
+   "47": {
+    "halpha": {
+     "noise": [
+      1.216965913772583,
+      1.2050445079803467,
+      0.9211114048957825,
+      0.7008534669876099,
+      0.6686094403266907
+     ],
+     "kept": [
+      0.043627781851481404,
+      0.03908013472507569,
+      0.04970426460450908,
+      0.051280882944285254,
+      0.052158659304714534
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.065789595246315,
+      0.13796637952327728,
+      0.18770872056484222,
+      0.17282989621162415,
+      0.13276498019695282
+     ],
+     "kept": [
+      0.24383534362159387,
+      0.17745533451489512,
+      0.13588015018449934,
+      0.09262686864727508,
+      0.07049539427443771
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.6233584880828857,
+      0.8042157888412476,
+      0.7221249341964722,
+      0.530787467956543,
+      0.4177132248878479
+     ],
+     "kept": [
+      0.1470218645247621,
+      0.09129613328557526,
+      0.08104587013746216,
+      0.06861074903019572,
+      0.05290121850670415
+     ]
+    }
+   },
+   "382": {
+    "halpha": {
+     "noise": [
+      0.5435013175010681,
+      0.7094073295593262,
+      0.6209374666213989,
+      0.4399758577346802,
+      0.34029585123062134
+     ],
+     "kept": [
+      0.06398696635421172,
+      0.05460180790779087,
+      0.05681871460383326,
+      0.05419024299172794,
+      0.047017450563635384
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04097841680049896,
+      0.1093047559261322,
+      0.16074509918689728,
+      0.15600703656673431,
+      0.12148097157478333
+     ],
+     "kept": [
+      0.24200761524451234,
+      0.17836938349845913,
+      0.13709721020761245,
+      0.09718676504379326,
+      0.0712011528675119
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.23201538622379303,
+      0.4910393953323364,
+      0.5399739742279053,
+      0.4013434946537018,
+      0.2650302052497864
+     ],
+     "kept": [
+      0.2802002058722156,
+      0.1543068539312554,
+      0.10328864391287305,
+      0.0733006883245026,
+      0.059202781598048225
+     ]
+    }
+   },
+   "243": {
+    "halpha": {
+     "noise": [
+      0.6047016382217407,
+      0.6919212341308594,
+      0.555648922920227,
+      0.3812628388404846,
+      0.30204564332962036
+     ],
+     "kept": [
+      0.04208616896896626,
+      0.037878069498134735,
+      0.041583473707152895,
+      0.03912617508515355,
+      0.03846914957963884
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.02099934220314026,
+      0.05247294157743454,
+      0.08126644045114517,
+      0.08263232558965683,
+      0.06617899984121323
+     ],
+     "kept": [
+      0.23009160975683932,
+      0.18617359412170198,
+      0.1468115677883056,
+      0.09869844113254217,
+      0.07419879213748919
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.15776056051254272,
+      0.314562052488327,
+      0.34953388571739197,
+      0.26021337509155273,
+      0.18148399889469147
+     ],
+     "kept": [
+      0.21243824678308823,
+      0.12291667370647708,
+      0.08129444584302012,
+      0.05625899687770329,
+      0.048432082865889924
+     ]
+    }
+   },
+   "240": {
+    "halpha": {
+     "noise": [
+      0.7849108576774597,
+      0.9524452686309814,
+      0.9393113851547241,
+      1.0201400518417358,
+      1.1319398880004883
+     ],
+     "kept": [
+      0.05317328957950368,
+      0.04916038645180039,
+      0.057010531837964964,
+      0.05100031130041631,
+      0.044651493481698744
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.12100139260292053,
+      0.22257670760154724,
+      0.26041072607040405,
+      0.24222487211227417,
+      0.21160411834716797
+     ],
+     "kept": [
+      0.17266095963316394,
+      0.1404119049389057,
+      0.12487930245052985,
+      0.08852325756244593,
+      0.06268167990714209
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.8945871591567993,
+      1.129741907119751,
+      0.9626862406730652,
+      0.7600845098495483,
+      0.6810153126716614
+     ],
+     "kept": [
+      0.11939479735483348,
+      0.08383960129892949,
+      0.07664294391354888,
+      0.06328374209288495,
+      0.051502742569339316
+     ]
+    }
+   },
+   "171": {
+    "halpha": {
+     "noise": [
+      0.015089722350239754,
+      0.08476638793945312,
+      0.12150119245052338,
+      0.10473540425300598,
+      0.06859257817268372
+     ],
+     "kept": [
+      0.5194750723129326,
+      0.22674882618201234,
+      0.11399830748878136,
+      0.053125612463505625,
+      0.03874570853157439
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.03142249211668968,
+      0.061056748032569885,
+      0.0813087522983551,
+      0.07483966648578644,
+      0.05306157469749451
+     ],
+     "kept": [
+      0.17054352545820717,
+      0.11353848467236159,
+      0.07732858624837803,
+      0.04112576283385597,
+      0.030892500827881704
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.05257616937160492,
+      0.11377845704555511,
+      0.15597662329673767,
+      0.14284168183803558,
+      0.09824549406766891
+     ],
+     "kept": [
+      0.20449063522180472,
+      0.12539461657250217,
+      0.08162332818582396,
+      0.041590759910926686,
+      0.03121768727022059
+     ]
+    }
+   }
+  },
+  "smooth": {
+   "207": {
+    "halpha": {
+     "noise": [
+      1.0273945331573486,
+      1.1523032188415527,
+      0.9506396651268005,
+      0.8194280862808228,
+      0.8568035960197449
+     ],
+     "kept": [
+      0.032804918124189016,
+      0.03180887294888084,
+      0.041959557978752164,
+      0.04504537087410791,
+      0.03899708256177011
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.07266450673341751,
+      0.1512354612350464,
+      0.21590614318847656,
+      0.22479163110256195,
+      0.1903706043958664
+     ],
+     "kept": [
+      0.22921108787035036,
+      0.19638003445001623,
+      0.1439327253189879,
+      0.08550798356739295,
+      0.051177978515625
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.5355967283248901,
+      0.8316824436187744,
+      0.7537313103675842,
+      0.5551171898841858,
+      0.43029630184173584
+     ],
+     "kept": [
+      0.19659513585707722,
+      0.09521304859834559,
+      0.06995331127338343,
+      0.059559805582963886,
+      0.04794707512773032
+     ]
+    }
+   },
+   "218": {
+    "halpha": {
+     "noise": [
+      0.7062963247299194,
+      0.8566099405288696,
+      0.767901599407196,
+      0.7065805196762085,
+      0.746545672416687
+     ],
+     "kept": [
+      0.05036076212424308,
+      0.03758767731874459,
+      0.037340738369106834,
+      0.0325449907243458,
+      0.027992327733023355
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.0379876084625721,
+      0.11050069332122803,
+      0.18333055078983307,
+      0.19772282242774963,
+      0.1675185114145279
+     ],
+     "kept": [
+      0.29108727267044227,
+      0.2288237047030439,
+      0.15385595407452962,
+      0.08421890628379108,
+      0.043609883133515354
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.48462623357772827,
+      0.7447130680084229,
+      0.6892791986465454,
+      0.5142863392829895,
+      0.4207899868488312
+     ],
+     "kept": [
+      0.21501154388110943,
+      0.1003290724176849,
+      0.06557604515841263,
+      0.048970153175010814,
+      0.03447900263908413
+     ]
+    }
+   },
+   "223": {
+    "halpha": {
+     "noise": [
+      0.943655252456665,
+      0.9307125806808472,
+      0.7644578218460083,
+      0.623098611831665,
+      0.6516978740692139
+     ],
+     "kept": [
+      0.031144825232482697,
+      0.029927976403681878,
+      0.036891000081098614,
+      0.040675021372864405,
+      0.03877099905047037
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04832825809717178,
+      0.10118025541305542,
+      0.13770021498203278,
+      0.1331123411655426,
+      0.10924956202507019
+     ],
+     "kept": [
+      0.18406017263867863,
+      0.1433850456686581,
+      0.10994205672848184,
+      0.0732694315662846,
+      0.052854966952314016
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.47755491733551025,
+      0.6755850315093994,
+      0.657922089099884,
+      0.4907901883125305,
+      0.40020233392715454
+     ],
+     "kept": [
+      0.167936014881596,
+      0.08343548098237456,
+      0.05961123139800498,
+      0.04854866212627054,
+      0.03946487796347859
+     ]
+    }
+   },
+   "47": {
+    "halpha": {
+     "noise": [
+      1.216965913772583,
+      1.2050445079803467,
+      0.9211114048957825,
+      0.7008534669876099,
+      0.6686094403266907
+     ],
+     "kept": [
+      0.03201278105739079,
+      0.026840526752405926,
+      0.03156341235942907,
+      0.03349225001351644,
+      0.032372603366944204
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.065789595246315,
+      0.13796637952327728,
+      0.18770872056484222,
+      0.17282989621162415,
+      0.13276498019695282
+     ],
+     "kept": [
+      0.21914551414832936,
+      0.14759779141435986,
+      0.10324492669023032,
+      0.06780314198002271,
+      0.048735252301173225
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.6233584880828857,
+      0.8042157888412476,
+      0.7221249341964722,
+      0.530787467956543,
+      0.4177132248878479
+     ],
+     "kept": [
+      0.1237195288846237,
+      0.07031936381514922,
+      0.057334345517274,
+      0.04692584503068231,
+      0.0331891333768112
+     ]
+    }
+   },
+   "382": {
+    "halpha": {
+     "noise": [
+      0.5435013175010681,
+      0.7094073295593262,
+      0.6209374666213989,
+      0.4399758577346802,
+      0.34029585123062134
+     ],
+     "kept": [
+      0.049197292657871976,
+      0.038597027735726645,
+      0.03648619338302876,
+      0.03478940547956315,
+      0.02765573679782115
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04097841680049896,
+      0.1093047559261322,
+      0.16074509918689728,
+      0.15600703656673431,
+      0.12148097157478333
+     ],
+     "kept": [
+      0.2168816695163819,
+      0.14939885650951557,
+      0.1049929820130028,
+      0.07172396438757028,
+      0.04868013058566717
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.23201538622379303,
+      0.4910393953323364,
+      0.5399739742279053,
+      0.4013434946537018,
+      0.2650302052497864
+     ],
+     "kept": [
+      0.25583746359010057,
+      0.12419487448299632,
+      0.07493411793428309,
+      0.051489859716290005,
+      0.03777146916900952
+     ]
+    }
+   },
+   "243": {
+    "halpha": {
+     "noise": [
+      0.6047016382217407,
+      0.6919212341308594,
+      0.555648922920227,
+      0.3812628388404846,
+      0.30204564332962036
+     ],
+     "kept": [
+      0.030088853671064012,
+      0.024572669428525085,
+      0.023772031790657438,
+      0.022678626037386462,
+      0.021172335403600778
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.02099934220314026,
+      0.05247294157743454,
+      0.08126644045114517,
+      0.08263232558965683,
+      0.06617899984121323
+     ],
+     "kept": [
+      0.20579143378973833,
+      0.15742915064405819,
+      0.11422000871810122,
+      0.07359361483564014,
+      0.052228723017814664
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.15776056051254272,
+      0.314562052488327,
+      0.34953388571739197,
+      0.26021337509155273,
+      0.18148399889469147
+     ],
+     "kept": [
+      0.18777233506568988,
+      0.09648449115687176,
+      0.05635920857888192,
+      0.037185299355266,
+      0.029049144071691176
+     ]
+    }
+   },
+   "240": {
+    "halpha": {
+     "noise": [
+      0.7849108576774597,
+      0.9524452686309814,
+      0.9393113851547241,
+      1.0201400518417358,
+      1.1319398880004883
+     ],
+     "kept": [
+      0.04002258934364187,
+      0.033661627851967996,
+      0.035025626317852505,
+      0.029948039863348833,
+      0.02419653235834775
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.12100139260292053,
+      0.22257670760154724,
+      0.26041072607040405,
+      0.24222487211227417,
+      0.21160411834716797
+     ],
+     "kept": [
+      0.15214755048388842,
+      0.11558791427876297,
+      0.09404683360591479,
+      0.06255084503068231,
+      0.04096662791955017
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.8945871591567993,
+      1.129741907119751,
+      0.9626862406730652,
+      0.7600845098495483,
+      0.6810153126716614
+     ],
+     "kept": [
+      0.10016698078300713,
+      0.06458263991200801,
+      0.05274958099048443,
+      0.04129334552065311,
+      0.030584526721993945
+     ]
+    }
+   },
+   "171": {
+    "halpha": {
+     "noise": [
+      0.015089722350239754,
+      0.08476638793945312,
+      0.12150119245052338,
+      0.10473540425300598,
+      0.06859257817268372
+     ],
+     "kept": [
+      0.49287314233482915,
+      0.18388794367701125,
+      0.08100384246931769,
+      0.03401368877054498,
+      0.023107825678525085
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.03142249211668968,
+      0.061056748032569885,
+      0.0813087522983551,
+      0.07483966648578644,
+      0.05306157469749451
+     ],
+     "kept": [
+      0.14564883750202748,
+      0.08805065749013301,
+      0.053782532371864186,
+      0.025220771974345805,
+      0.017835465269517733
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.05257616937160492,
+      0.11377845704555511,
+      0.15597662329673767,
+      0.14284168183803558,
+      0.09824549406766891
+     ],
+     "kept": [
+      0.17578774422510274,
+      0.09760392660913171,
+      0.05644901896018058,
+      0.025512378521031574,
+      0.01753683651194853
+     ]
+    }
+   }
+  },
+  "smooth-gentle": {
+   "207": {
+    "halpha": {
+     "noise": [
+      1.0273945331573486,
+      1.1523032188415527,
+      0.9506396651268005,
+      0.8194280862808228,
+      0.8568035960197449
+     ],
+     "kept": [
+      0.04436696194447448,
+      0.044591091908385595,
+      0.061795983760002164,
+      0.06555571770585532,
+      0.05986308061540333
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.07266450673341751,
+      0.1512354612350464,
+      0.21590614318847656,
+      0.22479163110256195,
+      0.1903706043958664
+     ],
+     "kept": [
+      0.24930976418887868,
+      0.22460853022275087,
+      0.18082794928633217,
+      0.11408056767341587,
+      0.07225976435783413
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.5355967283248901,
+      0.8316824436187744,
+      0.7537313103675842,
+      0.5551171898841858,
+      0.43029630184173584
+     ],
+     "kept": [
+      0.2209579837363484,
+      0.11953561116254866,
+      0.09522091558647816,
+      0.0829113494978644,
+      0.07059708433580233
+     ]
+    }
+   },
+   "218": {
+    "halpha": {
+     "noise": [
+      0.7062963247299194,
+      0.8566099405288696,
+      0.767901599407196,
+      0.7065805196762085,
+      0.746545672416687
+     ],
+     "kept": [
+      0.06555080743809473,
+      0.0538573479569907,
+      0.059452571670901816,
+      0.053169963269085206,
+      0.048810384677768166
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.0379876084625721,
+      0.11050069332122803,
+      0.18333055078983307,
+      0.19772282242774963,
+      0.1675185114145279
+     ],
+     "kept": [
+      0.312511140499973,
+      0.25887053070596344,
+      0.19258582303268273,
+      0.11523696213032547,
+      0.06562525343317474
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.48462623357772827,
+      0.7447130680084229,
+      0.6892791986465454,
+      0.5142863392829895,
+      0.4207899868488312
+     ],
+     "kept": [
+      0.23786920989673443,
+      0.12596246527965507,
+      0.09207549309648032,
+      0.07206631036778223,
+      0.055834021122810336
+     ]
+    }
+   },
+   "223": {
+    "halpha": {
+     "noise": [
+      0.943655252456665,
+      0.9307125806808472,
+      0.7644578218460083,
+      0.623098611831665,
+      0.6516978740692139
+     ],
+     "kept": [
+      0.042222389300389275,
+      0.043074663947610295,
+      0.05620339997499459,
+      0.06059608327476211,
+      0.05967326972723832
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04832825809717178,
+      0.10118025541305542,
+      0.13770021498203278,
+      0.1331123411655426,
+      0.10924956202507019
+     ],
+     "kept": [
+      0.20640880756312174,
+      0.17097536502824934,
+      0.14252405925605535,
+      0.09891892799456639,
+      0.07609727060918577
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.47755491733551025,
+      0.6755850315093994,
+      0.657922089099884,
+      0.4907901883125305,
+      0.40020233392715454
+     ],
+     "kept": [
+      0.1921488620005677,
+      0.10790587956517625,
+      0.0849284135759083,
+      0.07064233271720913,
+      0.0615374291231888
+     ]
+    }
+   },
+   "47": {
+    "halpha": {
+     "noise": [
+      1.216965913772583,
+      1.2050445079803467,
+      0.9211114048957825,
+      0.7008534669876099,
+      0.6686094403266907
+     ],
+     "kept": [
+      0.043627781851481404,
+      0.03908013472507569,
+      0.04970426460450908,
+      0.051280882944285254,
+      0.052158659304714534
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.065789595246315,
+      0.13796637952327728,
+      0.18770872056484222,
+      0.17282989621162415,
+      0.13276498019695282
+     ],
+     "kept": [
+      0.24383534362159387,
+      0.17745533451489512,
+      0.13588015018449934,
+      0.09262686864727508,
+      0.07049539427443771
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.6233584880828857,
+      0.8042157888412476,
+      0.7221249341964722,
+      0.530787467956543,
+      0.4177132248878479
+     ],
+     "kept": [
+      0.1470218645247621,
+      0.09129613328557526,
+      0.08104587013746216,
+      0.06861074903019572,
+      0.05290121850670415
+     ]
+    }
+   },
+   "382": {
+    "halpha": {
+     "noise": [
+      0.5435013175010681,
+      0.7094073295593262,
+      0.6209374666213989,
+      0.4399758577346802,
+      0.34029585123062134
+     ],
+     "kept": [
+      0.06398696635421172,
+      0.05460180790779087,
+      0.05681871460383326,
+      0.05419024299172794,
+      0.047017450563635384
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.04097841680049896,
+      0.1093047559261322,
+      0.16074509918689728,
+      0.15600703656673431,
+      0.12148097157478333
+     ],
+     "kept": [
+      0.24200761524451234,
+      0.17836938349845913,
+      0.13709721020761245,
+      0.09718676504379326,
+      0.0712011528675119
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.23201538622379303,
+      0.4910393953323364,
+      0.5399739742279053,
+      0.4013434946537018,
+      0.2650302052497864
+     ],
+     "kept": [
+      0.2802002058722156,
+      0.1543068539312554,
+      0.10328864391287305,
+      0.0733006883245026,
+      0.059202781598048225
+     ]
+    }
+   },
+   "243": {
+    "halpha": {
+     "noise": [
+      0.6047016382217407,
+      0.6919212341308594,
+      0.555648922920227,
+      0.3812628388404846,
+      0.30204564332962036
+     ],
+     "kept": [
+      0.04208616896896626,
+      0.037878069498134735,
+      0.041583473707152895,
+      0.03912617508515355,
+      0.03846914957963884
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.02099934220314026,
+      0.05247294157743454,
+      0.08126644045114517,
+      0.08263232558965683,
+      0.06617899984121323
+     ],
+     "kept": [
+      0.23009160975683932,
+      0.18617359412170198,
+      0.1468115677883056,
+      0.09869844113254217,
+      0.07419879213748919
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.15776056051254272,
+      0.314562052488327,
+      0.34953388571739197,
+      0.26021337509155273,
+      0.18148399889469147
+     ],
+     "kept": [
+      0.21243824678308823,
+      0.12291667370647708,
+      0.08129444584302012,
+      0.05625899687770329,
+      0.048432082865889924
+     ]
+    }
+   },
+   "240": {
+    "halpha": {
+     "noise": [
+      0.7849108576774597,
+      0.9524452686309814,
+      0.9393113851547241,
+      1.0201400518417358,
+      1.1319398880004883
+     ],
+     "kept": [
+      0.05317328957950368,
+      0.04916038645180039,
+      0.057010531837964964,
+      0.05100031130041631,
+      0.044651493481698744
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.12100139260292053,
+      0.22257670760154724,
+      0.26041072607040405,
+      0.24222487211227417,
+      0.21160411834716797
+     ],
+     "kept": [
+      0.17266095963316394,
+      0.1404119049389057,
+      0.12487930245052985,
+      0.08852325756244593,
+      0.06268167990714209
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.8945871591567993,
+      1.129741907119751,
+      0.9626862406730652,
+      0.7600845098495483,
+      0.6810153126716614
+     ],
+     "kept": [
+      0.11939479735483348,
+      0.08383960129892949,
+      0.07664294391354888,
+      0.06328374209288495,
+      0.051502742569339316
+     ]
+    }
+   },
+   "171": {
+    "halpha": {
+     "noise": [
+      0.015089722350239754,
+      0.08476638793945312,
+      0.12150119245052338,
+      0.10473540425300598,
+      0.06859257817268372
+     ],
+     "kept": [
+      0.5194750723129326,
+      0.22674882618201234,
+      0.11399830748878136,
+      0.053125612463505625,
+      0.03874570853157439
+     ]
+    },
+    "oiii": {
+     "noise": [
+      0.03142249211668968,
+      0.061056748032569885,
+      0.0813087522983551,
+      0.07483966648578644,
+      0.05306157469749451
+     ],
+     "kept": [
+      0.17054352545820717,
+      0.11353848467236159,
+      0.07732858624837803,
+      0.04112576283385597,
+      0.030892500827881704
+     ]
+    },
+    "sii": {
+     "noise": [
+      0.05257616937160492,
+      0.11377845704555511,
+      0.15597662329673767,
+      0.14284168183803558,
+      0.09824549406766891
+     ],
+     "kept": [
+      0.20449063522180472,
+      0.12539461657250217,
+      0.08162332818582396,
+      0.041590759910926686,
+      0.03121768727022059
+     ]
+    }
+   }
+  }
+ },
+ "minutes": 41.2563511133194
+}
