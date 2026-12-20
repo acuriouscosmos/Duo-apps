@@ -522,9 +522,9 @@ final class SkyMapModel {
         default:
             break
         }
-        let cleanScenes: Set = ["clean-veil", "clean-veil-raw", "clean-nan", "clean-sh2-240", "clean-squid",
+        let cleanScenes: Set<String> = ["clean-veil", "clean-veil-raw", "clean-nan", "clean-sh2-240", "clean-squid",
                                 "clean-squid-raw", "clean-blank"]
-        let detailScenes: Set = ["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"].union(cleanScenes)
+        let detailScenes = Set<String>(["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]).union(cleanScenes)
         if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene), !cleanScenes.contains(scene) {
             settings.lines = [.hydrogen, .oxygen]
         }
