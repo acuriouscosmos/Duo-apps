@@ -15,6 +15,7 @@ Writes tools/skymap/out/CLEANING.md, cleaning.json and sheets/clean-*.png.
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import logging
 import time
@@ -351,14 +352,15 @@ def run(cache: Path, workers: int):
             break
     a, b, side = cross_face_pair(position(314.7, 44.3)[0], coverage)
     seam_pairs.append(("across a face edge", a, b, side))
+    # Each seam pair is cleaned back to back, so only one pair's canvases are held at a time (memory: a cleaned
+    # canvas is 76 MB per line and setting, 1.4 GB per cell).
     cells = []
-    for j in jobs:
-        cells.append(j["cell"])
     for _, a, b, _ in seam_pairs:
         cells += [a, b]
+    for j in jobs:
+        cells.append(j["cell"])
     cells = list(dict.fromkeys(cells))
-    for c in cells:
-        src.prefetch(C.cell_tiles(c))
+    src.prefetch(C.cell_tiles(cells[0]))
     log.info("cells %s; seam pairs %s", cells, seam_pairs)
 
     results = {name: {"fields": {}, "seams": []} for name in C.SETTINGS}
@@ -367,11 +369,14 @@ def run(cache: Path, workers: int):
     kept_info = {name: {} for name in C.SETTINGS}
     seam_store: dict[tuple[str, int], dict] = {}
     seam_cells = {c for _, a, b, _ in seam_pairs for c in (a, b)}
-    for c in cells:
+    for n_cell, c in enumerate(cells):
         t0 = time.time()
+        if n_cell + 1 < len(cells):
+            src.prefetch(C.cell_tiles(cells[n_cell + 1]))
         canvas, missing = C.build_canvas(c, src)
         job = next((j for j in jobs if j["cell"] == c), None)
         planes = {"Survey": canvas}
+        lv_raw, raw_tiles = None, {}
         for name, st in C.SETTINGS.items():
             cl = {}
             for ln in tc.LINES:
@@ -392,9 +397,10 @@ def run(cache: Path, workers: int):
             planes[name] = cl
             if c in seam_cells:
                 seam_store[(name, c)] = cl
+            if job is not None and lv_raw is None:
+                lv_raw = {ln: C.cell_levels(C.core(canvas[ln])) for ln in tc.LINES}
             if job is not None:
                 # JPEG samples: the target's order-6 tile and seven more, four order-5, two order-4, one order-3.
-                lv_raw = {ln: C.cell_levels(C.core(canvas[ln])) for ln in tc.LINES}
                 lv_cl = {ln: C.cell_levels(C.core(cl[ln])) for ln in tc.LINES}
                 ti, tj = (job["centre"][0] - C.MARGIN) // C.TILE, (job["centre"][1] - C.MARGIN) // C.TILE
                 picks = {6: [(ti, tj), (0, 0), (7, 7), (3, 4), (4, 3), (1, 6), (6, 1), (5, 5)],
@@ -403,20 +409,28 @@ def run(cache: Path, workers: int):
                 for o, ps in picks.items():
                     for (i, k) in dict.fromkeys(ps):
                         sl = (slice(i * C.TILE, (i + 1) * C.TILE), slice(k * C.TILE, (k + 1) * C.TILE))
-                        samples[name].append({"order": o, "field": job["slug"],
-                                              "raw": {ln: lv_raw[ln][o][sl] for ln in tc.LINES},
-                                              "clean": {ln: lv_cl[ln][o][sl] for ln in tc.LINES}})
+                        key = (o, i, k)
+                        if key not in raw_tiles:
+                            raw_tiles[key] = {ln: lv_raw[ln][o][sl].copy() for ln in tc.LINES}
+                        samples[name].append({"order": o, "field": job["slug"], "raw": raw_tiles[key],
+                                              "clean": {ln: lv_cl[ln][o][sl].copy() for ln in tc.LINES}})
+                del lv_cl
         if job is not None:
             sheet(OUT / "sheets" / f"clean-{job['slug']}.png", job["title"],
                   [(k, v) for k, v in planes.items()], job["lines"], job["centre"])
         log.info("cell %d cleaned in %.0f s (%s)", c, time.time() - t0, job["slug"] if job else "seam")
         src.forget(C.cell_tiles(c))
-    for label, a, b, side in seam_pairs:
-        for name in C.SETTINGS:
-            per = {}
-            for ln in tc.LINES:
-                per[ln] = seam_test(a, seam_store[(name, a)][ln], b, seam_store[(name, b)][ln], side)
-            results[name]["seams"].append({"pair": label, "a": a, "b": b, "side": side, "lines": per})
+        del planes, cl, canvas, lv_raw, raw_tiles
+        for label, a, b, side in seam_pairs:
+            if c in (a, b) and all((n, x) in seam_store for n in C.SETTINGS for x in (a, b)):
+                for name in C.SETTINGS:
+                    per = {}
+                    for ln in tc.LINES:
+                        per[ln] = seam_test(a, seam_store[(name, a)][ln], b, seam_store[(name, b)][ln], side)
+                    results[name]["seams"].append({"pair": label, "a": a, "b": b, "side": side, "lines": per})
+                for name in C.SETTINGS:
+                    seam_store.pop((name, a)), seam_store.pop((name, b))
+        gc.collect()
     # Survey seams (no cleaning) as the reference for "matches inside tiles".
     seam_raw = []
     for label, a, b, side in seam_pairs:
