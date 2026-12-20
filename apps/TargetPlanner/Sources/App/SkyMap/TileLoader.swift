@@ -36,6 +36,15 @@ nonisolated enum TileLoad: Sendable {
     case failed
 }
 
+/// What the dot clip needs for an order-6 survey tile: the survey's rayleighs per code, the pack curve, the tile
+/// orientation (for the guard mask) and the guard list.
+nonisolated struct SurveyClip: Sendable {
+    let lut: SurveyLUT
+    let curve: EmissionCurve
+    let orientation: TileOrientation
+    let `guard`: ClipGuard?
+}
+
 /// Reads, decodes and uploads tiles off the main actor: pack or survey → ImageIO → texture. Owns the pack readers.
 actor TileLoader {
     private let device: MetalDevice
@@ -71,8 +80,10 @@ actor TileLoader {
     }
 
     /// An order-6 tile from the survey: three 8-bit PNGs (one per line) through the lookup tables onto the pack
-    /// curve, one slice each in `lines` order. A line the survey lacks stays "no data".
-    func loadSurvey(_ key: TileKey, lines: [EmissionLine], remap: [EmissionLine: [UInt8]], cacheCap: Int64) async -> TileLoad {
+    /// curve, one slice each in `lines` order. A line the survey lacks stays "no data". With `clip`, each line goes
+    /// through the dot clip (PlannerCore SurveyTileClip) in a detached task, so the loader stays free meanwhile.
+    func loadSurvey(_ key: TileKey, lines: [EmissionLine], remap: [EmissionLine: [UInt8]], clip: SurveyClip?,
+                    cacheCap: Int64) async -> TileLoad {
         let f = fetcher, pixel = key.pixel
         async let a = f.fetch(lines[0], pixel: pixel)
         async let b = f.fetch(lines[1], pixel: pixel)
@@ -80,18 +91,27 @@ actor TileLoader {
         let results = await [a, b, c]
         if results.contains(where: { if case .failed = $0 { true } else { false } }) { return .failed }
         let w = HiPS.tileWidth
-        var planes: [[UInt8]] = []
-        var any = false
+        var greys: [[UInt8]?] = []
         for (i, r) in results.enumerated() {
-            guard case .data(let data) = r, let grey = Self.grey(data, width: w, height: w),
-                  let table = remap[lines[i]] else {
-                planes.append([UInt8](repeating: 0, count: w * w))
+            guard case .data(let data) = r, let grey = Self.grey(data, width: w, height: w), remap[lines[i]] != nil else {
+                greys.append(nil)
                 continue
             }
-            any = true
-            planes.append(grey.map { table[Int($0)] })
+            greys.append(grey)
             cacheWrites += Int64(data.count)
         }
+        let any = greys.contains { $0 != nil }
+        let planes: [[UInt8]] = await Task.detached(priority: .userInitiated) { [greys] in
+            let mask = clip?.guard?.mask(for: key, orientation: clip?.orientation ?? .pack)
+            return greys.enumerated().map { i, grey -> [UInt8] in
+                guard let grey, let table = remap[lines[i]] else { return [UInt8](repeating: 0, count: w * w) }
+                if let clip, let rayleigh = clip.lut.rayleigh[lines[i].packKey] {
+                    return SurveyTileClip.codes(grey, line: lines[i], rayleigh: rayleigh, remap: table,
+                                                curve: clip.curve, guarded: mask, width: w)
+                }
+                return grey.map { table[Int($0)] }
+            }
+        }.value
         guard any, let tex = Self.texture(planes: planes, key: key, device: device.device) else { return .missing }
         // Trim the cache now and then (every 20 MB fetched).
         if cacheWrites > 20 << 20 {

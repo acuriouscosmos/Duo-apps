@@ -33,7 +33,7 @@ import Testing
 
     @Test func manifestDecodes() throws {
         let m = try JSONDecoder().decode(PackManifest.self, from: Fixture.data("sky/manifest.json"))
-        #expect(m.tag == SkyTileRelease.tag)
+        #expect(m.tag == "skytiles-nsns-dr0.2-v1" && SkyTileRelease.legacyTags.contains(m.tag))
         #expect(m.codec == "jpeg")
         #expect(m.curve == .nsns)
         #expect(m.orientation == .pack)
@@ -155,7 +155,7 @@ import Testing
 
     @Test func releaseURL() {
         #expect(SkyTileRelease.url("manifest.json").absoluteString
-                == "https://github.com/acuriouscosmos/Duo-apps/releases/download/skytiles-nsns-dr0.2-v1/manifest.json")
+                == "https://github.com/acuriouscosmos/Duo-apps/releases/download/skytiles-nsns-dr0.2-v2/manifest.json")
     }
 }
 

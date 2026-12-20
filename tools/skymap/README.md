@@ -11,8 +11,14 @@ Run in GitHub Actions (`.github/workflows/sky-tiles.yml`, by hand; the survey ho
   PNG tiles, PNG orientation, the ohs8 check, coverage counts, on-demand survey properties. Stage `finish`: folds in
   the Mac decode check and picks the codec. Output in `out/` (ENCODING.md, encoding.json, lut.json, sheets/, ONDEMAND.md).
 - `decode_check.swift` — ImageIO decode, exactness and time per tile on the Mac runner.
-- `build_packs.py` — `base` (orders 0–2, Finkbeiner hydrogen-alpha south of the survey), `region` (one order-1
-  pixel: orders 3–4 and order 5 in separate files), `publish` (manifest.json, LICENSE-NSNS.txt, `out/PACKS.md`).
+- `build_packs.py` — v2 (dot clip): `region` (one order-1 pixel: order 5 clipped per order-3 cell with real
+  margins, orders 3–4 as means; order-2 means and probe cells saved for later stages), `base` (orders 0–2 from the
+  regions' order-2 means, else the survey's order 2, Finkbeiner hydrogen-alpha south of the survey), `publish`
+  (manifest.json, LICENSE-NSNS.txt, `out/PACKS.md`). JPEG 60.
+- `dotclip.py` — the dot clip rule, the guard list and the order-3 cell geometry (margins across face edges).
+- `dotclip_check.py` — `probe` (sandbox, on the star review's probe cells: tests and the Swift fixture
+  `Fixtures/sky/dotclip.json`, `out/dotclip-probe.json`) and `build` (Actions: acceptance tests, sizes, sheets,
+  `out/DOTCLIP.md`).
 
 Run in the cloud sandbox (`pip install numpy astropy astropy-healpix`; sources on GitHub):
 - `make_fixtures.py` — HEALPix, tile orientation, tangent plane and frame reference values for PlannerCore tests

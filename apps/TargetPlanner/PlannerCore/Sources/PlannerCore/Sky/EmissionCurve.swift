@@ -34,7 +34,7 @@ public struct EmissionCurve: Sendable, Equatable, Codable {
         self.lines = lines
     }
 
-    /// NSNS DR0.2 packs (release skytiles-nsns-dr0.2-v1).
+    /// NSNS DR0.2 packs (releases skytiles-nsns-dr0.2-v1 and -v2; the curve is unchanged).
     public static let nsns = EmissionCurve(base: 16, span: 239, top: 5000,
                                            knee: ["halpha": 2, "oiii": 1, "sii": 1], lines: ["halpha", "oiii", "sii"])
 
