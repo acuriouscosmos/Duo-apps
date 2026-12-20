@@ -213,8 +213,9 @@ Review https://claude.ai/artifact/QXPoc9CLT13Fbhqiqv4ULL (section "Build framewo
   settings version 3). v1 files stand in until the v2 file of the same name verifies, then are deleted
   (`PackMigration`, from draft PR 23). Scenes `dotclip-veil(-off)`, `dotclip-sh2-240`, `dotclip-blank`,
   `dotclip-corner`.
-- Display: `FaintTone` softens faint sulfur and oxygen at orders 5–6 (Gaussian 2 px, weight falls off with
-  level; Storage switch "Soften faint sulfur and oxygen noise", on). Reference `tools/skymap/faint_tone.py`.
+- Display: `SpeckTone` takes out the wider (30–40″) sulfur and oxygen star residues at orders 5–6 (SpikeClip with the
+  ring at 3–4 px, high side, two passes, guard list; Storage switch "Tone down sulfur and oxygen specks", on).
+  Reference `tools/skymap/speck_tone.py`.
 - Not done: bright-star rings/discs (mostly OIII), the survey's mottled noise (not removable without flattening
   faint nebulosity), order 6 in packs.
 

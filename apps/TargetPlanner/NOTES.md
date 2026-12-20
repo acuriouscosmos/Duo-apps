@@ -638,10 +638,13 @@ which failed its probe); its v1 → v2 migration code is reused here, its order-
 - Open: bright-star rings (OIII), survey mottling, IPHAS/MDW, clip speed on the phone (unmeasured).
 - Later the same day (TestFlight 211.1): Jake on Sh2-124 / LBN 426 (2.8°, SHO, photo on) couldn't tell the difference.
   Measured v1 against v2 on that tile: fine speckle down 50–60 %, but faint sulfur and oxygen (~6 R and ~3 R there)
-  carry the survey's blotchy noise; raising the black point only dims them. He asked to "tone it down a bit":
-  `FaintTone` (PlannerCore; reference `tools/skymap/faint_tone.py`, fixture `faint-tone.json`) moves each sulfur
-  and oxygen pixel toward a Gaussian blur (sigma 2 px) by 0.85 / (1 + (g / (8 × noise))²), noise 1.3 R sulfur,
-  0.55 R oxygen, at orders 5 and 6 only, in a detached task on tile load (~40 ms a tile on the sandbox). Bright
-  nebulae and hydrogen-alpha are unchanged. Storage switch "Soften faint sulfur and oxygen noise"
-  (`softenFaintNoise`, on). Scenes `tone-sh2-124(-off)`.
+  carry the survey's blotchy noise; raising the black point only dims them. He asked to "tone it down a bit".
+  A first try in 213.1 (Gaussian softening of faint sulfur/oxygen) barely showed in the simulator (~12 %).
+  Measured: the pink specks are residues of brighter stars, positive in all three lines (at sulfur peaks +10 R,
+  oxygen +2.5 R, hydrogen-alpha +4 R), 2–3 order-5 pixels (30–40″) across, too wide for the dot clip's ±1–2 px
+  ring. `SpeckTone` (PlannerCore; reference `tools/skymap/speck_tone.py`, fixture `speck-tone.json`) runs
+  `SpikeClip` on sulfur and oxygen with the ring at 3 and 4 px, high side only, two passes, guard list on, at
+  orders 5 and 6, in a detached task on tile load. Hydrogen-alpha untouched; Veil filaments kept (checked on the
+  v2 tile). Storage switch "Tone down sulfur and oxygen specks" (`toneDownSpecks`, on). Scenes
+  `tone-sh2-124(-off)`.
 
