@@ -316,11 +316,23 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet $PIP
+      - name: Order-6 tiles from an earlier probe run
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/o6cache
+          key: clean-probe-o6-v1-${{ github.run_id }}
+          restore-keys: clean-probe-o6-v1-
       - name: Cleaning probe
         run: |
           cd tools/skymap
           python clean_probe.py --cache /tmp/o6cache 2>&1 | grep -v ' hips WARNING'
           head -3 out/CLEANING.md
+      - name: Keep the order-6 tiles for a re-run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/o6cache
+          key: clean-probe-o6-v1-${{ github.run_id }}
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"

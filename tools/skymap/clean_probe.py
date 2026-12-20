@@ -105,13 +105,22 @@ def flux_test(raw: np.ndarray, cl: np.ndarray) -> dict:
             "worst_over_tol": float((d / tol).max())}
 
 
+def local_floor(a: np.ndarray, block: int = 16) -> np.ndarray:
+    """A smooth local background: the 20th percentile in 16-pixel blocks, interpolated."""
+    n0, n1 = a.shape[0] // block, a.shape[1] // block
+    b = a[:n0 * block, :n1 * block].reshape(n0, block, n1, block).transpose(0, 2, 1, 3).reshape(n0, n1, -1)
+    p = np.percentile(b, 20, axis=2)
+    full = ndimage.zoom(p, block, order=1, mode="nearest", grid_mode=True)
+    return np.pad(full, [(0, a.shape[0] - full.shape[0]), (0, a.shape[1] - full.shape[1])], mode="edge")
+
+
 def ridge_widths(raw: np.ndarray, cl: np.ndarray, bright: np.ndarray) -> np.ndarray:
     """Width of filaments at their ridge, from the Hessian of each image (Gaussian profile: s^2 = I / |l1|),
     as clean / raw per ridge pixel. Both images get the same light smoothing and the same background."""
     def prep(a):
         return ndimage.gaussian_filter(np.nan_to_num(a, nan=0.0), 0.7)
     r, c = prep(raw), prep(cl)
-    bg = ndimage.percentile_filter(r, 20, size=15)
+    bg = local_floor(r)
 
     def hess(a):
         axx = ndimage.gaussian_filter(a, 1.0, order=(2, 0))
