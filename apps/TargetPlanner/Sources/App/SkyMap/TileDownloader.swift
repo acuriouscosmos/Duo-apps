@@ -53,7 +53,8 @@ enum ManifestLoader {
 
 /// What one on-demand survey request came to.
 nonisolated enum SurveyFetch: Sendable {
-    case data(Data)
+    /// `fetched`: it came over the network and was written to the cache just now (false: read from the cache).
+    case data(Data, fetched: Bool)
     /// Not on the survey (404): remembered, never asked again this session.
     case missing
     /// Network trouble: try again later.
@@ -83,7 +84,7 @@ nonisolated struct SurveyTileFetcher: Sendable {
         if let data = try? Data(contentsOf: file) {
             // Last use is the file date (eviction goes oldest first).
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
-            return .data(data)
+            return .data(data, fetched: false)
         }
         for host in SurveyTiles.hosts.indices {
             do {
@@ -93,7 +94,7 @@ nonisolated struct SurveyTileFetcher: Sendable {
                 guard code == 200, !data.isEmpty else { continue }
                 try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
                 try? data.write(to: file, options: .atomic)
-                return .data(data)
+                return .data(data, fetched: true)
             } catch {
                 if Task.isCancelled { return .failed }
                 continue
@@ -109,7 +110,7 @@ nonisolated struct SurveyTileFetcher: Sendable {
         let file = dir.appending(path: survey.cacheName(key))
         if let data = try? Data(contentsOf: file) {
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
-            return .data(data)
+            return .data(data, fetched: false)
         }
         for host in survey.hosts.indices {
             do {
@@ -119,7 +120,7 @@ nonisolated struct SurveyTileFetcher: Sendable {
                 guard code == 200, !data.isEmpty else { continue }
                 try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
                 try? data.write(to: file, options: .atomic)
-                return .data(data)
+                return .data(data, fetched: true)
             } catch {
                 if Task.isCancelled { return .failed }
                 continue

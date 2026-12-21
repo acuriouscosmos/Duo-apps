@@ -42,15 +42,17 @@ extension AppModel {
         let list = Array(targets), nights = Self.seasonTagNights
         seasonTagTask?.cancel()
         seasonTagTask = Task {
-            let ends = await Task.detached(priority: .utility) { () -> [String: Date] in
+            let ends = await Self.offMain(priority: .utility) { () -> [String: Date] in
                 let sky = SeasonSky(site: site, limit: limit, firstNight: first, nights: nights + 1, moon: false)
                 var out: [String: Date] = [:]
                 for t in list {
+                    // A newer re-score replaces this run: stop early (code audit C13); the result is dropped below.
+                    if Task.isCancelled { break }
                     if let end = sky.seasonEnd(ra: t.raDeg, dec: t.decDeg, within: nights) { out[t.id] = end }
                 }
                 return out
-            }.value
-            guard !Task.isCancelled else { return }
+            }
+            guard !Task.isCancelled, let ends else { return }
             setSeasonEnds(ends)
         }
     }

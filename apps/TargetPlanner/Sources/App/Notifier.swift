@@ -36,11 +36,7 @@ nonisolated enum Notifier {
 
     /// "Sunday"
     static func weekday(_ date: Date, timeZone: TimeZone) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = timeZone
-        f.dateFormat = "EEEE"
-        return f.string(from: date)
+        DateLabels.string(date, format: "EEEE", timeZone: timeZone, posix: true)
     }
 
     static func cancelDaily() async {
@@ -99,6 +95,14 @@ nonisolated enum Notifier {
         if let data = UserDefaults.standard.data(forKey: key),
            let s = try? JSONDecoder().decode(VerdictSnapshot.self, from: data) { return s }
         return storedLevel(night: night, rigID: rigID, timeZone: timeZone).map { VerdictSnapshot(level: $0, window: nil, rain: nil) }
+    }
+
+    /// Drops the entries for nights over a week old (code audit C17: two small entries per night and rig were
+    /// kept for good). The change alert only ever reads tonight's.
+    static func pruneVerdicts(today: Date, timeZone: TimeZone) {
+        let stale = VerdictRecords.staleKeys(UserDefaults.standard.dictionaryRepresentation().keys, today: today,
+                                             timeZone: timeZone)
+        for key in stale { UserDefaults.standard.removeObject(forKey: key) }
     }
 
     static func storeSnapshot(_ s: VerdictSnapshot, night: Date, rigID: String, timeZone: TimeZone) {

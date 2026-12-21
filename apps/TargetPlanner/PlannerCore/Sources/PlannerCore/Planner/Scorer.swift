@@ -296,7 +296,8 @@ public struct NightTracks: Sendable {
         let start = from.map { context.stepIndex(atOrAfter: $0) } ?? 0
         startStep = start
         let prep = StepPrep(context)
-        summaries = targets.indices.map { prep.summary(for: targets[$0], index: $0, from: start) }
+        // Each target's track is independent of the others: worked out on every core, in the same order (C14).
+        summaries = Parallel.map(targets.count) { prep.summary(for: targets[$0], index: $0, from: start) }
     }
 
     /// Whether only part of the night counts.

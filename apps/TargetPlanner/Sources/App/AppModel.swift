@@ -8,21 +8,33 @@ import WidgetKit
 /// App-wide state: settings, forecast cache and refreshes, key status, tonight's astronomy, ranking.
 @MainActor @Observable
 final class AppModel {
-    /// Saved on every change. Site or darkness edits rebuild the night's tracks; rig, flags and the
-    /// minimum window only re-score.
+    /// Saved on every change. Each change then does only the work it calls for (`SettingsChange`, code audit
+    /// C13): site or darkness edits rebuild the night's tracks; rig, flags and filters re-rank; thresholds, plan
+    /// timing and notification settings publish again; a name is only saved.
     var settings: PlannerSettings {
         didSet {
             guard settings != oldValue else { return }
             persist("settings.json") { try settings.save(to: Self.settingsURL) }
-            if settings.site != oldValue.site || settings.darknessLimit != oldValue.darknessLimit {
+            // The first change acts at once; changes that follow within 300 ms (a held stepper, typing) wait for
+            // the last one.
+            let now = ContinuousClock.now
+            let rapid = lastSettingsChange.map { now - $0 < .milliseconds(300) } ?? false
+            lastSettingsChange = now
+            switch SettingsChange.kind(from: oldValue, to: settings) {
+            case .tracks:
                 recomputeAstronomy()
                 rebuildTracks(debounce: true)
+                reloadCatalogIfTheCutMoved()
                 // A new location: the cached forecast is another site's, so fetch one as soon as the policy allows.
                 if settings.site.observer != oldValue.site.observer, entry?.isFor(site) == false {
                     Task { await refresh(.foreground, quietWhenRefused: true) }
                 }
-            } else {
-                rescore()
+            case .ranking:
+                rescore(debounce: rapid)
+            case .publish:
+                schedulePublish()
+            case .saveOnly, .none:
+                break
             }
             if settings.flags != oldValue.flags || settings.activeRigID != oldValue.activeRigID
                 || settings.site != oldValue.site || settings.darknessLimit != oldValue.darknessLimit
@@ -58,6 +70,7 @@ final class AppModel {
     /// Publishes in flight: only the newest one's results are kept (audit B14).
     @ObservationIgnored private var publishRuns = RunGeneration()
     @ObservationIgnored private var publishTask: Task<Void, Never>?
+    @ObservationIgnored private var lastSettingsChange: ContinuousClock.Instant?
 
     /// Coalesces rapid changes (every hour-stepper tap saves) into one publish 300 ms after the last (audit B14).
     func schedulePublish() {
@@ -173,6 +186,9 @@ final class AppModel {
     private var trackTask: Task<Void, Never>?
     private var scoreTask: Task<Void, Never>?
     private var catalogTask: Task<Void, Never>?
+    /// The declination cut the catalog in memory was read with, and a pending re-read after the latitude moved.
+    @ObservationIgnored private var catalogMinDec: Double?
+    @ObservationIgnored private var catalogReload: Task<Void, Never>?
 
     // Season (audit F2, package 6) and the morning log reminder (audit F9, package 5); see AppModel+Season and
     // AppModel+Logging.
@@ -337,10 +353,7 @@ final class AppModel {
     /// Night label for the picker: "Tonight", "Sun 14 Dec".
     func nightLabel(_ offset: Int) -> String {
         if offset == 0 { return "Tonight" }
-        let f = DateFormatter()
-        f.timeZone = timeZone
-        f.dateFormat = "EEE d MMM"
-        return f.string(from: nightDay(offset))
+        return DateLabels.string(nightDay(offset), format: "EEE d MMM", timeZone: timeZone)
     }
 
     /// Whether the cached forecast reaches night `offset` at all.
@@ -352,12 +365,27 @@ final class AppModel {
 
     // MARK: Ranking
 
+    /// The catalog is read with a cut at the declination that never rises (latitude minus 90°). When the site's
+    /// latitude moves, it is read again with the new cut, so targets a more southern site can see don't stay
+    /// missing until the next launch (code audit C10). The catalog in use stays until the new one is in.
+    private func reloadCatalogIfTheCutMoved() {
+        guard let loaded = catalogMinDec, abs(settings.site.observer.latitude - 90 - loaded) > 0.01 else { return }
+        catalogReload?.cancel()
+        catalogReload = Task {
+            // Wait out typing in the latitude field.
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled else { return }
+            loadCatalog()
+        }
+    }
+
     private func loadCatalog() {
         guard let url = Bundle.main.url(forResource: "targets", withExtension: "sqlite") else {
             catalogError = "targets.sqlite is missing from the app."
             return
         }
         let minDec = settings.site.observer.latitude - 90
+        catalogMinDec = minDec
         catalogTask = Task {
             let result = await Task.detached(priority: .userInitiated) { () -> Result<Catalog, Error> in
                 Result { try Catalog(url: url, minDec: minDec) }
@@ -390,29 +418,41 @@ final class AppModel {
         trackTask = Task {
             if debounce { try? await Task.sleep(for: .milliseconds(400)) }
             guard !Task.isCancelled else { return }
-            let built = await Task.detached(priority: .userInitiated) {
+            let built = await Self.offMain(priority: .userInitiated) {
                 NightTracks.timed(site: site, day: day, limit: limit, forecast: forecast, targets: targets, from: from)
-            }.value
-            guard !Task.isCancelled else { return }
+            }
+            guard !Task.isCancelled, let built else { return }
             tracks = built.tracks
             trackSeconds = built.seconds
             rescore()
         }
     }
 
-    /// Scores the current tracks for the active rig and flags.
-    func rescore() {
+    /// Work off the main actor that a newer request can call off: a detached task does not hear that the task
+    /// waiting for it was cancelled, so this passes it on. Nil when it was cancelled before it started.
+    nonisolated static func offMain<T: Sendable>(priority: TaskPriority, _ work: @escaping @Sendable () -> T) async -> T? {
+        let task = Task.detached(priority: priority) { () -> T? in
+            Task.isCancelled ? nil : work()
+        }
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+    }
+
+    /// Scores the current tracks for the active rig and flags. `debounce`: wait 300 ms for a newer request first.
+    func rescore(debounce: Bool = false) {
         guard let tracks else { return }
-        let rig = settings.activeRig, flags = settings.flags, window = settings.minimumWindowMinutes
-        let penalty = settings.estimatePenalty, options = estimateOptions
         scoreTask?.cancel()
         isRanking = true
         scoreTask = Task {
-            let scored = await Task.detached(priority: .userInitiated) {
+            if debounce { try? await Task.sleep(for: .milliseconds(300)) }
+            guard !Task.isCancelled else { return }
+            // Read after the wait, so the newest settings are ranked.
+            let rig = settings.activeRig, flags = settings.flags, window = settings.minimumWindowMinutes
+            let penalty = settings.estimatePenalty, options = estimateOptions
+            let scored = await Self.offMain(priority: .userInitiated) {
                 tracks.timedRanking(rig: rig, flags: flags, minimumWindowMinutes: window, estimatePenalty: penalty,
                                     options: options)
-            }.value
-            guard !Task.isCancelled else { return }
+            }
+            guard !Task.isCancelled, let scored else { return }
             rows = scored.rows
             scoreSeconds = scored.seconds
             isRanking = false
@@ -668,6 +708,7 @@ final class AppModel {
         scheduleBackgroundRefresh()
         refreshProjectWatch()
         skyMap.appBecameActive()
+        Notifier.pruneVerdicts(today: nightDay(0), timeZone: timeZone)
         let rain = await refreshPrecipitation(force: false)
         let fetched = await refresh(.foreground, quietWhenRefused: true)
         if !fetched { republishAfterQuietRefresh(rainChanged: rain) }
@@ -788,19 +829,13 @@ final class AppModel {
 
     func time(_ date: Date?) -> String {
         guard let date else { return "—" }
-        let f = DateFormatter()
-        f.timeZone = timeZone
-        f.dateFormat = "h:mm a"
-        return f.string(from: date)
+        return DateLabels.string(date, format: "h:mm a", timeZone: timeZone)
     }
 
     /// "16 Dec" (or another DateFormatter pattern) in the site's time zone.
     func day(_ date: Date?, format: String = "d MMM") -> String {
         guard let date else { return "—" }
-        let f = DateFormatter()
-        f.timeZone = timeZone
-        f.dateFormat = format
-        return f.string(from: date)
+        return DateLabels.string(date, format: format, timeZone: timeZone)
     }
 
     var forecastAge: String {
