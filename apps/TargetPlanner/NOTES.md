@@ -978,7 +978,7 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   tick each hour on the map's time scrubber; the verdict card fading in. No `withAnimation` elsewhere.
 - **Loading and empty states (D2).** `TargetRowPlaceholder` (Targets and Tonight while the first ranking runs) and
   `VerdictCardPlaceholder`, both redacted; `ContentUnavailableView` with one action for no plan (build / by hand),
-  no key ("Open Settings", `AppModel.requestOpenSettings()` switches the tab) and no forecast ("Refresh now").
+  no key ("Open Settings", `AppModel.requestOpenSettings()` shows the Settings sheet) and no forecast ("Refresh now").
 - `navigationTransition(.zoom)` inside a `navigationDestination`, `sensoryFeedback` with a condition and
   `contentTransition(.numericText(value:))` compile on the iOS 27.2 SDK (check-only branch, run 234).
 - Fix found in the simulator (commit "PR 8 fix"): the empty Plan screen's two buttons are ordinary rows under the

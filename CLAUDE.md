@@ -95,12 +95,14 @@ A new app folder needs its own app record in App Store Connect (can't be created
   date formatters; NOTES 2026-12-21) merged as PR 31. PR 5 look foundations (dark only, colour roles in
   `Sources/App/Theme.swift`, text and spacing roles, readable map sheets) merged as PR 32. PR 6 lists and Tonight
   (three-line target row with a score ring, type glyphs, verdict card, darkness strip, one chart style in
-  `Sources/App/ChartStyle.swift`) merged as PR 33. PR 7 Plan, target page and map controls (compact plan entries,
-  plan actions in a More menu, target page header and night block, map controls in glass through `mapGlass`; five
-  tabs with Settings behind a gear) on the `claude/project-thread-iupc6c` branch; PR 8 follows on the same branch,
-  then a part 9 Jake asked for 2026-12-21 (one Framing section on the target page with a nudge on the preview).
-  PRs 7–8 were written earlier, compile together and were seen in the simulator on the check-only branch `claude/audit-build-check` (screenshot harness included; NEVER merge it;
-  deleting it needs Jake's OK; its "PR n fix:" commits belong to PR n).
+  `Sources/App/ChartStyle.swift`) merged as PR 33. PR 7 Plan, target page and map controls (compact plan entries
+  with one filter and one logging row, plan actions in a More menu, target page header and night block, map controls
+  in glass through `mapGlass`; five tabs with Settings behind a gear) merged as PR 34. PR 8 Settings, text and motion
+  (nine Settings pages, long notes behind `InfoRow`, motion only through `Sources/App/Motion.swift`, placeholder and
+  empty states) on the `claude/project-thread-iupc6c` branch; then a part 9 Jake asked for 2026-12-21 (one Framing
+  section on the target page with a nudge on the preview).
+  The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
+  deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
