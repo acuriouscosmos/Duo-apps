@@ -40,23 +40,22 @@ struct SettingsView: View {
     }
 
     private var forecastSummary: String {
-        let go = "GO needs \(Int(model.settings.thresholds.goRunMinutes)) minutes of Good"
-        return model.hasKey ? "Key saved · \(go)" : "No Astrospheric key yet"
+        model.hasKey ? "Astrospheric key saved" : "No Astrospheric key yet"
     }
 
     private var siteSummary: String {
+        // One line on the outer display: the summaries stay under about 40 characters.
         let site = model.settings.site
-        let dark = model.settings.darknessLimit == .nautical ? "nautical darkness" : "astronomical darkness"
-        return "\(site.name) · Bortle \(site.bortle) · \(dark)"
+        return "\(site.name) · Bortle \(site.bortle)"
     }
 
     private var rigSummary: String {
-        let filters = SNRModel.displayOrder.filter(model.settings.filtersInWheel.contains).map(\.rawValue)
-        return "\(model.rig.name) active · " + (filters.isEmpty ? "no filters" : filters.joined(separator: ", "))
+        let n = model.settings.filtersInWheel.count
+        return "\(model.rig.name) active · \(n) \(n == 1 ? "filter" : "filters")"
     }
 
     private var rankingSummary: String {
-        "Windows from \(Int(model.settings.minimumWindowMinutes)) minutes · D1 and D2 moonlight \(Int((model.settings.narrowbandMoonlight * 100).rounded()))%"
+        "Windows from \(Int(model.settings.minimumWindowMinutes)) minutes"
     }
 
     private var planSummary: String {
