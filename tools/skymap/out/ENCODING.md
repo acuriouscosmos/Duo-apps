@@ -1,12 +1,12 @@
-**Pack size to order 5: about 653 MB with JPEG level 45 (58 KB a tile; ImageIO decodes a tile in 4.7 ms on the Mac runner). Framework noise test: NOT met (median score 2.23).**
+**Pack size to order 5: about 653 MB with JPEG level 45 (58 KB a tile; ImageIO decodes a tile in 2.8 ms on the Mac runner). Framework noise test: NOT met (median score 2.23).**
 
 - To order 4 with the same setting: 162 MB.
-- Too slow to decode on the Mac runner (over 10 ms a tile): AVIF 121 ms, JXL 94 ms.
+- Too slow to decode on the Mac runner (over 10 ms a tile): AVIF 58 ms, JXL 96 ms.
 - Levels that pass the framework's noise test on every tile and line: none, lossless PNG aside.
 
 # Tile encoding test (sky map Phase A)
 
-Written 2026-12-18 04:32 UTC by `.github/workflows/sky-tiles.yml`. 61 NSNS DR0.2 tiles with data (orders 3 to 6; galactic plane, high latitude, ecliptic band), three lines each, stacked 512 x 1536 greyscale on the asinh curve (knee 2 R hydrogen-alpha, 1 R oxygen and sulfur, top 5000 R).
+Written 2026-12-21 01:43 UTC by `.github/workflows/sky-tiles.yml`. 61 NSNS DR0.2 tiles with data (orders 3 to 6; galactic plane, high latitude, ecliptic band), three lines each, stacked 512 x 1536 greyscale on the asinh curve (knee 2 R hydrogen-alpha, 1 R oxygen and sulfur, top 5000 R).
 
 Acceptance (framework): mean size 60 KB a tile or less; codec error in rayleighs under half the tile's own noise on every tile and line; no visible loss on the contact sheets; ImageIO decodes it in under 10 ms a tile on the Mac runner.
 
@@ -48,10 +48,10 @@ How the noise test works: each line of each tile is cut into 32 x 32 pixel block
 
 | Codec | Decodes | Median ms a tile | Max code diff vs Python | Format |
 |---|---|---|---|---|
-| png | yes | 13.7 | 0 | 8 bpc, 8 bpp, grey, raw |
-| jpeg | yes | 4.7 | 1 | 8 bpc, 8 bpp, grey, raw |
-| avif | yes | 121.1 | 1 | 8 bpc, 32 bpp, colour, drawn |
-| jxl | yes | 94.1 | 1 | 8 bpc, 8 bpp, grey, raw |
+| png | yes | 8.8 | 0 | 8 bpc, 8 bpp, grey, raw |
+| jpeg | yes | 2.8 | 1 | 8 bpc, 8 bpp, grey, raw |
+| avif | yes | 58.1 | 1 | 8 bpc, 32 bpp, colour, drawn |
+| jxl | yes | 96.0 | 1 | 8 bpc, 8 bpp, grey, raw |
 
 ## Format facts
 
