@@ -187,6 +187,18 @@ import Testing
         #expect(ids.contains("M110") || ids.contains("NGC205"), "\(ids.sorted())")
         #expect(g.neighbours.count <= FieldGroup.maxNeighbours)
     }
+
+    /// Frame-edge fault (group centre trade-offs framework, 2026-12-20): the Tadpoles on the FRA400 have a centre
+    /// about 98′ north holding the Flaming Star and M38 whole, which a grid centre on the edge of the target's room hid.
+    @Test func tadpolesHaveAGroupCentre() throws {
+        let c = try BundledCatalog.load()
+        let ic410 = try #require(c.target(id: "IC410"))
+        let g = FieldGroup.build(for: ic410, rig: rig, candidates: c.targets)
+        let off = try #require(g.recommendedOffsetArcmin)
+        #expect(abs(off - 98) < 12, "\(off)")
+        let whole = Set(g.wholeRecommended.map(\.target.id))
+        #expect(whole.contains("IC405") && whole.contains("M38"), "\(whole.sorted())")
+    }
 }
 
 @Suite struct PlanEntryCentreTests {
