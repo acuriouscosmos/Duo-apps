@@ -53,6 +53,17 @@ public enum FieldPlacement: String, Sendable {
         case .outside: "Outside the frame"
         }
     }
+
+    /// A short form for a chip (aesthetics audit F1).
+    public var chip: String {
+        switch self {
+        case .whole: "In frame"
+        case .partly: "Partly in frame"
+        case .withinTarget: "Inside this target"
+        case .around: "Around this target"
+        case .outside: "Outside the frame"
+        }
+    }
 }
 
 /// A neighbour the trade-off centre gives up: whole in the frame centred on the target, not whole there.

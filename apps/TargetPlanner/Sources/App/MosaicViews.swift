@@ -50,7 +50,7 @@ struct MosaicEditorSheet: View {
                                 target.majArcmin / 60, target.minArcmin / 60))
                         .font(.callout.monospacedDigit())
                     if !covers {
-                        Text("This grid doesn't cover the whole target.").font(.callout).foregroundStyle(.orange)
+                        Text("This grid doesn't cover the whole target.").font(.callout).foregroundStyle(Theme.warning)
                     }
                     // Audit B17: a fixed camera follows local north at each panel, so frames turn against each
                     // other at high declination and eat into the overlap.
@@ -61,7 +61,7 @@ struct MosaicEditorSheet: View {
                     if check.isShort {
                         Text(String(format: "The turn leaves %.0f%% overlap at the worst corner, under half the %.0f%% set.",
                                     max(check.worst, 0) * 100, spec.overlap * 100))
-                            .font(.callout).foregroundStyle(.orange)
+                            .font(.callout).foregroundStyle(Theme.warning)
                         if let needed = Mosaic.overlapNeeded(spec, rig: rig, center: center) {
                             Button("Raise the overlap to \(Int((needed * 100).rounded()))%", systemImage: "arrow.up.left.and.arrow.down.right") {
                                 spec.overlap = needed

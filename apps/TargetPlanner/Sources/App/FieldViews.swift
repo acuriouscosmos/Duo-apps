@@ -64,9 +64,15 @@ struct FieldNeighboursSection: View {
                 }
                 Text("\(n.directionText) · \(String(format: "%.0f′", n.target.majArcmin)) · \(n.target.kind.label)")
                     .font(.caption).foregroundStyle(.secondary)
-                Text(placementText(n, group: group))
-                    .font(.caption)
-                    .foregroundStyle([n.onTarget, n.recommended, n.tradeOff].contains(.whole) ? Color.green : Color.secondary)
+                // A short chip for where it falls with the frame on this target; the other centres only when
+                // they differ (aesthetics audit F1).
+                StateChip(text: n.onTarget == .around
+                          ? (n.outlineOnTarget == .whole ? "Around this target, whole in frame" : "Around this target, partly in frame")
+                          : n.onTarget.chip,
+                          systemImage: n.onTarget.isInFrame ? "viewfinder" : "arrow.up.right.square")
+                if let others = otherCentresText(n) {
+                    Text(others).font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -74,16 +80,15 @@ struct FieldNeighboursSection: View {
     /// "In the frame", or each framing where it differs: "In the frame centred on M42; outside the frame with the
     /// trade-off centre". A complex around the target says whether the centred frame holds it whole (then both centres
     /// keep it whole).
-    private func placementText(_ n: FieldNeighbour, group: FieldGroup) -> String {
-        var base = n.onTarget.label
-        if n.onTarget == .around {
-            base += n.outlineOnTarget == .whole ? ", whole in the frame" : ", partly in the frame"
-        }
+    /// Where it falls with the other centres, when that differs from the frame centred on this target:
+    /// "In the frame with the group centre; outside the frame with the trade-off centre".
+    private func otherCentresText(_ n: FieldNeighbour) -> String? {
         var others: [String] = []
-        if let rec = n.recommended, rec != n.onTarget { others.append("\(rec.label.lowercased()) with the group centre") }
+        if let rec = n.recommended, rec != n.onTarget { others.append("\(rec.label) with the group centre") }
         if let trade = n.tradeOff, trade != n.onTarget { others.append("\(trade.label.lowercased()) with the trade-off centre") }
-        guard !others.isEmpty else { return base }
-        return ([base + " centred on \(target.displayName)"] + others).joined(separator: "; ")
+        guard let first = others.first else { return nil }
+        // Sentence case whichever part comes first.
+        return ([first.prefix(1).uppercased() + first.dropFirst()] + others.dropFirst()).joined(separator: "; ")
     }
 
     @ViewBuilder

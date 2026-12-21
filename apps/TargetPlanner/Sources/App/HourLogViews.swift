@@ -284,7 +284,7 @@ struct HourLogEditor: View {
                         Text(String(format: "%.2f hours are already logged for this night", other.hours)
                              + " with \(filter.rawValue) on \(rig)" + (log.panel != nil ? " for this panel" : "")
                              + ". Saving replaces them.")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Theme.warning)
                     }
                 }
                 if let k = original?.conditions {

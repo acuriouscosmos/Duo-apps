@@ -13,12 +13,17 @@
 # git history.
 # Palettes and line sliders scenes (palette-veil-hoo, -sho, -foraxx, -rty, -foraxx-fine, levels-nan-sho, layers-emission)
 # are in git history.
+# The first scene only waits: the simulator stalls for about five minutes after its first boot (NOTES, audit build
+# PR 5), and a scene shot in that time can show a screen stuck on its loading state.
 # The record and the Logbook (audit build PR 1, NOTES 2026-12-21): the Logbook tab on sample hours seeded in the
 # simulator only (three targets, two rigs): nights with conditions, targets, one target's record, the log editor.
-logbook-nights 45 -logbookScene nights
+settle 240 -logbookScene nights
+logbook-nights 30 -logbookScene nights
 logbook-targets 25 -logbookScene targets
 logbook-record 25 -logbookScene record
 logbook-editor 25 -logbookScene editor
 # My targets and the project watch (audit build PR 2): the same sample with statuses and hour goals.
 logbook-watch 30 -logbookScene watch
 logbook-mytargets 25 -logbookScene mytargets
+# Look foundations (audit build PR 5): the map's Layers sheet on the outer display.
+map-layers 45 -skymapScene layers-emission

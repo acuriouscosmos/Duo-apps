@@ -106,7 +106,7 @@ struct FramingSkyView: View {
             }
         }
         .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Corner.card))
     }
 
     /// North-up camera on the grid's centre showing the grid and the target with a margin.

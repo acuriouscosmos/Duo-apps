@@ -63,7 +63,7 @@ struct MapTimeBar: View {
             }
             .padding(10)
             .frame(maxWidth: 520)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
         }
     }
 
@@ -111,7 +111,7 @@ private struct TimeTrack: View {
             }
             let x = line.fraction(of: date) * w
             RoundedRectangle(cornerRadius: 2)
-                .fill(Color(red: 1.0, green: 0.84, blue: 0.47))
+                .fill(Theme.accent)
                 .frame(width: 4, height: h)
                 .shadow(color: .black.opacity(0.6), radius: 1.5)
                 .position(x: x, y: h / 2)

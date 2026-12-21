@@ -128,6 +128,15 @@ public enum DropReason: String, Sendable, Equatable, Codable {
         case .goalMet: "Hours reached"
         }
     }
+
+    /// The same for the plan page's "Tomorrow:" line, where "tonight" would be wrong (aesthetics audit F1).
+    public var tomorrowLabel: String {
+        switch self {
+        case .notUp: "not usable"
+        case .tooShort: "under 30 usable minutes"
+        case .goalMet: "hours reached"
+        }
+    }
 }
 
 /// Spec, Plan my night: a dynamic program over the 5-minute grid. For a fixed order it finds the best

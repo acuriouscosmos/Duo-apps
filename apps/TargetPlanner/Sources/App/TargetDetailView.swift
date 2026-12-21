@@ -57,7 +57,7 @@ struct TargetDetailView: View {
             Section("\(model.nightLabel(model.nightOffset)) on \(model.rig.id)") {
                 LabeledContent("Score", value: String(format: "%.0f", row.score))
                 FactorStrip(row: row)
-                Text(row.reason).font(.callout).foregroundStyle(row.hidden == nil ? Color.secondary : Color.orange)
+                Text(row.reason).font(.callout).foregroundStyle(.secondary)
                 // Audit F15: a small target with company reads better with its neighbours named.
                 if let group = model.fieldGroup(for: t), group.mostWhole > 0 {
                     let n = group.mostWhole
@@ -132,7 +132,7 @@ struct TargetDetailView: View {
                     LabeledContent("Surface brightness", value: String(format: "%.1f mag/arcsec²", sb))
                 }
                 if t.isBrightnessEstimate {
-                    Text("Brightness is a type default, not a catalog value.").font(.footnote).foregroundStyle(.orange)
+                    Text("Brightness is a type default, not a catalog value.").labelText()
                 }
                 let names = (t.otherNames + t.aliases).filter { !$0.isEmpty }
                 if !names.isEmpty {
@@ -174,7 +174,9 @@ struct TargetDetailView: View {
         HStack(alignment: .lastTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.title2.monospacedDigit().weight(.semibold)).textSelection(.enabled)
+                // One line, fixed-width face: every digit keeps its place when the epoch switches (aesthetics audit F1).
+                Text(value).font(.system(.title2, design: .monospaced).weight(.semibold))
+                    .lineLimit(1).minimumScaleFactor(0.6).textSelection(.enabled)
             }
             Spacer()
             Button {
@@ -220,7 +222,7 @@ struct AltitudeChart: View {
         .chartForegroundStyleScale(["Target": Color.yellow, "Horizon": Color.gray, "Moon": Color.cyan])
         .chartYScale(domain: 0...90)
         .chartYAxis { AxisMarks(values: [0, 30, 60, 90]) }
-        .frame(height: 180)
+        .frame(height: Theme.Chart.full)
     }
 
     private func clamp(_ v: Double) -> Double { min(max(v, 0), 90) }
@@ -301,7 +303,7 @@ struct FramingPreview: View {
                 ctx.draw(Text("N").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: c.x, y: 8))
                 ctx.draw(Text("E").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: 8, y: c.y))
             }
-            .frame(height: 180)
+            .frame(height: Theme.Chart.full)
     }
 }
 
@@ -497,8 +499,8 @@ struct LineTagChip: View {
 
     static func color(_ tag: LineTag) -> Color {
         switch tag {
-        case .oxygenRich: .teal
-        case .sulfurRich: .orange
+        case .oxygenRich: Theme.oxygen
+        case .sulfurRich: Theme.sulfur
         }
     }
 }
@@ -525,7 +527,7 @@ struct BrightnessLadderView: View {
                         ForEach(r.results.prefix(4)) { res in
                             Text("Your \(res.rigID) with \(res.filter.rawValue): \(Scorer.formatHours(res.hours)), \(String(format: "%.1f", res.snrDB)) decibels, \(res.date.formatted(date: .abbreviated, time: .omitted))")
                                 .font(.caption.monospacedDigit())
-                                .foregroundStyle(.teal)
+                                .foregroundStyle(.secondary)
                         }
                         if r.results.count > 4 {
                             Text("and \(r.results.count - 4) more").font(.caption).foregroundStyle(.secondary)

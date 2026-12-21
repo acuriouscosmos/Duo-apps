@@ -115,7 +115,7 @@ struct FactorStrip: View {
             Text(label).foregroundStyle(.secondary).fixedSize()
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.gray.opacity(0.3))
-                Capsule().fill(value >= 0.7 ? Color.green : value >= 0.4 ? Color.yellow : Color.red)
+                Capsule().fill(value >= 0.7 ? Theme.good : value >= 0.4 ? Theme.marginal : Theme.poor)
                     .frame(width: 24 * max(0, min(value, 1)))
             }
             .frame(width: 24, height: 5)
@@ -144,9 +144,9 @@ struct TargetRow: View {
                         Text(name).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if model.settings.flags[row.target.id] == .inProgress {
-                        Image(systemName: "hourglass").foregroundStyle(.orange).accessibilityLabel("In progress")
+                        Image(systemName: "hourglass").foregroundStyle(.secondary).accessibilityLabel("In progress")
                     } else if model.settings.flags[row.target.id] == .shortlist {
-                        Image(systemName: "bookmark.fill").foregroundStyle(.teal).accessibilityLabel("Shortlist")
+                        Image(systemName: "bookmark.fill").foregroundStyle(.secondary).accessibilityLabel("Shortlist")
                     }
                 }
                 HStack(spacing: 10) {
@@ -155,9 +155,9 @@ struct TargetRow: View {
                     Text("Transit \(model.time(row.track.transit))")
                     Text(String(format: "%.0f%% fill", row.fill * 100))
                     if let m = row.mosaicSpec {
-                        Text("Mosaic \(m.label)").foregroundStyle(.teal)
+                        Label("Mosaic \(m.label)", systemImage: "square.grid.2x2").labelStyle(.titleAndIcon)
                     } else if row.mosaic {
-                        Text("Mosaic").foregroundStyle(.orange)
+                        Label("Mosaic", systemImage: "square.grid.2x2").labelStyle(.titleAndIcon)
                     }
                 }
                 .font(.caption.monospacedDigit())
@@ -165,7 +165,7 @@ struct TargetRow: View {
                 // Audit F2: leaves its season (under two dark hours above your horizon) within 30 nights.
                 if let end = model.seasonEnds[row.target.id] {
                     Label("Season ends \(model.day(end))", systemImage: "calendar.badge.exclamationmark")
-                        .font(.caption.bold()).foregroundStyle(.orange)
+                        .font(.caption.bold()).foregroundStyle(Theme.warning)
                 }
                 let tags = LineTag.allCases.filter(row.target.lineTags.contains)
                 if !tags.isEmpty {
@@ -182,7 +182,7 @@ struct TargetRow: View {
                 }
                 Text(row.reason)
                     .font(.caption)
-                    .foregroundStyle(row.hidden == nil ? Color.secondary : Color.orange)
+                    .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
         }
@@ -203,7 +203,7 @@ struct RankTimeReadout: View {
         } else if model.isRanking {
             Text("Ranking…").font(.caption2).foregroundStyle(.secondary)
         } else if let error = model.catalogError {
-            Text(error).font(.caption2).foregroundStyle(.red)
+            Text(error).font(.note).foregroundStyle(Theme.warning)
         }
     }
 }
@@ -250,7 +250,7 @@ struct FromNowNote: View {
             let c = tracks.context
             Label(text(tracks, c), systemImage: "clock.arrow.circlepath")
                 .font(.caption)
-                .foregroundStyle(.teal)
+                .foregroundStyle(.secondary)
         }
     }
 

@@ -63,6 +63,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   951×669). Layouts must tolerate a momentary mismatch.
 - Runner has Xcode 27.0–27.2; the workflow selects the newest (27.2, iOS 27.2 SDK).
   The Duo simulator needs the device-specific runtime (iOS-27-2-iPhone19-4); boot+launch ≈ 7 min.
+  It then stalls for about five minutes (scenes shot in that time can show loading states): `sim_scenes.txt` starts
+  with a scene that only waits.
 
 ## Apps
 - **DuoStarter** — layout inspector (sizes/insets/size classes, change log). Reference for the hinge split.
@@ -90,9 +92,11 @@ A new app folder needs its own app record in App Store Connect (can't be created
   "My projects" on Tonight, season ending alert) merged as PR 29. PR 3 forecast, plan and map download fixes (offline
   refresh costs nothing, detail download retries, pack download streaming in `PackStream`) merged as PR 30. PR 4
   speed (search on prepared names, settings changes do only the work they need, night tracks on every core, kept
-  date formatters; NOTES 2026-12-21) on the `claude/project-thread-iupc6c` branch; PRs 5–8 follow one at a time on
-  the same branch. They are already written and compile together on the check-only branch `claude/audit-build-check` (screenshot harness included; NEVER merge
-  it; deleting it needs Jake's OK; its "PR n fix:" commits belong to PR n).
+  date formatters; NOTES 2026-12-21) merged as PR 31. PR 5 look foundations (dark only, colour roles in
+  `Sources/App/Theme.swift`, text and spacing roles, readable map sheets) on the `claude/project-thread-iupc6c`
+  branch; PRs 6–8 follow one at a time on the same branch. They are already written, compile together and were seen
+  in the simulator on the check-only branch `claude/audit-build-check` (screenshot harness included; NEVER merge it;
+  deleting it needs Jake's OK; its "PR n fix:" commits belong to PR n).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
@@ -108,6 +112,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
     data (integration results log) is record only and never feeds the model.
   - A new `PlannerSettings` field needs a line in `SettingsChange.fields` (what a change to it must redo); a test
     fails until it has one.
+  - Colours are defined only in `Sources/App/Theme.swift` (accent = taps only; good, marginal, poor; warning; the
+    three lines). No literal `.orange`, `.teal`, `.green` in a view. The app is dark only.
   - UI: no letter-only labels; spell names out (Right ascension, hours, Hydrogen-alpha). Proper names stay (D1, D2,
     L-Quad, FRA400, RC6, J2000, JNow).
 

@@ -165,7 +165,7 @@ struct MapFramePanel: View {
                     if check.isShort {
                         Text(String(format: "The turn leaves %.0f%% overlap at the worst corner, under half the %.0f%% set.",
                                     max(check.worst, 0) * 100, spec.overlap * 100))
-                            .font(.callout).foregroundStyle(.orange)
+                            .font(.callout).foregroundStyle(Theme.warning)
                         if let needed = Mosaic.overlapNeeded(spec, rig: rig, center: centre) {
                             Button("Raise the overlap to \(Int((needed * 100).rounded()))%", systemImage: "arrow.up.left.and.arrow.down.right") {
                                 model.skyMap.framing?.spec.overlap = needed

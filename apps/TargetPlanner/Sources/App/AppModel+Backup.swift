@@ -155,7 +155,7 @@ struct StorageBanner: View {
         let lines = model.storageProblems.map(\.message) + [model.saveError].compactMap { $0 }
         if !lines.isEmpty {
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(lines, id: \.self) { Text($0).font(.footnote) }
                 }
@@ -164,7 +164,7 @@ struct StorageBanner: View {
                     .font(.footnote.weight(.semibold))
             }
             .padding(12)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
             .padding(.horizontal)
         }
     }

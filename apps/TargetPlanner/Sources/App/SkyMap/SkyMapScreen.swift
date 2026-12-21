@@ -81,6 +81,10 @@ struct SkyMapScreen: View {
         .sheet(isPresented: Binding(get: { showPanel && horizontal != .regular },
                                     set: { if !$0 { closePanel() } })) {
             panelContent(map)
+                // Aesthetics audit C4: a darker, nearly opaque sheet, so text keeps its contrast over bright nebula
+                // (the default glass turned red and orange and washed the gray text out).
+                .scrollContentBackground(.hidden)
+                .presentationBackground(Theme.mapSheet)
                 .presentationDetents([.fraction(0.4), .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.4)))
                 // Layers scrolls in place at the short height, so the map stays in sight while a slider moves.
@@ -114,18 +118,25 @@ struct SkyMapScreen: View {
     @ViewBuilder
     private func panelContent(_ map: SkyMapModel) -> some View {
         NavigationStack {
-            switch panel {
-            case .layers:
-                MapPanel(map: map, done: { panel = nil })
-            case .search:
-                MapSearchPanel(done: { panel = nil })
-            case nil:
-                if map.framing != nil {
-                    MapFramePanel(close: { map.framing = nil })
-                } else if let id = map.selectedID {
-                    MapSelectionPanel(id: id, close: { map.selectedID = nil })
+            Group {
+                switch panel {
+                case .layers:
+                    MapPanel(map: map, done: { panel = nil })
+                case .search:
+                    MapSearchPanel(done: { panel = nil })
+                case nil:
+                    if map.framing != nil {
+                        MapFramePanel(close: { map.framing = nil })
+                    } else if let id = map.selectedID {
+                        MapSelectionPanel(id: id, close: { map.selectedID = nil })
+                    }
                 }
             }
+            // The title area covers text scrolled under it (audit C4). On the outer display it takes the sheet's
+            // colour; the inner display's pane keeps the ordinary bar.
+            .toolbarBackground(horizontal == .regular ? AnyShapeStyle(.bar) : AnyShapeStyle(Theme.mapSheet.opacity(1)),
+                               for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
         .id(panel.map { "\($0)" } ?? (map.framing != nil ? "framing" : nil) ?? map.selectedID ?? "none")
     }
@@ -184,7 +195,7 @@ struct MapControls: View {
                     }
                     .font(.caption.monospacedDigit())
                     .padding(8)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Map centre. Tap to copy right ascension and declination.")
@@ -303,7 +314,7 @@ struct PackStatusBadge: View {
             .font(.caption)
             .lineLimit(3)
             .padding(8)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
             .frame(maxWidth: 320, alignment: .leading)
     }
 }
@@ -330,7 +341,7 @@ struct DetailOfferCard: View {
                 .font(.callout)
             }
             .padding(12)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
             .frame(maxWidth: 340, alignment: .leading)
         }
     }
@@ -436,7 +447,8 @@ struct MapPanel: View {
                 NavigationLink("Sky map credits") { SkyCreditsView() }
             }
         }
-        .navigationTitle("Map")
+        .navigationTitle("Layers")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done", action: done)
@@ -592,9 +604,9 @@ struct PaletteButton: View {
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .background(selected ? Color.accentColor.opacity(0.3) : Color(.tertiarySystemFill),
-                        in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+                        in: RoundedRectangle(cornerRadius: Theme.Corner.card))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Corner.card).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Corner.card))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
