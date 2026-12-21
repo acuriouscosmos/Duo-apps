@@ -3,6 +3,14 @@
 # and dust tiles from CDS. Earlier phases' scenes are in git history (Phase C: nan-diag, nan-sho, veil, veil-oxygen,
 # veil-diag; Phase D: nan-targets, orion-targets, veil-select, nan-select; Phase E: m31-dss, m31-panstarrs,
 # polaris-dust, taurus-photo, taurus-dust, orion-photo, cas-dust, cas-akari, polaris-narrow, taurus-akari, nsns-colour).
+# Group centre trade-offs (2026-12-20): Also in this field and the framings over real sky. M42 shows both framings
+# (":framings" skips the list so they fit one shot), the Tadpoles the centre the frame-edge fix brings back, Sh2-185
+# and IC 63 the two no-centre reasons. field-m81 and field-rosette below show nothing regressed.
+field-m42 30 -fieldScene M42
+field-m42-framings 35 -fieldScene M42:framings
+field-ic410-framings 30 -fieldScene IC410:framings
+field-sh2-185 25 -fieldScene Sh2-185
+field-ic63 25 -fieldScene IC63
 # Audit packages 5 to 8 scenes (season-*, mosaic-*, rig-editor, verdict-sample) are in git history.
 # Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
 # Phase G scenes (moon, moon-close) are in git history.

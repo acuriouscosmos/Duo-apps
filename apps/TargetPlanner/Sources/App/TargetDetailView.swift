@@ -59,8 +59,8 @@ struct TargetDetailView: View {
                 FactorStrip(row: row)
                 Text(row.reason).font(.callout).foregroundStyle(row.hidden == nil ? Color.secondary : Color.orange)
                 // Audit F15: a small target with company reads better with its neighbours named.
-                if let group = model.fieldGroup(for: t), !group.wholeOnTarget.isEmpty || group.recommendedCentre != nil {
-                    let n = max(group.wholeOnTarget.count, group.wholeRecommended.count)
+                if let group = model.fieldGroup(for: t), group.mostWhole > 0 {
+                    let n = group.mostWhole
                     Text("Shares the field with \(n) more catalog target\(n == 1 ? "" : "s"): see Also in this field.")
                         .font(.caption).foregroundStyle(.secondary)
                 }

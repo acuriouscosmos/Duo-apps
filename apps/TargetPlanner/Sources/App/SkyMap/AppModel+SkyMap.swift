@@ -146,15 +146,15 @@ extension AppModel {
         return addToPlan(t, filter: defaultFilter(for: t), mosaic: spec, centre: f.isMosaic ? nil : f.savedCentre(centre))
     }
 
-    /// Frame on map at the group's recommended centre (audit F15), as a single frame.
-    func startGroupFraming(_ group: FieldGroup, openMap: Bool = false) {
-        guard let c = group.recommendedCentre else { return }
+    /// Frame on map at the group's recommended (audit F15) or trade-off centre, as a single frame.
+    func startGroupFraming(_ group: FieldGroup, at which: FieldGroup.Centre = .recommended, openMap: Bool = false) {
+        guard let c = group.centre(which) else { return }
         startFraming(group.target.id, spec: MosaicSpec(rows: 1, columns: 1, angle: group.angle, centre: c), openMap: openMap)
     }
 
-    /// Moves the current framing to its target's group centre (the frame card's button).
-    func moveFramingToGroupCentre(_ group: FieldGroup) {
-        guard let c = group.recommendedCentre else { return }
+    /// Moves the current framing to its target's group or trade-off centre (the frame card's buttons).
+    func moveFramingToGroupCentre(_ group: FieldGroup, at which: FieldGroup.Centre = .recommended) {
+        guard let c = group.centre(which) else { return }
         skyMap.placeFraming(at: c, rig: rig, fit: false)
     }
 }
