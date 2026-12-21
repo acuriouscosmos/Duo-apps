@@ -36,8 +36,8 @@ import Testing
 /// Aesthetics audit B3: the row's "Limited by …" note and the score ring's band.
 @Suite struct ScoreNotesTests {
     private func row(t: Double = 1, f: Double = 1, c: Double = 1, s: Double = 1, hidden: HiddenReason? = nil,
-                     sky: Double = 20, darkSky: Double = 20) -> ScoredTarget {
-        let track = TrackSummary(targetIndex: 0, usableMinutes: 300, upMinutes: 300, skyMu: sky, skyMuNoMoon: darkSky,
+                     sky: Double = 20, darkSky: Double = 20, usable: Double = 300) -> ScoredTarget {
+        let track = TrackSummary(targetIndex: 0, usableMinutes: usable, upMinutes: 300, skyMu: sky, skyMuNoMoon: darkSky,
                                  transmission: 1, seeing: nil, moonSeparation: nil, maxAltitude: 70, transit: nil)
         let score = 100 * pow(t, 0.35) * pow(f, 0.25) * pow(c, 0.30) * pow(s, 0.10)
         return ScoredTarget(target: ScorerFactorTests.m51, track: track, score: score, t: t, f: f, c: c, s: s, h: 0,
@@ -53,6 +53,9 @@ import Testing
 
     @Test func oneWeakFactorIsNamed() {
         #expect(row(t: 0.3).limitNote == "Limited by a short window")
+        // Up for five hours but cloud leaves one: the window is not what is short.
+        #expect(row(t: 0.3, usable: 60).limitNote == "Limited by cloud")
+        #expect(row(t: 0.3, usable: 200).limitNote == "Limited by a short window")
         #expect(row(f: 0.2).limitNote == "Limited by framing")
         #expect(row(c: 0.2).limitNote == "Limited by brightness")
         #expect(row(c: 0.2, sky: 18.2, darkSky: 20).limitNote == "Limited by moonlight")

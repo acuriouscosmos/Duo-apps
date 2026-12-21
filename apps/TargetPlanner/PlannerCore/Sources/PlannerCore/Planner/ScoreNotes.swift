@@ -62,11 +62,14 @@ extension ScoredTarget {
         return dark - sky >= 0.5
     }
 
-    /// "Limited by a short window", "Limited by framing", "Limited by moonlight", "Limited by brightness",
-    /// "Limited by seeing"; nil when no single factor limits the score.
+    /// Whether cloud takes over four tenths of the time the target is up (the rule the target page's reason uses).
+    public var isCloudedOut: Bool { track.usableMinutes < track.upMinutes * 0.6 }
+
+    /// "Limited by a short window", "Limited by cloud", "Limited by framing", "Limited by moonlight",
+    /// "Limited by brightness", "Limited by seeing"; nil when no single factor limits the score.
     public var limitNote: String? {
         switch limitingFactor {
-        case .time: "Limited by a short window"
+        case .time: isCloudedOut ? "Limited by cloud" : "Limited by a short window"
         case .framing: "Limited by framing"
         case .brightness: isMoonlit ? "Limited by moonlight" : "Limited by brightness"
         case .seeing: "Limited by seeing"
