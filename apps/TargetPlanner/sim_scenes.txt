@@ -1,13 +1,41 @@
-# CHECK ONLY (branch claude/audit-build-check, never merge): is the Tonight stall of runs 236 and 241 the simulator's
-# first minutes after boot? The same overcast scene straight after the warm-up and again after 200 idle seconds.
-# The full 33-scene list is in this file's history (commit f30f79a).
+# CHECK ONLY (branch claude/audit-build-check, never merge): every screen of audit build PRs 2 to 8, outer display.
+# The simulator stalls for about five minutes after its first boot (runs 236, 241, 242: screenshots take 20 s, a
+# 35 s scene takes 4 minutes, and the app's main thread is starved), so the two scenes after the warm-up only wait.
+# Demo forecast: tonight is its clear first night; -auditCloudy 1 puts its overcast second night there.
+# -auditDiag 1 shows the green counter overlay; -auditOmit card,timeline,outlook,darkness,motion leaves parts of
+# Tonight out; -auditNoPlan 1 skips the demo plan (the plan stays once a scene without it has made one).
 @appearance dark
 warmup 80 -demoScene 1 -auditNoPlan 1 -tabScene plan
-diag-early 35 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight
-settle 200 -demoScene 1 -auditNoPlan 1 -auditDiag 1 -tabScene settings
-diag-cloudy 35 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight
-diag-cloudy-again 35 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight
-cloudy-2 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -tabScene tonight -scrollY 520
-tonight 45 -demoScene 1 -auditDiag 1 -tabScene tonight
+settle 240 -demoScene 1 -auditNoPlan 1 -tabScene settings
+plan-empty 25 -demoScene 1 -auditNoPlan 1 -tabScene plan
+tonight-cloudy 35 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -tabScene tonight
+tonight 35 -demoScene 1 -tabScene tonight
+tonight-2 30 -demoScene 1 -tabScene tonight -scrollY 520
+tonight-3 30 -demoScene 1 -tabScene tonight -scrollY 1040
+tonight-end 30 -demoScene 1 -tabScene tonight -scrollY 6000
+targets 30 -demoScene 1 -tabScene targets
+detail 28 -demoScene 1 -detailScene IC1805
+detail-2 28 -demoScene 1 -detailScene IC1805 -scrollY 540
+detail-3 28 -demoScene 1 -detailScene IC1805 -scrollY 1080
+detail-4 28 -demoScene 1 -detailScene IC1805 -scrollY 1620
+detail-5 28 -demoScene 1 -detailScene IC1805 -scrollY 2160
+detail-6 28 -demoScene 1 -detailScene IC1805 -scrollY 2700
+detail-7 28 -demoScene 1 -detailScene IC1805 -scrollY 3240
+plan 30 -demoScene 1 -tabScene plan
 plan-2 30 -demoScene 1 -tabScene plan -scrollY 500
+plan-3 30 -demoScene 1 -tabScene plan -scrollY 1000
 plan-details 30 -demoScene 1 -tabScene plan -scrollY 500 -auditExpand 1
+map 75 -demoScene 1 -tabScene map
+map-expanded 40 -demoScene 1 -tabScene map -auditExpand 1
+map-layers 45 -skymapScene layers-emission
+settings 25 -demoScene 1 -tabScene settings
+settings-forecast 25 -demoScene 1 -sheetScene settings-forecast
+settings-ranking 25 -demoScene 1 -sheetScene settings-ranking
+settings-plans 25 -demoScene 1 -sheetScene settings-plans
+settings-rigs 25 -demoScene 1 -sheetScene settings-rigs
+method 25 -demoScene 1 -sheetScene method
+placeholders 25 -demoScene 1 -sheetScene placeholders
+hourly 25 -demoScene 1 -sheetScene hourly
+logbook 25 -demoScene 1 -tabScene logbook
+logbook-watch 30 -logbookScene watch
+logbook-mytargets 25 -logbookScene mytargets
