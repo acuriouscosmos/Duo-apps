@@ -24,6 +24,11 @@ final class AppModel {
             } else {
                 rescore()
             }
+            if settings.flags != oldValue.flags || settings.activeRigID != oldValue.activeRigID
+                || settings.site != oldValue.site || settings.darknessLimit != oldValue.darknessLimit
+                || settings.seasonAlertOn != oldValue.seasonAlertOn {
+                refreshProjectWatch()
+            }
         }
     }
     /// The sky map's camera, layers and tile packs (Map tab). Lives here so it outlives any view.
@@ -40,6 +45,7 @@ final class AppModel {
             guard userLog != oldValue else { return }
             persist(Self.userLogURL.lastPathComponent) { try userLog.save(to: Self.userLogURL) }
             schedulePublish()
+            refreshProjectWatch()
         }
     }
     /// The active plan re-timed for tonight.
@@ -181,6 +187,17 @@ final class AppModel {
     var logReminderRevision = 0
 
     func setSeasonEnds(_ ends: [String: Date]) { seasonEnds = ends }
+
+    // Project watch (feature audit FS4): targets in progress or shortlisted, with hours against goals and what is
+    // left of each season. See ProjectWatchViews.swift.
+    private(set) var projectWatch: [ProjectWatch.Item] = []
+    @ObservationIgnored var watchTask: Task<Void, Never>?
+    /// Seasons worked out for the watch, and the site and night they were built for.
+    @ObservationIgnored var watchSeasons: (key: String, seasons: [String: Season])?
+
+    func setProjectWatch(_ items: [ProjectWatch.Item]) {
+        if items != projectWatch { projectWatch = items }
+    }
 
     // Tonight (night 0), shared with the widgets and the notifications.
     /// The last feed written for the widgets: tonight's verdict per rig, cloud, Moon and top targets.
@@ -356,6 +373,7 @@ final class AppModel {
                 catalogIndex = Dictionary(c.targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                 rebuildTracks(debounce: false)
                 fillMissingConditions()
+                refreshProjectWatch()
             case .failure(let e):
                 catalogError = "\(e)"
             }
@@ -623,6 +641,13 @@ final class AppModel {
         settings.flags[id] = flag
     }
 
+    /// Status follows the work (feature audit FS3): hours logged on a target with no status, or a shortlisted one,
+    /// make it In progress. Done and Skip stay as set.
+    func followLoggedHours(_ id: String) {
+        let next = TargetStatus.afterLogging(settings.flags[id])
+        if next != settings.flags[id] { settings.flags[id] = next }
+    }
+
     func saveKey(_ key: String) throws {
         try keyStore.save(key)
         hasKey = keyStore.hasKey
@@ -645,6 +670,7 @@ final class AppModel {
             await Notifier.requestAuthorization()
         }
         scheduleBackgroundRefresh()
+        refreshProjectWatch()
         let rain = await refreshPrecipitation(force: false)
         let fetched = await refresh(.foreground, quietWhenRefused: true)
         if !fetched { republishAfterQuietRefresh(rainChanged: rain) }

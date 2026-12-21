@@ -140,14 +140,18 @@ struct TargetDetailView: View {
                 }
             }
 
-            Section("History") {
+            Section {
+                // A menu: five choices don't fit a segmented control on the outer display.
                 Picker("Status", selection: flagBinding) {
                     Text("None").tag(TargetFlag?.none)
                     ForEach(TargetFlag.allCases, id: \.self) { flag in
-                        Text(flag.label).tag(TargetFlag?.some(flag))
+                        Label(flag.label, systemImage: flag.symbol).tag(TargetFlag?.some(flag))
                     }
                 }
-                .pickerStyle(.segmented)
+            } header: {
+                Text("Status")
+            } footer: {
+                Text("Shortlist keeps it in My targets, on Tonight and on the map. Logging hours sets In progress. Done and Skip hide it from the Targets list.")
             }
         }
         .navigationTitle(t.displayName)

@@ -19,3 +19,6 @@ logbook-nights 45 -logbookScene nights
 logbook-targets 25 -logbookScene targets
 logbook-record 25 -logbookScene record
 logbook-editor 25 -logbookScene editor
+# My targets and the project watch (audit build PR 2): the same sample with statuses and hour goals.
+logbook-watch 30 -logbookScene watch
+logbook-mytargets 25 -logbookScene mytargets

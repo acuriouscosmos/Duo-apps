@@ -28,7 +28,7 @@ struct TonightView: View {
                     }
                 } second: {
                     NavigationStack {
-                        List { planSection; topSection }
+                        List { planSection; ProjectWatchSection(); topSection }
                             .navigationTitle("Top targets")
                             .toolbar {
                                 ToolbarItem(placement: .topBarTrailing) {
@@ -43,6 +43,7 @@ struct TonightView: View {
                         verdictSection
                         outlookSection
                         planSection
+                        ProjectWatchSection()
                         topSection
                         darknessSection
                         forecastSection

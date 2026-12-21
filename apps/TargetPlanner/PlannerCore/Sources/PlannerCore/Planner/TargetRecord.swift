@@ -93,6 +93,18 @@ public struct TargetRecord: Codable, Sendable, Equatable {
         return logs.filter { $0.rigID == rigID && (grid == nil ? $0.panel == nil : ($0.panel != nil && $0.grid == grid)) }
     }
 
+    /// The rig and mosaic grid a project key names ("FRA400" or "FRA400|2x3").
+    public static func projectParts(_ key: String) -> (rigID: String, grid: String?) {
+        let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
+        return (parts.first ?? key, parts.count > 1 ? parts[1] : nil)
+    }
+
+    /// The logs that count for a project key: that rig, and a single frame or that grid's panels.
+    public func logs(projectKey key: String) -> [HourLog] {
+        let p = Self.projectParts(key)
+        return logs.filter { $0.rigID == p.rigID && (p.grid == nil ? $0.panel == nil : ($0.panel != nil && $0.grid == p.grid)) }
+    }
+
     /// A log already in the slot `new` would take, other than `old` itself (the editor warns before replacing it).
     public func conflict(for new: HourLog, replacing old: HourLog?) -> HourLog? {
         logs.first { $0.sameRecordSlot(as: new) && $0 != old }

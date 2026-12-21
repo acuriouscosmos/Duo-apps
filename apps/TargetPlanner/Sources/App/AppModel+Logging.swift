@@ -13,6 +13,7 @@ extension AppModel {
         var log = userLog
         log.saveLog(new, replacing: old, target: id, name: recordName(id))
         userLog = log
+        if new.hours > 0 { followLoggedHours(id) }
     }
 
     func deleteLog(_ log: HourLog, target id: String) {

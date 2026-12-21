@@ -43,13 +43,17 @@ struct SettingsView: View {
                 BackupSection()
 
                 Section {
-                    LabeledContent("Flagged targets", value: "\(model.settings.flags.count)")
-                    Button("Clear all flags", role: .destructive) { showClearFlags = true }
+                    NavigationLink {
+                        MyTargetsView()
+                    } label: {
+                        LabeledContent("My targets", value: "\(model.settings.flags.count)")
+                    }
+                    Button("Clear every status", role: .destructive) { showClearFlags = true }
                         .disabled(model.settings.flags.isEmpty)
                 } header: {
                     Text("History")
                 } footer: {
-                    Text("Mark a target in progress, done or skip on its page. Done and skip hide it from the list.")
+                    Text("Mark a target shortlist, in progress, done or skip on its page. Done and skip hide it from the list; My targets brings one back.")
                 }
 
                 Section("Debug") {
@@ -67,9 +71,9 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .sheet(isPresented: $showKeyEntry) { KeyEntrySheet() }
-            .confirmationDialog("Clear every in-progress, done and skip flag?", isPresented: $showClearFlags,
+            .confirmationDialog("Clear every shortlist, in-progress, done and skip status?", isPresented: $showClearFlags,
                                 titleVisibility: .visible) {
-                Button("Clear flags", role: .destructive) { model.settings.flags = [:] }
+                Button("Clear \(model.settings.flags.count) of them", role: .destructive) { model.settings.flags = [:] }
             }
         }
     }
@@ -396,10 +400,11 @@ struct NotificationSection: View {
                     .environment(\.timeZone, model.timeZone)
             }
             Toggle("Morning reminder to log hours", isOn: $model.settings.logReminderOn)
+            Toggle("Season ending alert", isOn: $model.settings.seasonAlertOn)
         } header: {
             Text("Notifications")
         } footer: {
-            Text("One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), moves the best window by two hours or more, or makes rain likely, you get an alert straight away. The morning reminder comes at 9 AM after a GO or MARGINAL night when your plan had targets scheduled and nothing is logged; the Plan tab shows it too.")
+            Text("One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), moves the best window by two hours or more, or makes rain likely, you get an alert straight away. The morning reminder comes at 9 AM after a GO or MARGINAL night when your plan had targets scheduled and nothing is logged; the Plan tab shows it too. The season ending alert comes once per target and season, when a target in progress has under three weeks of season left and hours still to go.")
         }
     }
 }
