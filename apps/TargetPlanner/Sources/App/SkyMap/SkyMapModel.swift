@@ -535,12 +535,15 @@ final class SkyMapModel {
             settings.showDust = false
             settings.showGround = false
             settings.targetSet = .off
-        case "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari":
+        case "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari", "elnath-akari", "elnath-akari-4":
             // Dust detail (Jake on build 160.1): Cassiopeia at 13° as he saw it, in Planck at order 3 and in AKARI;
-            // the pole at 2.3° in Planck; Taurus at 6° in AKARI.
+            // the pole at 2.3° in Planck; Taurus at 6° in AKARI. Elnath in AKARI (Jake, 2026-12-21: dark bands, now
+            // filled from Planck): his 13° view, and 4° across the widest strips.
             switch scene {
             case "cas-dust", "cas-akari": camera = SkyCamera(ra: 14.4, dec: 60.9, degreesPerPoint: 13.0 / 466)
             case "polaris-narrow": camera = SkyCamera(ra: 50, dec: 88.9, degreesPerPoint: 2.3 / 466)
+            case "elnath-akari": camera = SkyCamera(ra: 81.66, dec: 26.07, degreesPerPoint: 13.0 / 466)
+            case "elnath-akari-4": camera = SkyCamera(ra: 81.0, dec: 29.7, degreesPerPoint: 4.0 / 466)
             default: camera = SkyCamera(ra: 66, dec: 26.5, degreesPerPoint: 6.0 / 466)
             }
             settings.alignmentDiagnostics = false
@@ -548,7 +551,7 @@ final class SkyMapModel {
             settings.targetSet = .off
             settings.photo = .none
             settings.showDust = true
-            settings.dustSurvey = scene == "cas-akari" || scene == "taurus-akari" ? .akari : .planck
+            settings.dustSurvey = ["cas-akari", "taurus-akari", "elnath-akari", "elnath-akari-4"].contains(scene) ? .akari : .planck
             settings.dustOpacity = ImageDisplay.defaultDustOpacity
             settings.darkNebulaOutlines = false
         case "polaris-dust", "taurus-photo", "taurus-dust", "orion-photo":
@@ -586,7 +589,8 @@ final class SkyMapModel {
         }
         // Photo scenes show the photo alone; the others never carry a photo or dust over from a saved map.
         let photoScenes: Set = ["m31-dss", "m31-panstarrs", "polaris-dust", "taurus-photo", "taurus-dust", "orion-photo",
-                                "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari", "nsns-colour"]
+                                "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari", "nsns-colour", "elnath-akari",
+                                "elnath-akari-4"]
         if photoScenes.contains(scene), scene != "orion-photo" { settings.lines = [] }
         if !photoScenes.contains(scene) {
             settings.photo = .none

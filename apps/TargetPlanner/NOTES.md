@@ -1044,3 +1044,23 @@ on build 270.1 it "is what I gravitated towards" (Jake, same day); the other thr
   `bg-*` in `sim_scenes.txt`.
 - Not checked on a device before the first TestFlight build: banding of the dark gradient on the phone's display,
   and the Targets list's selection highlight on the inner display.
+
+## 2026-12-21 — AKARI dust gaps filled from Planck (PR 38; framework https://claude.ai/artifact/XMSgd7y9NnDpEWsFY6FAzv)
+Jake's screenshot (Map, 13° at Elnath, Dust survey AKARI) showed long parallel dark bands. A read-only review found
+them in CDS's own AKARI-FIS/ColorLSN60 tiles: strips with no data along the satellite's scans, 0.24% of the sky,
+crowded toward the ecliptic (2.3% of his field). Jake chose "Fill the gaps from Planck", then "Yes, build as framed".
+- **Core**: `PlannerCore/Sky/DustGapFill.swift`. `plan` (masks; nil when nothing to repair), `planckLookup` (tile
+  pixel → J2000 → galactic → Planck order-3 tile and pixel; `TileOrientation.subPixel` is `rowCol`'s inverse),
+  `fill` (in place on RGBA bytes; whole pixels never touched). Constants in the doc comment and the fixture.
+- **Tuning beyond the prototype** (measured on the 46 gapped Elnath tiles of the check-only branch): gap margin 6 px
+  (4 left a bright fringe of +0.013 strength just outside the strips); strips missing both red and blue are gaps
+  (their green runs 11% low); beside a strip, a pixel whose second band is under half what green predicts is carried
+  by green alone (removed the hair-thin dark trace; changes 2% of partly missing pixels).
+- **App**: `TileLoader.loadAKARI` (AKARI only): decode (`rgba`), plan and lookup in a detached task, Planck tiles
+  through the same fetcher and disk cache (24 decoded kept in memory), fill in a detached task, upload
+  (`texture(rgba:)`). Cached files stay AKARI's own. Planck fetch failed: `TileLoad.provisional`; the engine draws it
+  and loads it again after 20 s (`SkyMapEngine.provisional`). No switch; the About row names the fill.
+- **Reference**: `tools/skymap/dust_gap_fill.py` (needs the probe tiles from branch `claude/project-thread-mlp1fd`,
+  check only, never merge) writes `Fixtures/sky/dust-gap-fill.json` (128 px patch of AKARI order 4 pixel 1530).
+- Tests: `DustGapFillTests` (11). Linux Swift 6.1: one gapped 512 px tile in 91 ms (release, x86).
+- Scenes: `elnath-akari` (13°), `elnath-akari-4` (4° at 81.0 +29.7), `cas-akari`, `taurus-akari`.

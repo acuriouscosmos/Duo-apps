@@ -17,35 +17,13 @@
 # PR 5), and a scene shot in that time can show a screen stuck on its loading state.
 # Audit build scenes of PRs 1 to 7 (logbook-targets, -record, -editor, -mytargets, map-layers, season-crescent) are in
 # git history.
-# The Logbook on sample hours seeded in the simulator only (three targets, two rigs); the settle scene seeds no plan.
+# Audit build part 9 scenes (plan-empty, logbook-nights, logbook-watch, verdict-sample, bars-targets, plan-entry,
+# plan-details, bars-settings, framing-*, map-layers) are in git history.
 settle 240 -logbookScene nights
-# Settings, text and motion (audit build PR 8): the Plan tab with no plan (system empty state, two ordinary rows).
-plan-empty 30 -startTab plan
-logbook-nights 30 -logbookScene nights
-# The project watch on Tonight; this scene seeds the sample plan (four filter goals on its first entry).
-logbook-watch 30 -logbookScene watch
-verdict-sample 30 -verdictScene 1
-# Five tabs and the Settings gear (Jake, 2026-12-21); Settings as a sheet of nine pages.
-bars-targets 40 -startTab targets
-# A plan entry with four filter goals (the sample plan): one filter and one logging row; every filter's bar under
-# Details.
-plan-entry 40 -logbookScene plan
-plan-details 40 -logbookScene plan -planDetails 1
-bars-settings 30 -startTab settings
-# Part 9: the target page's one Framing section. First on the schematic (no sky pack yet), then a map scene that
-# downloads the pack, then the group centre, the group centre nudged, and a nudge that cuts the target.
-framing-schematic 40 -fieldScene NGC2237 -framingChoice target:8:4
-map-layers 60 -skymapScene layers-emission
-framing-target 45 -fieldScene NGC2237
-framing-group 45 -fieldScene NGC2237 -framingChoice group:0:0
-framing-group-nudged 45 -fieldScene NGC2237 -framingChoice group:16:-8
-framing-cut 45 -fieldScene NGC2237 -framingChoice target:72:0
-framing-tradeoff 45 -fieldScene M42 -framingChoice tradeOff:0:0
-# The background behind the lists (Jake, 2026-12-21). Every scene above shows the default (Starfield); these show
-# the picker with its swatches, then the other three styles on the plain Targets list and on grouped lists.
-bg-appearance 30 -startTab settings -settingsPage appearance
-bg-twilight-targets 40 -startTab targets -backgroundStyle twilight
-bg-twilight-tonight 30 -backgroundStyle twilight
-bg-graphite-targets 40 -startTab targets -backgroundStyle graphite
-bg-graphite-plan 40 -logbookScene plan -backgroundStyle graphite
-bg-black-targets 40 -startTab targets -backgroundStyle black
+# Background scenes (bg-appearance, bg-twilight-*, bg-graphite-*, bg-black-targets; PR 37) are in git history.
+# AKARI dust gaps filled from Planck (Jake, 2026-12-21): Elnath at 13° as in his screenshot, then 4° across the
+# widest strips; Cassiopeia and Taurus in AKARI should look as before. The first map scene downloads the base pack.
+elnath-akari 90 -skymapScene elnath-akari
+elnath-akari-4 60 -skymapScene elnath-akari-4
+cas-akari 60 -skymapScene cas-akari
+taurus-akari 60 -skymapScene taurus-akari

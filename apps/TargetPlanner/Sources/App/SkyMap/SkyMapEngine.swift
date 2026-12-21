@@ -105,6 +105,8 @@ final class SkyMapEngine {
     private var missing: Set<TileKey> = []
     /// Order-6 tiles that failed on the network, and when to try again.
     private var retryAfter: [TileKey: Date] = [:]
+    /// AKARI tiles drawn before Planck could fill all their gaps (offline): loaded again after `retryAfter`.
+    private var provisional: Set<TileKey> = []
     private var frameCounter: UInt64 = 0
 
     /// What the packs on the phone hold, by region.
@@ -338,7 +340,7 @@ final class SkyMapEngine {
 
     /// Loads a photo or dust tile from its survey (disk cache first).
     private func requestImage(_ key: TileKey, survey: ImageSurvey) {
-        guard !pending.contains(key), !missing.contains(key), textures[key] == nil else { return }
+        guard !pending.contains(key), !missing.contains(key), textures[key] == nil || provisional.contains(key) else { return }
         guard pending.lazy.filter({ $0.layer == key.layer }).count < Self.imageInFlight else { return }
         if let t = retryAfter[key], t > Date() { return }
         pending.insert(key)
@@ -363,7 +365,14 @@ final class SkyMapEngine {
                 textures[key] = tex
                 lastUsed[key] = frameCounter
                 retryAfter[key] = nil
+                provisional.remove(key)
                 onImageTrouble?(false)
+            case .provisional(let tex):
+                // Drawn with its gaps still open; the Planck tiles come on a later try.
+                textures[key] = tex
+                lastUsed[key] = frameCounter
+                retryAfter[key] = Date().addingTimeInterval(20)
+                provisional.insert(key)
             case .missing:
                 missing.insert(key)
             case .failed:
@@ -374,7 +383,7 @@ final class SkyMapEngine {
             return
         }
         switch result {
-        case .texture(let tex):
+        case .texture(let tex), .provisional(let tex):
             textures[key] = tex
             lastUsed[key] = frameCounter
             if key.order == SurveyTiles.order {
@@ -399,6 +408,7 @@ final class SkyMapEngine {
         for k in victims.prefix(mine.count - cap) {
             textures[k] = nil
             lastUsed[k] = nil
+            provisional.remove(k)
         }
     }
 
@@ -627,6 +637,7 @@ final class SkyMapEngine {
             var rect = TextureRect.whole
             if let t = textures[key] {
                 tex = t
+                if provisional.contains(key) { requestImage(key, survey: survey) }
             } else {
                 requestImage(key, survey: survey)
                 if let fb = TileSelector.fallback(for: key, orientation: survey.orientation,

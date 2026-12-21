@@ -30,6 +30,8 @@ nonisolated struct PackRef: Sendable, Equatable {
 /// What a tile request came to.
 nonisolated enum TileLoad: Sendable {
     case texture(TileTexture)
+    /// Drawn, but some of its AKARI gaps wait for Planck tiles that could not be fetched: load it again later.
+    case provisional(TileTexture)
     /// No data for this tile (not in the pack, or not on the survey): remembered.
     case missing
     /// Network trouble (order 6 only): try again later.
@@ -59,6 +61,10 @@ actor TileLoader {
     private var regions: [Int64: [(orders: Set<Int>, url: URL, reader: TilePackReader)]] = [:]
     private let fetcher = SurveyTileFetcher()
     private var cacheWrites: Int64 = 0
+    /// Decoded Planck order-3 tiles (RGBA, 256 × 256) for the AKARI gap fill, newest last.
+    private var planckTiles: [Int64: [UInt8]] = [:]
+    private var planckOrder: [Int64] = []
+    private static let planckKept = 24
 
     init(device: MetalDevice) {
         self.device = device
@@ -164,10 +170,75 @@ actor TileLoader {
                 cacheWrites = 0
                 SurveyTileFetcher.trim(cap: cacheCap)
             }
+            if survey.layer == .akari { return await loadAKARI(data, key: key, survey: survey) }
             guard let tex = Self.colourTexture(data, width: survey.tileWidth, key: key, device: device.device) else {
                 return .missing
             }
             return .texture(tex)
+        }
+    }
+
+    /// An AKARI tile with its no-data strips filled from Planck (PlannerCore DustGapFill) before upload. A tile with
+    /// nothing to repair uploads as it is; the cached file stays AKARI's own. The scan, the Planck lookup and the
+    /// fill run in detached tasks, so the loader stays free meanwhile.
+    private func loadAKARI(_ data: Data, key: TileKey, survey: ImageSurvey) async -> TileLoad {
+        let w = survey.tileWidth, bits = survey.tileBits, orientation = survey.orientation
+        guard let rgba = Self.rgba(data, width: w) else { return .missing }
+        let prepared: (DustGapFill.Plan, DustGapFill.PlanckLookup?)? = await Task.detached(priority: .userInitiated) {
+            guard let plan = DustGapFill.plan(rgba, width: w) else { return nil }
+            let lookup = plan.hasGaps
+                ? DustGapFill.planckLookup(plan, key: key, tileBits: bits, orientation: orientation) : nil
+            return (plan, lookup)
+        }.value
+        guard let prepared else {
+            guard let tex = Self.texture(rgba: rgba, width: w, key: key, device: device.device) else { return .missing }
+            return .texture(tex)
+        }
+        let (plan, lookup) = prepared
+        var tiles: [Int64: [UInt8]] = [:]
+        var retry = false
+        for t in lookup?.neededTiles ?? [] {
+            switch await planckTile(t) {
+            case .data(let tile): tiles[t] = tile
+            case .failed: retry = true
+            case .missing: break
+            }
+        }
+        let width = DustGapFill.planckPixelWidth(order: key.order, tileBits: bits)
+        let filled: [UInt8] = await Task.detached(priority: .userInitiated) { [tiles] in
+            var out = rgba
+            DustGapFill.fill(&out, plan: plan, planck: lookup?.brightness(from: tiles), planckPixelWidth: width)
+            return out
+        }.value
+        guard let tex = Self.texture(rgba: filled, width: w, key: key, device: device.device) else { return .missing }
+        return retry ? .provisional(tex) : .texture(tex)
+    }
+
+    nonisolated private enum PlanckTile {
+        case data([UInt8])
+        case missing
+        case failed
+    }
+
+    /// A Planck order-3 tile for the gap fill: memory, then the disk cache (shared with the Planck layer), then CDS.
+    private func planckTile(_ pixel: Int64) async -> PlanckTile {
+        if let t = planckTiles[pixel] {
+            planckOrder.removeAll { $0 == pixel }
+            planckOrder.append(pixel)
+            return .data(t)
+        }
+        let survey = ImageSurvey.planckDust
+        switch await fetcher.fetch(survey, key: TileKey(survey.layer, order: DustGapFill.planckOrder, pixel: pixel)) {
+        case .missing: return .missing
+        case .failed: return .failed
+        case .data(let data, let fetched):
+            if fetched { cacheWrites += Int64(data.count) }
+            guard let rgba = Self.rgba(data, width: survey.tileWidth) else { return .missing }
+            planckTiles[pixel] = rgba
+            planckOrder.removeAll { $0 == pixel }
+            planckOrder.append(pixel)
+            while planckOrder.count > Self.planckKept { planckTiles[planckOrder.removeFirst()] = nil }
+            return .data(rgba)
         }
     }
 
@@ -184,8 +255,15 @@ actor TileLoader {
         }
     }
 
-    /// RGBA bytes of a colour tile (JPEG or PNG), drawn into an sRGB context (the file's own tones), as an rgba8 texture.
+    /// A colour tile (JPEG or PNG) as an rgba8 texture.
     nonisolated static func colourTexture(_ data: Data, width w: Int, key: TileKey, device: MTLDevice) -> TileTexture? {
+        guard let buf = rgba(data, width: w) else { return nil }
+        return texture(rgba: buf, width: w, key: key, device: device)
+    }
+
+    /// RGBA bytes of a colour tile (JPEG or PNG), drawn into an sRGB context (the file's own tones), row 0 at the
+    /// top as in the file.
+    nonisolated static func rgba(_ data: Data, width w: Int) -> [UInt8]? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
               img.width == w, img.height == w,
@@ -198,7 +276,12 @@ actor TileLoader {
             ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: w))
             return true
         }
-        guard drawn else { return nil }
+        return drawn ? buf : nil
+    }
+
+    /// An rgba8 texture from RGBA bytes (width × width).
+    nonisolated static func texture(rgba buf: [UInt8], width w: Int, key: TileKey, device: MTLDevice) -> TileTexture? {
+        guard buf.count == w * w * 4 else { return nil }
         let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: w, height: w, mipmapped: false)
         desc.usage = .shaderRead
         desc.storageMode = .shared
