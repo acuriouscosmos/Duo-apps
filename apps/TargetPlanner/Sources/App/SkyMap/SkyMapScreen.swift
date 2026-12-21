@@ -572,7 +572,8 @@ struct PaletteButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            // Dots above the name: beside it, "Red, teal, yellow" was cut short on the outer display (CI run 223).
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 3) {
                     ForEach(Array(palette.dots.enumerated()), id: \.offset) { _, c in
                         Circle()
@@ -583,11 +584,11 @@ struct PaletteButton: View {
                 Text(palette.name)
                     .font(.callout)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Spacer(minLength: 0)
+                    .minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 40)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .background(selected ? Color.accentColor.opacity(0.3) : Color(.tertiarySystemFill),
                         in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
