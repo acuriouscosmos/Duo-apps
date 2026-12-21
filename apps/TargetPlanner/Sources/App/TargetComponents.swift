@@ -46,40 +46,101 @@ struct NightPicker: View {
     }
 }
 
+/// The object type as a small glyph in the text colour (aesthetics audit A3). Drawn for the purpose: no clouds,
+/// because clouds mean weather in this app, and no colour, because colour means verdicts and lines.
 struct KindIcon: View {
     let kind: TargetKind
 
     var body: some View {
-        Image(systemName: Self.symbol(kind))
-            .foregroundStyle(Self.color(kind))
-            .frame(width: 18)
+        KindGlyph(kind: kind)
+            .frame(width: 18, height: 18)
             .accessibilityLabel(kind.label)
     }
+}
 
-    static func symbol(_ kind: TargetKind) -> String {
+/// One closed outline per type, filled with the foreground style:
+/// emission nebula a solid patch; dark nebula the same patch hollow; reflection nebula a hollow patch around a
+/// star; planetary nebula a ring around a star; supernova remnant a broken ring; galaxy a tilted ellipse with a
+/// core; open cluster loose stars; globular cluster a core in a ring of stars; cluster with nebula stars in a patch.
+struct KindGlyph: Shape {
+    let kind: TargetKind
+
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height)
+        let origin = CGPoint(x: rect.midX - s / 2, y: rect.midY - s / 2)
+        func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Path {
+            Path(ellipseIn: CGRect(x: origin.x + (x - r) * s, y: origin.y + (y - r) * s, width: 2 * r * s, height: 2 * r * s))
+        }
+        let line = StrokeStyle(lineWidth: 0.09 * s, lineCap: .round, lineJoin: .round)
+        let patch = dot(0.36, 0.42, 0.24).union(dot(0.63, 0.40, 0.22)).union(dot(0.52, 0.63, 0.24))
+        var p = Path()
         switch kind {
-        case .galaxy: "hurricane"
-        case .emission: "cloud.fill"
-        case .reflection: "cloud"
-        case .dark: "cloud.fill"
-        case .snr: "burst"
-        case .pn: "circle.circle"
-        case .openCluster: "circle.grid.3x3"
-        case .globular: "circle.dotted"
-        case .clusterNebula: "circle.hexagongrid"
+        case .emission:
+            p = patch
+        case .dark:
+            p = patch.strokedPath(line)
+        case .reflection:
+            p = patch.strokedPath(line)
+            p.addPath(dot(0.50, 0.48, 0.08))
+        case .pn:
+            p = dot(0.5, 0.5, 0.33).strokedPath(line)
+            p.addPath(dot(0.5, 0.5, 0.09))
+        case .snr:
+            p = dot(0.5, 0.5, 0.35).strokedPath(StrokeStyle(lineWidth: 0.09 * s, lineCap: .round,
+                                                           dash: [0.24 * s, 0.17 * s]))
+        case .galaxy:
+            let ellipse = Path(ellipseIn: CGRect(x: -0.44 * s, y: -0.18 * s, width: 0.88 * s, height: 0.36 * s))
+            let turn = CGAffineTransform(translationX: rect.midX, y: rect.midY).rotated(by: -.pi / 6)
+            p = ellipse.applying(turn).strokedPath(line)
+            p.addPath(dot(0.5, 0.5, 0.10))
+        case .openCluster:
+            for (x, y) in [(0.24, 0.30), (0.62, 0.20), (0.46, 0.52), (0.78, 0.58), (0.28, 0.76)] as [(CGFloat, CGFloat)] {
+                p.addPath(dot(x, y, 0.08))
+            }
+        case .globular:
+            p = dot(0.5, 0.5, 0.17)
+            for i in 0..<8 {
+                let a = CGFloat(i) * .pi / 4
+                p.addPath(dot(0.5 + 0.36 * cos(a), 0.5 + 0.36 * sin(a), 0.05))
+            }
+        case .clusterNebula:
+            p = patch.strokedPath(line)
+            for (x, y) in [(0.38, 0.42), (0.60, 0.40), (0.52, 0.62)] as [(CGFloat, CGFloat)] {
+                p.addPath(dot(x, y, 0.07))
+            }
+        }
+        return p
+    }
+}
+
+/// The score as a small ring: how full says how high, the colour says good, marginal or poor (aesthetics audit
+/// B3). The only colour on a target row.
+struct ScoreRing: View {
+    let score: Double
+    var band: ScoreBand
+    var dimmed = false
+
+    static func colour(_ band: ScoreBand) -> Color {
+        switch band {
+        case .good: Theme.good
+        case .marginal: Theme.marginal
+        case .poor: Theme.poor
         }
     }
 
-    static func color(_ kind: TargetKind) -> Color {
-        switch kind {
-        case .galaxy: .yellow
-        case .emission, .clusterNebula: .red
-        case .reflection: .blue
-        case .dark: .gray
-        case .snr: .orange
-        case .pn: .teal
-        case .openCluster, .globular: .white
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color(.tertiarySystemFill), lineWidth: 4)
+            Circle().trim(from: 0, to: min(max(score / 100, 0), 1))
+                .stroke(dimmed ? Color.secondary : Self.colour(band), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(String(format: "%.0f", score))
+                .font(.footnote.monospacedDigit().weight(.semibold))
+                .foregroundStyle(dimmed ? .secondary : .primary)
         }
+        .frame(width: 38, height: 38)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Score \(Int(score.rounded()))")
     }
 }
 
@@ -115,7 +176,7 @@ struct FactorStrip: View {
             Text(label).foregroundStyle(.secondary).fixedSize()
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.gray.opacity(0.3))
-                Capsule().fill(value >= 0.7 ? Theme.good : value >= 0.4 ? Theme.marginal : Theme.poor)
+                Capsule().fill(ScoreRing.colour(ScoreBand(fraction: value)))
                     .frame(width: 24 * max(0, min(value, 1)))
             }
             .frame(width: 24, height: 5)
@@ -125,70 +186,83 @@ struct FactorStrip: View {
     }
 }
 
-/// One row of the ranked list (spec, Row display).
+/// One row of the ranked list, three lines (aesthetics audit B3): the name and the score ring; what decides the
+/// night (usable hours, peak altitude, transit); then only what is notable. The factor bars and line strengths
+/// are on the target page, where there is room to label them.
 struct TargetRow: View {
     @Environment(AppModel.self) private var model
     let row: ScoredTarget
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text(String(format: "%.0f", row.score))
-                .font(.title3.monospacedDigit().bold())
-                .foregroundStyle(row.hidden == nil ? Color.primary : Color.secondary)
-                .frame(width: 40, alignment: .trailing)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    KindIcon(kind: row.target.kind)
-                    Text(row.target.displayName).font(.headline)
-                    if let name = row.target.commonName {
-                        Text(name).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    if model.settings.flags[row.target.id] == .inProgress {
-                        Image(systemName: "hourglass").foregroundStyle(.secondary).accessibilityLabel("In progress")
-                    } else if model.settings.flags[row.target.id] == .shortlist {
-                        Image(systemName: "bookmark.fill").foregroundStyle(.secondary).accessibilityLabel("Shortlist")
-                    }
+        let hidden = row.hidden != nil
+        VStack(alignment: .leading, spacing: Theme.Space.tight) {
+            HStack(spacing: Theme.Space.small) {
+                KindIcon(kind: row.target.kind).foregroundStyle(.secondary)
+                Text(row.target.displayName).font(.rowTitle).lineLimit(1).layoutPriority(1)
+                if let name = row.target.commonName {
+                    Text(name).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
-                HStack(spacing: 10) {
-                    // No filter here: the model's pick carried no information for emission targets (audit B11).
-                    Text(String(format: "%.1f hours", row.usableHours))
-                    Text("Transit \(model.time(row.track.transit))")
-                    Text(String(format: "%.0f%% fill", row.fill * 100))
-                    if let m = row.mosaicSpec {
-                        Label("Mosaic \(m.label)", systemImage: "square.grid.2x2").labelStyle(.titleAndIcon)
-                    } else if row.mosaic {
-                        Label("Mosaic", systemImage: "square.grid.2x2").labelStyle(.titleAndIcon)
-                    }
+                if model.settings.flags[row.target.id] == .inProgress {
+                    Image(systemName: "hourglass").font(.footnote).foregroundStyle(.secondary).accessibilityLabel("In progress")
+                } else if model.settings.flags[row.target.id] == .shortlist {
+                    Image(systemName: "bookmark.fill").font(.footnote).foregroundStyle(.secondary).accessibilityLabel("Shortlist")
                 }
-                .font(.caption.monospacedDigit())
-                FactorStrip(row: row)
-                // Audit F2: leaves its season (under two dark hours above your horizon) within 30 nights.
-                if let end = model.seasonEnds[row.target.id] {
-                    Label("Season ends \(model.day(end))", systemImage: "calendar.badge.exclamationmark")
-                        .font(.caption.bold()).foregroundStyle(Theme.warning)
-                }
-                let tags = LineTag.allCases.filter(row.target.lineTags.contains)
-                if !tags.isEmpty {
-                    Text(tags.map(\.label).joined(separator: " · "))
-                        .font(.caption.bold())
-                        .foregroundStyle(LineTagChip.color(tags[0]))
-                }
-                if let line = IntensityLine.text(row.target) {
-                    Text(line)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Text(row.reason)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                Spacer(minLength: Theme.Space.small)
+                ScoreRing(score: row.score, band: row.band, dimmed: hidden)
             }
+            // No filter here: the model's pick carried no information for emission targets (audit B11).
+            Text(facts)
+                .font(.value)
+                .foregroundStyle(hidden ? .secondary : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            notable
         }
         .padding(.vertical, 2)
     }
+
+    /// "5.2 hours · peak 72° · transit 11:40 PM"
+    private var facts: String {
+        var parts = [String(format: "%.1f hours", row.usableHours), String(format: "peak %.0f°", row.track.maxAltitude)]
+        if row.track.transit != nil { parts.append("transit \(model.time(row.track.transit))") }
+        return parts.joined(separator: " · ")
+    }
+
+    private var hasNotable: Bool {
+        row.hidden != nil || row.limitNote != nil || model.seasonEnds[row.target.id] != nil || row.mosaic
+            || row.mosaicSpec != nil || LineTag.allCases.contains(where: row.target.lineTags.contains)
+    }
+
+    /// Line 3: a hidden row's reason; else the limiting factor, line tags, mosaic and a season about to end.
+    @ViewBuilder private var notable: some View {
+        if row.hidden != nil {
+            Label(row.reason, systemImage: "eye.slash").font(.note).foregroundStyle(.secondary).lineLimit(2)
+        } else if hasNotable {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.small) { notableItems }
+                VStack(alignment: .leading, spacing: Theme.Space.tight) { notableItems }
+            }
+        }
+    }
+
+    @ViewBuilder private var notableItems: some View {
+        if let note = row.limitNote {
+            Text(note).font(.note).foregroundStyle(.secondary).lineLimit(1)
+        }
+        ForEach(LineTag.allCases.filter(row.target.lineTags.contains)) { LineTagChip(tag: $0, compact: true) }
+        if let m = row.mosaicSpec {
+            StateChip(text: "Mosaic \(m.label)", systemImage: "square.grid.2x2")
+        } else if row.mosaic {
+            StateChip(text: "Mosaic", systemImage: "square.grid.2x2")
+        }
+        // Audit F2: leaves its season (under two dark hours above your horizon) within 30 nights.
+        if let end = model.seasonEnds[row.target.id] {
+            Label("Season ends \(model.day(end))", systemImage: "calendar.badge.exclamationmark")
+                .font(.note.weight(.semibold)).foregroundStyle(Theme.warning).lineLimit(1)
+        }
+    }
 }
+
 
 /// Debug readout of rank time (Phase 2 check: under 1.5 s on the Duo for both rigs).
 struct RankTimeReadout: View {
