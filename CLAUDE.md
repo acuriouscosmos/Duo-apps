@@ -102,6 +102,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   empty states) merged as PR 35. Part 9, asked by Jake 2026-12-21: one Framing section on the target page
   (`Sources/App/FramingSection.swift`: target, group or trade-off centre, and arrows that nudge the frame; the
   arithmetic is `FrameNudge` in PlannerCore) on the `claude/project-thread-iupc6c` branch.
+  AKARI dust gaps filled from Planck at tile load (`DustGapFill`, NOTES 2026-12-21) on the `claude/project-thread-gk9adz`
+  branch (PR 38); the probe tiles behind its fixture are on the check-only branch `claude/project-thread-mlp1fd`.
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
