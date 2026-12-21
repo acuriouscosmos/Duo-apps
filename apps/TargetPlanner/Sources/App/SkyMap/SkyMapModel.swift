@@ -80,6 +80,9 @@ final class SkyMapModel {
     private(set) var manifest: PackManifest?
     /// Names of the pack files verified on disk.
     private(set) var verified: Set<String> = []
+    /// Files of an earlier release (v1) drawn until the current release's file of the same name has verified
+    /// (PackMigration): name → path in the old release's folder.
+    private(set) var standIns: [String: URL] = [:]
     /// The last frame, published only while the alignment diagnostic is on.
     var frameInfo = MapFrameInfo()
     /// The target picked on the map (tap, search or Show on map); its card shows while set.
@@ -111,6 +114,8 @@ final class SkyMapModel {
     @ObservationIgnored var tapMemory: MapHitTest.Memory?
     /// The catalog laid out for the map, built once per catalog.
     @ObservationIgnored private var targetIndexCache: MapTargetIndex?
+    /// Small targets the speck clip leaves alone (built with the target index, from the same catalog).
+    @ObservationIgnored private var clipGuard: ClipGuard?
     /// Bundled star names and constellation figures, read on first use.
     @ObservationIgnored private var starNamesCache: [NamedStar]?
     @ObservationIgnored private var constellationCache: [[SkyVector]]?
@@ -153,6 +158,29 @@ final class SkyMapModel {
 
     static let settingsURL = URL.applicationSupportDirectory.appending(path: "Settings/skymap.json")
     static var packDirectory: URL { PackStore.directory(in: .applicationSupportDirectory) }
+    static var legacyDirectories: [URL] {
+        SkyTileRelease.legacyTags.map { PackStore.directory(in: .applicationSupportDirectory, tag: $0) }
+    }
+
+    /// Verified files of earlier releases on disk (a file only gets its final name after its checksum passed).
+    private static func legacyFiles() -> [String: URL] {
+        var out: [String: URL] = [:]
+        for dir in legacyDirectories {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+            for n in names where n.hasSuffix(".sqlite") && out[n] == nil { out[n] = dir.appending(path: n) }
+        }
+        return out
+    }
+
+    /// Deletes earlier releases' files once replaced, and their folders once nothing is left to stand in.
+    private static func removeLegacy(_ names: Set<String>, from files: [String: URL]) {
+        let fm = FileManager.default
+        for n in names { if let u = files[n] { try? fm.removeItem(at: u) } }
+        for dir in legacyDirectories {
+            let left = ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".sqlite") }
+            if left.isEmpty { try? fm.removeItem(at: dir) }
+        }
+    }
 
     init() {
         let saved = SkyMapSettings.load(from: Self.settingsURL)
@@ -308,6 +336,8 @@ final class SkyMapModel {
         if let c = targetIndexCache, c.sourceCount == catalog.targets.count { return c }
         let index = MapTargetIndex(catalog.targets)
         targetIndexCache = index
+        clipGuard = ClipGuard(targets: catalog.targets)
+        engine?.clipGuard = clipGuard
         return index
     }
 
@@ -407,6 +437,44 @@ final class SkyMapModel {
             settings.targetSet = .all
             selectedID = "M81"
             framing = MapFraming(targetID: "M81", targetPosition: p, spec: MosaicSpec(rows: 1, columns: 1, angle: Rig.fra400.cameraAngle))
+        case "dotclip-veil", "dotclip-veil-off", "dotclip-sh2-240", "dotclip-blank", "dotclip-corner":
+            // Star specks removed from the zoomed-in survey tiles (on, or off where the name says): the eastern Veil
+            // at 1°, Sh2-240 in hydrogen-alpha and sulfur, a blank high-latitude field (should stay black at the
+            // default Brightness) and the corner where four order-6 tiles meet in the Veil cell, at full zoom, to
+            // show the clip leaves no seam at tile edges.
+            switch scene {
+            case "dotclip-veil", "dotclip-veil-off":
+                camera = SkyCamera(ra: 313.9, dec: 31.4, degreesPerPoint: 1.0 / 466)
+                settings.lines = [.hydrogen, .oxygen]
+            case "dotclip-sh2-240":
+                camera = SkyCamera(ra: 84.75, dec: 27.9, degreesPerPoint: 1.0 / 466)
+                settings.lines = [.hydrogen, .sulfur]
+            case "dotclip-blank":
+                camera = SkyCamera(ra: 181.67, dec: 49.70, degreesPerPoint: 1.0 / 466)
+                settings.lines = [.hydrogen, .sulfur]
+            default:
+                camera = SkyCamera(ra: 313.59375, dec: 32.79717, degreesPerPoint: SkyCamera.minimumField / 466)
+                settings.lines = Set(EmissionLine.allCases)
+            }
+            settings.surveyDetail = true
+            settings.removeStarSpecks = scene != "dotclip-veil-off"
+            settings.toneDownSpecks = true
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .off
+            settings.brightness = EmissionDisplay.defaultBrightness
+        case "tone-sh2-124", "tone-sh2-124-off":
+            // Faint sulfur and oxygen toned down (on, or off where the name says): Jake's view of Sh2-124 and
+            // LBN 426 on build 211.1, all three lines (SHO), no photo, so only the emission shows.
+            camera = SkyCamera(ra: 324.84, dec: 50.35, degreesPerPoint: 2.8 / 466)
+            settings.lines = Set(EmissionLine.allCases)
+            settings.surveyDetail = true
+            settings.removeStarSpecks = true
+            settings.toneDownSpecks = scene == "tone-sh2-124"
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .off
+            settings.brightness = EmissionDisplay.defaultBrightness
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false
@@ -469,8 +537,12 @@ final class SkyMapModel {
         default:
             break
         }
-        let detailScenes: Set = ["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]
-        if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene) { settings.lines = [.hydrogen, .oxygen] }
+        let clipScenes: Set = ["dotclip-veil", "dotclip-veil-off", "dotclip-sh2-240", "dotclip-blank", "dotclip-corner",
+                               "tone-sh2-124", "tone-sh2-124-off"]
+        let detailScenes = Set(["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]).union(clipScenes)
+        if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene), !clipScenes.contains(scene) {
+            settings.lines = [.hydrogen, .oxygen]
+        }
         // Photo scenes show the photo alone; the others never carry a photo or dust over from a saved map.
         let photoScenes: Set = ["m31-dss", "m31-panstarrs", "polaris-dust", "taurus-photo", "taurus-dust", "orion-photo",
                                 "cas-dust", "cas-akari", "polaris-narrow", "taurus-akari", "nsns-colour"]
@@ -522,6 +594,9 @@ final class SkyMapModel {
     private func applyToEngine() {
         guard let engine else { return }
         engine.surveyEnabled = settings.surveyDetail
+        engine.clipSpecks = settings.removeStarSpecks
+        engine.toneSpecks = settings.toneDownSpecks
+        if engine.clipGuard == nil, let clipGuard { engine.clipGuard = clipGuard }
         engine.cacheCap = Int64(settings.cacheCapMB) << 20
     }
 
@@ -539,6 +614,22 @@ final class SkyMapModel {
             engine.orientation = m.orientation
             engine.curve = m.curve
             guard let base = m.baseFile else { throw PackError.missing("base pack") }
+            if PackStore.state(of: base, in: dir) != .verified, Self.legacyFiles()[base.name] != nil {
+                // An update from v1: the old base pack draws while the new one comes in behind it.
+                await openVerified()
+                packStatus = .ready
+                startDetail()
+                requestDraw()
+                do {
+                    try await PackStore.install(base, from: SkyTileRelease.url(base.name, tag: m.tag), into: dir,
+                                                transport: URLSessionPackTransport())
+                    await openVerified()
+                } catch {
+                    // The old base keeps drawing; the next launch tries again.
+                }
+                requestDraw()
+                return
+            }
             if PackStore.state(of: base, in: dir) != .verified {
                 packStatus = .downloading(done: 0, total: base.bytes)
                 let total = base.bytes
@@ -556,14 +647,24 @@ final class SkyMapModel {
         requestDraw()
     }
 
-    /// Opens every verified pack file and tells the engine what they cover.
+    /// Opens every verified pack file, plus earlier releases' files standing in for ones not yet replaced, and
+    /// tells the engine what they cover. Replaced old files are deleted after their readers close.
     private func openVerified() async {
         guard let m = manifest, let engine else { return }
         let dir = Self.packDirectory
         verified = Set(m.files.filter { PackStore.state(of: $0, in: dir) == .verified }.map(\.name))
-        let refs = m.files.filter { verified.contains($0.name) }
-            .map { PackRef(url: dir.appending(path: $0.name), region: $0.regionOrder1Pixel.map(Int64.init)) }
-        await engine.setPacks(refs, coverage: PackCoverage(manifest: m, verified: verified))
+        let legacy = Self.legacyFiles()
+        let stand = PackMigration.standIns(m, verified: verified, legacy: Set(legacy.keys))
+        standIns = legacy.filter { stand.contains($0.key) }
+        let refs = m.files.compactMap { f -> PackRef? in
+            let region = f.regionOrder1Pixel.map(Int64.init)
+            if verified.contains(f.name) { return PackRef(url: dir.appending(path: f.name), region: region) }
+            if let old = standIns[f.name] { return PackRef(url: old, region: region) }
+            return nil
+        }
+        await engine.setPacks(refs, coverage: PackCoverage(manifest: m, verified: verified.union(stand)))
+        let gone = PackMigration.toDelete(m, verified: verified, legacy: Set(legacy.keys))
+        if !gone.isEmpty { Self.removeLegacy(gone, from: legacy) }
     }
 
     // MARK: Detail download
@@ -577,8 +678,10 @@ final class SkyMapModel {
             let r = DetailPlan.region(of: centre)
             files = DetailPlan.files(m, region: r, fine: false) + DetailPlan.files(m, region: r, fine: true)
         } else if settings.detailDownload.downloads {
-            files = fineWanted + DetailPlan.queue(m, verified: verified, near: centre,
-                                                  fine: settings.detailDownload == .everything)
+            // After an update, the files that were on the phone come back first (their old copies draw meanwhile).
+            let replace = PackMigration.replacements(m, standIns: Set(standIns.keys)).filter { $0.regionOrder1Pixel != nil }
+            files = fineWanted + replace + DetailPlan.queue(m, verified: verified, near: centre,
+                                                            fine: settings.detailDownload == .everything)
         } else {
             files = []
         }
@@ -679,10 +782,13 @@ final class SkyMapModel {
 
     // MARK: Storage
 
-    /// Bytes of tile packs on disk.
+    /// Bytes of tile packs on disk (the current release's, and earlier files still standing in).
     var packBytesOnDisk: Int64 {
         guard let m = manifest else { return 0 }
-        return m.files.filter { verified.contains($0.name) }.reduce(0) { $0 + $1.bytes }
+        let old = standIns.values.reduce(Int64(0)) {
+            $0 + (((try? FileManager.default.attributesOfItem(atPath: $1.path))?[.size] as? Int64) ?? 0)
+        }
+        return m.files.filter { verified.contains($0.name) }.reduce(0) { $0 + $1.bytes } + old
     }
 
     /// Detail (orders 3–4) and finest (order 5) region files: on the phone, in all, and their bytes.
@@ -703,15 +809,22 @@ final class SkyMapModel {
         guard let m = manifest else { return }
         let dir = Self.packDirectory
         let regionFiles = m.files.filter { $0.regionOrder1Pixel != nil }
-        // Close the readers before the files go.
+        // Close the readers before the files go (earlier releases' region files go too).
         verified.subtract(regionFiles.map(\.name))
-        let refs = m.files.filter { verified.contains($0.name) }
-            .map { PackRef(url: dir.appending(path: $0.name), region: $0.regionOrder1Pixel.map(Int64.init)) }
-        await engine?.setPacks(refs, coverage: PackCoverage(manifest: m, verified: verified))
+        let oldRegions = Set(regionFiles.map(\.name)).intersection(standIns.keys)
+        let oldFiles = standIns
+        standIns = standIns.filter { !oldRegions.contains($0.key) }
+        let refs = m.files.compactMap { f -> PackRef? in
+            let region = f.regionOrder1Pixel.map(Int64.init)
+            if verified.contains(f.name) { return PackRef(url: dir.appending(path: f.name), region: region) }
+            return standIns[f.name].map { PackRef(url: $0, region: region) }
+        }
+        await engine?.setPacks(refs, coverage: PackCoverage(manifest: m, verified: verified.union(standIns.keys)))
         for f in regionFiles {
             try? FileManager.default.removeItem(at: dir.appending(path: f.name))
             try? FileManager.default.removeItem(at: PackStore.partURL(f, in: dir))
         }
+        Self.removeLegacy(oldRegions, from: oldFiles)
         requestDraw()
     }
 

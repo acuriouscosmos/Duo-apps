@@ -616,3 +616,35 @@ no [SII]/Hα I could verify (papers give only density from the doublet, or plots
 **Review table**: `tools/catalog/sulfur_review.py` mirrors the Swift rules (checked: same 146 ids as the Swift code
 on the same catalog) and writes `tools/catalog/SULFUR-REVIEW.md`; the sky-data workflow runs it against main.
 **Local tests**: Swift 6.1 scratch package (Phase B recipe, /tmp/pc): 302 PlannerCore tests pass. CI on 207.1: 321.
+
+## 2026-12-20 — Sky map v2 packs: star specks removed (dot clip; review https://claude.ai/artifact/QXPoc9CLT13Fbhqiqv4ULL)
+Jake chose "Remove dots, same download sizes" (option B in the review doc). Supersedes draft PR 23 (cleaned packs,
+which failed its probe); its v1 → v2 migration code is reused here, its order-6 packs and smoothing are not.
+- Build: `tools/skymap/dotclip.py` (rule, guard list, order-3 cell geometry from PR 23's clean.py), `build_packs.py`
+  v2, `dotclip_check.py`. Matches the review's `spike_clip` exactly (max diff 0.0); margin 8 px against 32 px: 0.0.
+- Probe on the review's five cells (`out/dotclip-probe.json`). Order 5 route: test 1 (stack peak at Gaia G 16–17 ≤
+  1.5 × random) passes everywhere (0.41–0.94); test 3 (bright-crest ratio 0.98–1.02) misses Veil OIII 0.59, Veil
+  SII 0.88, Sh2-240 SII 0.968 — the clip at 13″ trims narrow crests. App route (order 6, 8-bit survey tiles, one
+  tile at a time): test 3 1.000 everywhere, test 1 misses in SII and the blank field (the review's own float code
+  misses the same). Test 2 passes everywhere. By eye the order-5 clip is cleanest; no tile seams in the app route.
+  The stop rule was hit and Jake was asked (card, 1:45 PM ET) before the pack build.
+- Swift `SpikeClip` equals Python within 0.001 R on six 64 × 64 fixtures (one and three passes, NaN, guard).
+  Release build on the sandbox: ~45 ms a tile for three lines, so it runs in a detached task.
+- App: `SkyMapSettings.removeStarSpecks` (on; version 3 turns it on once), Storage toggle, engine drops order-6
+  tiles when it flips (generation counter drops loads already in flight), guard discs from the bundled catalog
+  (`ClipGuard`, healpy-checked masks for M57 and M76). `SkyTileRelease.tag` v2, `legacyTags` [v1],
+  `PackMigration`: v1 files draw until the same-named v2 file verifies, then are deleted; replacements download
+  first. Tests `SkyDotClipTests`, `SkyPacksV2Tests`.
+- Open: bright-star rings (OIII), survey mottling, IPHAS/MDW, clip speed on the phone (unmeasured).
+- Later the same day (TestFlight 211.1): Jake on Sh2-124 / LBN 426 (2.8°, SHO, photo on) couldn't tell the difference.
+  Measured v1 against v2 on that tile: fine speckle down 50–60 %, but faint sulfur and oxygen (~6 R and ~3 R there)
+  carry the survey's blotchy noise; raising the black point only dims them. He asked to "tone it down a bit".
+  A first try in 213.1 (Gaussian softening of faint sulfur/oxygen) barely showed in the simulator (~12 %).
+  Measured: the pink specks are residues of brighter stars, positive in all three lines (at sulfur peaks +10 R,
+  oxygen +2.5 R, hydrogen-alpha +4 R), 2–3 order-5 pixels (30–40″) across, too wide for the dot clip's ±1–2 px
+  ring. `SpeckTone` (PlannerCore; reference `tools/skymap/speck_tone.py`, fixture `speck-tone.json`) runs
+  `SpikeClip` on sulfur and oxygen with the ring at 3 and 4 px, high side only, two passes, guard list on, at
+  orders 5 and 6, in a detached task on tile load. Hydrogen-alpha untouched; Veil filaments kept (checked on the
+  v2 tile). Storage switch "Tone down sulfur and oxygen specks" (`toneDownSpecks`, on). Scenes
+  `tone-sh2-124(-off)`.
+

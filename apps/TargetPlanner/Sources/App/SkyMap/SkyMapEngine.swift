@@ -114,6 +114,20 @@ final class SkyMapEngine {
     }
     /// Order 6 from the survey when zoomed in past the packs (Storage switch).
     var surveyEnabled = true
+    /// The dot clip on order-6 survey tiles (Storage switch "Remove star specks", on by default; the v2 packs are
+    /// clipped when built). A change drops the order-6 tiles so they load again the other way.
+    var clipSpecks = true {
+        didSet { if clipSpecks != oldValue { resetFine(from: SurveyTiles.order) } }
+    }
+    /// Larger sulfur and oxygen specks toned down at orders 5 and 6 (SpeckTone; Storage switch, on by default). A
+    /// change drops those tiles so they load again the other way.
+    var toneSpecks = true {
+        didSet { if toneSpecks != oldValue { resetFine(from: SpeckTone.minimumOrder) } }
+    }
+    /// Small catalog objects the clip leaves alone; set once the catalog is in.
+    var clipGuard: ClipGuard?
+    /// Bumped when the finest tiles are dropped; a load started before is ignored when it arrives.
+    private var fineGeneration = 0
     /// On-demand cache cap, bytes.
     var cacheCap: Int64 = Int64(TileCache.defaultCapMB) << 20
     /// Called when a tile arrives, so the paused view draws again.
@@ -260,6 +274,20 @@ final class SkyMapEngine {
         meshUsed.removeAll()
     }
 
+    /// Drops emission tiles at `order` and finer, and ignores loads of them already under way.
+    private func resetFine(from order: Int) {
+        fineGeneration += 1
+        let fine = { (k: TileKey) in k.layer == .emission && k.order >= order }
+        for k in textures.keys where fine(k) {
+            textures[k] = nil
+            lastUsed[k] = nil
+        }
+        pending = pending.filter { !fine($0) }
+        missing = missing.filter { !fine($0) }
+        retryAfter = retryAfter.filter { !fine($0.key) }
+        onTileArrived?()
+    }
+
     private var surveyPending: Int { pending.lazy.filter { $0.layer == .emission && $0.order == SurveyTiles.order }.count }
 
     private func budget(_ layer: SkyLayer) -> Int {
@@ -280,16 +308,25 @@ final class SkyMapEngine {
             pending.insert(key)
             let lines = curve.lines.compactMap(EmissionLine.init(packKey:))
             let cap = cacheCap
+            let clip = clipSpecks ? surveyLUT.map { SurveyClip(lut: $0, curve: curve, orientation: orientation, guard: clipGuard) } : nil
+            let tone = toneSpecks ? SpeckJob(curve: curve, orientation: orientation, guard: clipGuard) : nil
+            let generation = fineGeneration
             Task { [weak self, loader] in
                 let result = await loader.loadSurvey(key, lines: lines.count == 3 ? lines : [.hydrogen, .oxygen, .sulfur],
-                                                     remap: remap, cacheCap: cap)
-                self?.arrived(key, result)
+                                                     remap: remap, clip: clip, tone: tone, cacheCap: cap)
+                guard let self, generation == self.fineGeneration else { return }
+                self.arrived(key, result)
             }
         } else {
             pending.insert(key)
+            let tone = toneSpecks && key.order >= SpeckTone.minimumOrder
+                ? SpeckJob(curve: curve, orientation: orientation, guard: clipGuard) : nil
+            let generation = fineGeneration
             Task { [weak self, loader] in
-                let result = await loader.load(key)
-                self?.arrived(key, result)
+                let result = await loader.load(key, tone: tone)
+                guard let self else { return }
+                if key.order >= SpeckTone.minimumOrder, generation != self.fineGeneration { return }
+                self.arrived(key, result)
             }
         }
     }

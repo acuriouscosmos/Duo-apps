@@ -18,6 +18,11 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var cellularPacks = false
     /// Order-6 tiles from the survey when zoomed in past the packs.
     public var surveyDetail = true
+    /// Dot clip (SpikeClip) on those order-6 tiles: faint star residuals the survey left in. The packs are clipped
+    /// when they are built, so this only changes the finest zoom.
+    public var removeStarSpecks = true
+    /// Larger sulfur and oxygen specks (bright-star residues) toned down at the finest zoom (SpeckTone).
+    public var toneDownSpecks = true
     /// On-demand tile cache cap, megabytes.
     public var cacheCapMB = TileCache.defaultCapMB
     /// Ground below the horizon, the horizon line, your horizon profile and the cardinal points.
@@ -26,9 +31,9 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var showAltAzGrid = false
     public var showEquatorialGrid = true
     /// Bumped when the defaults change in a way that should reach a saved map once (2: facing north with the
-    /// equatorial grid, Jake 2026-12-18).
+    /// equatorial grid, Jake 2026-12-18; 3: star specks removed, 2026-12-20).
     public var version = SkyMapSettings.currentVersion
-    public static let currentVersion = 2
+    public static let currentVersion = 3
     /// Targets on the map (Phase D): which set, the kinds "All" draws, constellation figures and bright star names.
     public var targetSet = MapTargetSet.tonightsBest
     public var targetKinds = MapOverlay.defaultKinds
@@ -77,7 +82,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
 
     enum CodingKeys: String, CodingKey {
         case camera, showStars, showGround, showMeridian, showAltAzGrid, showEquatorialGrid, alignmentDiagnostics, version
-        case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB
+        case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB, removeStarSpecks, toneDownSpecks
         case targetSet, targetKinds, showConstellations, showStarNames
         case photo, photoOpacity, showDust, dustOpacity, darkNebulaOutlines, dustSurvey, showMoon
         case showEmission   // Phase B's single emission switch; read only
@@ -100,6 +105,8 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         detailDownload = (try? c.decodeIfPresent(DetailChoice.self, forKey: .detailDownload)) ?? d.detailDownload
         cellularPacks = (try? c.decodeIfPresent(Bool.self, forKey: .cellularPacks)) ?? d.cellularPacks
         surveyDetail = (try? c.decodeIfPresent(Bool.self, forKey: .surveyDetail)) ?? d.surveyDetail
+        removeStarSpecks = (try? c.decodeIfPresent(Bool.self, forKey: .removeStarSpecks)) ?? d.removeStarSpecks
+        toneDownSpecks = (try? c.decodeIfPresent(Bool.self, forKey: .toneDownSpecks)) ?? d.toneDownSpecks
         let cap = (try? c.decodeIfPresent(Int.self, forKey: .cacheCapMB)) ?? d.cacheCapMB
         cacheCapMB = cap > 0 ? cap : d.cacheCapMB
         showGround = (try? c.decodeIfPresent(Bool.self, forKey: .showGround)) ?? d.showGround
@@ -123,10 +130,13 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         alignmentDiagnostics = (try? c.decodeIfPresent(Bool.self, forKey: .alignmentDiagnostics))
             ?? d.alignmentDiagnostics
         // An older file gets the new opening view and grid once; its other switches stay.
-        if ((try? c.decodeIfPresent(Int.self, forKey: .version)) ?? 1) < Self.currentVersion {
+        let saved = (try? c.decodeIfPresent(Int.self, forKey: .version)) ?? 1
+        if saved < 2 {
             camera = d.camera
             showEquatorialGrid = d.showEquatorialGrid
         }
+        // The speck clip arrives switched on once, whatever an older file says.
+        if saved < 3 { removeStarSpecks = d.removeStarSpecks }
         version = Self.currentVersion
         // A camera saved with a bad value, or from before the horizon mode (no mode), falls back to the start view.
         if !camera.longitude.isFinite || !camera.latitude.isFinite || !(camera.degreesPerPoint > 0) { camera = d.camera }
@@ -149,6 +159,8 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         try c.encode(detailDownload, forKey: .detailDownload)
         try c.encode(cellularPacks, forKey: .cellularPacks)
         try c.encode(surveyDetail, forKey: .surveyDetail)
+        try c.encode(removeStarSpecks, forKey: .removeStarSpecks)
+        try c.encode(toneDownSpecks, forKey: .toneDownSpecks)
         try c.encode(cacheCapMB, forKey: .cacheCapMB)
         try c.encode(targetSet, forKey: .targetSet)
         try c.encode(targetKinds.map(\.rawValue).sorted(), forKey: .targetKinds)
