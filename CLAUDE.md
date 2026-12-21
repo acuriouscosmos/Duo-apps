@@ -88,9 +88,10 @@ A new app folder needs its own app record in App Store Connect (can't be created
   PR 1 the record and the Logbook (hours, goals, notes belong to the target; saved file `userlog-v2.json`; NOTES
   2026-12-21) merged as PR 28. PR 2 My targets and the project watch (Shortlist status, status follows logged hours,
   "My projects" on Tonight, season ending alert) merged as PR 29. PR 3 forecast, plan and map download fixes (offline
-  refresh costs nothing, detail download retries, pack download streaming in `PackStream`) on the
-  `claude/project-thread-iupc6c` branch; PRs 4–8 follow one at a time on the same branch. They are already written
-  and compile together on the check-only branch `claude/audit-build-check` (screenshot harness included; NEVER merge
+  refresh costs nothing, detail download retries, pack download streaming in `PackStream`) merged as PR 30. PR 4
+  speed (search on prepared names, settings changes do only the work they need, night tracks on every core, kept
+  date formatters; NOTES 2026-12-21) on the `claude/project-thread-iupc6c` branch; PRs 5–8 follow one at a time on
+  the same branch. They are already written and compile together on the check-only branch `claude/audit-build-check` (screenshot harness included; NEVER merge
   it; deleting it needs Jake's OK; its "PR n fix:" commits belong to PR n).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
@@ -105,6 +106,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
     only through `UserLog.saveLog/removeLog/setHours/updateRecord`. The pre-record file `userlog.json` is never written.
   - No hour estimates in the UI (Jake, 2026-12-17); the SNR model only ranks and picks a filter. Jake's own image
     data (integration results log) is record only and never feeds the model.
+  - A new `PlannerSettings` field needs a line in `SettingsChange.fields` (what a change to it must redo); a test
+    fails until it has one.
   - UI: no letter-only labels; spell names out (Right ascension, hours, Hydrogen-alpha). Proper names stay (D1, D2,
     L-Quad, FRA400, RC6, J2000, JNow).
 
