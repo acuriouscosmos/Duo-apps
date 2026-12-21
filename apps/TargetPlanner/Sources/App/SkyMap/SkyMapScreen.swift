@@ -83,9 +83,13 @@ struct SkyMapScreen: View {
             panelContent(map)
                 .presentationDetents([.fraction(0.4), .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.4)))
+                // Layers scrolls in place at the short height, so the map stays in sight while a slider moves.
+                .presentationContentInteraction(panel == .layers ? .scrolls : .automatic)
         }
         .task { await map.start() }
         .onAppear {
+            // Screenshot scene: the Layers panel open over the map.
+            if UserDefaults.standard.string(forKey: "skymapScene") == "layers-emission" { panel = .layers }
             let app = model
             map.tapHandler = { [weak app] p in app?.mapTapped(at: p) }
             map.longPressHandler = { [weak app] p in app?.mapLongPressed(at: p) }
@@ -332,7 +336,8 @@ struct DetailOfferCard: View {
     private func mb(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
 }
 
-/// Layers and status: view, line switches and Brightness, targets, lines, tiles and storage.
+/// Layers and status: emission lines (palette, line sliders, Brightness), view, photo and dust, targets, lines, tiles
+/// and storage.
 struct MapPanel: View {
     @Environment(AppModel.self) private var model
     @Bindable var map: SkyMapModel
@@ -340,6 +345,7 @@ struct MapPanel: View {
 
     var body: some View {
         List {
+            emissionSection
             Section {
                 Picker("View", selection: Binding(get: { map.camera.mode }, set: { map.setMode($0) })) {
                     Text("Horizon").tag(SkyMapMode.horizon)
@@ -351,25 +357,6 @@ struct MapPanel: View {
             } footer: {
                 Text(map.camera.mode == .horizon ? "Zenith up, as you see the sky from your site."
                                                  : "North up and east left, as in the ASIAIR atlas.")
-            }
-            Section {
-                Toggle("Hydrogen-alpha", isOn: $map.settings.showHydrogen)
-                Toggle("Oxygen III", isOn: $map.settings.showOxygen)
-                Toggle("Sulfur II", isOn: $map.settings.showSulfur)
-                VStack(alignment: .leading) {
-                    Text("Brightness")
-                    Slider(value: $map.settings.brightness, in: 0...1) {
-                        Text("Brightness")
-                    } minimumValueLabel: {
-                        Image(systemName: "sun.min")
-                    } maximumValueLabel: {
-                        Image(systemName: "sun.max")
-                    }
-                }
-            } header: {
-                Text("Emission lines")
-            } footer: {
-                Text(EmissionDisplay.paletteDescription(map.settings.lines))
             }
             Section {
                 Picker("Photo", selection: $map.settings.photo) {
@@ -455,6 +442,69 @@ struct MapPanel: View {
         }
     }
 
+    /// Emission lines, first in Layers (2026-12-20 framework): palette grid, a row per line (switch, its own slider and
+    /// caption), the overall Brightness, Reset brightness while a slider is off the middle, and the mixing in words.
+    private var emissionSection: some View {
+        Section {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(EmissionPalette.allCases) { palette in
+                    PaletteButton(palette: palette, selected: map.settings.palette == palette) {
+                        map.settings.pick(palette)
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+            ForEach(EmissionLine.allCases, id: \.self) { line in
+                lineRow(line)
+            }
+            VStack(alignment: .leading) {
+                Text("Brightness (all lines)")
+                Slider(value: $map.settings.brightness, in: 0...1) {
+                    Text("Brightness (all lines)")
+                } minimumValueLabel: {
+                    Image(systemName: "sun.min")
+                } maximumValueLabel: {
+                    Image(systemName: "sun.max")
+                }
+            }
+            if map.settings.levelsMoved {
+                Button("Reset brightness") { map.settings.resetLevels() }
+            }
+        } header: {
+            Text("Emission lines")
+        } footer: {
+            Text(EmissionMixing.description(map.settings.palette, on: map.settings.lines))
+        }
+    }
+
+    /// One line: its switch, then its own slider with the gain and the faintest level it draws. HOO has no sulfur, so
+    /// that row is dimmed; a line that is off keeps its slider value, dimmed.
+    private func lineRow(_ line: EmissionLine) -> some View {
+        let notInPalette = line == .sulfur && map.settings.palette == .hoo
+        let on = map.settings.lines.contains(line)
+        return VStack(alignment: .leading, spacing: 2) {
+            Toggle(line.name, isOn: Binding(get: { map.settings.lines.contains(line) },
+                                            set: { v in
+                                                if v { map.settings.lines.insert(line) } else { map.settings.lines.remove(line) }
+                                            }))
+                .disabled(notInPalette)
+            Slider(value: Binding(get: { map.settings.level(line) }, set: { map.settings.setLevel(line, $0) }), in: 0...1) {
+                Text("\(line.name) brightness")
+            } minimumValueLabel: {
+                Image(systemName: "sun.min")
+            } maximumValueLabel: {
+                Image(systemName: "sun.max")
+            }
+            .disabled(notInPalette || !on)
+            Text(notInPalette ? "Not in HOO"
+                 : EmissionDisplay.caption(line, brightness: map.settings.brightness, level: map.settings.level(line)))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .opacity(notInPalette ? 0.5 : 1)
+    }
+
     private func opacitySlider(_ title: String, value: Binding<Double>) -> some View {
         VStack(alignment: .leading) {
             Text("\(title) \(Int((value.wrappedValue * 100).rounded()))%")
@@ -510,5 +560,42 @@ struct SkyCreditsView: View {
             .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "Credits file missing."
         let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: text, options: opts)) ?? AttributedString(text)
+    }
+}
+
+/// A palette in the Layers grid: three dots in the palette's colours for hydrogen-alpha, oxygen III and sulfur II, and
+/// its name. The chosen one is filled.
+struct PaletteButton: View {
+    let palette: EmissionPalette
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            // Dots above the name: beside it, "Red, teal, yellow" was cut short on the outer display (CI run 223).
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 3) {
+                    ForEach(Array(palette.dots.enumerated()), id: \.offset) { _, c in
+                        Circle()
+                            .fill(Color(red: c.x, green: c.y, blue: c.z))
+                            .frame(width: 10, height: 10)
+                    }
+                }
+                Text(palette.name)
+                    .font(.callout)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background(selected ? Color.accentColor.opacity(0.3) : Color(.tertiarySystemFill),
+                        in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityLabel("Palette \(palette.name)")
     }
 }

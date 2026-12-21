@@ -3,7 +3,7 @@ import Testing
 @testable import PlannerCore
 
 /// Sky map Phase C: pack coverage, the detail download order, the order-6 lookup tables, the cache, the line
-/// switches, palette and Brightness, and the Phase C settings file.
+/// switches and Brightness, and the Phase C settings file (palettes and line sliders: SkyPaletteTests).
 @Suite struct SkyDetailTests {
     private func manifest() throws -> PackManifest {
         try JSONDecoder().decode(PackManifest.self, from: Fixture.data("sky/manifest.json"))
@@ -110,19 +110,23 @@ import Testing
     }
 
     @Test func paletteFollowsTheLineSwitches() {
-        #expect(EmissionDisplay.palette([.hydrogen, .oxygen]) == [.hydrogen: SIMD3(1, 0, 0), .oxygen: SIMD3(0, 1, 1)])
-        let sho = EmissionDisplay.palette(Set(EmissionLine.allCases))
+        // Palettes are chosen now (SkyPaletteTests); the switches still decide which lines add colour.
+        #expect(EmissionMixing.mix(.hoo, on: [.hydrogen, .oxygen]).columns == [.hydrogen: SIMD3(1, 0, 0), .oxygen: SIMD3(0, 1, 1)])
+        let sho = EmissionMixing.mix(.sho, on: Set(EmissionLine.allCases)).columns
         #expect(sho[.sulfur] == SIMD3(1, 0, 0) && sho[.hydrogen] == SIMD3(0, 1, 0) && sho[.oxygen] == SIMD3(0, 0, 1))
-        for line in EmissionLine.allCases {
-            let one = EmissionDisplay.palette([line])
-            #expect(one.count == 1 && one[line] == EmissionDisplay.ownColour(line))
-        }
-        #expect(EmissionDisplay.palette([]).isEmpty)
-        // Every combination: only lines that are on get a colour, and each gets one.
-        for mask in 1..<8 {
-            let on = Set(EmissionLine.allCases.enumerated().filter { mask & (1 << $0.offset) != 0 }.map(\.element))
-            #expect(Set(EmissionDisplay.palette(on).keys) == on)
-            #expect(!EmissionDisplay.paletteDescription(on).isEmpty)
+        for palette in EmissionPalette.allCases {
+            for line in EmissionLine.allCases where palette != .hoo || line != .sulfur {
+                let one = EmissionMixing.mix(palette, on: [line]).columns
+                #expect(one.count == 1 && one[line] == EmissionDisplay.ownColour(line))
+            }
+            #expect(EmissionMixing.mix(palette, on: []).drawn.isEmpty)
+            // Every combination: only lines that are on add colour, and every one that is on does (HOO: no sulfur).
+            for mask in 1..<8 {
+                let on = Set(EmissionLine.allCases.enumerated().filter { mask & (1 << $0.offset) != 0 }.map(\.element))
+                let expected = palette == .hoo ? on.subtracting([.sulfur]) : on
+                #expect(EmissionMixing.mix(palette, on: on).drawn == expected)
+                #expect(!EmissionMixing.description(palette, on: on).isEmpty)
+            }
         }
     }
 
@@ -147,10 +151,13 @@ import Testing
         #expect(c.lines == [.oxygen, .sulfur] && c.brightness == 0.8 && c.detailDownload == .accepted)
         #expect(c.cellularPacks && !c.surveyDetail && c.cacheCapMB == 1000)
         #expect(c.camera == SkyCamera(ra: 314.1, dec: 31.7, degreesPerPoint: 0.005))
+        // From before palettes: sulfur on gives SHO, every line slider at the middle.
+        #expect(c.palette == .sho && EmissionLine.allCases.allSatisfy { c.level($0) == 0.5 })
         // Phase B files: HOO, middle Brightness, not asked about detail.
         let b2 = try JSONDecoder().decode(SkyMapSettings.self, from: Fixture.data("saved/skymap-b2.json"))
         #expect(b2.lines == [.hydrogen, .oxygen] && b2.brightness == 0.5 && b2.detailDownload == .notAsked)
         #expect(!b2.cellularPacks && b2.surveyDetail && b2.cacheCapMB == TileCache.defaultCapMB)
+        #expect(b2.palette == .hoo && !b2.levelsMoved)
         let off = try JSONDecoder().decode(SkyMapSettings.self, from: Data(#"{"showEmission":false,"version":2}"#.utf8))
         #expect(off.lines.isEmpty)
         let clamp = try JSONDecoder().decode(SkyMapSettings.self, from: Data(#"{"brightness":7,"cacheCapMB":-1}"#.utf8))

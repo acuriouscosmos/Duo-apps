@@ -3,21 +3,22 @@
 # and dust tiles from CDS. Earlier phases' scenes are in git history (Phase C: nan-diag, nan-sho, veil, veil-oxygen,
 # veil-diag; Phase D: nan-targets, orion-targets, veil-select, nan-select; Phase E: m31-dss, m31-panstarrs,
 # polaris-dust, taurus-photo, taurus-dust, orion-photo, cas-dust, cas-akari, polaris-narrow, taurus-akari, nsns-colour).
-# Group centre trade-offs (2026-12-20): Also in this field and the framings over real sky. M42 shows both framings
-# (":framings" skips the list so they fit one shot), the Tadpoles the centre the frame-edge fix brings back, Sh2-185
-# and IC 63 the two no-centre reasons. field-m81 and field-rosette below show nothing regressed.
-field-m42 30 -fieldScene M42
-field-m42-framings 35 -fieldScene M42:framings
-field-ic410-framings 30 -fieldScene IC410:framings
-field-sh2-185 25 -fieldScene Sh2-185
-field-ic63 25 -fieldScene IC63
 # Audit packages 5 to 8 scenes (season-*, mosaic-*, rig-editor, verdict-sample) are in git history.
 # Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
 # Phase G scenes (moon, moon-close) are in git history.
 # Audit package 9 scenes (frame-m81, field-m81, field-rosette, dust-ldn1622, dust-shark, dust-witch) are in git history.
-# Star specks removed (v2 packs, dot clip) scenes (dotclip-veil, dotclip-veil-off, dotclip-sh2-240, dotclip-blank) are in
-# git history. Sulfur and oxygen specks toned down: Jake's Sh2-124 view (2.8 degrees, SHO, no photo) off and on (the first
-# scene also fetches the sky pack and the region's packs), then the four-tile corner at full zoom (no seam should show).
-tone-sh2-124-off 90 -skymapScene tone-sh2-124-off
-tone-sh2-124 45 -skymapScene tone-sh2-124
-dotclip-corner 40 -skymapScene dotclip-corner
+# Star specks removed (v2 packs, dot clip) scenes (dotclip-veil, dotclip-veil-off, dotclip-sh2-240, dotclip-blank,
+# dotclip-corner) and speck toning (tone-sh2-124, tone-sh2-124-off) are in git history.
+# Group centre trade-offs scenes (field-m42, field-m42-framings, field-ic410-framings, field-sh2-185, field-ic63) are in
+# git history.
+# Palettes and line sliders (2026-12-20 framework https://claude.ai/artifact/1AXubeg3jqwagQSzofidpY): the Veil at 4 degrees
+# in each palette, sliders at the middle (compare with project files sky-map/palette-framework/palettes.jpg; the first
+# scene also fetches the sky pack and the region's packs), Foraxx at 1 degree on order-6 survey tiles, North America in
+# SHO with hydrogen-alpha at x0.5 (gold and blue, not green), and Layers open in "Red, teal, yellow" with sulfur at x0.5.
+palette-veil-hoo 90 -skymapScene palette-veil-hoo
+palette-veil-sho 40 -skymapScene palette-veil-sho
+palette-veil-foraxx 40 -skymapScene palette-veil-foraxx
+palette-veil-rty 40 -skymapScene palette-veil-rty
+palette-veil-foraxx-fine 45 -skymapScene palette-veil-foraxx-fine
+levels-nan-sho 60 -skymapScene levels-nan-sho
+layers-emission 45 -skymapScene layers-emission

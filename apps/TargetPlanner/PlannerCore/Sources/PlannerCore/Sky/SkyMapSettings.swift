@@ -10,8 +10,14 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     public var showHydrogen = true
     public var showOxygen = true
     public var showSulfur = false
-    /// One Brightness slider for every line, 0…1 (EmissionDisplay.stretch).
+    /// Brightness, the overall slider for every line, 0…1 (EmissionDisplay.stretch).
     public var brightness = EmissionDisplay.defaultBrightness
+    /// Palette (2026-12-20 framework): HOO by default. A file from before palettes gets the one its switches gave.
+    public var palette = EmissionPalette.hoo
+    /// Each line's own slider, 0…1, the same law as Brightness; one set for every palette.
+    public var hydrogenLevel = EmissionDisplay.defaultLevel
+    public var oxygenLevel = EmissionDisplay.defaultLevel
+    public var sulfurLevel = EmissionDisplay.defaultLevel
     /// The detail download card's answer.
     public var detailDownload = DetailChoice.notAsked
     /// Pack downloads on cellular (off: Wi-Fi only). On-demand tiles use any connection.
@@ -65,6 +71,50 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
     /// Dark nebula outlines show with the photo or the dust, where the dark patches are.
     public var showsDarkNebulae: Bool { darkNebulaOutlines && (photo != .none || showDust) }
 
+    /// A line's own slider.
+    public func level(_ line: EmissionLine) -> Double {
+        switch line {
+        case .hydrogen: hydrogenLevel
+        case .oxygen: oxygenLevel
+        case .sulfur: sulfurLevel
+        }
+    }
+
+    public mutating func setLevel(_ line: EmissionLine, _ value: Double) {
+        let v = value.isFinite ? min(1, max(0, value)) : EmissionDisplay.defaultLevel
+        switch line {
+        case .hydrogen: hydrogenLevel = v
+        case .oxygen: oxygenLevel = v
+        case .sulfur: sulfurLevel = v
+        }
+    }
+
+    /// Picking a palette switches on every line it uses and off the rest (HOO: sulfur off), so one tap always gives
+    /// the palette's full picture. Sliders stay where they are.
+    public mutating func pick(_ palette: EmissionPalette) {
+        self.palette = palette
+        lines = palette.lines
+    }
+
+    /// True when Brightness or a line slider is off the middle (the Reset brightness button shows).
+    public var levelsMoved: Bool {
+        brightness != EmissionDisplay.defaultBrightness || EmissionLine.allCases.contains { level($0) != EmissionDisplay.defaultLevel }
+    }
+
+    /// Reset brightness: Brightness and the three line sliders back to the middle.
+    public mutating func resetLevels() {
+        brightness = EmissionDisplay.defaultBrightness
+        for line in EmissionLine.allCases { setLevel(line, EmissionDisplay.defaultLevel) }
+    }
+
+    /// Every line's own slider, for the renderer.
+    public var levels: [EmissionLine: Double] {
+        Dictionary(uniqueKeysWithValues: EmissionLine.allCases.map { ($0, level($0)) })
+    }
+
+    /// What the shader is told for the palette and the switches.
+    public var mix: EmissionMix { EmissionMixing.mix(palette, on: lines) }
+
     public var lines: Set<EmissionLine> {
         get {
             var s = Set<EmissionLine>()
@@ -82,7 +132,7 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
 
     enum CodingKeys: String, CodingKey {
         case camera, showStars, showGround, showMeridian, showAltAzGrid, showEquatorialGrid, alignmentDiagnostics, version
-        case showHydrogen, showOxygen, showSulfur, brightness, detailDownload, cellularPacks, surveyDetail, cacheCapMB, removeStarSpecks, toneDownSpecks
+        case showHydrogen, showOxygen, showSulfur, brightness, palette, hydrogenLevel, oxygenLevel, sulfurLevel, detailDownload, cellularPacks, surveyDetail, cacheCapMB, removeStarSpecks, toneDownSpecks
         case targetSet, targetKinds, showConstellations, showStarNames
         case photo, photoOpacity, showDust, dustOpacity, darkNebulaOutlines, dustSurvey, showMoon
         case showEmission   // Phase B's single emission switch; read only
@@ -102,6 +152,12 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         }
         let b = (try? c.decodeIfPresent(Double.self, forKey: .brightness)) ?? d.brightness
         brightness = b.isFinite ? min(1, max(0, b)) : d.brightness
+        // No palette saved (or one this build does not know): the one the switches gave before palettes.
+        let paletteName = (try? c.decodeIfPresent(String.self, forKey: .palette)) ?? nil
+        palette = paletteName.flatMap(EmissionPalette.init(rawValue:)) ?? EmissionPalette.derived(sulfurOn: showSulfur)
+        hydrogenLevel = Self.unit((try? c.decodeIfPresent(Double.self, forKey: .hydrogenLevel)) ?? nil, d.hydrogenLevel)
+        oxygenLevel = Self.unit((try? c.decodeIfPresent(Double.self, forKey: .oxygenLevel)) ?? nil, d.oxygenLevel)
+        sulfurLevel = Self.unit((try? c.decodeIfPresent(Double.self, forKey: .sulfurLevel)) ?? nil, d.sulfurLevel)
         detailDownload = (try? c.decodeIfPresent(DetailChoice.self, forKey: .detailDownload)) ?? d.detailDownload
         cellularPacks = (try? c.decodeIfPresent(Bool.self, forKey: .cellularPacks)) ?? d.cellularPacks
         surveyDetail = (try? c.decodeIfPresent(Bool.self, forKey: .surveyDetail)) ?? d.surveyDetail
@@ -156,6 +212,10 @@ public struct SkyMapSettings: Sendable, Equatable, Codable {
         try c.encode(showOxygen, forKey: .showOxygen)
         try c.encode(showSulfur, forKey: .showSulfur)
         try c.encode(brightness, forKey: .brightness)
+        try c.encode(palette, forKey: .palette)
+        try c.encode(hydrogenLevel, forKey: .hydrogenLevel)
+        try c.encode(oxygenLevel, forKey: .oxygenLevel)
+        try c.encode(sulfurLevel, forKey: .sulfurLevel)
         try c.encode(detailDownload, forKey: .detailDownload)
         try c.encode(cellularPacks, forKey: .cellularPacks)
         try c.encode(surveyDetail, forKey: .surveyDetail)

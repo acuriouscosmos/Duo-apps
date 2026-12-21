@@ -40,8 +40,8 @@ public struct SurveyLUT: Sendable, Equatable, Decodable {
     }
 }
 
-/// Line switches, palette and Brightness (framework "Palette"): the palette is a matrix, not a mode. Each line
-/// that is on adds its colour; a line that is off adds nothing.
+/// Line switches, line sliders and Brightness (framework "Palette"; palettes and their mixing are in
+/// EmissionPalette.swift). Each line that is on adds its colour; a line that is off adds nothing.
 public enum EmissionDisplay {
     public struct Stretch: Sendable, Equatable {
         public var black: Double
@@ -57,59 +57,42 @@ public enum EmissionDisplay {
     ]
 
     public static let defaultBrightness = 0.5
+    /// A line slider at the middle: gain one, today's picture.
+    public static let defaultLevel = 0.5
 
-    /// Gain for a Brightness from 0 to 1: a quarter at 0, one at the middle, four at 1.
-    public static func gain(_ brightness: Double) -> Double {
-        pow(4, 2 * (min(1, max(0, brightness)) - 0.5))
+    /// Gain for a slider from 0 to 1 (Brightness or a line's own): a quarter at 0, one at the middle, four at 1.
+    public static func gain(_ value: Double) -> Double {
+        let v = value.isFinite ? value : 0.5
+        return pow(4, 2 * (min(1, max(0, v)) - 0.5))
     }
 
-    /// One slider sets the black point and gain for all lines: white point and softening divide by the gain,
-    /// the black point by its square root (so faint signal lifts without the background flooding).
-    public static func stretch(_ line: EmissionLine, brightness: Double) -> Stretch {
+    /// Overall gain times the line's gain: one sixteenth to sixteen.
+    public static func totalGain(brightness: Double, level: Double) -> Double {
+        gain(brightness) * gain(level)
+    }
+
+    /// The overall slider and the line's slider set the black point and gain: white point and softening divide by
+    /// the total gain, the black point by its square root (so faint signal lifts without the background flooding).
+    public static func stretch(_ line: EmissionLine, brightness: Double, level: Double = defaultLevel) -> Stretch {
         let b = base[line] ?? Stretch(black: 0.5, white: 80, soft: 3)
-        let g = gain(brightness)
+        let g = totalGain(brightness: brightness, level: level)
         return Stretch(black: b.black / g.squareRoot(), white: b.white / g, soft: b.soft / g)
     }
 
-    /// The colour each line adds (red, green, blue), for the lines that are on.
-    /// Hydrogen-alpha and oxygen: HOO (hydrogen-alpha red, oxygen green and blue). All three: SHO (sulfur red,
-    /// hydrogen-alpha green, oxygen blue). Sulfur with one other: sulfur red, the other as in SHO for
-    /// hydrogen-alpha (green) or as in HOO for oxygen (green and blue). One line: that line in its own colour.
-    public static func palette(_ on: Set<EmissionLine>) -> [EmissionLine: SIMD3<Double>] {
-        switch on {
-        case [.hydrogen, .oxygen]:
-            [.hydrogen: SIMD3(1, 0, 0), .oxygen: SIMD3(0, 1, 1)]
-        case [.hydrogen, .oxygen, .sulfur]:
-            [.sulfur: SIMD3(1, 0, 0), .hydrogen: SIMD3(0, 1, 0), .oxygen: SIMD3(0, 0, 1)]
-        case [.hydrogen, .sulfur]:
-            [.sulfur: SIMD3(1, 0, 0), .hydrogen: SIMD3(0, 1, 0)]
-        case [.oxygen, .sulfur]:
-            [.sulfur: SIMD3(1, 0, 0), .oxygen: SIMD3(0, 1, 1)]
-        default:
-            on.count == 1 ? [on.first!: ownColour(on.first!)] : [:]
-        }
+    /// The line row's caption: its own gain and the faintest level it draws, "×2.0, from 0.35 rayleighs".
+    public static func caption(_ line: EmissionLine, brightness: Double, level: Double) -> String {
+        let black = stretch(line, brightness: brightness, level: level).black
+        let from = black < 1 ? String(format: "%.2f", black) : black < 10 ? String(format: "%.1f", black)
+                                                                         : String(format: "%.0f", black)
+        return String(format: "×%.1f, from ", gain(level)) + from + " rayleighs"
     }
 
-    /// A line shown alone.
+    /// A line shown alone, whatever the palette.
     public static func ownColour(_ line: EmissionLine) -> SIMD3<Double> {
         switch line {
         case .hydrogen: SIMD3(1, 0.25, 0.2)
         case .oxygen: SIMD3(0.25, 0.9, 1)
         case .sulfur: SIMD3(1, 0.6, 0.2)
-        }
-    }
-
-    /// Words for the panel: what colour each line shows in.
-    public static func paletteDescription(_ on: Set<EmissionLine>) -> String {
-        switch on {
-        case [.hydrogen, .oxygen]: "Hydrogen-alpha red, oxygen green and blue (HOO)."
-        case [.hydrogen, .oxygen, .sulfur]: "Sulfur red, hydrogen-alpha green, oxygen blue (SHO)."
-        case [.hydrogen, .sulfur]: "Sulfur red, hydrogen-alpha green."
-        case [.oxygen, .sulfur]: "Sulfur red, oxygen green and blue."
-        case [.hydrogen]: "Hydrogen-alpha alone, in red."
-        case [.oxygen]: "Oxygen alone, in blue-green."
-        case [.sulfur]: "Sulfur alone, in orange."
-        default: "Every line is off."
         }
     }
 }

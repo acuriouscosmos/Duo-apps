@@ -475,6 +475,34 @@ final class SkyMapModel {
             settings.showGround = false
             settings.targetSet = .off
             settings.brightness = EmissionDisplay.defaultBrightness
+        case "palette-veil-hoo", "palette-veil-sho", "palette-veil-foraxx", "palette-veil-rty", "palette-veil-foraxx-fine",
+             "levels-nan-sho", "layers-emission":
+            // Palettes and line sliders (2026-12-20 framework): the Veil at 4° in each palette with every slider at the
+            // middle (compare with the framework's palette sheet), Foraxx at 1° on the survey's own order-6 tiles,
+            // North America in SHO with hydrogen-alpha at ×0.5 (gold and blue, not green), and the Layers panel open
+            // in "Red, teal, yellow" with sulfur at ×0.5 (grid, rows, captions and Reset brightness).
+            settings.resetLevels()
+            switch scene {
+            case "palette-veil-foraxx-fine":
+                camera = SkyCamera(ra: 313.9, dec: 31.4, degreesPerPoint: 1.0 / 466)
+                settings.pick(.foraxx)
+            case "levels-nan-sho":
+                camera = SkyCamera(ra: 314.6, dec: 44.3, degreesPerPoint: 5.0 / 466)
+                settings.pick(.sho)
+                settings.setLevel(.hydrogen, 0.25)
+            case "layers-emission":
+                camera = SkyCamera(ra: 314.6, dec: 44.3, degreesPerPoint: 5.0 / 466)
+                settings.pick(.redTealYellow)
+                settings.setLevel(.sulfur, 0.25)
+            default:
+                camera = SkyCamera(ra: 312.75, dec: 31.0, degreesPerPoint: 4.0 / 466)
+                let name = scene.replacingOccurrences(of: "palette-veil-", with: "")
+                settings.pick(name == "rty" ? .redTealYellow : EmissionPalette(rawValue: name) ?? .hoo)
+            }
+            settings.surveyDetail = true
+            settings.alignmentDiagnostics = false
+            settings.showGround = false
+            settings.targetSet = .off
         case "orion":
             camera = SkyCamera(ra: 83.8, dec: 0, degreesPerPoint: 40.0 / 466)
             settings.alignmentDiagnostics = false
@@ -539,9 +567,17 @@ final class SkyMapModel {
         }
         let clipScenes: Set = ["dotclip-veil", "dotclip-veil-off", "dotclip-sh2-240", "dotclip-blank", "dotclip-corner",
                                "tone-sh2-124", "tone-sh2-124-off"]
-        let detailScenes = Set(["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]).union(clipScenes)
-        if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene), !clipScenes.contains(scene) {
+        let paletteScenes: Set = ["palette-veil-hoo", "palette-veil-sho", "palette-veil-foraxx", "palette-veil-rty",
+                                  "palette-veil-foraxx-fine", "levels-nan-sho", "layers-emission"]
+        let detailScenes = Set(["veil", "veil-oxygen", "veil-diag", "nan-sho", "nan-diag"]).union(clipScenes).union(paletteScenes)
+        if !["veil", "veil-oxygen", "veil-diag", "nan-sho"].contains(scene), !clipScenes.contains(scene),
+           !paletteScenes.contains(scene) {
             settings.lines = [.hydrogen, .oxygen]
+        }
+        // Scenes from before palettes keep the look their switches gave (sulfur on: SHO), sliders at the middle.
+        if !paletteScenes.contains(scene) {
+            settings.palette = EmissionPalette.derived(sulfurOn: settings.showSulfur)
+            settings.resetLevels()
         }
         // Photo scenes show the photo alone; the others never carry a photo or dust over from a saved map.
         let photoScenes: Set = ["m31-dss", "m31-panstarrs", "polaris-dust", "taurus-photo", "taurus-dust", "orion-photo",
