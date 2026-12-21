@@ -65,6 +65,12 @@ public actor ForecastService {
             case .unauthorized, .badRequest, .rateLimited:
                 ledger.calls[trigger, default: 1] -= 1
                 try? cache.saveLedger(ledger)
+            case .notSent:
+                // Code audit C1: the request never left the phone, so neither the call nor its credits count.
+                // (Opening the app four times with no signal used to block refreshes until midnight UTC.)
+                ledger.calls[trigger, default: 1] -= 1
+                ledger.creditsUsed = max(ledger.creditsUsed - RefreshPolicy.estimatedCreditsPerCall, 0)
+                try? cache.saveLedger(ledger)
             default: break
             }
             throw error

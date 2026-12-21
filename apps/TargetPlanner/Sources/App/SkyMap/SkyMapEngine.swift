@@ -283,7 +283,11 @@ final class SkyMapEngine {
             textures[k] = nil
             lastUsed[k] = nil
         }
-        pending = pending.filter { !fine($0) }
+        // A load that started before this reset is ignored when it arrives (request, below), at every order the
+        // speck toning touches. So those orders leave the waiting set here even when only order 6 is dropped;
+        // otherwise an order-5 tile on its way stayed "waiting" for good and that patch of sky stayed coarse.
+        let ignored = min(order, SpeckTone.minimumOrder)
+        pending = pending.filter { !($0.layer == .emission && $0.order >= ignored) }
         missing = missing.filter { !fine($0) }
         retryAfter = retryAfter.filter { !fine($0.key) }
         onTileArrived?()

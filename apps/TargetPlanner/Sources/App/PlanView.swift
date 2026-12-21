@@ -51,7 +51,7 @@ struct PlanView: View {
                 }
             }
         }
-        .sheet(isPresented: $showBuilder) { PlanBuilderSheet() }
+        .sheet(isPresented: $showBuilder, onDismiss: finishReplacedPlan) { PlanBuilderSheet() }
         .sheet(isPresented: $showHandBuilt) { HandPlanSheet() }
     }
 
@@ -112,8 +112,10 @@ struct PlanView: View {
                     Text(done ? (plan.untilGoals ? "Every entry has reached its hours." : "Every entry has reached its goal.")
                               : "This plan has run its nights.")
                         .font(.callout.bold())
+                    // Code audit C11: the plan is marked finished only once the next one is saved; cancelling the
+                    // builder leaves it active.
                     Button("Build the next plan", systemImage: "wand.and.stars") {
-                        model.updatePlan(plan.id) { $0.status = .finished }
+                        model.planBeingReplaced = plan.id
                         showBuilder = true
                     }
                 }
@@ -122,6 +124,12 @@ struct PlanView: View {
         } header: {
             Text(plan.name)
         }
+    }
+
+    private func finishReplacedPlan() {
+        defer { model.planBeingReplaced = nil }
+        guard let old = model.planBeingReplaced, let active = model.userLog.activePlan, active.id != old else { return }
+        model.updatePlan(old) { $0.status = .finished }
     }
 
     private func timelineSection(_ plan: Plan) -> some View {

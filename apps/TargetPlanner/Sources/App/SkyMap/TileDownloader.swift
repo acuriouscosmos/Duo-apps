@@ -2,59 +2,34 @@ import Foundation
 import PlannerCore
 
 /// Pack downloads over URLSession: streams to the `.part` file with a Range header, so a dropped connection or a
-/// killed app resumes where it stopped. Verification and resume rules live in PlannerCore (PackStore.install).
+/// killed app resumes where it stopped. The streaming is PlannerCore's PackStream; verification and resume rules
+/// are PackStore.install.
 nonisolated struct URLSessionPackTransport: PackTransport {
     /// Off: Wi-Fi only (Storage, "Use cellular data for packs"). The base pack goes on any connection.
     var allowsCellular = true
 
-    static let session: URLSession = {
+    /// The same rules for both sessions (a fresh object each time: a session keeps its own copy).
+    private static func configuration() -> URLSessionConfiguration {
         let c = URLSessionConfiguration.default
         c.httpMaximumConnectionsPerHost = 4
         c.waitsForConnectivity = false
         c.timeoutIntervalForRequest = 60
         // A generic client name with no personal details (framework: rules for every host).
         c.httpAdditionalHeaders = ["User-Agent": "TargetPlanner-SkyMap/1.0"]
-        return URLSession(configuration: c)
-    }()
+        return c
+    }
+
+    /// The manifest and other small requests.
+    static let session = URLSession(configuration: configuration())
+    /// Pack files: written to the part file in the pieces the network delivers (PlannerCore PackStream).
+    static let stream = PackStream(configuration: configuration())
 
     @concurrent
     func fetch(_ url: URL, appendingTo file: URL, from offset: Int64,
                progress: @escaping @Sendable (Int64) -> Void) async throws {
         var request = URLRequest(url: url)
         request.allowsCellularAccess = allowsCellular
-        if offset > 0 { request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range") }
-        let (bytes, response) = try await Self.session.bytes(for: request)
-        guard let http = response as? HTTPURLResponse else { throw PackError.badResponse("no HTTP response") }
-        if http.statusCode == 404 { throw PackError.missing(url.lastPathComponent) }
-        guard http.statusCode == 200 || http.statusCode == 206 else {
-            throw PackError.badResponse("HTTP \(http.statusCode)")
-        }
-        let fm = FileManager.default
-        // A 200 to a ranged request means the server sent the whole file: start the part file over.
-        if http.statusCode == 200 || !fm.fileExists(atPath: file.path) {
-            fm.createFile(atPath: file.path, contents: nil)
-        }
-        let handle = try FileHandle(forWritingTo: file)
-        defer { try? handle.close() }
-        try handle.seekToEnd()
-        let base: Int64 = http.statusCode == 206 ? 0 : -offset
-        var written: Int64 = 0
-        var chunk = Data()
-        chunk.reserveCapacity(1 << 16)
-        for try await byte in bytes {
-            chunk.append(byte)
-            if chunk.count >= 1 << 16 {
-                try handle.write(contentsOf: chunk)
-                written += Int64(chunk.count)
-                chunk.removeAll(keepingCapacity: true)
-                progress(written + base)
-            }
-        }
-        if !chunk.isEmpty {
-            try handle.write(contentsOf: chunk)
-            written += Int64(chunk.count)
-        }
-        progress(written + base)
+        try await Self.stream.fetch(request, appendingTo: file, from: offset, progress: progress)
     }
 }
 

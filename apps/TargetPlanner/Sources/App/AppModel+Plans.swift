@@ -139,10 +139,11 @@ extension AppModel {
     }
 
     /// Share of hour goals still to go per target, over the entries of plans not finished (audit F13). Targets in
-    /// no plan, or only in entries without goals, are left out (the builder counts them as all to go).
+    /// no plan, or only in entries without goals, are left out (the builder counts them as all to go). The plan
+    /// "Build the next plan" is replacing counts as finished already, as it did when the button finished it first.
     func hoursLeftShares() -> [String: Double] {
         var goal: [String: Double] = [:], logged: [String: Double] = [:]
-        for plan in userLog.plans where plan.status != .finished {
+        for plan in userLog.plans where plan.status != .finished && plan.id != planBeingReplaced {
             for e in plan.entries where !e.goals.isEmpty {
                 let g = e.goalProgress
                 goal[e.targetID, default: 0] += g.goal
@@ -207,13 +208,7 @@ extension AppModel {
         }.value
     }
 
-    func defaultPlanName() -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = timeZone
-        f.dateFormat = "MMMM d"
-        return "Plan from \(f.string(from: nightDay(0)))"
-    }
+    func defaultPlanName() -> String { NightMath.planName(firstNight: nightDay(0), timeZone: timeZone) }
 
     /// Saves a plan and makes it the active one.
     /// Kept until hours are reached (the default): each entry starts with a goal for its filter from the model.

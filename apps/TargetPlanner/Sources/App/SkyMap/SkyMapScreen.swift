@@ -277,6 +277,8 @@ struct PackStatusBadge: View {
                 EmptyView()
             case .downloading(let p):
                 badge("Sky detail \(Int(p.fraction * 100))% · file \(p.file) of \(p.files)", systemImage: "arrow.down.circle")
+            case .retrying:
+                badge("Sky detail download interrupted; trying again shortly", systemImage: "arrow.clockwise")
             case .waitingForWiFi:
                 badge("Sky detail waits for Wi-Fi (Storage can allow cellular)", systemImage: "wifi")
             case .failed(let message):
