@@ -65,6 +65,9 @@ struct RecordNotesField: View {
     let targetID: String
     @State private var text = ""
     @State private var loaded = false
+    /// Typed in since the last save. Only then is anything written, so a second copy of this field (the record
+    /// sheet over the target's page) never writes its older text back.
+    @State private var edited = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -76,7 +79,12 @@ struct RecordNotesField: View {
                 loaded = true
                 text = model.userLog.records[targetID]?.notes ?? ""
             }
+            .onChange(of: text) { _, _ in if focused { edited = true } }
             .onChange(of: focused) { _, now in if !now { save() } }
+            // Changed elsewhere (the other copy of the field, an import): show that text.
+            .onChange(of: model.userLog.records[targetID]?.notes) { _, new in
+                if !focused, !edited { text = new ?? "" }
+            }
             .onDisappear(perform: save)
             .toolbar {
                 if focused {
@@ -88,7 +96,8 @@ struct RecordNotesField: View {
     }
 
     private func save() {
-        guard loaded else { return }
+        guard loaded, edited else { return }
+        edited = false
         let new = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard new != (model.userLog.records[targetID]?.notes ?? "") else { return }
         var log = model.userLog

@@ -20,7 +20,7 @@ struct LogbookView: View {
     @State private var picked: String?
     @State private var adding: LogTarget?
     @State private var editing: LineEdit?
-    @State private var deleting: Logbook.Line?
+    @State private var deleting: LogRef?
     @State private var removingResult: IntegrationResult?
 
     var body: some View {
@@ -95,8 +95,7 @@ struct LogbookView: View {
             .sheet(item: $editing) { edit in
                 HourLogEditor(targetID: edit.targetID, original: edit.log)
             }
-            .deleteLogDialog(Binding(get: { deleting?.log }, set: { if $0 == nil { deleting = nil } }),
-                             targetID: deleting?.targetID ?? "")
+            .deleteLogDialog($deleting)
             .removeResultDialog($removingResult)
             .task { await applyScene() }
         }
@@ -133,7 +132,7 @@ struct LogbookView: View {
                     }
                     .foregroundStyle(.primary)
                     .swipeActions {
-                        Button("Delete", role: .destructive) { deleting = line }
+                        Button("Delete", role: .destructive) { deleting = LogRef(targetID: line.targetID, log: line.log) }
                     }
                 }
             } header: {
@@ -370,7 +369,7 @@ struct TargetRecordView: View {
     /// Off inside a sheet over the target's own page.
     var linksToTarget = true
     @State private var editing: LogEdit?
-    @State private var deleting: HourLog?
+    @State private var deleting: LogRef?
     @State private var removingResult: IntegrationResult?
 
     var body: some View {
@@ -404,7 +403,7 @@ struct TargetRecordView: View {
                         }
                         .foregroundStyle(.primary)
                         .swipeActions {
-                            Button("Delete", role: .destructive) { deleting = log }
+                            Button("Delete", role: .destructive) { deleting = LogRef(targetID: targetID, log: log) }
                         }
                     }
                 }
@@ -427,7 +426,7 @@ struct TargetRecordView: View {
         .sheet(item: $editing) { edit in
             HourLogEditor(targetID: targetID, original: edit.log)
         }
-        .deleteLogDialog($deleting, targetID: targetID)
+        .deleteLogDialog($deleting)
         .removeResultDialog($removingResult)
     }
 

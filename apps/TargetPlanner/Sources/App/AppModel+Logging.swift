@@ -112,6 +112,8 @@ extension AppModel {
         if !FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)) {
             try? FileManager.default.copyItem(at: Self.legacyUserLogURL, to: copy)
         }
+        // An older file that couldn't be read at all is tried again at the next launch; nothing is written for it.
+        guard problem?.kind != .unreadable else { return }
         persist(Self.userLogURL.lastPathComponent) { try userLog.save(to: Self.userLogURL) }
         let logs = userLog.records.values.reduce(0) { $0 + $1.logs.count }
         let hours = userLog.records.values.reduce(0) { $0 + $1.totalHours }

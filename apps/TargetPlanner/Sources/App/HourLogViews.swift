@@ -11,7 +11,7 @@ struct HourLogSheet: View {
     let planID: UUID
     let entryID: UUID
     @State private var editing: LogEdit?
-    @State private var deleting: HourLog?
+    @State private var deleting: LogRef?
 
     var body: some View {
         NavigationStack {
@@ -44,22 +44,26 @@ struct HourLogSheet: View {
                                 }
                                 .foregroundStyle(.primary)
                                 .swipeActions {
-                                    Button("Delete", role: .destructive) { deleting = log }
+                                    Button("Delete", role: .destructive) { deleting = LogRef(targetID: entry.targetID, log: log) }
                                 }
                             }
                         }
                     }
-                    .sheet(item: $editing) { edit in
-                        HourLogEditor(targetID: entry.targetID, rigID: plan.rigID, mosaic: entry.mosaic,
-                                      preferredFilter: entry.goals.isEmpty ? entry.filter : model.filterTonight(entry),
-                                      original: edit.log)
-                    }
-                    .deleteLogDialog($deleting, targetID: entry.targetID)
                 }
             }
             .navigationTitle("Hours log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            // On the list, not on the rows: an entry with nothing logged yet has no rows to hang them on.
+            .sheet(item: $editing) { edit in
+                if let plan = model.userLog.plans.first(where: { $0.id == planID }),
+                   let entry = plan.entries.first(where: { $0.id == entryID }) {
+                    HourLogEditor(targetID: entry.targetID, rigID: plan.rigID, mosaic: entry.mosaic,
+                                  preferredFilter: entry.goals.isEmpty ? entry.filter : model.filterTonight(entry),
+                                  original: edit.log)
+                }
+            }
+            .deleteLogDialog($deleting)
         }
     }
 
@@ -130,22 +134,30 @@ extension AppModel {
 
 extension View {
     /// Code audit C2: removing one night's log asks first, naming the hours.
-    func deleteLogDialog(_ log: Binding<HourLog?>, targetID: String) -> some View {
-        modifier(DeleteLogDialog(log: log, targetID: targetID))
+    func deleteLogDialog(_ log: Binding<LogRef?>) -> some View {
+        modifier(DeleteLogDialog(log: log))
     }
+}
+
+/// One log and the target whose record holds it.
+struct LogRef: Equatable {
+    let targetID: String
+    let log: HourLog
 }
 
 private struct DeleteLogDialog: ViewModifier {
     @Environment(AppModel.self) private var model
-    @Binding var log: HourLog?
-    let targetID: String
+    @Binding var log: LogRef?
 
     func body(content: Content) -> some View {
         content.confirmationDialog("Delete this log?", isPresented: Binding(get: { log != nil }, set: { if !$0 { log = nil } }),
-                                   titleVisibility: .visible, presenting: log) { l in
-            Button(String(format: "Delete %.2f hours", l.hours), role: .destructive) { model.deleteLog(l, target: targetID) }
+                                   titleVisibility: .visible, presenting: log) { ref in
+            Button(String(format: "Delete %.2f hours", ref.log.hours), role: .destructive) {
+                model.deleteLog(ref.log, target: ref.targetID)
+            }
             Button("Cancel", role: .cancel) {}
-        } message: { l in
+        } message: { ref in
+            let l = ref.log
             Text("This removes the \(l.filter?.rawValue ?? "") hours logged for the night of \(model.day(l.night, format: "EEE d MMM yyyy")). It can't be undone.")
         }
     }
