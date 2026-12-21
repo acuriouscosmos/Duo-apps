@@ -42,6 +42,9 @@ public struct MosaicSpec: Codable, Sendable, Equatable, Hashable {
 
     public var panels: Int { rows * columns }
 
+    /// "2x3" (rows x columns): which grid a logged panel index counts in (`HourLog.grid`).
+    public var gridKey: String { "\(rows)x\(columns)" }
+
     /// The grid as a rig shoots it: a fixed camera can only lay panels at its own angle, so a saved grid at
     /// another angle (an older default, or a different rig) is turned to the camera.
     public func shot(by rig: Rig) -> MosaicSpec {

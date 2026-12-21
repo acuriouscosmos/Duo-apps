@@ -3,26 +3,124 @@ import PlannerCore
 
 /// Hour logs (audit F9, package 5): editing any night's log and the morning reminder.
 extension AppModel {
-    /// Saves a new or edited log (any night, panel and filter); replaces whatever was in that slot.
-    func saveLog(_ new: HourLog, replacing old: HourLog?, plan: UUID, entry: UUID) {
-        updatePlan(plan) { p in
-            guard let i = p.entries.firstIndex(where: { $0.id == entry }) else { return }
-            p.entries[i].replaceLog(old, with: new)
+    /// Saves a new or edited log on a target (any night, rig, filter and panel); replaces whatever was in that
+    /// slot. The night's conditions are kept with it (feature audit FS5).
+    func saveLog(_ new: HourLog, replacing old: HourLog?, target id: String) {
+        var new = new
+        if new.hours > 0, new.conditions == nil {
+            new.conditions = conditions(targetID: id, night: new.night, rigID: new.rigID)
         }
+        var log = userLog
+        log.saveLog(new, replacing: old, target: id, name: recordName(id))
+        userLog = log
     }
 
-    func deleteLog(_ log: HourLog, plan: UUID, entry: UUID) {
-        updatePlan(plan) { p in
-            guard let i = p.entries.firstIndex(where: { $0.id == entry }) else { return }
-            p.entries[i].removeLog(log)
-        }
+    func deleteLog(_ log: HourLog, target id: String) {
+        var all = userLog
+        all.removeLog(log, target: id)
+        userLog = all
+    }
+
+    /// The name kept with a target's record: the catalog's, else the one a plan entry holds.
+    func recordName(_ id: String) -> String? {
+        target(id)?.displayName ?? userLog.plans.lazy.flatMap(\.entries).first { $0.targetID == id }?.targetName
+    }
+
+    /// A record's name for display: the catalog's, the kept one, else the id.
+    func recordDisplayName(_ id: String) -> String {
+        if let t = target(id) { return t.displayName }
+        if let name = userLog.records[id]?.targetName, !name.isEmpty { return name }
+        return id
     }
 
     /// Local noon of a picked date: the key a night's logs are stored under.
-    func nightNoon(of date: Date) -> Date {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = timeZone
-        return cal.date(bySettingHour: 12, minute: 0, second: 0, of: cal.startOfDay(for: date)) ?? date
+    func nightNoon(of date: Date) -> Date { NightMath.noon(of: date, timeZone: timeZone) }
+
+    // MARK: Conditions kept with a night (feature audit FS5)
+
+    /// The conditions for a target on a night: the Moon and the target's altitude from astronomy, and the forecast,
+    /// verdict and plan block if they were kept on that night. nil for a target no longer in the catalog.
+    func conditions(targetID: String, night: Date, rigID: String?) -> NightConditions? {
+        guard let t = target(targetID) else { return nil }
+        let key = nightKey(night)
+        let c: NightContext
+        if let cached = conditionsContext, cached.key == key, cached.context.site == settings.site {
+            c = cached.context
+        } else {
+            c = NightContext(site: settings.site, day: night, limit: settings.darknessLimit)
+            conditionsContext = (key, c)
+        }
+        let sky = nightSky[key]
+        return NightConditions.make(context: c, track: NightTracks.planTracks(for: [t], in: c)[0],
+                                    block: sky?.blocks[targetID], sky: sky, rigID: rigID)
+    }
+
+    /// Called by every publish with tonight's forecast, verdicts and plan blocks. Three weeks of nights are kept.
+    func keepNightSky(_ record: NightSkyRecord) {
+        let key = nightKey(record.night)
+        let merged = record.merged(over: nightSky[key])
+        guard merged != nightSky[key] else { return }
+        nightSky[key] = merged
+        let cutoff = Date.now.addingTimeInterval(-21 * 86_400)
+        nightSky = nightSky.filter { $0.value.night > cutoff }
+        try? SafeStore.encoder().encode(nightSky).write(to: Self.nightSkyURL, options: .atomic)
+    }
+
+    /// Logs with no conditions (moved from before the record, or logged before the catalog loaded) get the Moon and
+    /// altitude from astronomy, and the forecast if that night's was kept. Worked out off the main thread.
+    func fillMissingConditions() {
+        let site = settings.site, limit = settings.darknessLimit
+        var work: [(id: String, target: Target, log: HourLog, sky: NightSkyRecord?)] = []
+        for (id, r) in userLog.records {
+            guard let t = target(id) else { continue }
+            for l in r.logs where l.conditions == nil { work.append((id, t, l, nightSky[nightKey(l.night)])) }
+        }
+        guard !work.isEmpty else { return }
+        let items = work
+        Task {
+            let done = await Task.detached(priority: .utility) { () -> [(String, HourLog, NightConditions)] in
+                var contexts: [Date: NightContext] = [:]
+                return items.map { item in
+                    let c = contexts[item.log.night] ?? NightContext(site: site, day: item.log.night, limit: limit)
+                    contexts[item.log.night] = c
+                    let k = NightConditions.make(context: c, track: NightTracks.planTracks(for: [item.target], in: c)[0],
+                                                 block: item.sky?.blocks[item.id], sky: item.sky, rigID: item.log.rigID)
+                    return (item.id, item.log, k)
+                }
+            }.value
+            var log = userLog
+            for (id, old, k) in done {
+                log.updateRecord(id) { r in
+                    if let i = r.logs.firstIndex(of: old) { r.logs[i].conditions = k }
+                }
+            }
+            userLog = log
+        }
+    }
+
+    // MARK: The move to the record (feature audit FS1)
+
+    /// This launch read the file from before the record: keep a copy of it in Backups (Files), then write the
+    /// record file. The older file itself is never changed.
+    func finishRecordUpgrade(problem: LoadProblem?) {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = timeZone
+        f.dateFormat = "yyyy-MM-dd"
+        let copy = Self.backupsURL.appending(path: "Target Planner before the logbook \(f.string(from: .now)).json")
+        try? FileManager.default.createDirectory(at: Self.backupsURL, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)) {
+            try? FileManager.default.copyItem(at: Self.legacyUserLogURL, to: copy)
+        }
+        // An older file that couldn't be read at all is tried again at the next launch; nothing is written for it.
+        guard problem?.kind != .unreadable else { return }
+        persist(Self.userLogURL.lastPathComponent) { try userLog.save(to: Self.userLogURL) }
+        let logs = userLog.records.values.reduce(0) { $0 + $1.logs.count }
+        let hours = userLog.records.values.reduce(0) { $0 + $1.totalHours }
+        if problem == nil, hours > 0 {
+            recordUpgradeNote = String(format: "%.2f hours over %d logged nights were moved into the logbook. ", hours, logs)
+                + "A copy from before is in Files, On My iPhone, Target Planner, Backups."
+        }
     }
 
     // MARK: Morning reminder
@@ -43,10 +141,10 @@ extension AppModel {
         }
     }
 
-    private func nightKey(_ night: Date) -> String { day(night, format: "yyyy-MM-dd") }
+    func nightKey(_ night: Date) -> String { CSV.day(night, timeZone) }
 
     /// The night that ended most recently (tonight moves on at sunrise, so this is the night before it).
-    var lastNight: Date { nightNoon(of: nightDay(0).addingTimeInterval(-86_400)) }
+    var lastNight: Date { NightMath.noon(nightDay(0), addingNights: -1, timeZone: timeZone) }
 
     /// The reminder to show on the Plan tab: the night that ended most recently had a usable forecast and a plan
     /// block, nothing is logged for it, and it wasn't dismissed. Shown from sunrise until the next sunrise.

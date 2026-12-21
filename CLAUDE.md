@@ -84,6 +84,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Group centre trade-offs (frame-edge fix, trade-off centre, kept complex, no-centre reason; NOTES 2026-12-21) on the
   `claude/project-thread-5fckqq` branch (merged, PR 26). Sky map palettes (HOO, SHO, Foraxx, "Red, teal, yellow") and
   per-line brightness sliders (NOTES 2026-12-21) on the `claude/project-thread-8bvv6t` branch.
+  Audit build (2026-12-21; three Fable 5.2 audits, design and PR order https://claude.ai/artifact/Na8DKu14NjLF9RDBVZSUj7 ):
+  PR 1 the record and the Logbook (hours, goals, notes belong to the target; saved file `userlog-v2.json`; NOTES
+  2026-12-21) on the `claude/project-thread-iupc6c` branch; PRs 2–8 follow one at a time on the same branch.
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
@@ -93,6 +96,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
     `sky-tiles`, `nws-sample`).
   - App and widget share data through a keychain access group (no App Groups, see Signing).
   - One PR per phase; Jake merges. TestFlight = manual `build.yml` run on the branch.
+  - Logged hours live in the target's record (`UserLog.records`); a plan entry's `logs` are a mirror. Change hours
+    only through `UserLog.saveLog/removeLog/setHours/updateRecord`. The pre-record file `userlog.json` is never written.
   - No hour estimates in the UI (Jake, 2026-12-17); the SNR model only ranks and picks a filter. Jake's own image
     data (integration results log) is record only and never feeds the model.
   - UI: no letter-only labels; spell names out (Right ascension, hours, Hydrogen-alpha). Proper names stay (D1, D2,

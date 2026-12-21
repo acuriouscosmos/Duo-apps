@@ -33,11 +33,12 @@ final class AppModel {
     var timeZone: TimeZone { settings.site.timeZone }
     var rig: Rig { settings.activeRig }
 
-    /// Plans and hours captured outside plans. Saved on every change.
+    /// Plans, the record of each target (logged nights, goals, notes, framing) and integration results. Saved on
+    /// every change, to the record file (`userLogURL`); the file from before the record is never written.
     var userLog: UserLog {
         didSet {
             guard userLog != oldValue else { return }
-            persist("userlog.json") { try userLog.save(to: Self.userLogURL) }
+            persist(Self.userLogURL.lastPathComponent) { try userLog.save(to: Self.userLogURL) }
             schedulePublish()
         }
     }
@@ -190,7 +191,18 @@ final class AppModel {
     static let refreshTaskID = "TargetPlanner.refresh"
 
     static let settingsURL = URL.applicationSupportDirectory.appending(path: "Settings/settings.json")
-    static let userLogURL = URL.applicationSupportDirectory.appending(path: "Settings/userlog.json")
+    /// Saved format 2 (feature audit FS1). A new file name, so a build from before the record never reads or
+    /// writes it; that build's own file is left as it was at the upgrade.
+    static let userLogURL = URL.applicationSupportDirectory.appending(path: "Settings/userlog-v2.json")
+    static let legacyUserLogURL = URL.applicationSupportDirectory.appending(path: "Settings/userlog.json")
+    /// The forecast as it stood on recent nights, for the conditions kept with a logged night (feature audit FS5).
+    static let nightSkyURL = URL.applicationSupportDirectory.appending(path: "Settings/night-sky.json")
+    @ObservationIgnored var nightSky: [String: NightSkyRecord] = [:]
+    @ObservationIgnored var conditionsContext: (key: String, context: NightContext)?
+    /// When this launch moved the older file's hours into the record; shown once in the Logbook.
+    var recordUpgradeNote: String? = UserDefaults.standard.string(forKey: "record.upgradeNote") {
+        didSet { UserDefaults.standard.set(recordUpgradeNote, forKey: "record.upgradeNote") }
+    }
     /// Daily copies, kept-aside unreadable files and pre-import copies. In Documents, so they show in Files
     /// (On My iPhone, Target Planner, Backups).
     static let backupsURL = URL.documentsDirectory.appending(path: "Backups")
@@ -239,7 +251,11 @@ final class AppModel {
 
     init() {
         let loadedSettings = PlannerSettings.loadSafely(from: Self.settingsURL, keepIn: Self.backupsURL)
-        let loadedLog = UserLog.loadSafely(from: Self.userLogURL, keepIn: Self.backupsURL)
+        // The record file if there is one; else the file from before the record, which is moved across as it is read.
+        let fm = FileManager.default
+        let hasRecordFile = fm.fileExists(atPath: Self.userLogURL.path(percentEncoded: false))
+        let upgrading = !hasRecordFile && fm.fileExists(atPath: Self.legacyUserLogURL.path(percentEncoded: false))
+        let loadedLog = UserLog.loadSafely(from: upgrading ? Self.legacyUserLogURL : Self.userLogURL, keepIn: Self.backupsURL)
         settings = loadedSettings.value
         userLog = loadedLog.value
         let problems = [loadedSettings.problem, loadedLog.problem].compactMap { $0 }
@@ -257,6 +273,9 @@ final class AppModel {
         keyFingerprint = keyStore.fingerprint
         UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
         feed = SharedFeedStore.sharedKeychain().flatMap { try? $0.read(WidgetFeed.self, from: WidgetFeed.key) }
+        nightSky = (try? Data(contentsOf: Self.nightSkyURL))
+            .flatMap { try? SafeStore.decoder(lenient: false).decode([String: NightSkyRecord].self, from: $0) } ?? [:]
+        if upgrading { finishRecordUpgrade(problem: loadedLog.problem) }
         recomputeAstronomy()
         loadCatalog()
     }
@@ -286,14 +305,8 @@ final class AppModel {
     }
 
     /// The night that hours logged now belong to. Before local noon it is still the night that started
-    /// yesterday evening, so a morning log goes to last night.
-    func logNight() -> Date {
-        let now = Date.now
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = timeZone
-        let base = cal.component(.hour, from: now) < 12 ? now.addingTimeInterval(-86_400) : now
-        return cal.date(bySettingHour: 12, minute: 0, second: 0, of: base) ?? base
-    }
+    /// yesterday evening, so a morning log goes to last night (`NightMath`, tested across the clock changes).
+    func logNight() -> Date { NightMath.logNight(now: .now, timeZone: timeZone) }
 
     /// "Last night" between sunrise and noon (when logging still goes to last night), else "Tonight".
     var logNightLabel: String { logNight() < nightDay(0) ? "Last night" : "Tonight" }
@@ -342,6 +355,7 @@ final class AppModel {
                 rigIndexes = [:]
                 catalogIndex = Dictionary(c.targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                 rebuildTracks(debounce: false)
+                fillMissingConditions()
             case .failure(let e):
                 catalogError = "\(e)"
             }
@@ -416,7 +430,7 @@ final class AppModel {
         let previous = feed
         let now = Date.now
         let fromNow = fromNow
-        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double, MoonNight, MoonLineEffect) in
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double, MoonNight, MoonLineEffect, NightSkyRecord) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast,
                                  precipitation: precipitation)
             let fromStep = fromNow ? c.stepIndex(atOrAfter: now) : 0
@@ -489,8 +503,21 @@ final class AppModel {
                                                      steps: nc.steps, config: config)
                 }
             }
+            // Feature audit FS5: the forecast, verdicts and plan blocks as they stand tonight, for the conditions kept
+            // with whatever is logged for this night later.
+            var blocks: [String: TimeWindow] = [:]
+            if let plan, let tonight {
+                for e in plan.entries {
+                    if let t = tonight.timing(e.id), t.dropped == nil, let s = t.start, let end = t.end {
+                        blocks[e.targetID] = TimeWindow(start: s, end: end)
+                    }
+                }
+            }
+            var levels: [String: VerdictLevel] = [:]
+            for r in rigs { if let level = r.verdict.level { levels[r.rigID] = level } }
+            let sky = NightSkyRecord(night: day, context: c, fetchedAt: fetched, verdicts: levels, blocks: blocks)
             return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
-                    tonight, following, c.moonIllumination, MoonNight(context: c), c.moonLineEffect(scale: moonlight))
+                    tonight, following, c.moonIllumination, MoonNight(context: c), c.moonLineEffect(scale: moonlight), sky)
         }.value
         guard publishRuns.isCurrent(generation) else { return }
         var made = result.0
@@ -498,6 +525,7 @@ final class AppModel {
         tonightMoon = result.3
         moonNight = result.4
         moonLines = result.5
+        keepNightSky(result.6)
         if let plan, let tonight = result.1 {
             made.planName = plan.name
             made.plan = feedBlocks(plan, timings: tonight.timings, moon: result.3)
@@ -612,7 +640,7 @@ final class AppModel {
         recomputeAstronomy()
         // Screenshot scenes (-skymapScene) skip the permission prompt, which would cover the map.
         let scenes = ["skymapScene", "seasonScene", "mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
-                      "dustScene"]
+                      "dustScene", "logbookScene"]
         if settings.notificationsOn, scenes.allSatisfy({ UserDefaults.standard.string(forKey: $0) == nil }) {
             await Notifier.requestAuthorization()
         }

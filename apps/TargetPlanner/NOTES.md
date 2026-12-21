@@ -699,3 +699,48 @@ where hydrogen is red oxygen is blueish teal and sulfur ends up coming out as ye
   pink). Older screenshot scenes set the palette from their switches (sulfur on → SHO) so they still look as before.
 - Local Swift 6.1 scratch (Linux, Docker Hub `swift:6.1-noble`; Security, CryptoKit and SkyDataTests cut): 349 tests
   pass, 13 new in `SkyPaletteTests` (framework reference rows to 1e-4, edges, clamps, settings files).
+
+
+## 2026-12-21 — Audit build PR 1: the record and the Logbook (design https://claude.ai/artifact/Na8DKu14NjLF9RDBVZSUj7)
+Jake asked for three Fable 5.2 audits (code https://claude.ai/artifact/4KcZoixA3fckcRsj2yeYtP , features
+https://claude.ai/artifact/2cB1yCDAoaHALcoEZsUULz , aesthetics https://claude.ai/artifact/Vx3zhu8nUHMzy8AtTQBJsm ) and a
+Fable 5.2 architect to build what he approved: FS1–FS6, C1–C18 (no background download session), aesthetics packages
+1–6. The design doc holds the order: eight PRs, one at a time, record keeping first. Ids (FS, C, A–G) are the audits'.
+This PR: FS1, FS2, FS5, FS6 and code C2, C4, C5, C6, C9, C18 (night helpers). FS3, FS4 are PR 2.
+- **Saved format 2 ("the record").** Hours, goals, notes and the last framing belong to the target:
+  `UserLog.records: [targetID: TargetRecord]` (Planner/TargetRecord.swift, UserLog.swift). A log (`HourLog`) carries
+  `rigID`, `filter` (always set), `panel` + `grid` ("rows x columns", `MosaicSpec.gridKey`) and `conditions`. One log per
+  slot (night, rig, filter, panel, grid). `PlanEntry.logs` still exists but is a mirror `UserLog.sync()` refills from
+  the record (the logs for the plan's rig and the entry's framing: single frame = no panel; mosaic = same grid), so
+  timing, goals and widget code read entries as before. Never write `entry.logs`; use `UserLog.saveLog/removeLog/
+  setHours/updateRecord` (the app wraps them: `AppModel.saveLog(_:replacing:target:)`, `deleteLog(_:target:)`,
+  `logHours`). `plans` is a computed property over private storage so every plan change re-syncs.
+- Consequences: deleting a plan or an entry keeps the hours; a new plan for the same target, rig and framing starts
+  from the hours already logged and the goals last set (`rememberedGoals`, key `TargetRecord.projectKey`: "FRA400" or
+  "FRA400|2x3"); hours on another rig or grid don't count for an entry but show in the Logbook; `undatedHours` (the old
+  "hours captured outside plans") count in totals only. `manualHours` is gone.
+- **File safety.** Format 2 is written to `Settings/userlog-v2.json`. The older `Settings/userlog.json` is read once
+  (`UserLog.init(from:)` migrates schema 1: every entry log goes to its target's record with the plan's rig), copied to
+  Backups as "Target Planner before the logbook <date>.json", and never written again, so an older TestFlight build still
+  finds its own file. A file with a schema newer than 2 is refused in strict mode (kept, not overwritten).
+  `Backup.currentFormat` is 2; format 1 backups still import. Code audit C9: a file that exists but can't be read is
+  reported (`LoadProblem` `.unreadable`), no longer treated as a first launch.
+- **Conditions kept with a night (FS5, record only).** `NightConditions` (Moon lit, share of the window the Moon was
+  up, separation, altitude range, window = the plan block if there was one, else dark time above the horizon; forecast
+  verdict, cloud, transparency, seeing when a forecast was kept). Every publish stores tonight's forecast, verdict levels
+  and plan blocks in `Settings/night-sky.json` (`NightSkyRecord`, 21 nights), so a log entered the next morning still
+  gets them. Older logs get the astronomy part at launch (`fillMissingConditions`). Nothing ranks or plans from them.
+- **Screens.** Sixth tab Logbook (`LogbookViews.swift`): Nights (totals, every night, tap to correct), Targets (totals
+  per target, opens `TargetRecordView`), Results; share menu with two CSV files (`Logbook.hoursCSV`, 22 columns;
+  `UserLog.resultsCSV(timeZone:)`, site dates and quoted fields, C4); plus button logs a night for any target.
+  Target page: "Hours logged" opens the record, "Log a night", Notes, "Add with the last framing". `HourLogEditor` is
+  per target (rig picker unless opened from a plan entry). Deleting a log or a result asks first (C2); removing a
+  plan entry doesn't ask because it no longer loses hours. C5: the Plan stepper and the mosaic panel steppers set the
+  entry's own filter slot and show that filter's hours. C6/C18: `NightMath` (noon of a night, night steps by
+  calendar day, `logNight`) replaces the 86,400-second arithmetic, tested across both clock changes.
+- Screenshot scenes `-logbookScene nights|targets|record|editor` seed sample hours in the simulator only
+  (`seedSampleRecord`, `#if targetEnvironment(simulator)`).
+- Tests: `RecordTests` (21: every hour of five saved fixtures survives the move, newer schema kept, C5, C6, C9, CSVs,
+  conditions). Linux scratch (Swift 6.1.3, stand-ins for Security/CryptoKit/SQLite3, SkyDataTests cut): 373 pass.
+- For FS17 (run planner, not approved yet): its output can be ordinary plans; a run's hours need nothing new in the
+  record. Month-by-Moon data would come from `NightContext`, not from `NightSkyRecord` (that is the past).

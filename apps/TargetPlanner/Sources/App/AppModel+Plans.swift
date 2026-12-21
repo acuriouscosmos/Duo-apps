@@ -32,11 +32,15 @@ extension AppModel {
     static let defaultGoalHours = 10.0
     func suggestedGoal(_ e: PlanEntry, filter: ImagingFilter, rigID: String) -> Double { Self.defaultGoalHours }
 
-    /// The entry with a goal for its own filter when it has none yet.
+    /// The entry with hour goals when it has none yet: the goals last set for this target with this rig and
+    /// framing (feature audit FS1: goals carry from one plan to the next), else a starting goal for its own filter.
     func withGoals(_ e: PlanEntry, rigID: String) -> PlanEntry {
         guard e.goals.isEmpty else { return e }
         var e = e
-        e.setGoal(suggestedGoal(e, filter: e.filter, rigID: rigID), for: e.filter)
+        if let remembered = userLog.rememberedGoals(for: e.targetID, rigID: rigID, mosaic: e.mosaic) {
+            e.hourGoals = remembered
+        }
+        if e.goals.isEmpty { e.setGoal(suggestedGoal(e, filter: e.filter, rigID: rigID), for: e.filter) }
         return e
     }
 
@@ -261,21 +265,40 @@ extension AppModel {
             guard plan.entries.count < Plan.maxEntries else { return "\(plan.name) already has four targets." }
             let added = plan.untilGoals ? withGoals(entry, rigID: plan.rigID) : entry
             updatePlan(plan.id) { $0.entries.append(added) }
-            return "Added to \(plan.name)."
+            return "Added to \(plan.name)." + carriedHoursNote(t.id)
         }
         savePlan(name: "", entries: [entry], nights: 5)
-        return "Started a new plan."
+        return "Started a new plan." + carriedHoursNote(t.id)
     }
 
+    /// After adding a target that already has hours (feature audit FS1): says the entry carries on from them, and
+    /// when they already reach its goals, that the goals need raising before it is scheduled.
+    private func carriedHoursNote(_ targetID: String) -> String {
+        guard let plan = userLog.activePlan, let e = plan.entries.first(where: { $0.targetID == targetID }),
+              e.loggedHours > 0 else { return "" }
+        let carried = String(format: " It carries on from the %.2f hours already logged.", e.loggedHours)
+        return plan.untilGoals && e.goalsMet
+            ? carried + " Those reach its hour goals, so raise them under Filters and hours to schedule it." : carried
+    }
+
+    /// The stepper on the Plan tab: sets the hours for the night that logging goes to, in one slot of the target's
+    /// record (the plan's rig; the given filter, else the entry's own; the panel for a mosaic).
     func logHours(_ hours: Double, plan: UUID, entry: UUID, panel: Int? = nil, filter: ImagingFilter? = nil) {
-        let night = logNight()
-        updatePlan(plan) { p in
-            guard let i = p.entries.firstIndex(where: { $0.id == entry }) else { return }
-            p.entries[i].setHours(hours, on: night, panel: panel, filter: filter)
+        guard let p = userLog.plans.first(where: { $0.id == plan }), let e = p.entries.first(where: { $0.id == entry })
+        else { return }
+        var slot = HourLog(night: logNight(), hours: 0, panel: panel, filter: filter ?? e.filter, rigID: p.rigID,
+                           grid: panel != nil ? e.mosaic?.gridKey : nil)
+        let existing = userLog.records[e.targetID]?.logs.first { $0.sameRecordSlot(as: slot) }
+        if existing?.conditions == nil, hours > 0 {
+            slot.conditions = conditions(targetID: e.targetID, night: slot.night, rigID: p.rigID)
         }
+        var log = userLog
+        log.setHours(hours, slot: slot, target: e.targetID, name: e.targetName)
+        userLog = log
     }
 
-    /// Deletes a plan and the hours logged in it (Jake, 2026-12-17). The view confirms first.
+    /// Deletes a plan. The hours logged for its targets stay in their records (feature audit FS1). The view
+    /// confirms first.
     func deletePlan(_ id: UUID) {
         var log = userLog
         log.plans.removeAll { $0.id == id }

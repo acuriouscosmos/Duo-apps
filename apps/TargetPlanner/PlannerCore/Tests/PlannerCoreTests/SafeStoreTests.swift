@@ -57,7 +57,7 @@ import Testing
         #expect(plan.name == "Cygnus week" && plan.status == .active)
         let crescent = plan.entries[0]
         #expect(crescent.targetID == "NGC6888")
-        #expect(log.manualHours == ["NGC7000": 6])
+        #expect(log.records["NGC7000"]?.undatedHours == 6)
         switch build {
         case "71":
             #expect(crescent.loggedHours == 4.25)
@@ -120,7 +120,7 @@ import Testing
         #expect(problem.keptAs != nil)
         #expect(out.value.plans.map(\.name) == ["Old plan"])
         #expect(out.value.results.count == 1)
-        #expect(out.value.manualHours == ["NGC7000": 6])
+        #expect(out.value.records["NGC7000"]?.undatedHours == 6)
     }
 
     @Test func badSettingsFieldTakesItsDefaultOnly() throws {

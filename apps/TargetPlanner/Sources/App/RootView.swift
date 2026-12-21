@@ -1,8 +1,8 @@
 import SwiftUI
 
-enum AppTab: Hashable { case tonight, targets, map, plan, settings }
+enum AppTab: Hashable { case tonight, targets, map, plan, logbook, settings }
 
-/// The spec's four tabs plus the sky map. On the Duo's outer display the system draws the tab bar on the side.
+/// The spec's four tabs plus the sky map and the Logbook (feature audit FS2). On the Duo's outer display the system draws the tab bar on the side.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var tab = AppTab.tonight
@@ -31,6 +31,9 @@ struct RootView: View {
             Tab("Plan", systemImage: "calendar.day.timeline.left", value: AppTab.plan) {
                 PlanView()
             }
+            Tab("Logbook", systemImage: "book.closed", value: AppTab.logbook) {
+                LogbookView()
+            }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
                 SettingsView()
             }
@@ -41,6 +44,8 @@ struct RootView: View {
                 model.skyMap.apply(scene: scene)
                 tab = .map
             }
+            // Launch argument -logbookScene <page>: opens the Logbook on sample hours (CI screenshots, simulator only).
+            if UserDefaults.standard.string(forKey: "logbookScene") != nil { tab = .logbook }
         }
         // Show on map (target page or the map's search) opens the Map tab.
         .onChange(of: model.skyMap.openMapRequest) { tab = .map }

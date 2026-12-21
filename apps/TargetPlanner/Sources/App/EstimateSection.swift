@@ -20,7 +20,6 @@ struct EstimateSection: View {
                     value: $model.settings.minimumPanelHours, in: 0.5...6, step: 0.5)
             Stepper("Moonlight through D1 and D2: \(Int((model.settings.narrowbandMoonlight * 100).rounded()))%",
                     value: $model.settings.narrowbandMoonlight, in: 0...1, step: 0.05)
-            NavigationLink("Integration results") { AllResultsView() }
         } header: {
             Text("Planning")
         } footer: {

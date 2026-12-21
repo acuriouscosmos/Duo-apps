@@ -239,7 +239,8 @@ struct MosaicPanelsList: View {
     var body: some View {
         if let spec = entry.mosaic, let t = model.target(entry.targetID) {
             let goalFilters = entry.goals.map { $0.filter }
-            let logFilter: ImagingFilter? = goalFilters.isEmpty ? nil
+            // Code audit C5: with no hour goals the panel steppers log the entry's own filter (not "any filter").
+            let logFilter: ImagingFilter? = goalFilters.isEmpty ? entry.filter
                 : (chosenFilter.flatMap { goalFilters.contains($0) ? $0 : nil } ?? model.filterTonight(entry))
             let center = spec.centre(for: t)
             let rig = model.rigNamed(plan.rigID)
