@@ -953,7 +953,7 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   (eight rows), and each stepper ran into the hours above and below it (on the phone a `Stepper` beside a one-line
   label reports the label's height, about 20 points, and draws about 31). Now `PlanEntryRow.goalRows` shows one
   filter (tonight's; a menu on its name lists the others with their hours) and one logging row; rows with a stepper
-  are at least 44 points (`PlanEntryRow.stepperRow`); `FilterGoalsList` is bars only in a `Grid` (mosaics, and under
+  are at least 44 points (`PlanEntryRow.stepperRow`, also a mosaic's panel rows); `FilterGoalsList` is bars only in a `Grid` (mosaics, and under
   Details). The simulator's sample plan (`-logbookScene watch`) has four goals; `-planDetails 1` opens Details.
 - Seen rendered on the check-only branch (runs 236, 241, 242, outer display): Plan (header, timeline, compact
   entries, details, More menu closed), a target page top to bottom, the map with glass controls, readout, time bar

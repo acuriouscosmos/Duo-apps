@@ -275,6 +275,8 @@ struct MosaicPanelsList: View {
                             Text("\(model.logNightLabel)\(logFilter.map { " with \($0.rawValue)" } ?? "") \(entry.hours(on: model.logNight(), panel: p.index, filter: logFilter), specifier: "%.2f") · total \(entry.loggedHours(panel: p.index), specifier: "%.2f") hours")
                                 .font(.caption.monospacedDigit())
                         }
+                        // The stepper is drawn taller than a one-line label's row (NOTES, audit build PR 7).
+                        .frame(minHeight: PlanEntryRow.stepperRow)
                     }
                 }
             }
