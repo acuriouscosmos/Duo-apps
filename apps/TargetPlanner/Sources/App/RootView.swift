@@ -135,7 +135,7 @@ struct PackageSceneView: View {
         case "framingScene":
             NavigationStack {
                 if model.catalog != nil, let t = model.target(value) {
-                    List { Section("Framing on \(model.rig.name)") { FramingPreview(rig: model.rig, target: t) } }
+                    List { FramingSection(target: t) }
                         .navigationTitle(t.displayName)
                 } else {
                     ProgressView("Loading the catalog…")
@@ -143,12 +143,12 @@ struct PackageSceneView: View {
             }
         case "fieldScene", "dustScene":
             NavigationStack {
-                // "-fieldScene M42:framings" skips the list so both framings fit one screenshot.
                 let id = value.split(separator: ":").first.map(String.init) ?? value
                 if model.catalog != nil, let t = model.target(id) {
                     List {
                         if scene == "fieldScene" {
-                            FieldNeighboursSection(target: t, showsList: !value.hasSuffix(":framings"))
+                            FramingSection(target: t)
+                            FieldNeighboursSection(target: t)
                         } else {
                             BrightnessSection(target: t)
                         }

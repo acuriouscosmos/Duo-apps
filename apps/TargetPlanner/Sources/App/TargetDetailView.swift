@@ -122,18 +122,7 @@ struct TargetDetailView: View {
                 }
             }
 
-            Section("Framing on \(model.rig.name)") {
-                FramingPreview(rig: model.rig, target: t)
-                    .id("\(model.rig.id) \(model.rig.rotationDeg) \(model.rig.canRotate)")
-                Button {
-                    model.startFraming(t.id, openMap: true)
-                } label: {
-                    Label("Frame on map", systemImage: "viewfinder")
-                }
-            }
-            .task(id: "\(t.id) \(model.rig.id) \(model.rig.cameraAngle) \(model.catalog != nil)") {
-                await model.loadFieldGroup(for: t)
-            }
+            FramingSection(target: t)
 
             FieldNeighboursSection(target: t)
 
@@ -250,85 +239,6 @@ struct AltitudeChart: View {
     }
 
     private func clamp(_ v: Double) -> Double { min(max(v, 0), 90) }
-}
-
-/// The rig's field of view with the target ellipse to scale (real sky from Phase F, schematic before), north up and east
-/// left like the ASIAIR's sky atlas. The frame's long side lies at the rig's position angle (`Rig.cameraAngle`),
-/// so at the ASIAIR's 90° rotation it runs north to south (Jake's NGC 1499 framing, 2026-12-19). Build 177.1 and
-/// earlier drew the frame across with the sky turned to it. A target without a position angle is drawn along the
-/// long side (audit B3).
-struct FramingPreview: View {
-    @Environment(AppModel.self) private var model
-    let rig: Rig
-    let target: Target
-    /// Camera rotation as the ASIAIR shows it.
-    @State private var rotation: Double
-
-    init(rig: Rig, target: Target) {
-        self.rig = rig
-        self.target = target
-        _rotation = State(initialValue: rig.rotationDeg)
-    }
-
-    var body: some View {
-        let tint = Color(white: 0.78)
-        let longSide = Rig.longSide(forRotation: rotation)
-        return VStack(alignment: .leading) {
-            // Phase F: real sky from the map's engine and layers once the whole-sky pack is in; the schematic until then.
-            if model.skyMap.packStatus == .ready {
-                FramingSkyView(target: target, rig: rig, spec: MosaicSpec(rows: 1, columns: 1, angle: longSide), height: 220)
-            } else {
-                schematic(longSide: longSide, tint: tint)
-            }
-            // Audit F14 (package 7): the rig's rotation; the slider only with "Camera can rotate" on.
-            if rig.canRotate {
-                Slider(value: $rotation, in: 0...179, step: 1) { Text("Camera rotation") }
-            }
-            Text(String(format: "Rotation %.0f° as the ASIAIR shows it%@ · field %.2f° × %.2f° · north up, east left",
-                        rotation, rig.canRotate ? "" : " (fixed)", rig.fovLongDeg, rig.fovShortDeg))
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-            if target.paDeg == nil {
-                Text("Orientation unknown: the catalog has no position angle, so the outline is drawn along the frame.")
-                    .font(.caption).foregroundStyle(.secondary)
-            } else if target.isAngleFromSurvey {
-                Text("Orientation from the survey: the catalogs have no position angle, so it comes from the outline fitted to the hydrogen-alpha survey.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .task { await model.skyMap.start() }
-    }
-
-    /// The schematic (no survey images): the frame and the target ellipse to scale.
-    private func schematic(longSide: Double, tint: Color) -> some View {
-            Canvas { ctx, size in
-                let fovL = rig.fovLongDeg * 60, fovS = rig.fovShortDeg * 60
-                // Screen extent of the turned frame, so it always fits.
-                let t = longSide * .pi / 180
-                let extentW = abs(fovL * sin(t)) + abs(fovS * cos(t))
-                let extentH = abs(fovL * cos(t)) + abs(fovS * sin(t))
-                let spanW = max(extentW, target.majArcmin) * 1.15
-                let spanH = max(extentH, target.majArcmin) * 1.15
-                let scale = min(size.width / spanW, size.height / spanH)
-                let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                // Shapes are built with their long axis up (position angle 0); a position angle turns them
-                // counterclockwise on a north-up, east-left chart.
-                func turned(_ pa: Double) -> CGAffineTransform {
-                    CGAffineTransform(translationX: c.x, y: c.y).rotated(by: -pa * .pi / 180)
-                }
-                let frame = Path(CGRect(x: -fovS * scale / 2, y: -fovL * scale / 2, width: fovS * scale, height: fovL * scale))
-                    .applying(turned(longSide))
-                ctx.stroke(frame, with: .color(.accentColor), lineWidth: 2)
-                let a = target.majArcmin * scale, b = target.minArcmin * scale
-                let pa = Mosaic.outlineAngle(target, gridAngle: longSide)
-                let ellipse = Path(ellipseIn: CGRect(x: -b / 2, y: -a / 2, width: b, height: a)).applying(turned(pa))
-                ctx.fill(ellipse, with: .color(tint.opacity(0.3)))
-                ctx.stroke(ellipse, with: .color(tint), lineWidth: 1)
-                ctx.draw(Text("N").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: c.x, y: 8))
-                ctx.draw(Text("E").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: 8, y: c.y))
-            }
-            .frame(height: Theme.Chart.full)
-    }
 }
 
 /// Relative intensity at a glance (Jake, 2026-12-17: no hour estimates; relative intensities are enough).

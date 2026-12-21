@@ -987,3 +987,31 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
 - Seen rendered on the check-only branch (runs 236, 241, 242, outer display): Settings top level and its Forecast,
   Ranking, Plans and Rigs pages, the method note page, placeholder rows, the empty Plan and no-key states. Not seen:
   motion and touch feedback (stills only), the inner display, the phone.
+
+## 2026-12-21 — Part 9: one Framing section with a nudge (Jake, same day)
+Jake on build 250.1: "a redundancy of the framing screen and the group framing. Surely this can be condensed into
+one section. Also the ability to move the framing slightly without having to go back to the big map would be
+awesome." Approved as a part 9 after the audit build's part 8 ("Plan sounds good. Go ahead").
+- **One section.** `Sources/App/FramingSection.swift` replaces `FramingPreview`, the "Recommended framing" and the
+  "Trade-off framing" sections and their two coordinate sections. A segmented choice (Target, Group, Trade-off; only
+  the centres the group has) picks where the single frame starts; one real-sky preview (`FramingSkyView`, or
+  `FramingSchematic` until the sky pack is in) shows it; the sentence above it is the group's own while the frame
+  sits on a group centre, and what the frame holds otherwise. Neighbours the centred frame holds whole and this one
+  does not are the orange outlines (the trade-off's drops, and anything a nudge pushes out).
+- **Nudge.** Four arrows move the frame on the sky (the left arrow is east, as on the north-up preview) by
+  `FrameNudge.step`: 2% of the short side in whole arcminutes (4′ on the FRA400, 1′ on the RC6); holding an arrow
+  repeats. "Moved 8′ north-east of the group centre" and Reset under them. Choosing another centre drops the nudge.
+- **One set of actions**, all on the centre shown: Frame on map (a planned mosaic keeps its grid while the frame
+  here is untouched), "Add to plan with this centre" / "Use this centre in the plan" / "Centre the plan's frame on
+  the target" (only when it would change something; `PlanEntry.centre`, as the group centres already did), and one
+  "Frame centre for the ASIAIR" coordinate section when the centre is off the target.
+- The section opens on the plan's saved centre for the target (`FrameNudge.choice(for:)`: a group centre if it is
+  one, otherwise the target moved by the difference).
+- "Also in this field" (`FieldNeighboursSection`) is now the list and the no-centre line only.
+- Core: `PlannerCore/Imaging/FrameNudge.swift` (`FramingChoice`, `FramingContents`, `FrameNudge`). The contents
+  check only the group's listed neighbours (those in frame on one of its three centres), which is enough for small
+  moves; whole uses the same 3% edge margin as the group centres.
+- Tests: `FrameNudgeTests` (6); 437 core tests pass on Linux. Launch argument `-framingChoice <base>:<east>:<north>`
+  for screenshots (with `-fieldScene <id>` or `-framingScene <id>`).
+- Not compiled on the Mac or seen yet when this was written.
+
