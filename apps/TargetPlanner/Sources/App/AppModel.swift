@@ -178,9 +178,8 @@ final class AppModel {
     /// Counts each published ranking, so lists animate into a new order when the ranking changes and not while a
     /// search is typed (aesthetics audit D1).
     private(set) var rowsVersion = 0
-    /// Raised by "Open Settings" buttons in empty states; the root view switches tab.
-    private(set) var openSettingsRequest = 0
-    func requestOpenSettings() { openSettingsRequest += 1 }
+    /// "Open Settings" buttons in empty states open the Settings sheet.
+    func requestOpenSettings() { showSettings = true }
     @ObservationIgnored private var rowIndex: [String: Int] = [:]
     private(set) var isRanking = false
     /// Debug readout: seconds to build the night's tracks and to score them for the rig.
