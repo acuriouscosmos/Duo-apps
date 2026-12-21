@@ -765,3 +765,35 @@ This PR: FS1, FS2, FS5, FS6 and code C2, C4, C5, C6, C9, C18 (night helpers). FS
 - Screenshot scenes `-logbookScene watch|mytargets` (simulator only, `seedSampleProjects`).
 - Tests: `ProjectWatchTests` (8). Linux scratch: 381 pass. The app layer was written before PR 1 merged and first
   compiles in CI when this PR is pushed.
+
+## 2026-12-21 — Audit build PR 3: forecast, plan and map download fixes (code audit C1, C3, C7, C8, C11, C16, C18)
+- **C1 (offline refresh no longer counts).** `ForecastError.notSent` for URL errors that mean the request never left
+  the phone (`ForecastError.neverSentCodes`: not connected, host not found or not reachable, DNS failure, data not
+  allowed, roaming off). `ForecastService` takes the call and its estimated credits back off the day's count for
+  those. A timeout or a dropped connection still counts: the request may have reached Astrospheric.
+- **C11.** "Build the next plan" no longer finishes the plan first. `AppModel.planBeingReplaced` holds its id while
+  the builder is open; `PlanView.finishReplacedPlan` (the sheet's onDismiss) marks it finished only if another plan
+  became active. `hoursLeftShares()` skips that plan, so the builder ranks exactly as it did when the button finished
+  the plan up front.
+- **C18 (rest).** `NightMath.tonight`, `logNightLabel`, `planName` replace the app's own date arithmetic
+  (`NightMathTests`, both clock changes).
+- **C16.** `Sky/PackStream.swift` (PlannerCore): a URLSession data delegate writes each piece the network delivers to
+  the `.part` file (progress every 64 KB), replacing the byte-by-byte loop. Same rules as before: Range header on a
+  resume, a 200 to a ranged request starts the part file over, 404 = `PackError.missing`, other statuses =
+  `PackError.badResponse`, cancellation = `CancellationError`. `PackStore.install` (resume, size, SHA-256, one
+  refetch) is untouched. `URLSessionPackTransport` keeps its settings (4 connections, 60 s, generic User-Agent,
+  cellular switch) and calls `stream.fetch`. Tests: `PackStreamTests` (9) run the stream and the installer against a
+  `URLProtocol` stub (whole file, resume, server without ranges, 404, 503, drop, cancel, corrupt file).
+- **C3.** A failed detail file is tried again after 5 s, 30 s and 2 min (`DetailRetry`; a file that arrives resets the
+  count; a missing file or a twice-failed checksum stops at once). Status `.retrying` shows "trying again shortly".
+  `SkyMapModel.appBecameActive()` restarts a download left failed or waiting for Wi-Fi. No background session
+  (Jake's decision): downloads still run only while the app is open.
+- **C8.** `detailRun` identifies the current download: one that ends after being replaced or deleted no longer clears
+  the newer task. A file that finishes installing after a cancel is not opened, and `deleteDetail()` waits for the
+  stopped download before removing files.
+- **C7.** `SkyMapEngine.resetFine` now clears the waiting set from order 5 whichever switch changed, because loads of
+  order 5 and finer that started before a reset are ignored when they arrive.
+- How each was reproduced: C1 by a failing test first; C16 measured by reading (one loop pass per byte); C3, C7, C8,
+  C11 by tracing the code paths named in the audit (all four held). Not reproduced on a device.
+- Linux scratch: 396 pass (add nothing to the scratch script for PackStream.swift: it imports FoundationNetworking
+  itself). The app layer first compiles in CI when this PR is pushed.
