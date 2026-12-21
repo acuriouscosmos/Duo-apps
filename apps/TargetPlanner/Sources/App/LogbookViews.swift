@@ -75,11 +75,10 @@ struct LogbookView: View {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                 }
-                .topBarOnly()
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Log a night", systemImage: "plus") { picking = true }
                 }
-                .topBarOnly()
+                SettingsToolbarItem(model: model)
             }
             .sheet(isPresented: $picking, onDismiss: {
                 // The editor opens once the picker has closed (one sheet at a time).
@@ -314,7 +313,7 @@ extension AppModel {
             savePlan(name: "", entries: [PlanEntry(targetID: first.id, targetName: first.displayName, filter: .d1),
                                          PlanEntry(targetID: third.id, targetName: third.displayName, filter: .d1)], nights: 5)
             if let plan = userLog.activePlan {
-                updatePlan(plan.id) { $0.entries[0].hourGoals = ["D1": 12, "D2": 6]; $0.entries[1].hourGoals = ["D1": 5] }
+                updatePlan(plan.id) { $0.entries[0].hourGoals = ["D1": 12, "D2": 6, "UV/IR cut": 4, "IR pass": 4]; $0.entries[1].hourGoals = ["D1": 5] }
             }
         }
         settings.flags = [ids[0]: .inProgress, ids[1]: .shortlist, ids[2]: .inProgress, "M33": .done, "M45": .skip]

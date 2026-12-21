@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// On the Duo's outer display the system stacks a screen's toolbar buttons above the tabs in one side bar, and on the
-/// phone the six tabs then did not all show (Jake, 2026-12-21: Logbook and Settings needed a scroll or the overflow
-/// button). The side bar cannot be made longer, so the app's own buttons stay in the bar across the top, beside the
-/// title, and the side bar holds the tabs (and the system's Back button on a pushed page).
-/// Apple, "Adjusting bar behavior on iPhone Duo": `axisBehavior(.horizontalOnly)`, iOS 27.1.
-extension ToolbarContent {
-    @ToolbarContentBuilder
-    func topBarOnly() -> some ToolbarContent {
-        if #available(iOS 27.1, *) {
-            axisBehavior(.horizontalOnly)
-        } else {
-            self
+/// Settings is a button, not a tab. Whenever the system draws the bars on the side (the Duo's outer display, and the
+/// inner display in landscape) the phone gives the tab bar five places: a sixth tab turned the bar into four tabs and
+/// a More button, and Logbook and Settings hid behind it (Jake's screenshots, 2026-12-21; the simulator shows six,
+/// so CI cannot see this). With five tabs they all show, and this button sits in the same side bar just above
+/// them on every tab's first screen that has a bar (the map has none). It has a title and an icon so the system can
+/// place it on the side.
+struct SettingsToolbarItem: ToolbarContent {
+    let model: AppModel
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Settings", systemImage: "gearshape") { model.showSettings = true }
         }
     }
 }

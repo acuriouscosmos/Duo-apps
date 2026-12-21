@@ -11,6 +11,8 @@ struct PlanView: View {
     @State private var showBuilder = false
     @State private var showHandBuilt = false
     @State private var planToDelete: Plan?
+    @State private var planToRename: UUID?
+    @State private var newName = ""
 
     var body: some View {
         GeometryReader { proxy in
@@ -55,10 +57,27 @@ struct PlanView: View {
         }
         .sheet(isPresented: $showBuilder, onDismiss: finishReplacedPlan) { PlanBuilderSheet() }
         .sheet(isPresented: $showHandBuilt) { HandPlanSheet() }
+        // One delete confirmation for the active plan (More menu) and the other plans (swipe).
+        .confirmationDialog("Delete this plan?", isPresented: Binding(get: { planToDelete != nil },
+                                                                      set: { if !$0 { planToDelete = nil } }),
+                            titleVisibility: .visible, presenting: planToDelete) { plan in
+            Button("Delete \(plan.name)", role: .destructive) { model.deletePlan(plan.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { plan in
+            Text(DeletePlanText.message(plan))
+        }
+        .alert("Plan name", isPresented: Binding(get: { planToRename != nil }, set: { if !$0 { planToRename = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Save") {
+                let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let id = planToRename, !name.isEmpty { model.updatePlan(id) { $0.name = name } }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { RigPicker() }.topBarOnly()
+        ToolbarItem(placement: .topBarLeading) { RigPicker() }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
@@ -67,7 +86,27 @@ struct PlanView: View {
                 Label("New plan", systemImage: "plus")
             }
         }
-        .topBarOnly()
+        // Aesthetics audit B5: the plan's actions in one menu instead of four equal text buttons in the header.
+        if let plan = model.userLog.activePlan {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("Rename", systemImage: "pencil") {
+                        newName = plan.name
+                        planToRename = plan.id
+                    }
+                    KeepUntilPicker(untilHours: Binding(get: { plan.untilGoals },
+                                                        set: { model.setKeepUntilGoals($0, plan: plan.id) }))
+                    Button("Pause", systemImage: "pause") { model.updatePlan(plan.id) { $0.status = .paused } }
+                    Button("Finish", systemImage: "checkmark.circle") { model.updatePlan(plan.id) { $0.status = .finished } }
+                    Section {
+                        Button("Delete plan", systemImage: "trash", role: .destructive) { planToDelete = plan }
+                    }
+                } label: {
+                    Label("More", systemImage: "ellipsis.circle")
+                }
+            }
+        }
+        SettingsToolbarItem(model: model)
     }
 
     private var emptyState: some View {
@@ -94,18 +133,30 @@ struct PlanView: View {
             let p = e.goalProgress
             return (acc.logged + p.logged, acc.goal + p.goal)
         }
+        // "Night 3 · 12.5 of 40.0 hours · FRA400"
+        var state: String
+        if plan.untilGoals {
+            let hours = String(format: "%.1f of %.1f hours", totals.logged, totals.goal)
+            state = "Night \(max(night, 1)) · \(hours)"
+        } else if night > plan.nights {
+            state = "Past its \(plan.nights) nights"
+        } else {
+            state = "Night \(night) of \(plan.nights)"
+        }
+        state += " · \(plan.rigID)"
         return Section {
             if let reminder = model.dueLogReminder {
                 LogReminderBanner(record: reminder)
             }
-            if plan.untilGoals {
-                LabeledContent("Night", value: "\(max(night, 1))")
-                LabeledContent("Hours", value: String(format: "%.1f of %.1f hours", totals.logged, totals.goal))
-                    .monospacedDigit()
-            } else {
-                LabeledContent("Night", value: night > plan.nights ? "Past its \(plan.nights) nights" : "\(night) of \(plan.nights)")
+            // Aesthetics audit B5: the header keeps the name, the state and the progress.
+            VStack(alignment: .leading, spacing: Theme.Space.tight) {
+                if plan.untilGoals, totals.goal > 0 {
+                    ProgressView(value: min(totals.logged, totals.goal), total: totals.goal)
+                        .tint(totals.logged >= totals.goal ? Theme.good : Theme.accent)
+                }
+                Text(state).font(.value).foregroundStyle(.secondary)
             }
-            LabeledContent("Rig", value: plan.rigID)
+            .accessibilityElement(children: .combine)
             if plan.rigID != model.rig.id {
                 Text("Built for the \(plan.rigID); the list is ranked for the \(model.rig.id).")
                     .warningText()
@@ -123,7 +174,11 @@ struct PlanView: View {
                     }
                 }
             }
-            PlanControls(plan: plan)
+            if !plan.untilGoals {
+                Stepper("Keep for \(plan.nights) nights", value: Binding(
+                    get: { plan.nights }, set: { n in model.updatePlan(plan.id) { $0.nights = n } }), in: 1...30)
+            }
+            CopyPlanButton(plan: plan)
         } header: {
             Text(plan.name)
         }
@@ -184,14 +239,6 @@ struct PlanView: View {
                     }
                 }
             }
-            .confirmationDialog("Delete this plan?", isPresented: Binding(get: { planToDelete != nil },
-                                                                          set: { if !$0 { planToDelete = nil } }),
-                                titleVisibility: .visible, presenting: planToDelete) { plan in
-                Button("Delete \(plan.name)", role: .destructive) { model.deletePlan(plan.id) }
-                Button("Cancel", role: .cancel) {}
-            } message: { plan in
-                Text(DeletePlanText.message(plan))
-            }
         }
     }
 }
@@ -217,118 +264,72 @@ struct KeepUntilPicker: View {
     }
 }
 
-/// Name, how long it's kept, and status of a plan.
-struct PlanControls: View {
+/// "Copy plan for the ASIAIR": the ASIAIR's Plan, Import box takes this text (Jake, 2026-12-19); mosaics go in as one
+/// row per panel. Rename, Keep until, Pause, Finish and Delete are in the toolbar's More menu (aesthetics audit B5).
+struct CopyPlanButton: View {
     @Environment(AppModel.self) private var model
     let plan: Plan
-    @State private var renaming = false
-    @State private var name = ""
-    @State private var confirmingDelete = false
-    @State private var copiedForASIAIR = false
+    @State private var copied = false
 
     var body: some View {
-        // The ASIAIR's Plan → Import box takes this text (Jake, 2026-12-19); mosaics go in as one row per panel.
-        Button(copiedForASIAIR ? "Copied: paste into the ASIAIR's Plan, Import" : "Copy plan for the ASIAIR",
-               systemImage: copiedForASIAIR ? "checkmark" : "doc.on.clipboard") {
+        Button(copied ? "Copied: paste into the ASIAIR's Plan, Import" : "Copy plan for the ASIAIR",
+               systemImage: copied ? "checkmark" : "doc.on.clipboard") {
             UIPasteboard.general.string = model.asiairText(plan)
-            copiedForASIAIR = true
-        }
-        KeepUntilPicker(untilHours: Binding(get: { plan.untilGoals },
-                                            set: { model.setKeepUntilGoals($0, plan: plan.id) }))
-        if !plan.untilGoals {
-            Stepper("Keep for \(plan.nights) nights", value: Binding(
-                get: { plan.nights }, set: { n in model.updatePlan(plan.id) { $0.nights = n } }), in: 1...30)
-        }
-        HStack {
-            Button("Rename") { name = plan.name; renaming = true }
-            Spacer()
-            Button("Pause") { model.updatePlan(plan.id) { $0.status = .paused } }
-            Spacer()
-            Button("Finish") { model.updatePlan(plan.id) { $0.status = .finished } }
-            Spacer()
-            Button("Delete", role: .destructive) { confirmingDelete = true }
-        }
-        .buttonStyle(.borderless)
-        .confirmationDialog("Delete this plan?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete \(plan.name)", role: .destructive) { model.deletePlan(plan.id) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(DeletePlanText.message(plan))
-        }
-        .alert("Plan name", isPresented: $renaming) {
-            TextField("Name", text: $name)
-            Button("Save") { model.updatePlan(plan.id) { $0.name = name } }
-            Button("Cancel", role: .cancel) {}
+            copied = true
         }
     }
 }
 
-/// One entry: times tonight (or why it's dropped), coordinates with copy, block facts, progress and logging.
+/// One entry as a compact card (aesthetics audit B4): the block number, name, filter and tonight's window on top (the
+/// whole line opens the target, chevron at the trailing edge); hours against the goal; logging; one line of actions.
+/// A project with several filters shows one filter at a time (tonight's to begin with; the menu on its name changes
+/// it) with one logging row, so its card is as short as a single-filter one (Jake, 2026-12-21, build 253.1: four
+/// filters gave eight rows and the cards were not compact). Every filter's bar, altitudes, the flip, the Moon, the
+/// horizon and tomorrow's times sit behind Details.
 struct PlanEntryRow: View {
     @Environment(AppModel.self) private var model
     let plan: Plan
     let entry: PlanEntry
     @State private var copied = false
     @State private var showLog = false
+    @State private var showGoals = false
+    /// Launch argument -planDetails 1 (CI screenshots) starts with Details open.
+    @State private var showDetails = UserDefaults.standard.bool(forKey: "planDetails")
+    /// The filter the goal row shows and logs, once chosen from its menu; tonight's filter until then.
+    @State private var chosenFilter: ImagingFilter?
 
     var body: some View {
         let timing = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.timing(entry.id) : nil
         let dropped = timing?.dropped
         let progress = model.progress(entry, rigID: plan.rigID)
         let hasGoals = !entry.goals.isEmpty
-        let tonightFilter = model.filterTonight(entry)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Circle().fill(PlanTimeline.color(for: plan.entries.firstIndex(of: entry) ?? 0)).frame(width: 10, height: 10)
-                NavigationLink(value: entry.targetID) {
-                    Text(entry.displayName).font(.headline)
-                }
-                Text("with \(hasGoals ? tonightFilter.rawValue : entry.filter.rawValue)").foregroundStyle(.secondary)
-            }
-            if let dropped {
-                Text("Dropped tonight: \(dropped.label)").font(.callout).foregroundStyle(.secondary)
-            } else if let t = timing, let s = t.start, let e = t.end {
-                Text((t.past ? "Done earlier: " : "") + "\(model.time(s)) to \(model.time(e)) · \(Scorer.formatHours(t.hours))")
-                    .font(.callout.monospacedDigit())
-                // Audit F8: what goes into the ASIAIR for this block.
-                VStack(alignment: .leading, spacing: 2) {
-                    if let a = t.startAltitude, let b = t.endAltitude {
-                        Text(String(format: "Altitude %.0f° at the start, %.0f° at the end", a, b)
-                             + (t.meanAltitude.map { String(format: ", mean %.0f°", $0) } ?? ""))
+        let filter = hasGoals ? model.filterTonight(entry) : entry.filter
+        let index = plan.entries.firstIndex(of: entry) ?? 0
+        VStack(alignment: .leading, spacing: Theme.Space.small) {
+            NavigationLink(value: entry.targetID) {
+                HStack(alignment: .top, spacing: Theme.Space.small) {
+                    Text("\(index + 1)")
+                        .font(.footnote.bold().monospacedDigit()).foregroundStyle(.black)
+                        .frame(width: 22, height: 22)
+                        .background(PlanTimeline.color(for: index), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
+                        .accessibilityLabel("Entry \(index + 1)")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.displayName).font(.rowTitle).lineLimit(1)
+                        Text(windowText(timing, filter: filter))
+                            .font(.value).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    if let flip = t.flip { Text("Meridian flip about \(model.time(flip))") }
-                    if let sep = t.moonSeparation { Text(String(format: "Moon %.0f° away", sep)) }
                 }
-                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            } else {
-                Text("Working out tonight's times…").font(.caption).foregroundStyle(.secondary)
             }
-            if let h = timing?.horizon {
-                Text(horizonText(h)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            }
-            if let tomorrow = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.tomorrowTiming(entry.id) : nil {
-                Text(tomorrowText(tomorrow)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            }
-            if let t = model.target(entry.targetID) {
-                let p = CoordinateFormat.position(of: t, jnow: false)
-                Button {
-                    UIPasteboard.general.string = "RA \(CoordinateFormat.ra(p.ra))  Dec \(CoordinateFormat.dec(p.dec))"
-                    copied = true
-                } label: {
-                    Label("Right ascension \(CoordinateFormat.ra(p.ra)), declination \(CoordinateFormat.dec(p.dec))",
-                          systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.caption.monospacedDigit())
-                }
-                .buttonStyle(.borderless)
-            }
-            if hasGoals {
-                FilterGoalsList(plan: plan, entry: entry)
+            if hasGoals, entry.mosaic == nil {
+                goalRows(chosenFilter.flatMap { f in entry.goals.contains { $0.filter == f } ? f : nil } ?? filter)
+            } else if hasGoals {
+                FilterGoalsList(entry: entry)
             } else {
                 ProgressLine(logged: progress.logged, goal: progress.goal, level: entry.goal)
             }
             if entry.mosaic != nil {
                 Text("\(model.logNightLabel): \(entry.hours(on: model.logNight()), specifier: "%.2f") hours captured over all panels")
-                    .font(.callout.monospacedDigit())
+                    .font(.value)
                 MosaicPanelsList(plan: plan, entry: entry, timing: timing)
             } else if !hasGoals {
                 // Code audit C5: the stepper sets the entry's own filter only; a night's hours with another filter
@@ -337,17 +338,139 @@ struct PlanEntryRow: View {
                                        set: { model.logHours($0, plan: plan.id, entry: entry.id, filter: entry.filter) }),
                         in: 0...14, step: 0.25) {
                     Text("\(model.logNightLabel) with \(entry.filter.rawValue): \(entry.hours(on: model.logNight(), filter: entry.filter), specifier: "%.2f") hours")
-                        .font(.callout.monospacedDigit())
+                        .font(.value)
                 }
+                .frame(minHeight: Self.stepperRow)
             }
-            // Audit F9: every night's hours, editable, with subs × seconds and panel totals.
-            Button("Hours log: \(entry.logsByNight.count) \(entry.logsByNight.count == 1 ? "night" : "nights")",
-                   systemImage: "list.bullet.rectangle") { showLog = true }
-                .buttonStyle(.borderless).font(.callout)
+            // Words before bare symbols: on the outer display the titles fit once their symbols are dropped.
+            ViewThatFits(in: .horizontal) {
+                actions(hasGoals: hasGoals).labelStyle(.titleAndIcon)
+                actions(hasGoals: hasGoals).labelStyle(.titleOnly)
+                actions(hasGoals: hasGoals).labelStyle(.iconOnly)
+            }
+            .font(.label)
+            .buttonStyle(.borderless)
+            if showDetails {
+                if hasGoals, entry.mosaic == nil, entry.goals.count > 1 {
+                    FilterGoalsList(entry: entry)
+                }
+                details(timing)
+            }
         }
         .opacity(dropped == nil && timing?.past != true ? 1 : 0.55)
-        .padding(.vertical, 4)
+        .padding(.vertical, Theme.Space.tight)
         .sheet(isPresented: $showLog) { HourLogSheet(planID: plan.id, entryID: entry.id) }
+        .sheet(isPresented: $showGoals) { FilterGoalsSheet(planID: plan.id, entryID: entry.id) }
+    }
+
+    /// A row that holds a stepper is at least this tall: on the phone a stepper beside a one-line label is drawn taller
+    /// than the row it reports, and ran into the lines above and below (build 253.1).
+    static let stepperRow: CGFloat = 44
+
+    /// One filter of a project with hour goals: its name (a menu of the project's filters when there are several), a
+    /// bar and hours captured of hours wanted, then that night's hours with it.
+    @ViewBuilder private func goalRows(_ f: ImagingFilter) -> some View {
+        let night = model.logNight()
+        let wanted = entry.hourGoals?[f.rawValue] ?? 0
+        let logged = entry.loggedHours(filter: f)
+        HStack(spacing: Theme.Space.small) {
+            if entry.goals.count > 1 {
+                Menu {
+                    Picker("Filter", selection: Binding(get: { f }, set: { chosenFilter = $0 })) {
+                        ForEach(entry.goals.map { $0.filter }, id: \.self) { g in
+                            Text(String(format: "%@ · %.2f of %.1f hours", g.rawValue, entry.loggedHours(filter: g),
+                                        entry.hourGoals?[g.rawValue] ?? 0)).tag(g)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: Theme.Space.tight) {
+                        Text(f.rawValue)
+                        Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                    }
+                    .font(.label).lineLimit(1).fixedSize()
+                }
+                .accessibilityLabel("Filter shown: \(f.rawValue)")
+            } else {
+                Text(f.rawValue).font(.label).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+            }
+            ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
+                .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
+                .frame(minWidth: 24)
+            Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
+                .lineLimit(1).fixedSize()
+        }
+        Stepper(value: Binding(get: { entry.hours(on: night, filter: f) },
+                               set: { model.logHours($0, plan: plan.id, entry: entry.id, filter: f) }),
+                in: 0...14, step: 0.25) {
+            Text("\(model.logNightLabel) with \(f.rawValue): \(entry.hours(on: night, filter: f), specifier: "%.2f") hours")
+                .font(.value).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(minHeight: Self.stepperRow)
+    }
+
+    /// "D1 · 9:40 PM to 1:15 AM · 3.5 hours", or why there is no block tonight.
+    private func windowText(_ timing: EntryTiming?, filter: ImagingFilter) -> String {
+        if let dropped = timing?.dropped { return "\(filter.rawValue) · dropped tonight: \(dropped.label)" }
+        if let t = timing, let s = t.start, let e = t.end {
+            return "\(filter.rawValue) · " + (t.past ? "done earlier, " : "") + "\(model.time(s)) to \(model.time(e)) · \(Scorer.formatHours(t.hours))"
+        }
+        return "\(filter.rawValue) · working out tonight's times…"
+    }
+
+    /// Copy coordinates (the target page's "Copy both" text), the hours log (audit F9), the goals editor, Details.
+    private func actions(hasGoals: Bool) -> some View {
+        let nights = entry.logsByNight.count
+        return HStack(spacing: Theme.Space.large) {
+            if let t = model.target(entry.targetID) {
+                Button {
+                    let p = CoordinateFormat.position(of: t, jnow: false)
+                    UIPasteboard.general.string = "RA \(CoordinateFormat.ra(p.ra))  Dec \(CoordinateFormat.dec(p.dec))"
+                    copied = true
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        copied = false
+                    }
+                } label: {
+                    Label(copied ? "Copied" : "Coordinates", systemImage: copied ? "checkmark" : "doc.on.doc")
+                }
+                .accessibilityLabel("Copy coordinates, J2000")
+            }
+            Button { showLog = true } label: {
+                Label(nights == 0 ? "Hours log" : "Hours log, \(nights)", systemImage: "list.bullet.rectangle")
+            }
+            .accessibilityLabel("Hours log: \(nights) \(nights == 1 ? "night" : "nights")")
+            if hasGoals {
+                Button { showGoals = true } label: { Label("Goals", systemImage: "slider.horizontal.3") }
+                    .accessibilityLabel("Filters and hours")
+            }
+            Spacer(minLength: 0)
+            Button { withAnimation { showDetails.toggle() } } label: {
+                Label(showDetails ? "Less" : "Details", systemImage: showDetails ? "chevron.up" : "chevron.down")
+            }
+        }
+    }
+
+    /// Audit F8: what goes into the ASIAIR for this block, and around it.
+    @ViewBuilder private func details(_ timing: EntryTiming?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let t = model.target(entry.targetID) {
+                let p = CoordinateFormat.position(of: t, jnow: false)
+                Text("J2000 \(CoordinateFormat.ra(p.ra)), \(CoordinateFormat.dec(p.dec))").textSelection(.enabled)
+            }
+            if let t = timing, t.dropped == nil {
+                if let a = t.startAltitude, let b = t.endAltitude {
+                    Text(String(format: "Altitude %.0f° at the start, %.0f° at the end", a, b)
+                         + (t.meanAltitude.map { String(format: ", mean %.0f°", $0) } ?? ""))
+                }
+                if let flip = t.flip { Text("Meridian flip about \(model.time(flip))") }
+                if let sep = t.moonSeparation { Text(String(format: "Moon %.0f° away", sep)) }
+            }
+            if let h = timing?.horizon { Text(horizonText(h)) }
+            if let tomorrow = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.tomorrowTiming(entry.id) : nil {
+                Text(tomorrowText(tomorrow))
+            }
+        }
+        .font(.note.monospacedDigit()).foregroundStyle(.secondary)
     }
 
     /// "Clears your horizon 9:40 PM, leaves 3:15 AM" (audit F8).
@@ -366,39 +489,32 @@ struct PlanEntryRow: View {
     }
 }
 
-/// An entry's hour goals: per filter, hours captured of hours wanted with a bar, tonight's hours with that filter
-/// (single targets; mosaics log by panel), and the editor for the project's filters and hours.
+/// Every filter of an entry's hour goals in one aligned block: the filter, a bar and hours captured of hours wanted.
+/// Shown for a mosaic (which logs by panel) and under Details; the editor for the filters and hours opens from the
+/// entry's Goals button.
 struct FilterGoalsList: View {
-    @Environment(AppModel.self) private var model
-    let plan: Plan
     let entry: PlanEntry
-    @State private var editing = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        Grid(alignment: .leading, horizontalSpacing: Theme.Space.small, verticalSpacing: Theme.Space.tight) {
             ForEach(entry.goals.map { $0.filter }, id: \.self) { f in
                 let wanted = entry.hourGoals?[f.rawValue] ?? 0
                 let logged = entry.loggedHours(filter: f)
-                VStack(alignment: .leading, spacing: 3) {
+                GridRow {
+                    // The filter names and the hours take their own width; the bars share what is left and line up.
+                    Text(f.rawValue).font(.label).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                        .accessibilityHidden(true)
                     ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
                         .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
-                    Text("\(f.rawValue): \(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    if entry.mosaic == nil {
-                        let night = model.logNight()
-                        Stepper(value: Binding(get: { entry.hours(on: night, filter: f) },
-                                               set: { model.logHours($0, plan: plan.id, entry: entry.id, filter: f) }),
-                                in: 0...14, step: 0.25) {
-                            Text("\(model.logNightLabel) with \(f.rawValue): \(entry.hours(on: night, filter: f), specifier: "%.2f") hours")
-                                .font(.callout.monospacedDigit())
-                        }
-                    }
+                        .frame(minWidth: 24)
+                        .accessibilityHidden(true)
+                    Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
+                        .lineLimit(1).fixedSize()
+                        .gridColumnAlignment(.trailing)
+                        .accessibilityLabel(String(format: "%@: %.2f of %.1f hours", f.rawValue, logged, wanted))
                 }
             }
-            Button("Filters and hours", systemImage: "slider.horizontal.3") { editing = true }
-                .buttonStyle(.borderless).font(.callout)
         }
-        .sheet(isPresented: $editing) { FilterGoalsSheet(planID: plan.id, entryID: entry.id) }
     }
 }
 
@@ -468,15 +584,15 @@ struct ProgressLine: View {
     let level: ResultLevel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            if let goal, goal > 0 {
+        if let goal, goal > 0 {
+            HStack(spacing: Theme.Space.small) {
                 ProgressView(value: min(logged, goal), total: goal)
                     .tint(logged >= goal ? Theme.good : Theme.accent)
-                Text(String(format: "%.1f of %.1f hours wanted", logged, goal))
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            } else {
-                Text(String(format: "%.2f hours logged", logged)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(String(format: "%.1f of %.1f hours", logged, goal)).font(.value)
             }
+            .accessibilityElement(children: .combine)
+        } else {
+            Text(String(format: "%.2f hours logged", logged)).font(.value).foregroundStyle(.secondary)
         }
     }
 }

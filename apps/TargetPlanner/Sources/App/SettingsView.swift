@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @State private var showKeyEntry = false
     @State private var showClearFlags = false
 
@@ -79,6 +80,8 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            // Settings is a sheet opened by the gear button on each tab.
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .sheet(isPresented: $showKeyEntry) { KeyEntrySheet() }
             .confirmationDialog("Clear every shortlist, in-progress, done and skip status?", isPresented: $showClearFlags,
                                 titleVisibility: .visible) {

@@ -897,16 +897,64 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   inner display, this PR on its own beyond the scenes of its TestFlight run (`verdict-sample`, `season-crescent`).
 - Parked, as before this PR: a night past the forecast's last hours gets a "marginal" verdict with no forecast
   hours; on a fully overcast night every score is 0 and Top targets lists them in no particular order.
-- **Side bar holds the tabs (Jake, 2026-12-21).** On his phone the outer display's side bar did not show all six
-  tabs: Logbook and Settings needed a scroll or the overflow button (the simulator showed six with three toolbar
-  buttons above them, so this cannot be reproduced in CI). The system stacks status, toolbar buttons and tabs in
-  that one bar and an app cannot lengthen it (Apple, "Adjusting bar behavior on iPhone Duo"). Every toolbar button
-  of a tab screen or pushed page now has `.topBarOnly()` (`Sources/App/SideBar.swift`:
-  `axisBehavior(.horizontalOnly)`, iOS 27.1), so it sits in the bar across the top and the side bar holds the tabs
-  and the system's Back button. Sheets are unchanged. If six tabs still do not fit on the phone, the remaining
-  choice is five tabs with Settings as a button. Facts from the same article: a text-only or custom-view toolbar
-  item never goes to the side bar; by default the toolbar gives way to the tabs
-  (`toolbarVerticalCompressionBehavior`); `toolbarVerticalBehavior(.disabled)` turns the side bar off for a view;
-  do not use the ellipsis symbol for an app's own toolbar item. Scenes `bars-targets`, `bars-plan`
-  (`-startTab targets | plan | settings`).
+- **Side bar: five tabs and a Settings gear (Jake, 2026-12-21).** History, so it is not tried again: PR 28 made
+  Logbook a sixth tab because the simulator showed six in the side bar. On the phone, whenever the bars are on the
+  side (outer display, and the inner display in landscape), the tab bar has five places: six tabs showed as four
+  and a More button with plenty of empty bar above them (his screenshots of build 250.1; inner portrait, where the
+  bar is horizontal, showed all six). Build 250.1 first tried `axisBehavior(.horizontalOnly)` on every toolbar
+  button to free the side bar; that could not help (the limit is a count, not room) and was taken back in PR 7.
+  Now: five tabs (Tonight, Targets, Map, Plan, Logbook); Settings is a sheet (`AppModel.showSettings`, presented in
+  `RootView`, Done button) opened by `SettingsToolbarItem` (`Sources/App/SideBar.swift`), the last toolbar item of
+  each tab's first screen, so the gear sits in the side bar just above the tabs. The map has no bar and no gear.
+  The simulator cannot show the five-place limit: only the phone can confirm a tab bar change. Facts from Apple's
+  "Adjusting bar behavior on iPhone Duo": a text-only or custom-view toolbar item never goes to the side bar; the
+  toolbar gives way to the tabs by default (`toolbarVerticalCompressionBehavior`);
+  `toolbarVerticalBehavior(.disabled)` turns the side bar off for a view; an app's own toolbar item should not use
+  the ellipsis symbol. Scenes `bars-targets`, `bars-plan`, `bars-settings` (`-startTab targets | plan | settings`).
 
+## 2026-12-21 — Audit build PR 7: Plan, target page, map controls (aesthetics audit B4, B5, B7, C3)
+- **Plan entries (B4).** `PlanEntryRow` is a compact card: a numbered badge in the block's tint, the name, and one
+  line "D1 · 9:40 PM to 1:15 AM · 3.5 hours" (the whole line opens the target, so the chevron sits at the trailing
+  edge). Per filter one line with a bar and "x of y hours", then tonight's stepper. One action line: Coordinates
+  (copies the same "RA … Dec …" text as the target page), Hours log, Goals (`FilterGoalsSheet`, moved out of
+  `FilterGoalsList`), Details. Details holds the J2000 coordinates, altitudes, flip, Moon distance, horizon and
+  tomorrow's times. The action line falls back to icons when the titles don't fit.
+- **Plan actions (B5).** `PlanControls` is gone. The toolbar's More menu has Rename, Keep until, Pause, Finish and,
+  in its own group, Delete plan (same confirmation; the dialog and the rename alert now hang on the screen's root, one
+  dialog for the active plan and the other plans). The header keeps a progress bar, "Night 3 · 12.5 of 40.0 hours ·
+  FRA400", the nights stepper when the plan is kept for nights, and `CopyPlanButton` (ASIAIR text).
+- **Target page (B7).** Order: header (common name large, catalogue number · type · constellation, `ScoreRing` at 56
+  points), coordinates (unchanged), the night block (`FactorBars` two by two with values, `FactTile`s for usable,
+  transit and Moon, the reason, sky and fill in one line), Imaging (hours, Log a night, Add to plan, Status picker,
+  sulfur row), Notes, Integration results, Altitude, Season, Mosaic, Framing, Also in this field, Brightness, About.
+  The Status section at the bottom is gone (its picker is in Imaging). Brightness shows each line's percentile as a
+  bar in the line's colour; the long method note is a page behind "How these are measured" (`MethodNoteView`,
+  `MethodNote.paragraphs` in PlannerCore).
+- **Map controls (C3).** `mapGlass(in:interactive:)` is the only place the map's chrome gets its material
+  (`glassEffect`; iOS 27 deployment target, so no availability check). NOT compiled yet: if `glassEffect`,
+  `GlassEffectContainer` or `Glass.regular.interactive()` are refused, change that one modifier back to
+  `.background(.ultraThinMaterial, in: shape)` and drop the container. The readout is one line (coordinates and
+  field width); a tap opens the full readout with Copy. Time is a glass capsule with the clock time; Search and
+  Layers are two icon buttons in one glass group. The time bar is three rows (time and light, track with a 15-minute
+  step at each end, sunset · sunrise · Moon). The "Sky detail" offer shows on one visit to the map: left unanswered
+  it becomes "Not now" (`detailDownload = .declined`) and the download is a row in Layers, Sky tiles.
+- Tests: `MethodNoteTests` (2); 431 core tests pass on Linux.
+- `glassEffect`, `GlassEffectContainer` and `Glass.regular.interactive()` compile on the iOS 27.2 SDK (check-only
+  branch, run 234), so `mapGlass` keeps the glass.
+- Fixes found in the simulator (commits "PR 7 fix"): the time bar's first row fits the outer display (the reset
+  button shows only while scrubbed, one word, "Now" or "Dusk"); text on a filled amber button uses
+  `Theme.onAccent`; a plan entry's actions fall back to words before bare symbols (`ViewThatFits`: title and icon,
+  title, icon); a filter's goal hours stay on one line; the Details button reads "Less" when open.
+- The verdict card's tile is now the shared `FactTile` (`fillHeight: true` so the three end level).
+- The new More menu on Plan still uses the ellipsis symbol, which Apple advises against for an app's own toolbar
+  item (it looks like the system's overflow button): parked.
+- Fix after Jake's device check of build 253.1 (inner display, landscape; "I don't think compact entries for plans
+  worked", "the right panel is cramped"): a project with four filter goals drew a bar and a stepper for every filter
+  (eight rows), and each stepper ran into the hours above and below it (on the phone a `Stepper` beside a one-line
+  label reports the label's height, about 20 points, and draws about 31). Now `PlanEntryRow.goalRows` shows one
+  filter (tonight's; a menu on its name lists the others with their hours) and one logging row; rows with a stepper
+  are at least 44 points (`PlanEntryRow.stepperRow`, also a mosaic's panel rows); `FilterGoalsList` is bars only in a `Grid` (mosaics, and under
+  Details). The simulator's sample plan (`-logbookScene watch`) has four goals; `-planDetails 1` opens Details.
+- Seen rendered on the check-only branch (runs 236, 241, 242, outer display): Plan (header, timeline, compact
+  entries, details, More menu closed), a target page top to bottom, the map with glass controls, readout, time bar
+  and the sky detail offer. Not seen: the inner display, this PR on its own beyond its TestFlight run's scenes.

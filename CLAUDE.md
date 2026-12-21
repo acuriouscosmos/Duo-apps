@@ -95,8 +95,11 @@ A new app folder needs its own app record in App Store Connect (can't be created
   date formatters; NOTES 2026-12-21) merged as PR 31. PR 5 look foundations (dark only, colour roles in
   `Sources/App/Theme.swift`, text and spacing roles, readable map sheets) merged as PR 32. PR 6 lists and Tonight
   (three-line target row with a score ring, type glyphs, verdict card, darkness strip, one chart style in
-  `Sources/App/ChartStyle.swift`) on the `claude/project-thread-iupc6c` branch; PRs 7–8 follow one at a time on the
-  same branch. They are already written, compile together and were seen in the simulator on the check-only branch `claude/audit-build-check` (screenshot harness included; NEVER merge it;
+  `Sources/App/ChartStyle.swift`) merged as PR 33. PR 7 Plan, target page and map controls (compact plan entries,
+  plan actions in a More menu, target page header and night block, map controls in glass through `mapGlass`; five
+  tabs with Settings behind a gear) on the `claude/project-thread-iupc6c` branch; PR 8 follows on the same branch,
+  then a part 9 Jake asked for 2026-12-21 (one Framing section on the target page with a nudge on the preview).
+  PRs 7–8 were written earlier, compile together and were seen in the simulator on the check-only branch `claude/audit-build-check` (screenshot harness included; NEVER merge it;
   deleting it needs Jake's OK; its "PR n fix:" commits belong to PR n).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
@@ -117,8 +120,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
     three lines). No literal `.orange`, `.teal`, `.green` in a view. The app is dark only.
   - Charts use `Theme.Series`, `nightAxes(values:timeZone:)` (site time, stated explicitly) and `ChartKey` swatches
     from `Sources/App/ChartStyle.swift`; no sentence under a chart explaining its colours.
-  - Toolbar buttons of a tab screen or pushed page carry `.topBarOnly()` (`Sources/App/SideBar.swift`): on the outer
-    display the side bar is for the six tabs (Jake, 2026-12-21). Sheets keep the system's placement.
+  - At most five tabs: with the bars on the side the phone's tab bar has five places (a sixth tab becomes a More
+    button; the simulator does not show this). Settings is a sheet behind `SettingsToolbarItem`
+    (`Sources/App/SideBar.swift`), the last toolbar item on each tab's first screen (Jake, 2026-12-21).
   - UI: no letter-only labels; spell names out (Right ascension, hours, Hydrogen-alpha). Proper names stay (D1, D2,
     L-Quad, FRA400, RC6, J2000, JNow).
 
