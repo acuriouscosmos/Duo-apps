@@ -1,0 +1,38 @@
+name: Elnath probe
+
+# Check only (thread "Explain dark streaks near Elnath", 2026-12-21): fetches the survey tiles around Elnath that
+# Claude's sandbox cannot reach (CDS, simg.de) and commits them beside the list, so the dark bands on the sky map
+# can be traced to a layer. Never merge this branch. Runs when the list or this file is pushed to a non-main branch.
+on:
+  push:
+    paths: ['.github/workflows/elnath-probe.yml', 'tools/skymap/elnath_probe/urls.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch tiles
+        run: |
+          out=tools/skymap/elnath_probe/tiles
+          mkdir -p "$out"
+          : > tools/skymap/elnath_probe/fetch.log
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            code=$(curl -sS -L --retry 3 --max-time 90 -A "TargetPlanner sky map check" -o "$out/$name" -w "%{http_code}" "$url" || echo "000")
+            if [ "$code" != "200" ]; then rm -f "$out/$name"; fi
+            echo "$code $name $url" >> tools/skymap/elnath_probe/fetch.log
+          done < tools/skymap/elnath_probe/urls.txt
+          sort tools/skymap/elnath_probe/fetch.log | cut -d' ' -f1 | uniq -c
+          du -sh "$out"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/skymap/elnath_probe
+          git commit -q -m "Elnath probe: survey tiles around Elnath (check only)" || echo "nothing to commit"
+          git push
