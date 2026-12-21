@@ -195,7 +195,7 @@ struct MapControls: View {
                     }
                     .font(.caption.monospacedDigit())
                     .padding(8)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Map centre. Tap to copy right ascension and declination.")
@@ -314,7 +314,7 @@ struct PackStatusBadge: View {
             .font(.caption)
             .lineLimit(3)
             .padding(8)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
             .frame(maxWidth: 320, alignment: .leading)
     }
 }
@@ -341,7 +341,7 @@ struct DetailOfferCard: View {
                 .font(.callout)
             }
             .padding(12)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
             .frame(maxWidth: 340, alignment: .leading)
         }
     }
@@ -604,9 +604,9 @@ struct PaletteButton: View {
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .background(selected ? Color.accentColor.opacity(0.3) : Color(.tertiarySystemFill),
-                        in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+                        in: RoundedRectangle(cornerRadius: Theme.Corner.card))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Corner.card).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Corner.card))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

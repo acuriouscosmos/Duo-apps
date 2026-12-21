@@ -829,3 +829,30 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   site's latitude moves its declination cut; the old one stays in use until the new one is in. Loading the whole
   catalog instead was rejected: brightness percentiles and the hand-built plan search count the loaded rows.
 - Linux scratch: 411 pass. The app layer first compiles in CI when this PR is pushed.
+
+## 2026-12-21 — Audit build PR 5: look foundations (aesthetics audit A1, A2, B2, C4, F1)
+- **Dark only (A1).** `UIUserInterfaceStyle: Dark` in the app's Info.plist (project.yml) plus `.preferredColorScheme(.dark)`
+  at the root. Widgets are untouched (G1 was not approved).
+- **Colour roles (A2).** `Sources/App/Theme.swift` is the only place colours are defined: `Theme.accent` (taps only;
+  also the new AccentColor asset), `good` / `marginal` / `poor` (verdicts, scores, factor bars, a goal reached),
+  `warning` (needs action: rain, season ending, setup problems, errors), `hydrogen` / `oxygen` / `sulfur` (lines).
+  States that are not warnings (mosaic, in progress, shortlist, your own results, a hidden row's reason, "from now")
+  are secondary text with an icon or a `StateChip`. Plan timeline blocks are numbered neutral tints
+  (`Theme.planTint`). **Never write a literal `.orange`, `.teal`, `.green` in a view again.** Left for later PRs:
+  `KindIcon` colours (A3, PR 6), chart series colours in the altitude, season, conditions and horizon charts (E2,
+  PR 6), the map overlay canvases.
+- **Type, spacing, shapes (B2).** `Font.rowTitle / value / label / note / axis`, `valueText() / labelText() /
+  noteText() / warningText()`, `Theme.Space`, `Theme.Corner` (chip 6, card 14), `Theme.Chart` (strip 130, full 210).
+  Applied now: chart heights and the card corners. The text roles are applied screen by screen in PRs 6 to 8 as
+  each screen is rebuilt, with simulator screenshots: changing 130 font sizes unseen would trade one problem for
+  truncated rows. Sky previews, the mosaic diagram and the horizon editor keep their own heights (imagery and
+  controls, not charts).
+- **Map sheets (C4).** The outer display's map sheet has `presentationBackground(Theme.mapSheet)` (dark, 92% opaque)
+  with the list background hidden and a visible bar behind the title; the Layers sheet is titled "Layers", inline.
+- **Detail fixes (F1).** "Tomorrow: not usable" (`DropReason.tomorrowLabel`); timeline blocks show the entry number
+  and the name when it fits; the cloud strip sits above 90° (y domain now -20 to 100); coordinates in a fixed-width
+  face on one line; "Forecast from Sun 7 AM" (`Forecast.modelRunDate`); hand-built plan targets in the primary
+  colour; "Also in this field" placement as a chip (`FieldPlacement.chip`) with the other centres only when they
+  differ; Debug is a page under About.
+- Tests: `LookTests` (3). Nothing here was seen rendered yet: the first compile and screenshots come when this PR's
+  turn arrives (or on a check-only branch if Jake allows one).

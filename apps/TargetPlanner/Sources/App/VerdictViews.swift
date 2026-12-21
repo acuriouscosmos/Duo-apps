@@ -158,7 +158,7 @@ struct ConditionsTimeline: View {
                     }
                 }
                 .environment(\.timeZone, model.timeZone)
-                .frame(height: 170)
+                .frame(height: Theme.Chart.full)
                 Text("Bars: cloud in percent, coloured Good, Fair or Bad; the strip below shows each hour's class. Dashed line: Moon altitude in degrees. Shaded: dark window.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
