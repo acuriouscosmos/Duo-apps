@@ -50,6 +50,8 @@ nonisolated enum Theme {
         static let star = Color.white
         static let starWarm = Color(red: 1.0, green: 0.88, blue: 0.74)
         static let starBlue = Color(red: 0.76, green: 0.86, blue: 1.0)
+        /// The chosen row of a plain list whose rows are clear (the Targets list beside a target page).
+        static let selectedRow = Color(red: 1.0, green: 0.84, blue: 0.47, opacity: 0.16)
         /// The hairline round a swatch in Settings, so the black one shows on a black screen.
         static let swatchEdge = Color(white: 1, opacity: 0.18)
     }

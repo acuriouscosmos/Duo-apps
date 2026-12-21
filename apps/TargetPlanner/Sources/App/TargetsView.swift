@@ -146,23 +146,26 @@ struct TargetsView: View {
         Group {
             if selectable {
                 List(selection: $selection) {
-                    header
+                    header.appBackgroundRow()
                     Section {
-                        if loading { placeholders }
-                        ForEach(rows) { row in TargetRow(row: row).tag(row.target.id) }
+                        if loading { placeholders.appBackgroundRow() }
+                        ForEach(rows) { row in
+                            TargetRow(row: row).appBackgroundRow(selected: selection == row.target.id).tag(row.target.id)
+                        }
                     }
                 }
                 .appBackground()
             } else {
                 List {
-                    header
+                    header.appBackgroundRow()
                     Section {
-                        if loading { placeholders }
+                        if loading { placeholders.appBackgroundRow() }
                         ForEach(rows) { row in
                             NavigationLink(value: row.target.id) {
                                 TargetRow(row: row).matchedTransitionSource(id: row.target.id, in: zoom)
                             }
                         }
+                        .appBackgroundRow()
                     }
                 }
                 .appBackground()

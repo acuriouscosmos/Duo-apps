@@ -143,7 +143,24 @@ private struct AppBackgroundModifier: ViewModifier {
     }
 }
 
+/// A plain list's rows are opaque black, so the Targets list hid the background (Jake's screenshot of build 273.1).
+/// This makes a row clear; the selected row of the two-pane list gets its own tint, since a row background replaces
+/// the system's highlight.
+private struct AppBackgroundRowModifier: ViewModifier {
+    @AppStorage(AppBackgroundStyle.key) private var style = AppBackgroundStyle.standard
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        // Black keeps the system's rows and highlight.
+        content.listRowBackground(style == .black ? Color?.none : (selected ? Theme.Backdrop.selectedRow : Color.clear))
+    }
+}
+
 extension View {
+    /// For the rows of a plain-style list (grouped lists keep the system's grey cards): lets the background show
+    /// through. `selected` marks the chosen row of a `List(selection:)`.
+    func appBackgroundRow(selected: Bool = false) -> some View { modifier(AppBackgroundRowModifier(selected: selected)) }
+
     /// Puts the chosen background behind a screen. Every `List` and `Form` outside the sky map's sheets carries it,
     /// and so do the few screens that are only a message. A screen draws no background of its own.
     func appBackground() -> some View { modifier(AppBackgroundModifier()) }

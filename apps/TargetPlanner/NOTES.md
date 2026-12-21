@@ -1036,8 +1036,10 @@ on build 270.1 it "is what I gravitated towards" (Jake, same day); the other thr
   Every `List` and `Form` carries it (44 sites, added by script right after the closing brace), plus the screens
   that are only a message (`ContentUnavailableView`) and the credits page. The sky map's own sheets (Layers,
   selection, frame panel) keep `Theme.mapSheet`. A new screen needs the modifier or it shows black.
-- Rows keep the system's dark grey (changing them needs `listRowBackground` on every row and loses the selection
-  highlight). The Targets list is plain style, so its rows are clear and the background shows through them.
+- Grouped lists' rows keep the system's dark grey cards. The Targets list is plain style and its rows were opaque
+  black on the phone (build 273.1; Jake asked for the list to let the stars through), so its rows carry
+  `.appBackgroundRow()` (a clear `listRowBackground`; the selected row of the two-pane list gets
+  `Theme.Backdrop.selectedRow`, since a row background replaces the system's highlight). With Black nothing changes.
 - Launch arguments: `-backgroundStyle black|graphite|twilight|starfield`, `-settingsPage appearance`. Scenes
   `bg-*` in `sim_scenes.txt`.
 - Not checked on a device before the first TestFlight build: banding of the dark gradient on the phone's display,
