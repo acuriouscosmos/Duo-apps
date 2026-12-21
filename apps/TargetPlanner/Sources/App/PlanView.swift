@@ -109,18 +109,18 @@ struct PlanView: View {
         SettingsToolbarItem(model: model)
     }
 
-    /// The system's empty state (aesthetics audit D2): a symbol, one sentence, the two ways to start.
+    /// The system's empty state (aesthetics audit D2): a symbol, one sentence, then the two ways to start as
+    /// ordinary rows (buttons inside the empty state's own actions area were squeezed to one letter a line in a
+    /// list row on the outer display).
     private var emptyState: some View {
         Section {
             ContentUnavailableView {
                 Label("No active plan", systemImage: "calendar.day.timeline.left")
             } description: {
                 Text("A plan is one to four targets in order, re-timed every night until their hours are in.")
-            } actions: {
-                Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
-                    .buttonStyle(.borderedProminent)
-                Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
             }
+            Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
+            Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
         }
     }
 
