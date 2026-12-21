@@ -12,7 +12,8 @@ public enum MapTargetSet: String, Sendable, Codable, CaseIterable {
 
 /// Why a target is on the map: colour, label priority and the horizon rule follow it.
 public enum MapTargetTier: Int, Sendable, Comparable {
-    case selected = 0, planned, ranked, other
+    /// `mine`: shortlisted or in progress (feature audit FS3); drawn whatever the target set, like the plan's.
+    case selected = 0, planned, mine, ranked, other
 
     public static func < (a: MapTargetTier, b: MapTargetTier) -> Bool { a.rawValue < b.rawValue }
 }
@@ -176,6 +177,8 @@ public enum MapOverlay {
         public var selected: Target?
         /// The active plan's targets.
         public var planned: [Target]
+        /// Shortlisted and in-progress targets (feature audit FS3): always drawn, after the plan's.
+        public var mine: [Target]
         /// Tonight's ranked list for the active rig, best first, hidden rows left out.
         public var ranked: [Target]
         /// J2000 → horizon. When set, targets below the horizon are left out (the selected one stays).
@@ -190,8 +193,9 @@ public enum MapOverlay {
         public init(set: MapTargetSet = .tonightsBest, kinds: Set<TargetKind> = MapOverlay.defaultKinds,
                     selected: Target? = nil, planned: [Target] = [], ranked: [Target] = [],
                     toHorizon: SkyMatrix? = nil, starNames: [NamedStar] = [], constellationLines: [[SkyVector]] = [],
-                    darkNebulae: Bool = false) {
+                    darkNebulae: Bool = false, mine: [Target] = []) {
             self.darkNebulae = darkNebulae
+            self.mine = mine
             self.set = set
             self.kinds = kinds
             self.selected = selected
@@ -248,6 +252,7 @@ public enum MapOverlay {
 
         if let s = input.selected { add(s, .selected) }
         for t in input.planned { add(t, .planned) }
+        for t in input.mine { add(t, .mine) }
         if input.set != .off {
             for (i, t) in input.ranked.prefix(bestCount).enumerated() { add(t, .ranked, rank: i) }
         }
