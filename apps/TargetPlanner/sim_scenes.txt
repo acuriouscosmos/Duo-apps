@@ -1,24 +1,33 @@
-# Sky map screenshot scenes (scripts/sim_screenshot.sh): name, seconds to wait, launch arguments.
-# The first map scene also downloads the base sky pack (about 7 MB) from the release. Phase E scenes fetch photo
-# and dust tiles from CDS. Earlier phases' scenes are in git history (Phase C: nan-diag, nan-sho, veil, veil-oxygen,
-# veil-diag; Phase D: nan-targets, orion-targets, veil-select, nan-select; Phase E: m31-dss, m31-panstarrs,
-# polaris-dust, taurus-photo, taurus-dust, orion-photo, cas-dust, cas-akari, polaris-narrow, taurus-akari, nsns-colour).
-# Audit packages 5 to 8 scenes (season-*, mosaic-*, rig-editor, verdict-sample) are in git history.
-# Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
-# Phase G scenes (moon, moon-close) are in git history.
-# Audit package 9 scenes (frame-m81, field-m81, field-rosette, dust-ldn1622, dust-shark, dust-witch) are in git history.
-# Star specks removed (v2 packs, dot clip) scenes (dotclip-veil, dotclip-veil-off, dotclip-sh2-240, dotclip-blank,
-# dotclip-corner) and speck toning (tone-sh2-124, tone-sh2-124-off) are in git history.
-# Group centre trade-offs scenes (field-m42, field-m42-framings, field-ic410-framings, field-sh2-185, field-ic63) are in
-# git history.
-# Palettes and line sliders scenes (palette-veil-hoo, -sho, -foraxx, -rty, -foraxx-fine, levels-nan-sho, layers-emission)
-# are in git history.
-# The record and the Logbook (audit build PR 1, NOTES 2026-12-21): the Logbook tab on sample hours seeded in the
-# simulator only (three targets, two rigs): nights with conditions, targets, one target's record, the log editor.
-logbook-nights 45 -logbookScene nights
-logbook-targets 25 -logbookScene targets
-logbook-record 25 -logbookScene record
-logbook-editor 25 -logbookScene editor
-# My targets and the project watch (audit build PR 2): the same sample with statuses and hour goals.
+# CHECK ONLY (branch claude/audit-build-check, never merge): every screen of audit build PRs 2 to 8, outer display.
+@appearance dark
+warmup 80 -demoScene 1 -tabScene plan
+tonight 35 -demoScene 1 -tabScene tonight
+tonight-2 30 -demoScene 1 -tabScene tonight -scrollY 520
+tonight-3 30 -demoScene 1 -tabScene tonight -scrollY 1040
+tonight-end 30 -demoScene 1 -tabScene tonight -scrollY 6000
+targets 30 -demoScene 1 -tabScene targets
+detail 28 -demoScene 1 -detailScene IC1805
+detail-2 28 -demoScene 1 -detailScene IC1805 -scrollY 540
+detail-3 28 -demoScene 1 -detailScene IC1805 -scrollY 1080
+detail-4 28 -demoScene 1 -detailScene IC1805 -scrollY 1620
+detail-5 28 -demoScene 1 -detailScene IC1805 -scrollY 2160
+detail-6 28 -demoScene 1 -detailScene IC1805 -scrollY 2700
+detail-7 28 -demoScene 1 -detailScene IC1805 -scrollY 3240
+plan 30 -demoScene 1 -tabScene plan
+plan-2 30 -demoScene 1 -tabScene plan -scrollY 500
+plan-3 30 -demoScene 1 -tabScene plan -scrollY 1000
+plan-details 30 -demoScene 1 -tabScene plan -scrollY 500 -auditExpand 1
+map 75 -demoScene 1 -tabScene map
+map-expanded 40 -demoScene 1 -tabScene map -auditExpand 1
+map-layers 45 -skymapScene layers-emission
+settings 25 -demoScene 1 -tabScene settings
+settings-forecast 25 -demoScene 1 -sheetScene settings-forecast
+settings-ranking 25 -demoScene 1 -sheetScene settings-ranking
+settings-plans 25 -demoScene 1 -sheetScene settings-plans
+settings-rigs 25 -demoScene 1 -sheetScene settings-rigs
+method 25 -demoScene 1 -sheetScene method
+placeholders 25 -demoScene 1 -sheetScene placeholders
+hourly 25 -demoScene 1 -sheetScene hourly
+logbook 25 -demoScene 1 -tabScene logbook
 logbook-watch 30 -logbookScene watch
 logbook-mytargets 25 -logbookScene mytargets

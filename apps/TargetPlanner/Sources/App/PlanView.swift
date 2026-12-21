@@ -290,7 +290,7 @@ struct PlanEntryRow: View {
     @State private var copied = false
     @State private var showLog = false
     @State private var showGoals = false
-    @State private var showDetails = false
+    @State private var showDetails = UserDefaults.standard.bool(forKey: "auditExpand")   // CHECK ONLY default
 
     var body: some View {
         let timing = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.timing(entry.id) : nil

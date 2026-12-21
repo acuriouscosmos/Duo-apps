@@ -60,6 +60,8 @@ scenes="${APP_DIR:-}/sim_scenes.txt"
 if [[ -f "$scenes" ]]; then
   while read -r scene wait args; do
     [[ -z "$scene" || "$scene" == \#* ]] && continue
+    # AUDIT: "@appearance dark|light" switches the simulator's appearance for the scenes that follow.
+    if [[ "$scene" == "@appearance" ]]; then xcrun simctl ui "$udid" appearance "$wait" || true; sleep 3; continue; fi
     xcrun simctl terminate "$udid" "$bundle_id" >/dev/null 2>&1 || true
     # shellcheck disable=SC2086
     xcrun simctl launch "$udid" "$bundle_id" $args >/dev/null
@@ -69,7 +71,7 @@ if [[ -f "$scenes" ]]; then
     for f in "$out_dir"/scene-"${scene}"*.png; do
       [[ -f "$f" ]] || continue
       small="$out_dir/small-$(basename "${f%.png}").jpg"
-      if sips -Z 640 -s format jpeg -s formatOptions 55 "$f" --out "$small" >/dev/null 2>&1; then
+      if sips -Z 1100 -s format jpeg -s formatOptions 62 "$f" --out "$small" >/dev/null 2>&1; then
         base64 -i "$small" | fold -w 120 | sed "s|^|SHOT $(basename "$small") |"
       fi
     done

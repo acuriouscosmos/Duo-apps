@@ -180,7 +180,7 @@ struct MapControls: View {
     let map: SkyMapModel
     @Binding var panel: MapPanelKind?
     @State private var copied = false
-    @State private var expanded = false
+    @State private var expanded = UserDefaults.standard.bool(forKey: "auditExpand")   // CHECK ONLY default
 
     var body: some View {
         VStack(alignment: .leading) {
