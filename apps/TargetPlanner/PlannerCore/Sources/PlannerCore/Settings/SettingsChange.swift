@@ -24,7 +24,7 @@ public enum SettingsChange: Int, Comparable, Sendable, CaseIterable {
         let change: @Sendable (PlannerSettings, PlannerSettings) -> SettingsChange
     }
 
-    private static func field<V: Equatable>(_ name: String, _ kind: SettingsChange,
+    private static func field<V: Equatable & Sendable>(_ name: String, _ kind: SettingsChange,
                                             _ value: @escaping @Sendable (PlannerSettings) -> V) -> Field {
         Field(name: name) { old, new in value(old) == value(new) ? .none : kind }
     }
