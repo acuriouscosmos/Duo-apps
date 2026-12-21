@@ -142,3 +142,21 @@ extension WidgetFeed {
         }
     }
 }
+
+extension MoonNight {
+    /// When the Moon is above the horizon between sunset and sunrise, for the darkness strip (aesthetics audit E1).
+    public func upWindows(sunset: Date, sunrise: Date) -> [TimeWindow] {
+        guard sunrise > sunset else { return [] }
+        func inNight(_ d: Date?) -> Date? { d.flatMap { $0 > sunset && $0 < sunrise ? $0 : nil } }
+        let rise = inNight(rise), set = inNight(set)
+        var out: [TimeWindow] = []
+        if upAtSunset {
+            out.append(TimeWindow(start: sunset, end: set ?? sunrise))
+            // It set and rose again before sunrise (rare, near the poles of the month).
+            if let set, let rise, rise > set { out.append(TimeWindow(start: rise, end: sunrise)) }
+        } else if let rise {
+            out.append(TimeWindow(start: rise, end: set.flatMap { $0 > rise ? $0 : nil } ?? sunrise))
+        }
+        return out
+    }
+}
