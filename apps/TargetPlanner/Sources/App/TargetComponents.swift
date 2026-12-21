@@ -249,6 +249,8 @@ struct FactTile: View {
     let value: String
     var detail: String?
     var symbol: String?
+    /// Take the height the row offers, so tiles side by side end level when one value wraps.
+    var fillHeight = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -263,7 +265,7 @@ struct FactTile: View {
             }
         }
         .padding(Theme.Space.small)
-        .frame(maxWidth: .infinity, minHeight: 54, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 54, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
         .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
         .accessibilityElement(children: .combine)
     }

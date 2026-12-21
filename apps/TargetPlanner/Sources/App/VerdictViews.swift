@@ -67,6 +67,8 @@ struct VerdictCardContent: View {
                     tile("Seeing", tiles.seeingText, "sparkles")
                     tile("Wind", tiles.windText, "wind")
                 }
+                // The three tiles end level when one value takes two lines.
+                .fixedSize(horizontal: false, vertical: true)
             }
             Text(facts(fmt)).font(.label).foregroundStyle(.secondary)
             let notes = warnings(fmt)
@@ -77,6 +79,7 @@ struct VerdictCardContent: View {
                             .font(.label)
                             .padding(.horizontal, Theme.Space.small)
                             .padding(.vertical, Theme.Space.tight)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
                     }
                 }
@@ -98,7 +101,7 @@ struct VerdictCardContent: View {
     }
 
     private func tile(_ label: String, _ value: String?, _ symbol: String) -> some View {
-        FactTile(label: label, value: value ?? "No value", symbol: symbol)
+        FactTile(label: label, value: value ?? "No value", symbol: symbol, fillHeight: true)
     }
 
     /// "Best window 9:10 PM to 3:40 AM · 5.5 good hours · forecast 40 minutes old"
