@@ -310,8 +310,8 @@ extension AppModel {
 
     /// Target search across the whole catalog (hand-built plans).
     func searchCatalog(_ query: String, limit: Int = 30) -> [Target] {
-        let q = Catalog.fold(query.trimmingCharacters(in: .whitespaces))
-        guard q.count >= 2, let catalog else { return [] }
-        return Array(catalog.targets.lazy.filter { $0.searchNames.contains { Catalog.fold($0).contains(q) } }.prefix(limit))
+        let term = SearchTerm(query)
+        guard term.text.count >= 2, let catalog else { return [] }
+        return Array(catalog.targets.lazy.filter { $0.matches(term) }.prefix(limit))
     }
 }
