@@ -117,6 +117,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
     three lines). No literal `.orange`, `.teal`, `.green` in a view. The app is dark only.
   - Charts use `Theme.Series`, `nightAxes(values:timeZone:)` (site time, stated explicitly) and `ChartKey` swatches
     from `Sources/App/ChartStyle.swift`; no sentence under a chart explaining its colours.
+  - Toolbar buttons of a tab screen or pushed page carry `.topBarOnly()` (`Sources/App/SideBar.swift`): on the outer
+    display the side bar is for the six tabs (Jake, 2026-12-21). Sheets keep the system's placement.
   - UI: no letter-only labels; spell names out (Right ascension, hours, Hydrogen-alpha). Proper names stay (D1, D2,
     L-Quad, FRA400, RC6, J2000, JNow).
 

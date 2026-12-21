@@ -897,3 +897,16 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   inner display, this PR on its own beyond the scenes of its TestFlight run (`verdict-sample`, `season-crescent`).
 - Parked, as before this PR: a night past the forecast's last hours gets a "marginal" verdict with no forecast
   hours; on a fully overcast night every score is 0 and Top targets lists them in no particular order.
+- **Side bar holds the tabs (Jake, 2026-12-21).** On his phone the outer display's side bar did not show all six
+  tabs: Logbook and Settings needed a scroll or the overflow button (the simulator showed six with three toolbar
+  buttons above them, so this cannot be reproduced in CI). The system stacks status, toolbar buttons and tabs in
+  that one bar and an app cannot lengthen it (Apple, "Adjusting bar behavior on iPhone Duo"). Every toolbar button
+  of a tab screen or pushed page now has `.topBarOnly()` (`Sources/App/SideBar.swift`:
+  `axisBehavior(.horizontalOnly)`, iOS 27.1), so it sits in the bar across the top and the side bar holds the tabs
+  and the system's Back button. Sheets are unchanged. If six tabs still do not fit on the phone, the remaining
+  choice is five tabs with Settings as a button. Facts from the same article: a text-only or custom-view toolbar
+  item never goes to the side bar; by default the toolbar gives way to the tabs
+  (`toolbarVerticalCompressionBehavior`); `toolbarVerticalBehavior(.disabled)` turns the side bar off for a view;
+  do not use the ellipsis symbol for an app's own toolbar item. Scenes `bars-targets`, `bars-plan`
+  (`-startTab targets | plan | settings`).
+

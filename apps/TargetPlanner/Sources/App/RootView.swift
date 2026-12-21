@@ -51,6 +51,13 @@ struct RootView: View {
             if let scene = UserDefaults.standard.string(forKey: "logbookScene") {
                 tab = scene == "watch" || scene == "mytargets" ? .tonight : .logbook
             }
+            // Launch argument -startTab targets | plan | settings: opens on that tab (CI screenshots of its bars).
+            switch UserDefaults.standard.string(forKey: "startTab") {
+            case "targets": tab = .targets
+            case "plan": tab = .plan
+            case "settings": tab = .settings
+            default: break
+            }
         }
         // Show on map (target page or the map's search) opens the Map tab.
         .onChange(of: model.skyMap.openMapRequest) { tab = .map }

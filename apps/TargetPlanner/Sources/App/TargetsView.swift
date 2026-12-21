@@ -168,12 +168,13 @@ struct TargetsView: View {
         .navigationTitle("Targets")
         .rigSubtitle(model, night: true)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { NightPicker() }
-            ToolbarItem(placement: .topBarTrailing) { RigPicker() }
+            ToolbarItem(placement: .topBarLeading) { NightPicker() }.topBarOnly()
+            ToolbarItem(placement: .topBarTrailing) { RigPicker() }.topBarOnly()
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink { MyTargetsView() } label: { Label("My targets", systemImage: "bookmark") }
             }
-            ToolbarItem(placement: .topBarTrailing) { optionsMenu }
+            .topBarOnly()
+            ToolbarItem(placement: .topBarTrailing) { optionsMenu }.topBarOnly()
         }
     }
 

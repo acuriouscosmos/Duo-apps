@@ -25,7 +25,7 @@ struct TonightView: View {
                         .refreshable { await model.manualRefresh() }
                         .navigationTitle("Tonight")
                         .rigSubtitle(model, night: false)
-                        .toolbar { ToolbarItem(placement: .topBarTrailing) { RigPicker() } }
+                        .toolbar { ToolbarItem(placement: .topBarTrailing) { RigPicker() }.topBarOnly() }
                     }
                 } second: {
                     NavigationStack {
@@ -53,7 +53,7 @@ struct TonightView: View {
                     .navigationTitle("Tonight")
                     .rigSubtitle(model, night: false)
                     .toolbar {
-                        ToolbarItem(placement: .topBarLeading) { RigPicker() }
+                        ToolbarItem(placement: .topBarLeading) { RigPicker() }.topBarOnly()
                         ToolbarItem(placement: .topBarTrailing) {
                             NavigationLink("Hourly") { HourlyConditionsList().navigationTitle("Hourly") }
                         }

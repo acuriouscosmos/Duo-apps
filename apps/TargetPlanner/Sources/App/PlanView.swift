@@ -58,7 +58,7 @@ struct PlanView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { RigPicker() }
+        ToolbarItem(placement: .topBarLeading) { RigPicker() }.topBarOnly()
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
@@ -67,6 +67,7 @@ struct PlanView: View {
                 Label("New plan", systemImage: "plus")
             }
         }
+        .topBarOnly()
     }
 
     private var emptyState: some View {
