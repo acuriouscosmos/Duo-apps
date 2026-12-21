@@ -8,8 +8,8 @@
 # Phase G scenes (moon, moon-close) are in git history.
 # Audit package 9 scenes (frame-m81, field-m81, field-rosette, dust-ldn1622, dust-shark, dust-witch) are in git history.
 # Star specks removed (v2 packs, dot clip) scenes (dotclip-veil, dotclip-veil-off, dotclip-sh2-240, dotclip-blank) are in
-# git history. Sulfur and oxygen specks toned down: Jake's Sh2-124 view (2.8 degrees, SHO, no photo) on and off (the first
+# git history. Sulfur and oxygen specks toned down: Jake's Sh2-124 view (2.8 degrees, SHO, no photo) off and on (the first
 # scene also fetches the sky pack and the region's packs), then the four-tile corner at full zoom (no seam should show).
-tone-sh2-124 60 -skymapScene tone-sh2-124
-tone-sh2-124-off 40 -skymapScene tone-sh2-124-off
+tone-sh2-124-off 90 -skymapScene tone-sh2-124-off
+tone-sh2-124 45 -skymapScene tone-sh2-124
 dotclip-corner 40 -skymapScene dotclip-corner
