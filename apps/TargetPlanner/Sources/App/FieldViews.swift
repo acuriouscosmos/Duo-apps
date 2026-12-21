@@ -2,34 +2,27 @@ import PlannerCore
 import SwiftUI
 
 /// "Also in this field" on the target page (audit F15; Jake, 2026-12-19: "also in this field with recommended
-/// framing"): catalog targets that share the active rig's frame with this one at its fixed rotation, and a group
-/// centre that holds more of them whole, with Frame on map, the centre for the ASIAIR and Add to plan.
-/// The group is worked out in PlannerCore (`FieldGroup`) and cached on the model; the page starts it with
-/// `loadFieldGroup` (on the framing section, which is always there).
+/// framing"): catalog targets that share the active rig's frame with this one at its fixed rotation. The group's
+/// centres are choices of the page's one Framing section (`FramingSection`), which also loads the group
+/// (`loadFieldGroup`); this is the list, and the line on why there is no group centre.
 struct FieldNeighboursSection: View {
     @Environment(AppModel.self) private var model
     let target: Target
-    /// False only for the CI screenshot of the framings (`-fieldScene <id>:framings`), which skips the list.
-    var showsList = true
-    @State private var message: String?
-    @State private var tradeOffMessage: String?
 
     var body: some View {
         if let group = model.fieldGroup(for: target), !group.neighbours.isEmpty {
-            if showsList {
-                Section {
-                    ForEach(group.neighbours) { n in
-                        NavigationLink {
-                            TargetDetailView(id: n.target.id)
-                        } label: {
-                            row(n, group: group)
-                        }
+            Section {
+                ForEach(group.neighbours) { n in
+                    NavigationLink {
+                        TargetDetailView(id: n.target.id)
+                    } label: {
+                        row(n, group: group)
                     }
-                } header: {
-                    Text("Also in this field on \(model.rig.id)")
-                } footer: {
-                    Text(footer(group))
                 }
+            } header: {
+                Text("Also in this field on \(model.rig.id)")
+            } footer: {
+                Text(footer(group))
             }
 
             // Group centre trade-offs: one line on why there is no centre (Jake, 2026-12-20: "Keep 0.45 and say why").
@@ -38,16 +31,6 @@ struct FieldNeighboursSection: View {
                     Text(reason.text(targetName: target.displayName))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-            }
-
-            if let centre = group.recommendedCentre {
-                recommended(group, centre: centre)
-                CoordinateCopySection(title: "Group centre for the ASIAIR", position: centre)
-            }
-
-            if let centre = group.tradeOffCentre {
-                tradeOff(group, centre: centre)
-                CoordinateCopySection(title: "Trade-off centre for the ASIAIR", position: centre)
             }
         }
     }
@@ -89,99 +72,6 @@ struct FieldNeighboursSection: View {
         guard let first = others.first else { return nil }
         // Sentence case whichever part comes first.
         return ([first.prefix(1).uppercased() + first.dropFirst()] + others.dropFirst()).joined(separator: "; ")
-    }
-
-    @ViewBuilder
-    private func recommended(_ group: FieldGroup, centre: Equatorial) -> some View {
-        let gained = group.wholeRecommended.filter { $0.onTarget != .whole }
-        Section {
-            Text(summary(group, gained: gained)).font(.callout)
-            if model.skyMap.packStatus == .ready {
-                FramingSkyView(target: target, rig: model.rig,
-                               spec: MosaicSpec(rows: 1, columns: 1, angle: group.angle, centre: centre), height: 220,
-                               others: group.wholeRecommended.map(\.target))
-            }
-            Button {
-                model.startGroupFraming(group, openMap: true)
-            } label: {
-                Label("Frame the group on the map", systemImage: "viewfinder")
-            }
-            Button {
-                message = model.addToPlan(target, filter: model.defaultFilter(for: target), centre: centre)
-            } label: {
-                Label("Add to plan with the group centre", systemImage: "calendar.badge.plus")
-            }
-            if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
-        } header: {
-            Text("Recommended framing on \(model.rig.id)")
-        } footer: {
-            Text("The plan keeps this centre for \(target.displayName); its ASIAIR row and Frame on map use it.")
-        }
-    }
-
-    /// The trade-off framing (Jake, 2026-12-20: "Trade-offs shown, complex kept"): worded so the loss is in the first
-    /// sentence; dropped outlines are orange in the preview.
-    @ViewBuilder
-    private func tradeOff(_ group: FieldGroup, centre: Equatorial) -> some View {
-        Section {
-            Text(tradeOffSummary(group)).font(.callout)
-            if model.skyMap.packStatus == .ready {
-                let whole = group.wholeTradeOff.map(\.target)
-                let shown = whole + group.tradeOffAdds.filter { a in !whole.contains { $0.id == a.id } }
-                FramingSkyView(target: target, rig: model.rig,
-                               spec: MosaicSpec(rows: 1, columns: 1, angle: group.angle, centre: centre), height: 220,
-                               others: shown, dropped: group.tradeOffDrops.map(\.target))
-            }
-            Button {
-                model.startGroupFraming(group, at: .tradeOff, openMap: true)
-            } label: {
-                Label("Frame the trade-off on the map", systemImage: "viewfinder")
-            }
-            Button {
-                tradeOffMessage = model.addToPlan(target, filter: model.defaultFilter(for: target), centre: centre)
-            } label: {
-                Label("Add to plan with the trade-off centre", systemImage: "calendar.badge.plus")
-            }
-            if let tradeOffMessage { Text(tradeOffMessage).font(.caption).foregroundStyle(.secondary) }
-        } header: {
-            Text("Trade-off framing on \(model.rig.id)")
-        } footer: {
-            Text("A trade-off gives up neighbours that the frame centred on \(target.displayName) holds whole; their "
-                 + "outlines are orange in the preview. The plan keeps this centre for \(target.displayName); its ASIAIR "
-                 + "row and Frame on map use it.")
-        }
-    }
-
-    /// "Centre 92′ north of M42: the frame adds Horsehead Nebula region, NGC 2023, LBN 950 and 2 more whole, but no
-    /// longer holds IC 430 whole. It still holds all of M42."
-    private func tradeOffSummary(_ group: FieldGroup) -> String {
-        let moved = group.offsetArcmin(.tradeOff).map(FieldGroup.arcText) ?? ""
-        let way = group.bearing(.tradeOff).map(FieldGroup.compass) ?? ""
-        let adds = Self.nameList(group.tradeOffAdds)
-        let drops = Self.nameList(group.tradeOffDrops.map(\.target))
-        let complexes = group.keptComplexes.map(\.displayName)
-        let still = complexes.isEmpty ? "It still holds all of \(target.displayName)."
-            : "It still holds all of \(target.displayName) and of \(ListFormatter.localizedString(byJoining: complexes)) around it."
-        return "Centre \(moved) \(way) of \(target.displayName): the frame adds \(adds) whole, but no longer holds "
-            + "\(drops) whole. " + still
-    }
-
-    /// Up to four names, then "and N more".
-    static func nameList(_ targets: [Target], limit: Int = 4) -> String {
-        let names = targets.prefix(limit).map { $0.commonName ?? $0.displayName }
-        if targets.count > names.count { return names.joined(separator: ", ") + " and \(targets.count - names.count) more" }
-        return ListFormatter.localizedString(byJoining: names)
-    }
-
-    private func summary(_ group: FieldGroup, gained: [FieldNeighbour]) -> String {
-        let moved = group.recommendedOffsetArcmin.map(FieldGroup.arcText) ?? ""
-        let way = group.recommendedBearing.map(FieldGroup.compass) ?? ""
-        let names = gained.prefix(4).map { $0.target.commonName ?? $0.target.displayName }
-        var list = names.joined(separator: ", ")
-        if gained.count > names.count { list += " and \(gained.count - names.count) more" }
-        let kept = group.wholeOnTarget.count
-        return "Centre \(moved) \(way) of \(target.displayName): the frame adds \(list) whole"
-            + (kept > 0 ? ", keeps the \(kept) already in it," : "") + " and still holds all of \(target.displayName)."
     }
 
     private func footer(_ group: FieldGroup) -> String {

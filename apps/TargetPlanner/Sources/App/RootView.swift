@@ -46,8 +46,9 @@ struct RootView: View {
             }
             // Launch argument -logbookScene <page>: opens the Logbook on sample hours (CI screenshots, simulator only).
             // -logbookScene watch | mytargets: the same sample with statuses and goals, on Tonight or in My targets.
+            // -logbookScene plan: the same sample's plan (four filter goals on its first entry) on the Plan tab.
             if let scene = UserDefaults.standard.string(forKey: "logbookScene") {
-                tab = scene == "watch" || scene == "mytargets" ? .tonight : .logbook
+                tab = scene == "watch" || scene == "mytargets" ? .tonight : scene == "plan" ? .plan : .logbook
             }
             // Launch argument -startTab targets | plan | settings: opens on that tab (CI screenshots of its bars).
             switch UserDefaults.standard.string(forKey: "startTab") {
@@ -93,13 +94,13 @@ extension RootView {
     /// CI screenshots (simulator only): seeds the sample projects for the watch on Tonight and for My targets.
     func applyProjectScene() async {
         #if targetEnvironment(simulator)
-        guard let scene = UserDefaults.standard.string(forKey: "logbookScene"), scene == "watch" || scene == "mytargets"
-        else { return }
+        guard let scene = UserDefaults.standard.string(forKey: "logbookScene"),
+              scene == "watch" || scene == "mytargets" || scene == "plan" else { return }
         for _ in 0..<120 where model.catalog == nil { try? await Task.sleep(for: .milliseconds(250)) }
         model.seedSampleProjects()
         // The watch is worked out a moment after the statuses change.
         try? await Task.sleep(for: .seconds(3))
-        projectScene = scene
+        if scene != "plan" { projectScene = scene }
         #endif
     }
 }
@@ -135,7 +136,7 @@ struct PackageSceneView: View {
         case "framingScene":
             NavigationStack {
                 if model.catalog != nil, let t = model.target(value) {
-                    List { Section("Framing on \(model.rig.name)") { FramingPreview(rig: model.rig, target: t) } }
+                    List { FramingSection(target: t) }
                         .navigationTitle(t.displayName)
                 } else {
                     ProgressView("Loading the catalog…")
@@ -143,12 +144,12 @@ struct PackageSceneView: View {
             }
         case "fieldScene", "dustScene":
             NavigationStack {
-                // "-fieldScene M42:framings" skips the list so both framings fit one screenshot.
                 let id = value.split(separator: ":").first.map(String.init) ?? value
                 if model.catalog != nil, let t = model.target(id) {
                     List {
                         if scene == "fieldScene" {
-                            FieldNeighboursSection(target: t, showsList: !value.hasSuffix(":framings"))
+                            FramingSection(target: t)
+                            FieldNeighboursSection(target: t)
                         } else {
                             BrightnessSection(target: t)
                         }

@@ -71,7 +71,7 @@ struct MapFramePanel: View {
                     }
                     if let c = group.tradeOffCentre {
                         let adds = group.tradeOffAdds.prefix(3).map { $0.commonName ?? $0.displayName }
-                        let drops = FieldNeighboursSection.nameList(group.tradeOffDrops.map(\.target), limit: 3)
+                        let drops = FramingSection.nameList(group.tradeOffDrops.map(\.target), limit: 3)
                         Text("A trade-off centre \(FieldGroup.arcText(group.offsetArcmin(.tradeOff) ?? 0)) \(FieldGroup.compass(group.bearing(.tradeOff) ?? 0)) adds \(adds.joined(separator: ", "))\(group.tradeOffAdds.count > adds.count ? " and more" : ""), and drops \(drops).")
                             .font(.callout)
                         let atTradeOff = FieldGroup.separationDeg(centre, c) * 60 < 0.5
