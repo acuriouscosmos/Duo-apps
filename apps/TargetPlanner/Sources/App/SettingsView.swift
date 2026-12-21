@@ -1,93 +1,272 @@
 import PlannerCore
 import SwiftUI
 
+/// Settings (aesthetics audit B6): nine rows, each with a symbol and a line that says what is set, each opening its
+/// own page. Before this the screen was one page about 4,000 points long.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var showKeyEntry = false
-    @State private var showClearFlags = false
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    LabeledContent("API key", value: model.hasKey ? "Saved in Keychain" : "Not set")
-                    if let fingerprint = model.keyFingerprint {
-                        LabeledContent("Saved key", value: fingerprint)
-                    }
-                    Button(model.hasKey ? "Replace key" : "Enter key") { showKeyEntry = true }
-                    CreditMeter(ledger: model.ledger)
-                    Button {
-                        Task { await model.manualRefresh() }
-                    } label: {
-                        HStack {
-                            Text("Refresh forecast now")
-                            if model.isRefreshing { Spacer(); ProgressView() }
-                        }
-                    }
-                    .disabled(model.isRefreshing || !model.hasKey)
-                    if let message = model.lastMessage {
-                        Text(message).font(.footnote).foregroundStyle(.secondary)
-                    }
-                } header: {
-                    Text("Astrospheric")
-                } footer: {
-                    Text("A fresh forecast costs about 130 credits; a repeat within the same model run costs 15. Manual refresh needs the forecast to be over 1 hour old, and the app stops at \(RefreshPolicy.dailyCreditCeiling.formatted()) credits a day (your allowance is 100,000 a month).")
-                }
-
-                SiteSection()
-                RigSection()
-                FilterWheelSection()
-                NotificationSection()
-                ThresholdsSection()
-                EstimateSection()
-                BackupSection()
-
-                Section {
-                    NavigationLink {
-                        MyTargetsView()
-                    } label: {
-                        LabeledContent("My targets", value: "\(model.settings.flags.count)")
-                    }
-                    Button("Clear every status", role: .destructive) { showClearFlags = true }
-                        .disabled(model.settings.flags.isEmpty)
-                } header: {
-                    Text("History")
-                } footer: {
-                    Text("Mark a target shortlist, in progress, done or skip on its page. Done and skip hide it from the list; My targets brings one back.")
-                }
-
-                Section("About") {
-                    // Moved from Tonight (aesthetics audit E1): the forecast's bookkeeping.
-                    LabeledContent("Forecast age", value: model.forecastAge)
-                    if let run = model.forecastEntry?.forecast.modelRunDate {
-                        LabeledContent("Forecast from", value: model.day(run, format: "EEE h a"))
-                    }
-                    CreditMeter(ledger: model.ledger)
-                    NavigationLink("Sky map storage") { SkyStorageView(map: model.skyMap) }
-                    NavigationLink("Sky map credits") { SkyCreditsView() }
-                    // The Debug readout has its own page (aesthetics audit F1).
-                    NavigationLink("Debug") {
-                        List {
-                            NavigationLink("Last raw forecast") { RawForecastView() }
-                            RankTimeReadout()
-                            Toggle("Map alignment diagnostic", isOn: Binding(
-                                get: { model.skyMap.settings.alignmentDiagnostics },
-                                set: { model.skyMap.settings.alignmentDiagnostics = $0 }))
-                        }
-                        .navigationTitle("Debug")
-                    }
-                }
+                page("Forecast and verdict", "cloud.sun", forecastSummary) { ForecastSettingsPage() }
+                page("Site and sky", "mappin.and.ellipse", siteSummary) { SiteSettingsPage() }
+                page("Rigs and filters", "camera.aperture", rigSummary) { RigSettingsPage() }
+                page("Ranking", "list.number", rankingSummary) { RankingSettingsPage() }
+                page("Plans and logging", "calendar", planSummary) { PlanSettingsPage() }
+                page("Notifications", "bell", notificationSummary) { NotificationSettingsPage() }
+                page("Sky map and storage", "map", mapSummary) { SkyMapSettingsPage() }
+                page("Backup", "externaldrive", "Export, import and the daily copies") { BackupSettingsPage() }
+                page("About", "info.circle", "Forecast \(model.forecastAge.lowercased())") { AboutSettingsPage() }
             }
             .navigationTitle("Settings")
             // Settings is a sheet opened by the gear button on each tab.
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .sheet(isPresented: $showKeyEntry) { KeyEntrySheet() }
-            .confirmationDialog("Clear every shortlist, in-progress, done and skip status?", isPresented: $showClearFlags,
-                                titleVisibility: .visible) {
-                Button("Clear \(model.settings.flags.count) of them", role: .destructive) { model.settings.flags = [:] }
+        }
+    }
+
+    private func page<Destination: View>(_ title: String, _ symbol: String, _ summary: String,
+                                         @ViewBuilder destination: () -> Destination) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(summary).font(.note).foregroundStyle(.secondary).lineLimit(1)
+                }
+            } icon: {
+                Image(systemName: symbol)
             }
         }
+    }
+
+    private var forecastSummary: String {
+        let go = "GO needs \(Int(model.settings.thresholds.goRunMinutes)) minutes of Good"
+        return model.hasKey ? "Key saved · \(go)" : "No Astrospheric key yet"
+    }
+
+    private var siteSummary: String {
+        let site = model.settings.site
+        let dark = model.settings.darknessLimit == .nautical ? "nautical darkness" : "astronomical darkness"
+        return "\(site.name) · Bortle \(site.bortle) · \(dark)"
+    }
+
+    private var rigSummary: String {
+        let filters = SNRModel.displayOrder.filter(model.settings.filtersInWheel.contains).map(\.rawValue)
+        return "\(model.rig.name) active · " + (filters.isEmpty ? "no filters" : filters.joined(separator: ", "))
+    }
+
+    private var rankingSummary: String {
+        "Windows from \(Int(model.settings.minimumWindowMinutes)) minutes · D1 and D2 moonlight \(Int((model.settings.narrowbandMoonlight * 100).rounded()))%"
+    }
+
+    private var planSummary: String {
+        let n = model.settings.flags.count
+        return "Setup \(Int(model.settings.setupMinutes)) minutes · \(n) \(n == 1 ? "target" : "targets") with a status"
+    }
+
+    private var notificationSummary: String {
+        guard model.settings.notificationsOn else { return "Off" }
+        return String(format: "Daily at %d:%02d %@", (model.settings.notifyHour + 11) % 12 + 1, model.settings.notifyMinute,
+                      model.settings.notifyHour < 12 ? "AM" : "PM")
+    }
+
+    private var mapSummary: String {
+        ByteCountFormatter.string(fromByteCount: model.skyMap.packBytesOnDisk, countStyle: .file) + " on this phone"
+    }
+}
+
+/// A long explanation one tap away instead of a paragraph under the section (aesthetics audit B1).
+struct InfoRow: View {
+    var title = "How this works"
+    let text: String
+
+    var body: some View {
+        NavigationLink {
+            MethodNoteView(title: title, text: text)
+        } label: {
+            Label(title, systemImage: "info.circle")
+        }
+    }
+}
+
+/// A stepper with its name on the left and its value on the right (aesthetics audit B6).
+struct ValueStepper<V: Strideable>: View {
+    let title: String
+    let text: String
+    @Binding var value: V
+    let range: ClosedRange<V>
+    var step: V.Stride = 1
+
+    var body: some View {
+        Stepper(value: $value, in: range, step: step) {
+            LabeledContent(title, value: text)
+        }
+    }
+}
+
+/// The Astrospheric key, refreshing, and the go or no-go thresholds.
+struct ForecastSettingsPage: View {
+    @Environment(AppModel.self) private var model
+    @State private var showKeyEntry = false
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("API key", value: model.hasKey ? "Saved in Keychain" : "Not set")
+                if let fingerprint = model.keyFingerprint {
+                    LabeledContent("Saved key", value: fingerprint)
+                }
+                Button(model.hasKey ? "Replace key" : "Enter key") { showKeyEntry = true }
+                CreditMeter(ledger: model.ledger)
+                Button {
+                    Task { await model.manualRefresh() }
+                } label: {
+                    HStack {
+                        Text("Refresh forecast now")
+                        if model.isRefreshing { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(model.isRefreshing || !model.hasKey)
+                if let message = model.lastMessage {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                }
+                InfoRow(title: "Credits and refreshing",
+                        text: "A fresh forecast costs about 130 credits; a repeat within the same model run costs 15. Manual refresh needs the forecast to be over 1 hour old. The app stops at \(RefreshPolicy.dailyCreditCeiling.formatted()) credits a day. Your allowance is 100,000 a month.")
+            } header: {
+                Text("Astrospheric")
+            }
+            ThresholdsSection()
+        }
+        .navigationTitle("Forecast and verdict")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showKeyEntry) { KeyEntrySheet() }
+    }
+}
+
+struct SiteSettingsPage: View {
+    var body: some View {
+        List { SiteSection() }
+            .navigationTitle("Site and sky")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct RigSettingsPage: View {
+    var body: some View {
+        List {
+            RigSection()
+            FilterWheelSection()
+        }
+        .navigationTitle("Rigs and filters")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct RankingSettingsPage: View {
+    var body: some View {
+        List { RankingSection() }
+            .navigationTitle("Ranking")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Planning times, My targets and clearing statuses.
+struct PlanSettingsPage: View {
+    @Environment(AppModel.self) private var model
+    @State private var showClearFlags = false
+
+    var body: some View {
+        List {
+            EstimateSection()
+            Section {
+                NavigationLink {
+                    MyTargetsView()
+                } label: {
+                    LabeledContent("My targets", value: "\(model.settings.flags.count)")
+                }
+                Button("Clear every status", role: .destructive) { showClearFlags = true }
+                    .disabled(model.settings.flags.isEmpty)
+            } header: {
+                Text("Statuses")
+            } footer: {
+                Text("Shortlist, In progress, Done and Skip are set on a target's page.")
+            }
+        }
+        .navigationTitle("Plans and logging")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Clear every shortlist, in-progress, done and skip status?", isPresented: $showClearFlags,
+                            titleVisibility: .visible) {
+            Button("Clear \(model.settings.flags.count) of them", role: .destructive) { model.settings.flags = [:] }
+        }
+    }
+}
+
+struct NotificationSettingsPage: View {
+    var body: some View {
+        List { NotificationSection() }
+            .navigationTitle("Notifications")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct SkyMapSettingsPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("On this phone", value: ByteCountFormatter.string(fromByteCount: model.skyMap.packBytesOnDisk,
+                                                                                    countStyle: .file))
+                NavigationLink("Storage and downloads") { SkyStorageView(map: model.skyMap) }
+                NavigationLink("Sky map credits") { SkyCreditsView() }
+            } footer: {
+                Text("What the map shows is set on the map, under Layers.")
+            }
+        }
+        .navigationTitle("Sky map and storage")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct BackupSettingsPage: View {
+    var body: some View {
+        List { BackupSection() }
+            .navigationTitle("Backup")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The forecast's bookkeeping (moved from Tonight, aesthetics audit E1) and Debug (F1).
+struct AboutSettingsPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        List {
+            Section("Forecast") {
+                LabeledContent("Forecast age", value: model.forecastAge)
+                if let run = model.forecastEntry?.forecast.modelRunDate {
+                    LabeledContent("Forecast from", value: model.day(run, format: "EEE h a"))
+                }
+                CreditMeter(ledger: model.ledger)
+            }
+            Section {
+                NavigationLink("Debug") {
+                    List {
+                        NavigationLink("Last raw forecast") { RawForecastView() }
+                        RankTimeReadout()
+                        Toggle("Map alignment diagnostic", isOn: Binding(
+                            get: { model.skyMap.settings.alignmentDiagnostics },
+                            set: { model.skyMap.settings.alignmentDiagnostics = $0 }))
+                    }
+                    .navigationTitle("Debug")
+                }
+            }
+        }
+        .navigationTitle("About")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -202,7 +381,7 @@ struct SiteSection: View {
                     .keyboardType(.numbersAndPunctuation)
                     .multilineTextAlignment(.trailing)
             }
-            Stepper("Bortle \(model.settings.site.bortle)", value: $model.settings.site.bortle, in: 1...9)
+            ValueStepper(title: "Bortle", text: "\(model.settings.site.bortle)", value: $model.settings.site.bortle, range: 1...9)
             Toggle("Measured sky brightness", isOn: Binding(
                 get: { model.settings.site.sqm != nil },
                 set: { model.settings.site.sqm = $0 ? (model.settings.site.sqm ?? SkyBrightness.zenith(bortle: model.settings.site.bortle)) : nil }))
@@ -225,13 +404,30 @@ struct SiteSection: View {
                 Text("Astronomical").tag(DarknessLimit.astronomical)
                 Text("Nautical").tag(DarknessLimit.nautical)
             }
-            Stepper("Minimum window \(Int(model.settings.minimumWindowMinutes)) min",
-                    value: $model.settings.minimumWindowMinutes, in: 15...240, step: 15)
-            Toggle("Rank guessed brightness lower", isOn: $model.settings.rankGuessesLower)
         } header: {
-            Text("Site and ranking")
+            Text("Site")
         } footer: {
-            Text("Nautical darkness suits narrowband. Targets above your horizon for less than the minimum window are hidden from the list. Guessed brightness: most dark nebulae, faint LBN and Abell PNe have only a type default, and some nebulae the survey didn't detect have only an upper limit; when this is on their brightness factor is halved, so measured targets lead.")
+            Text("Nautical darkness suits narrowband.")
+        }
+    }
+}
+
+/// What decides the ranked list besides the rig: the shortest window worth listing, guessed brightness, and how much
+/// moonlight counts through D1 and D2.
+struct RankingSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Section {
+            ValueStepper(title: "Minimum window", text: "\(Int(model.settings.minimumWindowMinutes)) minutes",
+                         value: $model.settings.minimumWindowMinutes, range: 15...240, step: 15)
+            Toggle("Rank guessed brightness lower", isOn: $model.settings.rankGuessesLower)
+            ValueStepper(title: "Moonlight through D1 and D2", text: "\(Int((model.settings.narrowbandMoonlight * 100).rounded()))%",
+                         value: $model.settings.narrowbandMoonlight, range: 0...1, step: 0.05)
+            InfoRow(text: "Targets above your horizon for less than the minimum window are hidden from the list. Guessed brightness: most dark nebulae, faint LBN and Abell PNe have only a type default, and some nebulae the survey didn't detect have only an upper limit. When the switch is on their brightness factor is halved, so measured targets lead. Moonlight through D1 and D2 scales how much of the Moon's sky brightening counts against D1 and D2, in plans and in the ranked Targets list. Each line then gets its own share: moonlight is bluer than the sky, so oxygen sees about 1.4 times the visual-band moonlight, hydrogen-alpha about half and sulfur a little less.")
+        } footer: {
+            Text("Changes re-rank the Targets list.")
         }
     }
 }
@@ -267,7 +463,7 @@ struct RigSection: View {
         } header: {
             Text("Rigs")
         } footer: {
-            Text("Tap a rig to change its camera rotation, sub length, read noise or optics, or to add a second configuration of it (for example the FRA400 at 400 mm without the reducer).")
+            Text("Tap a rig for its rotation, sub length and optics, or to add a second configuration.")
         }
     }
 }
@@ -382,7 +578,7 @@ struct FilterWheelSection: View {
         } header: {
             Text("Filters in the wheel")
         } footer: {
-            Text("Rankings and filter suggestions use only these filters. The IR pass is for plans and logging only.")
+            Text("Ranking uses only these. The IR pass is for plans and logging only.")
         }
     }
 }
@@ -413,10 +609,10 @@ struct NotificationSection: View {
             }
             Toggle("Morning reminder to log hours", isOn: $model.settings.logReminderOn)
             Toggle("Season ending alert", isOn: $model.settings.seasonAlertOn)
+            InfoRow(title: "What each one sends",
+                    text: "One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), moves the best window by two hours or more, or makes rain likely, you get an alert straight away. The morning reminder comes at 9 AM after a GO or MARGINAL night when your plan had targets scheduled and nothing is logged; the Plan tab shows it too. The season ending alert comes once per target and season, when a target in progress has under three weeks of season left and hours still to go.")
         } header: {
             Text("Notifications")
-        } footer: {
-            Text("One notification a day with the verdict, best window, clear and rain times, and your plan. If a forecast update before dusk moves tonight's verdict a whole level (for example MARGINAL to GO), moves the best window by two hours or more, or makes rain likely, you get an alert straight away. The morning reminder comes at 9 AM after a GO or MARGINAL night when your plan had targets scheduled and nothing is logged; the Plan tab shows it too. The season ending alert comes once per target and season, when a target in progress has under three weeks of season left and hours still to go.")
         }
     }
 }
@@ -429,19 +625,24 @@ struct ThresholdsSection: View {
         @Bindable var model = model
         let t = $model.settings.thresholds
         Section {
-            Stepper("Good: cloud up to \(Int(t.wrappedValue.goodCloud))%", value: t.goodCloud, in: 0...t.wrappedValue.fairCloud, step: 5)
-            Stepper("Fair: cloud up to \(Int(t.wrappedValue.fairCloud))%", value: t.fairCloud, in: t.wrappedValue.goodCloud...90, step: 5)
-            Stepper("Good: transparency up to \(Int(t.wrappedValue.goodTransparency))", value: t.goodTransparency,
-                    in: 0...t.wrappedValue.fairTransparency)
-            Stepper("Fair: transparency up to \(Int(t.wrappedValue.fairTransparency))", value: t.fairTransparency,
-                    in: t.wrappedValue.goodTransparency...26)
-            Stepper("GO: \(Int(t.wrappedValue.goRunMinutes)) minutes of Good", value: t.goRunMinutes, in: 30...360, step: 15)
-            Stepper("MARGINAL: \(Int(t.wrappedValue.marginalRunMinutes)) minutes of Good or Fair", value: t.marginalRunMinutes,
-                    in: 15...240, step: 15)
+            ValueStepper(title: "Good: cloud up to", text: "\(Int(t.wrappedValue.goodCloud))%", value: t.goodCloud,
+                         range: 0...t.wrappedValue.fairCloud, step: 5)
+            ValueStepper(title: "Fair: cloud up to", text: "\(Int(t.wrappedValue.fairCloud))%", value: t.fairCloud,
+                         range: t.wrappedValue.goodCloud...90, step: 5)
+            ValueStepper(title: "Good: transparency up to", text: "\(Int(t.wrappedValue.goodTransparency))", value: t.goodTransparency,
+                         range: 0...t.wrappedValue.fairTransparency)
+            ValueStepper(title: "Fair: transparency up to", text: "\(Int(t.wrappedValue.fairTransparency))", value: t.fairTransparency,
+                         range: t.wrappedValue.goodTransparency...26)
+            ValueStepper(title: "GO: minutes of Good", text: "\(Int(t.wrappedValue.goRunMinutes))", value: t.goRunMinutes,
+                         range: 30...360, step: 15)
+            ValueStepper(title: "MARGINAL: minutes of Good or Fair", text: "\(Int(t.wrappedValue.marginalRunMinutes))",
+                         value: t.marginalRunMinutes, range: 15...240, step: 15)
             Toggle("Dew warnings", isOn: t.dewWarnings)
             if t.wrappedValue.dewWarnings {
-                Stepper("Dew possible within \(Int(t.wrappedValue.dewWatch)) degrees", value: t.dewWatch, in: t.wrappedValue.dewWarning...10)
-                Stepper("Dew likely within \(Int(t.wrappedValue.dewWarning)) degrees", value: t.dewWarning, in: 1...t.wrappedValue.dewWatch)
+                ValueStepper(title: "Dew possible within", text: "\(Int(t.wrappedValue.dewWatch)) degrees", value: t.dewWatch,
+                             range: t.wrappedValue.dewWarning...10)
+                ValueStepper(title: "Dew likely within", text: "\(Int(t.wrappedValue.dewWarning)) degrees", value: t.dewWarning,
+                             range: 1...t.wrappedValue.dewWatch)
             }
             windRow("FRA400 windy from", value: t.wideWindCaution, upTo: t.wrappedValue.wideWindNoGo)
             windRow("FRA400 too windy from", value: t.wideWindNoGo, from: t.wrappedValue.wideWindCaution)
@@ -449,15 +650,15 @@ struct ThresholdsSection: View {
             windRow("RC6 too windy from", value: t.longWindNoGo, from: t.wrappedValue.longWindCaution)
             Button("Reset to defaults") { model.settings.thresholds = Thresholds() }
                 .disabled(model.settings.thresholds == Thresholds())
+            InfoRow(text: "Each hour takes the worst class its cloud, transparency and wind give. Transparency is Astrospheric's index: lower is better, 27 or more counts as cloud. Dew compares temperature with dew point. The RC6 limits apply to any rig finer than 1.5 arcseconds per pixel.")
         } header: {
             Text("Go or no-go thresholds")
-        } footer: {
-            Text("Each hour takes the worst class its cloud, transparency and wind give. Transparency is Astrospheric's index: lower is better, 27 or more counts as cloud. Dew compares temperature with dew point. The RC6 limits apply to any rig finer than 1.5 arcseconds per pixel.")
         }
     }
 
     /// Wind steps of about 1 mile per hour, shown in miles per hour; stored in metres per second.
     private func windRow(_ title: String, value: Binding<Double>, from low: Double = 1, upTo high: Double = 20) -> some View {
-        Stepper("\(title) \(VerdictText.mph(value.wrappedValue)) miles per hour", value: value, in: low...high, step: 0.447)
+        ValueStepper(title: title, text: "\(VerdictText.mph(value.wrappedValue)) miles per hour", value: value,
+                     range: low...high, step: 0.447)
     }
 }

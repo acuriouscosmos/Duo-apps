@@ -99,7 +99,7 @@ struct MosaicEditorSheet: View {
                             Slider(value: rotation, in: 0...179, step: 1)
                         }
                     } else {
-                        Text("Camera rotation \(Int(rig.rotationDeg.rounded()))° (as the ASIAIR shows it), fixed on \(rig.name). Turn on Camera can rotate in Settings, Rigs, to turn the grid.")
+                        Text("Camera rotation \(Int(rig.rotationDeg.rounded()))° (as the ASIAIR shows it), fixed on \(rig.name). Turn on Camera can rotate in Settings, Rigs and filters, to turn the grid.")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }

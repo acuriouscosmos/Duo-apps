@@ -97,7 +97,7 @@ struct BackupSection: View {
         } header: {
             Text("Backup")
         } footer: {
-            Text("A backup holds your settings, horizon, rigs, flags, plans, logged hours and integration results. The Astrospheric key isn't included. A copy is also saved each day (newest five kept) in Files, On My iPhone, Target Planner, Backups.")
+            Text("Everything except the Astrospheric key. A copy is also saved each day in Files, On My iPhone, Target Planner, Backups (newest five kept).")
         }
         .fileExporter(isPresented: $showExporter, document: exportDoc, contentType: .json,
                       defaultFilename: Backup.fileName(at: .now, timeZone: model.timeZone)) { result in
