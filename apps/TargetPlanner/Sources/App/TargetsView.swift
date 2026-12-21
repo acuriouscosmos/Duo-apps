@@ -92,7 +92,7 @@ struct TargetsView: View {
                         if let selection {
                             TargetDetailView(id: selection)
                         } else {
-                            ContentUnavailableView("Pick a target", systemImage: "scope")
+                            ContentUnavailableView("Pick a target", systemImage: "scope").appBackground()
                         }
                     }
                 }
@@ -152,6 +152,7 @@ struct TargetsView: View {
                         ForEach(rows) { row in TargetRow(row: row).tag(row.target.id) }
                     }
                 }
+                .appBackground()
             } else {
                 List {
                     header
@@ -164,6 +165,7 @@ struct TargetsView: View {
                         }
                     }
                 }
+                .appBackground()
             }
         }
         .listStyle(.plain)

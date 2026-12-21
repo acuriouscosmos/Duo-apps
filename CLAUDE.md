@@ -101,7 +101,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   (nine Settings pages, long notes behind `InfoRow`, motion only through `Sources/App/Motion.swift`, placeholder and
   empty states) merged as PR 35. Part 9, asked by Jake 2026-12-21: one Framing section on the target page
   (`Sources/App/FramingSection.swift`: target, group or trade-off centre, and arrows that nudge the frame; the
-  arithmetic is `FrameNudge` in PlannerCore) on the `claude/project-thread-iupc6c` branch.
+  arithmetic is `FrameNudge` in PlannerCore) merged as PR 36. After the audit build, asked by Jake the same day: a
+  background behind the lists that is not plain black (four styles in Settings, Appearance; NOTES 2026-12-21) on
+  the `claude/project-thread-iupc6c` branch.
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
@@ -121,6 +123,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
     fails until it has one.
   - Colours are defined only in `Sources/App/Theme.swift` (accent = taps only; good, marginal, poor; warning; the
     three lines). No literal `.orange`, `.teal`, `.green` in a view. The app is dark only.
+  - A screen draws no background of its own: every `List`, `Form` and message-only screen ends with
+    `.appBackground()` (`Sources/App/AppBackground.swift`; the style is chosen in Settings, Appearance). The sky
+    map's sheets keep `Theme.mapSheet`.
   - Charts use `Theme.Series`, `nightAxes(values:timeZone:)` (site time, stated explicitly) and `ChartKey` swatches
     from `Sources/App/ChartStyle.swift`; no sentence under a chart explaining its colours.
   - At most five tabs: with the bars on the side the phone's tab bar has five places (a sixth tab becomes a More

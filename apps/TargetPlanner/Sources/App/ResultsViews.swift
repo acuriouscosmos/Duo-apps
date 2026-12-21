@@ -76,6 +76,7 @@ struct AddResultSheet: View {
                     Text("PixInsight's signal-to-noise for the calibrated integration. Record only; hours start at what you've logged.")
                 }
             }
+            .appBackground()
             .navigationTitle(target.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

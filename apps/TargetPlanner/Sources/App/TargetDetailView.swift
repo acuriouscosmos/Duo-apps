@@ -18,6 +18,7 @@ struct TargetDetailView: View {
         } else {
             ContentUnavailableView(model.nightOffset == 0 ? "Not in tonight's list" : "Not in this night's list", systemImage: "scope",
                                    description: Text("This target never clears your horizon from this site."))
+                .appBackground()
         }
     }
 
@@ -144,6 +145,7 @@ struct TargetDetailView: View {
                 }
             }
         }
+        .appBackground()
         .navigationTitle(t.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showMosaic) {
@@ -437,6 +439,7 @@ struct MethodNoteView: View {
                 Text(paragraph).font(.callout)
             }
         }
+        .appBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -534,6 +537,7 @@ struct BrightnessLadderView: View {
                      : "Mean hydrogen-alpha inside the outline, in rayleighs. Known targets from the catalog, plus every target you logged a finished integration for. Your results are the signal-to-noise you logged from PixInsight, shown as a record only.")
             }
         }
+        .appBackground()
         .navigationTitle("Brightness ladder")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -55,6 +55,7 @@ struct LogbookView: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle("Logbook")
             .navigationDestination(for: RecordRoute.self) { TargetRecordView(targetID: $0.targetID) }
             .navigationDestination(for: String.self) { TargetDetailView(id: $0) }
@@ -357,6 +358,7 @@ struct LogTargetPicker: View {
                     }
                 }
             }
+            .appBackground()
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name or alias")
             .navigationTitle("Log a night for")
             .navigationBarTitleDisplayMode(.inline)
@@ -439,6 +441,7 @@ struct TargetRecordView: View {
                 }
             }
         }
+        .appBackground()
         .navigationTitle(model.recordDisplayName(targetID))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { edit in

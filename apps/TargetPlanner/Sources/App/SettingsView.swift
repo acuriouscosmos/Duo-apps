@@ -1,11 +1,15 @@
 import PlannerCore
 import SwiftUI
 
-/// Settings (aesthetics audit B6): nine rows, each with a symbol and a line that says what is set, each opening its
-/// own page. Before this the screen was one page about 4,000 points long.
+/// Settings (aesthetics audit B6): ten rows, each with a symbol and a line that says what is set, each opening its
+/// own page. Before this the screen was one page about 4,000 points long. Appearance (the background behind the
+/// lists) joined the nine on 2026-12-21.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(AppBackgroundStyle.key) private var backgroundStyle = AppBackgroundStyle.standard
+    /// Launch argument -settingsPage appearance (CI screenshots): Settings opens on that page.
+    @State private var showAppearance = UserDefaults.standard.string(forKey: "settingsPage") == "appearance"
 
     var body: some View {
         NavigationStack {
@@ -17,9 +21,12 @@ struct SettingsView: View {
                 page("Plans and logging", "calendar", planSummary) { PlanSettingsPage() }
                 page("Notifications", "bell", notificationSummary) { NotificationSettingsPage() }
                 page("Sky map and storage", "map", mapSummary) { SkyMapSettingsPage() }
+                page("Appearance", "paintpalette", "\(backgroundStyle.title) background") { AppearanceSettingsPage() }
                 page("Backup", "externaldrive", "Export, import and the daily copies") { BackupSettingsPage() }
                 page("About", "info.circle", aboutSummary) { AboutSettingsPage() }
             }
+            .appBackground()
+            .navigationDestination(isPresented: $showAppearance) { AppearanceSettingsPage() }
             .navigationTitle("Settings")
             // Settings is a sheet opened by the gear button on each tab.
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -145,6 +152,7 @@ struct ForecastSettingsPage: View {
             }
             ThresholdsSection()
         }
+        .appBackground()
         .navigationTitle("Forecast and verdict")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showKeyEntry) { KeyEntrySheet() }
@@ -153,7 +161,7 @@ struct ForecastSettingsPage: View {
 
 struct SiteSettingsPage: View {
     var body: some View {
-        List { SiteSection() }
+        List { SiteSection() }.appBackground()
             .navigationTitle("Site and sky")
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -165,6 +173,7 @@ struct RigSettingsPage: View {
             RigSection()
             FilterWheelSection()
         }
+        .appBackground()
         .navigationTitle("Rigs and filters")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -172,7 +181,7 @@ struct RigSettingsPage: View {
 
 struct RankingSettingsPage: View {
     var body: some View {
-        List { RankingSection() }
+        List { RankingSection() }.appBackground()
             .navigationTitle("Ranking")
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -200,6 +209,7 @@ struct PlanSettingsPage: View {
                 Text("Shortlist, In progress, Done and Skip are set on a target's page.")
             }
         }
+        .appBackground()
         .navigationTitle("Plans and logging")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Clear every shortlist, in-progress, done and skip status?", isPresented: $showClearFlags,
@@ -211,7 +221,7 @@ struct PlanSettingsPage: View {
 
 struct NotificationSettingsPage: View {
     var body: some View {
-        List { NotificationSection() }
+        List { NotificationSection() }.appBackground()
             .navigationTitle("Notifications")
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -231,6 +241,7 @@ struct SkyMapSettingsPage: View {
                 Text("What the map shows is set on the map, under Layers.")
             }
         }
+        .appBackground()
         .navigationTitle("Sky map and storage")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -238,7 +249,7 @@ struct SkyMapSettingsPage: View {
 
 struct BackupSettingsPage: View {
     var body: some View {
-        List { BackupSection() }
+        List { BackupSection() }.appBackground()
             .navigationTitle("Backup")
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -266,10 +277,12 @@ struct AboutSettingsPage: View {
                             get: { model.skyMap.settings.alignmentDiagnostics },
                             set: { model.skyMap.settings.alignmentDiagnostics = $0 }))
                     }
+                    .appBackground()
                     .navigationTitle("Debug")
                 }
             }
         }
+        .appBackground()
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -294,6 +307,7 @@ struct KeyEntrySheet: View {
                 }
                 if let error { Text(error).foregroundStyle(Theme.warning) }
             }
+            .appBackground()
             .navigationTitle("API key")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -348,9 +362,10 @@ struct RawForecastView: View {
                         .textSelection(.enabled)
                 }
             }
+            .appBackground()
             .navigationTitle("Raw forecast")
         } else {
-            ContentUnavailableView("No forecast yet", systemImage: "doc.text")
+            ContentUnavailableView("No forecast yet", systemImage: "doc.text").appBackground()
         }
     }
 
@@ -539,6 +554,7 @@ struct RigEditor: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle(r.name)
             .navigationBarTitleDisplayMode(.inline)
             .alert("Name of the copy", isPresented: $naming) {
