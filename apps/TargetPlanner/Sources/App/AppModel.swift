@@ -33,6 +33,9 @@ final class AppModel {
     }
     /// The sky map's camera, layers and tile packs (Map tab). Lives here so it outlives any view.
     let skyMap = SkyMapModel()
+    /// The plan "Build the next plan" was pressed on, while the builder is open. It is marked finished only when
+    /// the builder saves another plan (code audit C11); cancelling leaves it as it was.
+    @ObservationIgnored var planBeingReplaced: UUID?
 
     var site: Observer { settings.site.observer }
     var timeZone: TimeZone { settings.site.timeZone }
@@ -308,17 +311,10 @@ final class AppModel {
 
     /// Noon on the local date whose evening starts night `offset`. "Tonight" moves on to the coming night
     /// at sunrise (Jake, 2026-12-15): there's no point ranking a night the Sun has already ended.
+    /// The arithmetic is `NightMath` in PlannerCore (code audit C18), tested across the clock changes.
     func nightDay(_ offset: Int) -> Date {
-        let now = Date.now
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = timeZone
-        let todayNoon = cal.date(bySettingHour: 12, minute: 0, second: 0, of: now) ?? now
-        var base = todayNoon
-        if now < todayNoon, let yesterdayNoon = cal.date(byAdding: .day, value: -1, to: todayNoon),
-           now < sunrise(endingNightOf: yesterdayNoon) {
-            base = yesterdayNoon
-        }
-        return cal.date(byAdding: .day, value: offset, to: base) ?? base
+        let tonight = NightMath.tonight(now: .now, timeZone: timeZone) { sunrise(endingNightOf: $0) }
+        return NightMath.noon(tonight, addingNights: offset, timeZone: timeZone)
     }
 
     /// The night that hours logged now belong to. Before local noon it is still the night that started
@@ -326,7 +322,7 @@ final class AppModel {
     func logNight() -> Date { NightMath.logNight(now: .now, timeZone: timeZone) }
 
     /// "Last night" between sunrise and noon (when logging still goes to last night), else "Tonight".
-    var logNightLabel: String { logNight() < nightDay(0) ? "Last night" : "Tonight" }
+    var logNightLabel: String { NightMath.logNightLabel(now: .now, timeZone: timeZone, tonight: nightDay(0)) }
 
     @ObservationIgnored private var sunriseCache: (day: Date, site: Site, sunrise: Date)?
 
@@ -671,6 +667,7 @@ final class AppModel {
         }
         scheduleBackgroundRefresh()
         refreshProjectWatch()
+        skyMap.appBecameActive()
         let rain = await refreshPrecipitation(force: false)
         let fetched = await refresh(.foreground, quietWhenRefused: true)
         if !fetched { republishAfterQuietRefresh(rainChanged: rain) }
