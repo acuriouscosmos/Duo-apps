@@ -23,6 +23,7 @@ struct PlanView: View {
                         List { header(plan); timelineSection(plan) }
                             .navigationDestination(for: String.self) { TargetDetailView(id: $0) }
                             .navigationTitle("Plan")
+                            .rigSubtitle(model, night: false)
                             .toolbar { toolbar }
                     }
                 } second: {
@@ -47,6 +48,7 @@ struct PlanView: View {
                     }
                     .navigationDestination(for: String.self) { TargetDetailView(id: $0) }
                     .navigationTitle("Plan")
+                    .rigSubtitle(model, night: false)
                     .toolbar { toolbar }
                 }
             }

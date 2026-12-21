@@ -24,6 +24,7 @@ struct TonightView: View {
                         }
                         .refreshable { await model.manualRefresh() }
                         .navigationTitle("Tonight")
+                        .rigSubtitle(model, night: false)
                         .toolbar { ToolbarItem(placement: .topBarTrailing) { RigPicker() } }
                     }
                 } second: {
@@ -50,6 +51,7 @@ struct TonightView: View {
                     }
                     .refreshable { await model.manualRefresh() }
                     .navigationTitle("Tonight")
+                    .rigSubtitle(model, night: false)
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) { RigPicker() }
                         ToolbarItem(placement: .topBarTrailing) {
@@ -133,20 +135,10 @@ struct TonightView: View {
 
     private var darknessSection: some View {
         Section("Darkness") {
-            LabeledContent("Sunset", value: model.time(model.night?.sunset))
-            // The darkness limit in use (audit B19: always listed astronomical times, also when the limit was nautical).
-            if model.settings.darknessLimit == .nautical {
-                LabeledContent("Nautical dusk", value: model.time(model.night?.nauticalDusk))
-                LabeledContent("Nautical dawn", value: model.time(model.night?.nauticalDawn))
-            } else {
-                LabeledContent("Astronomical dusk", value: model.time(model.night?.astronomicalDusk))
-                LabeledContent("Astronomical dawn", value: model.time(model.night?.astronomicalDawn))
-            }
-            LabeledContent("Sunrise", value: model.time(model.night?.sunrise))
-            LabeledContent("Moon", value: model.moonIllumination.map { "\(Int(($0 * 100).rounded()))% lit" } ?? "—")
+            DarknessStrip()
             // Audit F4: moonrise, moonset and the dark hours without the Moon, in clock times.
             if let moon = model.moonNight {
-                LabeledContent("Moon tonight", value: moon.summary(time: model.formatter.time))
+                LabeledContent("Moon", value: moon.summary(time: model.formatter.time))
                 // Audit F16: moonlight is bluer than the sky, so oxygen feels it most through D1 and D2.
                 if let lines = model.moonLines {
                     LabeledContent("Through D1 and D2", value: lines.words)
@@ -156,19 +148,17 @@ struct TonightView: View {
         }
     }
 
-    private var forecastSection: some View {
-        Section("Forecast") {
-            LabeledContent("Age", value: model.forecastAge)
-            // The model run as a time at the site, not the raw "2026121312" (aesthetics audit F1).
-            if let run = model.forecastEntry?.forecast.modelRunDate {
-                LabeledContent("Forecast from", value: model.day(run, format: "EEE h a"))
-            }
-            CreditMeter(ledger: model.ledger)
-            if !model.hasKey {
-                Text("Add your Astrospheric API key in Settings.").foregroundStyle(Theme.warning)
-            }
-            if let message = model.lastMessage {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+    /// Only what needs action stays on Tonight; the forecast's age is on the verdict card, and its run time and the
+    /// credits meter are in Settings, About (aesthetics audit E1).
+    @ViewBuilder private var forecastSection: some View {
+        if !model.hasKey || model.lastMessage != nil {
+            Section("Forecast") {
+                if !model.hasKey {
+                    Text("Add your Astrospheric API key in Settings.").foregroundStyle(Theme.warning)
+                }
+                if let message = model.lastMessage {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
     }

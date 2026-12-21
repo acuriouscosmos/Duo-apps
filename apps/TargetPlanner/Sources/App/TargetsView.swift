@@ -166,6 +166,7 @@ struct TargetsView: View {
         }
         .searchable(text: $search, prompt: "Name or alias")
         .navigationTitle("Targets")
+        .rigSubtitle(model, night: true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { NightPicker() }
             ToolbarItem(placement: .topBarTrailing) { RigPicker() }

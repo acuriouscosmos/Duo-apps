@@ -1,6 +1,22 @@
 import PlannerCore
 import SwiftUI
 
+extension View {
+    /// The rig, and the night when the screen follows the night picker, under the screen title: "FRA400 · Sunday
+    /// night". Both stay in sight when the outer display moves the toolbar's pickers into its side bar or the
+    /// overflow menu (aesthetics audit C1).
+    func rigSubtitle(_ model: AppModel, night: Bool) -> some View {
+        navigationSubtitle(night ? "\(model.rig.id) · \(model.nightName)" : model.rig.id)
+    }
+}
+
+extension AppModel {
+    /// "Tonight", or the evening's weekday for a later night: "Sunday night".
+    var nightName: String {
+        nightOffset == 0 ? "Tonight" : DateLabels.string(nightDay(nightOffset), format: "EEEE", timeZone: timeZone) + " night"
+    }
+}
+
 /// Rig switcher for the top bar of every screen (spec, Settings model: Rigs).
 struct RigPicker: View {
     @Environment(AppModel.self) private var model
