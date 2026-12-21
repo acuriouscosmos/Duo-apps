@@ -861,3 +861,29 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
 - Screenshot runs: the Duo simulator stalls for about five minutes after its first boot (a 35 second scene takes
   four minutes, screenshots take 20 seconds, the app's main thread is starved and a screen can look stuck on its
   loading state). `sim_scenes.txt` therefore starts with a `settle` scene that only waits; keep it first.
+
+## 2026-12-21 — Audit build PR 6: lists and Tonight (aesthetics audit B3, A3, C1, E1, E2)
+- **Target row (B3).** Three lines: name and `ScoreRing`; "x hours · peak N° · transit"; one notable line (the
+  limiting factor, line tags as compact chips, mosaic chip, season warning, or the reason a row is hidden). The
+  filter is not in the row (audit B11 still holds). `PlannerCore/Planner/ScoreNotes.swift`: `ScoreFactor`,
+  `ScoreBand` (0.7 / 0.4), `ScoredTarget.limitingFactor` (a factor is named only when it costs 10 points or more and
+  at least 1.5 times the next one; otherwise the row says nothing) and `limitNote`.
+- **Type glyphs (A3).** `KindIcon` draws `KindGlyph` shapes in the secondary colour: no colour per type any more.
+  Kind filter chips are filled amber when on and outlined when off.
+- **Rig and night under the title (C1).** `rigSubtitle(_:night:)` uses `navigationSubtitle` (compiles on the
+  iOS 27.2 SDK).
+- **Verdict card (E1).** `VerdictCardContent`: the verdict word on a wash of its colour, the clear line, `MoonBadge`
+  (`MoonPhaseName`, SF Symbols moonphase.*), three tiles from `NightTiles.make` (mean cloud, mean seeing without
+  zeros, peak wind), warnings as neutral chips. `DarknessStrip` replaces the darkness rows. Forecast age, "Forecast
+  from" and the credits meter moved to Settings, About.
+- **One chart style (E2).** `Sources/App/ChartStyle.swift`: `Theme.Series` (target white, horizon grey, Moon light
+  grey and always dashed, `night` indigo for dark time, `rule` for reference lines), `nightAxes(values:timeZone:)`
+  (two-hour labels, 0.5 pt grid, axis font) and `ChartKey` (swatches with two or three words, replacing the sentences
+  under each chart). Used by the altitude chart, Tonight's conditions chart, the plan timeline and the season strip.
+  The hour labels are now formatted with the site's time zone explicitly (`Date.FormatStyle(timeZone:)`): the
+  aesthetics audit saw them follow the phone's zone although `\.timeZone` was set in the environment. The plan
+  timeline now washes the dark window (as Tonight does) instead of tinting the twilight ends. The season strip's
+  two-hour line is a neutral dashed rule, not orange (orange means "needs action"). Widgets keep their own charts
+  (G1 not approved); the horizon editor keeps its diagram colours.
+- Tests: `ScoreNotesTests` (6), `NightTilesTests` (5), `MoonUpWindowsTests` (4); see the end of this entry for
+  what was seen.

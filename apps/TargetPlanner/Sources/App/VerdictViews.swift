@@ -247,12 +247,12 @@ struct ConditionsTimeline: View {
 
     var body: some View {
         if let feed = model.feed, let v = feed.rig(model.settings.activeRigID)?.verdict {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Theme.Space.small) {
                 Chart {
                     if let s = feed.darkStart, let e = feed.darkEnd {
                         RectangleMark(xStart: .value("Dark from", s), xEnd: .value("Dark to", e),
                                       yStart: .value("Bottom", -12), yEnd: .value("Top", 100))
-                            .foregroundStyle(.indigo.opacity(0.18))
+                            .foregroundStyle(Theme.Series.nightWash)
                     }
                     ForEach(v.hours, id: \.start) { h in
                         RectangleMark(xStart: .value("Hour", h.start), xEnd: .value("Hour end", h.start.addingTimeInterval(3540)),
@@ -266,25 +266,16 @@ struct ConditionsTimeline: View {
                     }
                     ForEach(feed.moonCurve, id: \.date) { p in
                         LineMark(x: .value("Time", p.date), y: .value("Moon altitude", max(p.value, -12)))
-                            .foregroundStyle(.gray)
-                            .lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                            .foregroundStyle(Theme.Series.moon)
+                            .lineStyle(Theme.Series.moonLine)
                     }
                 }
                 .chartYScale(domain: -12...100)
-                .chartYAxis {
-                    AxisMarks(values: [0, 50, 100]) { AxisGridLine(); AxisValueLabel() }
-                }
-                .chartXAxis {
-                    AxisMarks(values: .stride(by: .hour, count: 2)) { _ in
-                        AxisGridLine()
-                        AxisValueLabel(format: .dateTime.hour(), centered: false)
-                    }
-                }
-                .environment(\.timeZone, model.timeZone)
+                .nightAxes(values: [0, 50, 100], timeZone: model.timeZone)
                 .frame(height: Theme.Chart.full)
-                Text("Bars: cloud in percent, coloured Good, Fair or Bad; the strip below shows each hour's class. Dashed line: Moon altitude in degrees. Shaded: dark window.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                ChartKey(items: [ChartKeyItem(.bars([Theme.good, Theme.marginal, Theme.poor]), "Cloud percent: good, fair, bad hour"),
+                                 ChartKeyItem(.dashed(Theme.Series.moon), "Moon altitude"),
+                                 ChartKeyItem(.wash(Theme.Series.nightWash), "Dark window")])
             }
             .padding(.vertical, 4)
         } else if model.feed != nil {
