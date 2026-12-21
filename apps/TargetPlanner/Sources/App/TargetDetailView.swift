@@ -222,7 +222,7 @@ struct AltitudeChart: View {
         .chartForegroundStyleScale(["Target": Color.yellow, "Horizon": Color.gray, "Moon": Color.cyan])
         .chartYScale(domain: 0...90)
         .chartYAxis { AxisMarks(values: [0, 30, 60, 90]) }
-        .frame(height: 180)
+        .frame(height: Theme.Chart.full)
     }
 
     private func clamp(_ v: Double) -> Double { min(max(v, 0), 90) }
@@ -303,7 +303,7 @@ struct FramingPreview: View {
                 ctx.draw(Text("N").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: c.x, y: 8))
                 ctx.draw(Text("E").font(.caption2.bold()).foregroundStyle(.secondary), at: CGPoint(x: 8, y: c.y))
             }
-            .frame(height: 180)
+            .frame(height: Theme.Chart.full)
     }
 }
 

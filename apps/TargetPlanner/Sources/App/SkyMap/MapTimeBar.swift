@@ -63,7 +63,7 @@ struct MapTimeBar: View {
             }
             .padding(10)
             .frame(maxWidth: 520)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
         }
     }
 

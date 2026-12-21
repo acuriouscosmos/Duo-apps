@@ -119,6 +119,6 @@ struct SeasonStrip: View {
                 lastX = x
             }
         }
-        .frame(height: 120)
+        .frame(height: Theme.Chart.strip)
     }
 }

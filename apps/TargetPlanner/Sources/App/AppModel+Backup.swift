@@ -164,7 +164,7 @@ struct StorageBanner: View {
                     .font(.footnote.weight(.semibold))
             }
             .padding(12)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
             .padding(.horizontal)
         }
     }
