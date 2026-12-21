@@ -248,6 +248,8 @@ final class AppModel {
         hadLoadProblem = !problems.isEmpty
         let dir = URL.applicationSupportDirectory.appending(path: "Forecast")
         let cache = ForecastCache(directory: dir)
+        // AUDIT SCREENSHOTS ONLY (throwaway branch, never merge): a week-old real forecast moved to today.
+        if UserDefaults.standard.string(forKey: "demoScene") != nil { AuditScenes.seedForecast(cache) }
         let keyStore = APIKeyStore()
         service = ForecastService(client: ForecastClient(), cache: cache, keyProvider: { keyStore.key() })
         entry = cache.load()
@@ -612,7 +614,7 @@ final class AppModel {
         recomputeAstronomy()
         // Screenshot scenes (-skymapScene) skip the permission prompt, which would cover the map.
         let scenes = ["skymapScene", "seasonScene", "mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
-                      "dustScene"]
+                      "dustScene", "demoScene", "tabScene", "detailScene", "sheetScene"]
         if settings.notificationsOn, scenes.allSatisfy({ UserDefaults.standard.string(forKey: $0) == nil }) {
             await Notifier.requestAuthorization()
         }

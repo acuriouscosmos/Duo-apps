@@ -1,24 +1,59 @@
-# Sky map screenshot scenes (scripts/sim_screenshot.sh): name, seconds to wait, launch arguments.
-# The first map scene also downloads the base sky pack (about 7 MB) from the release. Phase E scenes fetch photo
-# and dust tiles from CDS. Earlier phases' scenes are in git history (Phase C: nan-diag, nan-sho, veil, veil-oxygen,
-# veil-diag; Phase D: nan-targets, orion-targets, veil-select, nan-select; Phase E: m31-dss, m31-panstarrs,
-# polaris-dust, taurus-photo, taurus-dust, orion-photo, cas-dust, cas-akari, polaris-narrow, taurus-akari, nsns-colour).
-# Audit packages 5 to 8 scenes (season-*, mosaic-*, rig-editor, verdict-sample) are in git history.
-# Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
-# Phase G scenes (moon, moon-close) are in git history.
-# Audit package 9 scenes (frame-m81, field-m81, field-rosette, dust-ldn1622, dust-shark, dust-witch) are in git history.
-# Star specks removed (v2 packs, dot clip) scenes (dotclip-veil, dotclip-veil-off, dotclip-sh2-240, dotclip-blank,
-# dotclip-corner) and speck toning (tone-sh2-124, tone-sh2-124-off) are in git history.
-# Group centre trade-offs scenes (field-m42, field-m42-framings, field-ic410-framings, field-sh2-185, field-ic63) are in
-# git history.
-# Palettes and line sliders (2026-12-20 framework https://claude.ai/artifact/1AXubeg3jqwagQSzofidpY): the Veil at 4 degrees
-# in each palette, sliders at the middle (compare with project files sky-map/palette-framework/palettes.jpg; the first
-# scene also fetches the sky pack and the region's packs), Foraxx at 1 degree on order-6 survey tiles, North America in
-# SHO with hydrogen-alpha at x0.5 (gold and blue, not green), and Layers open in "Red, teal, yellow" with sulfur at x0.5.
-palette-veil-hoo 90 -skymapScene palette-veil-hoo
-palette-veil-sho 40 -skymapScene palette-veil-sho
-palette-veil-foraxx 40 -skymapScene palette-veil-foraxx
-palette-veil-rty 40 -skymapScene palette-veil-rty
-palette-veil-foraxx-fine 45 -skymapScene palette-veil-foraxx-fine
-levels-nan-sho 60 -skymapScene levels-nan-sho
-layers-emission 45 -skymapScene layers-emission
+# AUDIT SCREENSHOTS ONLY (throwaway branch claude/project-thread-yhao9a, never merge): every tab with demo data.
+@appearance dark
+tonight 40 -demoScene 1 -tabScene tonight
+tonight-2 14 -demoScene 1 -tabScene tonight -scrollY 540
+tonight-3 14 -demoScene 1 -tabScene tonight -scrollY 1080
+tonight-4 14 -demoScene 1 -tabScene tonight -scrollY 1620
+tonight-5 14 -demoScene 1 -tabScene tonight -scrollY 2160
+hourly 12 -demoScene 1 -sheetScene hourly
+targets 16 -demoScene 1 -tabScene targets
+targets-2 16 -demoScene 1 -tabScene targets -scrollY 560
+detail 18 -demoScene 1 -detailScene IC1805
+detail-2 18 -demoScene 1 -detailScene IC1805 -scrollY 560
+detail-3 18 -demoScene 1 -detailScene IC1805 -scrollY 1120
+detail-4 18 -demoScene 1 -detailScene IC1805 -scrollY 1680
+detail-5 18 -demoScene 1 -detailScene IC1805 -scrollY 2240
+detail-6 18 -demoScene 1 -detailScene IC1805 -scrollY 2800
+detail-7 18 -demoScene 1 -detailScene IC1805 -scrollY 3360
+detail-8 18 -demoScene 1 -detailScene IC1805 -scrollY 3920
+detail-galaxy 18 -demoScene 1 -detailScene M31
+plan 16 -demoScene 1 -tabScene plan
+plan-2 16 -demoScene 1 -tabScene plan -scrollY 540
+plan-3 16 -demoScene 1 -tabScene plan -scrollY 1080
+plan-4 16 -demoScene 1 -tabScene plan -scrollY 1620
+builder 20 -demoScene 1 -tabScene plan -sheetScene builder
+hand 14 -demoScene 1 -tabScene plan -sheetScene hand
+hourlog 14 -demoScene 1 -tabScene plan -sheetScene hourlog
+result 14 -demoScene 1 -tabScene targets -sheetScene result
+settings 12 -demoScene 1 -tabScene settings
+settings-2 12 -demoScene 1 -tabScene settings -scrollY 560
+settings-3 12 -demoScene 1 -tabScene settings -scrollY 1120
+settings-4 12 -demoScene 1 -tabScene settings -scrollY 1680
+settings-5 12 -demoScene 1 -tabScene settings -scrollY 2240
+settings-6 12 -demoScene 1 -tabScene settings -scrollY 2800
+settings-7 12 -demoScene 1 -tabScene settings -scrollY 3360
+key 10 -demoScene 1 -tabScene settings -sheetScene key
+rig-editor 12 -rigScene FRA400
+verdict-sample 12 -verdictScene 1
+season 16 -seasonScene Sh2-240
+mosaic-editor 25 -mosaicScene LBN522
+field 30 -fieldScene M42
+field-framings 30 -fieldScene M42:framings
+map-open 90 -demoScene 1 -tabScene map
+map-select 45 -demoScene 1 -skymapScene veil-select
+map-frame 40 -demoScene 1 -skymapScene frame-nan
+map-moon 40 -demoScene 1 -skymapScene moon
+map-layers 40 -demoScene 1 -skymapScene layers-emission
+map-layers-2 40 -demoScene 1 -skymapScene layers-emission -scrollY 520
+map-layers-3 40 -demoScene 1 -skymapScene layers-emission -scrollY 1040
+framing-preview 30 -framingScene IC1805
+@appearance light
+light-tonight 16 -demoScene 1 -tabScene tonight
+light-targets 16 -demoScene 1 -tabScene targets
+light-detail 18 -demoScene 1 -detailScene IC1805
+light-detail-3 18 -demoScene 1 -detailScene IC1805 -scrollY 1120
+light-plan 16 -demoScene 1 -tabScene plan
+light-plan-2 16 -demoScene 1 -tabScene plan -scrollY 540
+light-settings 12 -demoScene 1 -tabScene settings
+light-map-select 40 -demoScene 1 -skymapScene veil-select
+light-map-layers 40 -demoScene 1 -skymapScene layers-emission
