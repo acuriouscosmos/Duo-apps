@@ -51,6 +51,7 @@ struct HourLogSheet: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle("Hours log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -296,6 +297,7 @@ struct HourLogEditor: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle(original == nil ? "Add hours" : "Correct hours")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

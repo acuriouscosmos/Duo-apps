@@ -144,7 +144,9 @@ struct FramingSection: View {
     private func nudgeRow(step: Double, group: FieldGroup?) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.tight) {
             HStack(spacing: Theme.Space.small) {
-                Text("Move the frame")
+                // One word that never wraps: "Move the frame" broke into three lines beside the four arrows on the
+                // outer display (simulator, run 266).
+                Text("Nudge").lineLimit(1).fixedSize()
                 Spacer(minLength: Theme.Space.tight)
                 arrow("arrow.left", "Move the frame east") { $0.nudge(east: step) }
                 arrow("arrow.up", "Move the frame north") { $0.nudge(north: step) }

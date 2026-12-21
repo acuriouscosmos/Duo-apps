@@ -202,6 +202,7 @@ struct MyTargetsView: View {
                 }
             }
         }
+        .appBackground()
         .navigationTitle("My targets")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

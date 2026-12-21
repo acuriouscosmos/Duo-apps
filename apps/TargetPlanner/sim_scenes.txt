@@ -20,6 +20,7 @@
 # Audit build part 9 scenes (plan-empty, logbook-nights, logbook-watch, verdict-sample, bars-targets, plan-entry,
 # plan-details, bars-settings, framing-*, map-layers) are in git history.
 settle 240 -logbookScene nights
+# Background scenes (bg-appearance, bg-twilight-*, bg-graphite-*, bg-black-targets; PR 37) are in git history.
 # AKARI dust gaps filled from Planck (Jake, 2026-12-21): Elnath at 13° as in his screenshot, then 4° across the
 # widest strips; Cassiopeia and Taurus in AKARI should look as before. The first map scene downloads the base pack.
 elnath-akari 90 -skymapScene elnath-akari

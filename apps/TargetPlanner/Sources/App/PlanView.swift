@@ -22,7 +22,7 @@ struct PlanView: View {
             if horizontal == .regular, let plan = model.userLog.activePlan {
                 HingeSplit(full: full, insets: insets) {
                     NavigationStack {
-                        List { header(plan); timelineSection(plan) }
+                        List { header(plan); timelineSection(plan) }.appBackground()
                             .navigationDestination(for: String.self) { TargetDetailView(id: $0) }
                             .navigationTitle("Plan")
                             .rigSubtitle(model, night: false)
@@ -30,7 +30,7 @@ struct PlanView: View {
                     }
                 } second: {
                     NavigationStack {
-                        List { entriesSection(plan); otherPlansSection }
+                        List { entriesSection(plan); otherPlansSection }.appBackground()
                             .navigationDestination(for: String.self) { TargetDetailView(id: $0) }
                             .navigationTitle(plan.name)
                             .navigationBarTitleDisplayMode(.inline)
@@ -48,6 +48,7 @@ struct PlanView: View {
                         }
                         otherPlansSection
                     }
+                    .appBackground()
                     .navigationDestination(for: String.self) { TargetDetailView(id: $0) }
                     .navigationTitle("Plan")
                     .rigSubtitle(model, night: false)
@@ -565,6 +566,7 @@ struct FilterGoalsSheet: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle("Filters and hours")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

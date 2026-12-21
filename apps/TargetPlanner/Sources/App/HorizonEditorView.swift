@@ -29,6 +29,7 @@ struct HorizonEditorView: View {
                 }
             }
         }
+        .appBackground()
         .navigationTitle("Horizon")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

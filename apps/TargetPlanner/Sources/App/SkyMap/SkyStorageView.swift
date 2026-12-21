@@ -64,6 +64,7 @@ struct SkyStorageView: View {
                 Text("On-demand tiles")
             }
         }
+        .appBackground()
         .navigationTitle("Sky map storage")
         .task { await refreshCache() }
         .onChange(of: map.settings.cacheCapMB) {

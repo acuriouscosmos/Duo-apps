@@ -32,6 +32,30 @@ nonisolated enum Theme {
     /// Behind sheets shown over the sky map, so text keeps its contrast over bright nebula (audit C4).
     static let mapSheet = Color(red: 0.07, green: 0.07, blue: 0.09).opacity(0.92)
 
+    /// What sits behind the lists (`AppBackground.swift`; Jake, 2026-12-21: plain black "feels very flat"). Every
+    /// value is very dark on purpose: the app is used at the telescope, and the rows keep the system's dark grey.
+    nonisolated enum Backdrop {
+        /// The even dark grey of the Graphite style.
+        static let graphite = Color(white: 0.065)
+        /// The bottom of the gradients: near black with a trace of blue.
+        static let base = Color(red: 0.016, green: 0.018, blue: 0.032)
+        /// Twilight: the sky just after dusk, deep blue at the top.
+        static let twilightTop = Color(red: 0.075, green: 0.10, blue: 0.23)
+        static let twilightMiddle = Color(red: 0.04, green: 0.05, blue: 0.115)
+        /// A soft lighter patch near the top, so the blue is not the same from side to side.
+        static let twilightGlow = Color(red: 0.16, green: 0.15, blue: 0.36)
+        /// Starfield: a darker, more neutral sky, so the stars carry it.
+        static let nightTop = Color(red: 0.045, green: 0.055, blue: 0.125)
+        static let nightMiddle = Color(red: 0.025, green: 0.03, blue: 0.065)
+        static let star = Color.white
+        static let starWarm = Color(red: 1.0, green: 0.88, blue: 0.74)
+        static let starBlue = Color(red: 0.76, green: 0.86, blue: 1.0)
+        /// The chosen row of a plain list whose rows are clear (the Targets list beside a target page).
+        static let selectedRow = Color(red: 1.0, green: 0.84, blue: 0.47, opacity: 0.16)
+        /// The hairline round a swatch in Settings, so the black one shows on a black screen.
+        static let swatchEdge = Color(white: 1, opacity: 0.18)
+    }
+
     // MARK: Shape and spacing (audit B2)
 
     /// The spacing scale: 4, 8, 12, 16, 24.

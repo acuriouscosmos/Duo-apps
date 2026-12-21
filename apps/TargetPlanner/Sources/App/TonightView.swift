@@ -24,6 +24,7 @@ struct TonightView: View {
                             darknessSection
                             forecastSection
                         }
+                        .appBackground()
                         .refreshable { await model.manualRefresh() }
                         .navigationTitle("Tonight")
                         .rigSubtitle(model, night: false)
@@ -34,7 +35,7 @@ struct TonightView: View {
                     }
                 } second: {
                     NavigationStack {
-                        List { planSection; ProjectWatchSection(); topSection }
+                        List { planSection; ProjectWatchSection(); topSection }.appBackground()
                             .motion(value: model.rowsVersion)
                             .navigationTitle("Top targets")
                             .toolbar {
@@ -55,6 +56,7 @@ struct TonightView: View {
                         darknessSection
                         forecastSection
                     }
+                    .appBackground()
                     // Top targets slide into their new order when the ranking changes (aesthetics audit D1).
                     .motion(value: model.rowsVersion)
                     .refreshable { await model.manualRefresh() }
@@ -227,6 +229,7 @@ struct HourlyConditionsList: View {
                     }
                 }
             }
+            .appBackground()
         } else {
             ContentUnavailableView {
                 Label("No forecast yet", systemImage: "cloud.moon")
@@ -239,6 +242,7 @@ struct HourlyConditionsList: View {
                     Button("Open Settings") { model.requestOpenSettings() }
                 }
             }
+            .appBackground()
         }
     }
 }

@@ -630,6 +630,7 @@ struct SkyCreditsView: View {
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .appBackground()
         .navigationTitle("Sky map credits")
     }
 
