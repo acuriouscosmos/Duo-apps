@@ -36,7 +36,7 @@ struct SkyStorageView: View {
                         map.startDetail()
                     }
                 }
-                if detail.have + fine.have > 0 {
+                if detail.have + fine.have > 0 || !map.standIns.isEmpty {
                     Button("Delete detail packs", role: .destructive) { confirmDelete = true }
                 }
                 Toggle("Use cellular data for packs", isOn: $map.settings.cellularPacks)
@@ -47,6 +47,9 @@ struct SkyStorageView: View {
             }
             Section {
                 Toggle("Survey tiles when zoomed in (6″)", isOn: $map.settings.surveyDetail)
+                Toggle("Remove star specks from emission layers", isOn: $map.settings.removeStarSpecks)
+                    .disabled(!map.settings.surveyDetail)
+                Toggle("Tone down sulfur and oxygen specks", isOn: $map.settings.toneDownSpecks)
                 LabeledContent("Cache", value: cacheBytes.map(size) ?? "…")
                 Picker("Cache limit", selection: $map.settings.cacheCapMB) {
                     ForEach(TileCache.capChoices, id: \.self) { mb in
@@ -60,7 +63,7 @@ struct SkyStorageView: View {
             } header: {
                 Text("On-demand tiles")
             } footer: {
-                Text("Past the packs, emission tiles come from the survey's servers, and photos and dust from CDS, on any connection. They are kept here, oldest used first to go.")
+                Text("Past the packs, emission tiles come from the survey's servers, and photos and dust from CDS, on any connection. They are kept here, oldest used first to go. The survey leaves stars fainter than magnitude 16 in its emission images as single-pixel specks; the packs have them removed, and this switch removes them from the zoomed-in survey tiles too. Planetary nebulae and other targets under a few arcminutes are left alone. Toning down also takes out the larger sulfur and oxygen specks left by brighter stars, at the two finest zoom levels; hydrogen-alpha is not changed.")
             }
         }
         .navigationTitle("Sky map storage")

@@ -198,6 +198,27 @@ What exists now (details in NOTES.md, "Sky map Phase G"):
 - Choices Jake may revise: span sunset to sunrise only (no daytime); scrubbed time not saved across launches; Moon
   drawn at least 7 points across; the dark side faintly filled; no Sun or daylight sky.
 
+## v2 packs — star specks removed (dot clip, 2026-12-20)
+Review https://claude.ai/artifact/QXPoc9CLT13Fbhqiqv4ULL (section "Build framework for option B"); details in NOTES.md.
+- NSNS subtracts stars only to Gaia G 16, so fainter stars stay as ~1 px dots (Halpha/SII). The dot clip
+  (`tools/skymap/dotclip.py`, Swift `PlannerCore/Sky/SpikeClip.swift`): per pixel, the medians of the 4 neighbours
+  at ±1, ±2 px along rows, columns and both diagonals; above the largest median by max(thr, 3 %) → that median;
+  below the smallest → that one; 3 passes; thr 0.3 R Halpha/SII, 0.1 R OIII; NaN untouched and never a neighbour.
+  Guard list: catalog targets under 1′ and planetary nebulae under 2′ (4,486), a disc of radius max(0.75 × size,
+  30″) left alone.
+- Packs: release `skytiles-nsns-dr0.2-v2`, same files and orders as v1. Clip at order 5 per order-3 cell with 8 px
+  real neighbour margins (across face edges); orders 4–0 are means; JPEG 60. Acceptance report `out/DOTCLIP.md`.
+- App: on-demand order-6 survey tiles clipped after the LUT, in a detached task (`SurveyTileClip.codes`, edges
+  reflected per tile); Storage switch "Remove star specks from emission layers" (`removeStarSpecks`, on;
+  settings version 3). v1 files stand in until the v2 file of the same name verifies, then are deleted
+  (`PackMigration`, from draft PR 23). Scenes `dotclip-veil(-off)`, `dotclip-sh2-240`, `dotclip-blank`,
+  `dotclip-corner`.
+- Display: `SpeckTone` takes out the wider (30–40″) sulfur and oxygen star residues at orders 5–6 (SpikeClip with the
+  ring at 3–4 px, high side, two passes, guard list; Storage switch "Tone down sulfur and oxygen specks", on).
+  Reference `tools/skymap/speck_tone.py`.
+- Not done: bright-star rings/discs (mostly OIII), the survey's mottled noise (not removable without flattening
+  faint nebulosity), order 6 in packs.
+
 ## Working constraints
 - The sandbox reaches GitHub (raw files, PyPI) but no survey host: survey work runs in `sky-tiles.yml`. HEALPix
   fixtures, stars and constellation files are made in the sandbox.

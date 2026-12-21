@@ -76,7 +76,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   **Full history and technical notes: `apps/TargetPlanner/NOTES.md`** (read the relevant entry before touching a
   feature). Sky map handoff, one section per phase: `apps/TargetPlanner/SKYMAP.md`.
   Current state (2026-12-20): spec phases, sky map Phase 0/1 and A–G, audit packages 0–8 merged (PRs 2–20; tile
-  packs on release `skytiles-nsns-dr0.2-v1`). Audit package 9 picks D5 (measured dust ranks dark nebulae) and F15
+  packs on release `skytiles-nsns-dr0.2-v1`; v2 with star specks removed is on branch
+  `claude/project-thread-3hp0l3`, see SKYMAP.md). Audit package 9 picks D5 (measured dust ranks dark nebulae) and F15
   (Also in this field, recommended group centre) merged as PR 21; F17, F18 left. Integration-hour ranges (PR 22)
   dropped by Jake 2026-12-20, not merged. More measured sulfur (options A + C, NOTES 2026-12-20) on the
   `claude/project-thread-y9qw6x` branch.

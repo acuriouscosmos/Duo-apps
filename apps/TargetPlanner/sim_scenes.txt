@@ -14,12 +14,10 @@ field-ic63 25 -fieldScene IC63
 # Audit packages 5 to 8 scenes (season-*, mosaic-*, rig-editor, verdict-sample) are in git history.
 # Phase F scenes (frame-nan, frame-nan-horizon, mosaic-ngc7822, framing-preview, mosaic-editor) are in git history.
 # Phase G scenes (moon, moon-close) are in git history.
-# Audit package 9: the FRA400 frame on M81 with every target drawn (this map scene also fetches the sky pack), Also
-# in this field with the recommended framing over real sky (M81, and the Rosette as NGC 2239), then measured dust on
-# dark nebulae (LDN 1622, LDN 1235 the Shark) and a reflection nebula (NGC 1909, the Witch Head).
-frame-m81 45 -skymapScene frame-m81
-field-m81 30 -fieldScene M81
-field-rosette 35 -fieldScene NGC2239
-dust-ldn1622 20 -dustScene LDN1622
-dust-shark 20 -dustScene LDN1235
-dust-witch 20 -dustScene NGC1909
+# Audit package 9 scenes (frame-m81, field-m81, field-rosette, dust-ldn1622, dust-shark, dust-witch) are in git history.
+# Star specks removed (v2 packs, dot clip) scenes (dotclip-veil, dotclip-veil-off, dotclip-sh2-240, dotclip-blank) are in
+# git history. Sulfur and oxygen specks toned down: Jake's Sh2-124 view (2.8 degrees, SHO, no photo) off and on (the first
+# scene also fetches the sky pack and the region's packs), then the four-tile corner at full zoom (no seam should show).
+tone-sh2-124-off 90 -skymapScene tone-sh2-124-off
+tone-sh2-124 45 -skymapScene tone-sh2-124
+dotclip-corner 40 -skymapScene dotclip-corner

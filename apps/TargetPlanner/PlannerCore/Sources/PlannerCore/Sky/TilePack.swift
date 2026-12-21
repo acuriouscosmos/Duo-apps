@@ -2,9 +2,14 @@ import CryptoKit
 import Foundation
 import SQLite3
 
-/// The sky tile release the app reads (Phase A). A survey DR1 becomes a new tag; only this constant moves.
+/// The sky tile release the app reads. A survey DR1 becomes a new tag; only this constant moves.
+/// v2 (2026-12-20): the same orders and file names as v1, with faint star specks removed by the dot clip
+/// (tools/skymap/dotclip.py, out/DOTCLIP.md) and JPEG quality 60.
 public enum SkyTileRelease {
-    public static let tag = "skytiles-nsns-dr0.2-v1"
+    public static let tag = "skytiles-nsns-dr0.2-v2"
+    /// Earlier releases whose files may still be on the phone. Their files are drawn until the same file of the
+    /// current release has verified, then deleted (PackMigration), so the map never goes blank on an update.
+    public static let legacyTags = ["skytiles-nsns-dr0.2-v1"]
     public static let base = URL(string: "https://github.com/acuriouscosmos/Duo-apps/releases/download/")!
 
     public static func url(_ file: String, tag: String = tag) -> URL {
@@ -64,6 +69,32 @@ public struct PackManifest: Sendable, Equatable, Decodable {
     }
 
     private var coverage: Set<Int64> { Set(coverageOrder3) }
+}
+
+/// Moving from an earlier release's files to the current one's (v1 → v2). Files share names across releases
+/// (base.sqlite, region-NN.sqlite, region-NN-o5.sqlite) and hold the same orders, so a legacy file stands in for the
+/// current file of the same name until that one has verified.
+public enum PackMigration {
+    /// Legacy files to keep drawing: on the phone, named in the current manifest, current copy not verified yet.
+    public static func standIns(_ m: PackManifest, verified: Set<String>, legacy: Set<String>) -> Set<String> {
+        let names = Set(m.files.map(\.name))
+        return legacy.intersection(names).subtracting(verified)
+    }
+
+    /// Legacy files to delete: the current copy has verified, or the current release has no such file.
+    public static func toDelete(_ m: PackManifest, verified: Set<String>, legacy: Set<String>) -> Set<String> {
+        let names = Set(m.files.map(\.name))
+        return legacy.filter { verified.contains($0) || !names.contains($0) }
+    }
+
+    /// Current files to fetch because a legacy file stands in for them (they were wanted before the update),
+    /// base and detail first, then by name.
+    public static func replacements(_ m: PackManifest, standIns: Set<String>) -> [PackManifest.File] {
+        m.files.filter { standIns.contains($0.name) }
+            .sorted { a, b in
+                (a.firstDownload ? 0 : 1, a.name) < (b.firstDownload ? 0 : 1, b.name)
+            }
+    }
 }
 
 public enum PackError: Error, Equatable, LocalizedError {
