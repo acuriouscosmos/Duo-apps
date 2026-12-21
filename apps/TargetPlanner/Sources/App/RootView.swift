@@ -77,7 +77,9 @@ struct RootView: View {
             }
         }
         .safeAreaInset(edge: .top) { StorageBanner() }
-        .tint(Color(red: 1.0, green: 0.84, blue: 0.47))
+        .tint(Theme.accent)
+        // Aesthetics audit A1: the app has one look, the dark one, like the sky it shows.
+        .preferredColorScheme(.dark)
     }
 }
 

@@ -62,9 +62,9 @@ extension TargetFlag {
 
     var tint: Color {
         switch self {
-        case .shortlist: .teal
-        case .inProgress: .orange
-        case .done: .green
+        case .shortlist: .secondary
+        case .inProgress: .secondary
+        case .done: Theme.good
         case .skip: .secondary
         }
     }
@@ -109,7 +109,7 @@ struct ProjectWatchRow: View {
             }
             if let goal = item.goal, goal > 0 {
                 ProgressView(value: min(item.logged, goal), total: goal)
-                    .tint(item.goalsMet ? .green : .accentColor)
+                    .tint(item.goalsMet ? Theme.good : Theme.accent)
                 if item.filters.count > 1 {
                     Text(item.filters.map { "\($0.filter.rawValue) " + String(format: "%.2f of %.1f", $0.logged, $0.goal) }
                         .joined(separator: " · "))
@@ -117,7 +117,7 @@ struct ProjectWatchRow: View {
                 }
             }
             if let season = seasonText {
-                Text(season).font(.caption).foregroundStyle(item.endingSoon ? Color.orange : Color.secondary)
+                Text(season).font(.caption).foregroundStyle(item.endingSoon ? Theme.warning : Color.secondary)
             }
             if let week = weekText {
                 Text(week).font(.caption).foregroundStyle(.secondary)

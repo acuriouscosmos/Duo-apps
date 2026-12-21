@@ -105,7 +105,7 @@ struct PlanView: View {
             LabeledContent("Rig", value: plan.rigID)
             if plan.rigID != model.rig.id {
                 Text("Built for the \(plan.rigID); the list is ranked for the \(model.rig.id).")
-                    .font(.footnote).foregroundStyle(.orange)
+                    .warningText()
             }
             if plan.isOver(at: model.nightDay(0), timeZone: model.timeZone) || done {
                 VStack(alignment: .leading, spacing: 6) {
@@ -359,7 +359,7 @@ struct PlanEntryRow: View {
 
     private func tomorrowText(_ t: EntryTiming) -> String {
         if let s = t.start, let e = t.end { return "Tomorrow: \(model.time(s)) to \(model.time(e))" }
-        return "Tomorrow: " + (t.dropped?.label ?? "no block")
+        return "Tomorrow: " + (t.dropped?.tomorrowLabel ?? "no block")
     }
 }
 
@@ -378,7 +378,7 @@ struct FilterGoalsList: View {
                 let logged = entry.loggedHours(filter: f)
                 VStack(alignment: .leading, spacing: 3) {
                     ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
-                        .tint(logged >= wanted - 1e-9 ? .green : .accentColor)
+                        .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
                     Text("\(f.rawValue): \(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours")
                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     if entry.mosaic == nil {
@@ -468,7 +468,7 @@ struct ProgressLine: View {
         VStack(alignment: .leading, spacing: 3) {
             if let goal, goal > 0 {
                 ProgressView(value: min(logged, goal), total: goal)
-                    .tint(logged >= goal ? .green : .accentColor)
+                    .tint(logged >= goal ? Theme.good : Theme.accent)
                 Text(String(format: "%.1f of %.1f hours wanted", logged, goal))
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             } else {
@@ -494,8 +494,8 @@ struct PlanTimeline: View {
     @Environment(AppModel.self) private var model
     let plan: Plan
 
-    static let palette: [Color] = [.orange, .cyan, .pink, .mint]
-    static func color(for index: Int) -> Color { palette[index % palette.count] }
+    /// Numbered neutral tints (aesthetics audit A2): the timeline no longer has a palette of its own.
+    static func color(for index: Int) -> Color { Theme.planTint(index) }
 
     var body: some View {
         let feed = model.feed
@@ -515,17 +515,17 @@ struct PlanTimeline: View {
                 }
                 if let sunset = feed?.sunset, let dark = feed?.darkStart {
                     RectangleMark(xStart: .value("Start", sunset), xEnd: .value("End", dark),
-                                  yStart: .value("Bottom", -20), yEnd: .value("Top", 90))
+                                  yStart: .value("Bottom", -20), yEnd: .value("Top", 100))
                         .foregroundStyle(.blue.opacity(0.15))
                 }
                 if let dawn = feed?.darkEnd, let sunrise = feed?.sunrise {
                     RectangleMark(xStart: .value("Start", dawn), xEnd: .value("End", sunrise),
-                                  yStart: .value("Bottom", -20), yEnd: .value("Top", 90))
+                                  yStart: .value("Bottom", -20), yEnd: .value("Top", 100))
                         .foregroundStyle(.blue.opacity(0.15))
                 }
                 ForEach(feed?.cloud ?? [], id: \.date) { p in
                     RectangleMark(xStart: .value("Hour", p.date), xEnd: .value("Hour end", p.date.addingTimeInterval(3600)),
-                                  yStart: .value("Cloud bottom", 80), yEnd: .value("Cloud top", 90))
+                                  yStart: .value("Cloud bottom", 93), yEnd: .value("Cloud top", 100))
                         .foregroundStyle(.gray.opacity(min(p.value / 100, 1) * 0.9))
                 }
                 ForEach(Array(plan.entries.enumerated()), id: \.element.id) { i, e in
@@ -534,7 +534,13 @@ struct PlanTimeline: View {
                                       yStart: .value("Block bottom", -18), yEnd: .value("Block top", -4))
                             .foregroundStyle(t.past ? Color.gray.opacity(0.5) : Self.color(for: i))
                             .annotation(position: .overlay) {
-                                Text(e.targetName).font(.caption2.bold()).foregroundStyle(.black).lineLimit(1)
+                                // The entry's number always fits; the name joins it when the block is wide enough,
+                                // instead of being cut to "L…" (aesthetics audit F1).
+                                ViewThatFits(in: .horizontal) {
+                                    Text("\(i + 1) \(e.targetName)")
+                                    Text("\(i + 1)")
+                                }
+                                .font(.caption2.bold()).foregroundStyle(.black).lineLimit(1)
                             }
                     }
                 }
@@ -551,7 +557,8 @@ struct PlanTimeline: View {
                 }
             }
             .chartXScale(domain: (feed?.sunset ?? .now)...(feed?.sunrise ?? .now.addingTimeInterval(12 * 3600)))
-            .chartYScale(domain: -20...90)
+            // The cloud strip sits above 90° so it clears the "90" axis label (aesthetics audit F1).
+            .chartYScale(domain: -20...100)
             .chartYAxis { AxisMarks(values: [0, 30, 60, 90]) { AxisGridLine(); AxisValueLabel() } }
             .chartXAxis {
                 AxisMarks(values: .stride(by: .hour, count: 2)) { _ in
@@ -560,9 +567,9 @@ struct PlanTimeline: View {
                 }
             }
             .chartLegend(.hidden)
-            .frame(height: 200)
+            .frame(height: Theme.Chart.full)
             .environment(\.timeZone, model.timeZone)   // site time, not the phone's (audit B19)
-            Text("Blocks: one colour per target, grey once done (From now). Thin lines: each target's altitude in degrees, in its colour. Dashed line: Moon altitude. Top strip: cloud, darker is cloudier. Shaded ends: twilight.")
+            Text("Blocks: numbered in plan order, grey once done (From now). Thin lines: each target's altitude in degrees. Dashed line: Moon altitude. Top strip: cloud, darker is cloudier. Shaded ends: twilight.")
                 .font(.caption2).foregroundStyle(.secondary)
         }
     }

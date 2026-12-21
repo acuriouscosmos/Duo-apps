@@ -81,6 +81,10 @@ struct SkyMapScreen: View {
         .sheet(isPresented: Binding(get: { showPanel && horizontal != .regular },
                                     set: { if !$0 { closePanel() } })) {
             panelContent(map)
+                // Aesthetics audit C4: a darker, nearly opaque sheet, so text keeps its contrast over bright nebula
+                // (the default glass turned red and orange and washed the gray text out).
+                .scrollContentBackground(.hidden)
+                .presentationBackground(Theme.mapSheet)
                 .presentationDetents([.fraction(0.4), .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.4)))
                 // Layers scrolls in place at the short height, so the map stays in sight while a slider moves.
@@ -114,18 +118,25 @@ struct SkyMapScreen: View {
     @ViewBuilder
     private func panelContent(_ map: SkyMapModel) -> some View {
         NavigationStack {
-            switch panel {
-            case .layers:
-                MapPanel(map: map, done: { panel = nil })
-            case .search:
-                MapSearchPanel(done: { panel = nil })
-            case nil:
-                if map.framing != nil {
-                    MapFramePanel(close: { map.framing = nil })
-                } else if let id = map.selectedID {
-                    MapSelectionPanel(id: id, close: { map.selectedID = nil })
+            Group {
+                switch panel {
+                case .layers:
+                    MapPanel(map: map, done: { panel = nil })
+                case .search:
+                    MapSearchPanel(done: { panel = nil })
+                case nil:
+                    if map.framing != nil {
+                        MapFramePanel(close: { map.framing = nil })
+                    } else if let id = map.selectedID {
+                        MapSelectionPanel(id: id, close: { map.selectedID = nil })
+                    }
                 }
             }
+            // The title area covers text scrolled under it (audit C4). On the outer display it takes the sheet's
+            // colour; the inner display's pane keeps the ordinary bar.
+            .toolbarBackground(horizontal == .regular ? AnyShapeStyle(.bar) : AnyShapeStyle(Theme.mapSheet.opacity(1)),
+                               for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
         .id(panel.map { "\($0)" } ?? (map.framing != nil ? "framing" : nil) ?? map.selectedID ?? "none")
     }
@@ -436,7 +447,8 @@ struct MapPanel: View {
                 NavigationLink("Sky map credits") { SkyCreditsView() }
             }
         }
-        .navigationTitle("Map")
+        .navigationTitle("Layers")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done", action: done)

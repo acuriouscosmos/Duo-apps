@@ -56,17 +56,20 @@ struct SettingsView: View {
                     Text("Mark a target shortlist, in progress, done or skip on its page. Done and skip hide it from the list; My targets brings one back.")
                 }
 
-                Section("Debug") {
-                    NavigationLink("Last raw forecast") { RawForecastView() }
-                    RankTimeReadout()
-                    Toggle("Map alignment diagnostic", isOn: Binding(
-                        get: { model.skyMap.settings.alignmentDiagnostics },
-                        set: { model.skyMap.settings.alignmentDiagnostics = $0 }))
-                }
-
                 Section("About") {
                     NavigationLink("Sky map storage") { SkyStorageView(map: model.skyMap) }
                     NavigationLink("Sky map credits") { SkyCreditsView() }
+                    // The Debug readout has its own page (aesthetics audit F1).
+                    NavigationLink("Debug") {
+                        List {
+                            NavigationLink("Last raw forecast") { RawForecastView() }
+                            RankTimeReadout()
+                            Toggle("Map alignment diagnostic", isOn: Binding(
+                                get: { model.skyMap.settings.alignmentDiagnostics },
+                                set: { model.skyMap.settings.alignmentDiagnostics = $0 }))
+                        }
+                        .navigationTitle("Debug")
+                    }
                 }
             }
             .navigationTitle("Settings")
@@ -96,7 +99,7 @@ struct KeyEntrySheet: View {
                 } footer: {
                     Text("Stored only in this phone's Keychain. It's sent only to Astrospheric and never shown again.")
                 }
-                if let error { Text(error).foregroundStyle(.red) }
+                if let error { Text(error).foregroundStyle(Theme.warning) }
             }
             .navigationTitle("API key")
             .navigationBarTitleDisplayMode(.inline)
