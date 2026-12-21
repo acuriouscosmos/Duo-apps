@@ -16,6 +16,7 @@ import Testing
             var ratio_cover: Double
             var level_windows: [Int]
             var level_cover: Double
+            var attenuated: Double
         }
 
         struct Report: Decodable {
@@ -72,6 +73,7 @@ import Testing
         #expect(p.ring == DustGapFill.ringWidth)
         #expect(p.ratio_windows == DustGapFill.ratioWindows && p.ratio_cover == DustGapFill.ratioCover)
         #expect(p.level_windows == DustGapFill.levelWindows && p.level_cover == DustGapFill.levelCover)
+        #expect(p.attenuated == DustGapFill.attenuated)
         #expect(ImageDisplay.akariDust == ImageDisplay.DustStretch(black: 0.12, white: 0.6, gamma: 0.85))
         #expect(ImageDisplay.dust == ImageDisplay.DustStretch(black: 0.06, white: 1.0, gamma: 0.6))
     }

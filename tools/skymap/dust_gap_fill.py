@@ -34,6 +34,7 @@ RATIO_WINDOWS = (8, 32, 128)
 RATIO_COVER = 0.15
 LEVEL_WINDOWS = (16, 64, 256)
 LEVEL_COVER = 0.08
+ATTENUATED = 0.5
 ORI = (True, False, False)  # TileOrientation.pack
 
 
@@ -94,20 +95,33 @@ def fill(rgb, planck_l, planck_pixel_width):
     valid = ~gap & (partial == 0)
     v = rgb / 255.0
     present = {1: WT[1] * v[..., 1] + WT[2] * v[..., 2], 2: WT[0] * v[..., 0] + WT[1] * v[..., 1]}
+    other = {1: 2, 2: 0}        # the second band that is there beside green
+    green_only = WT[1] * v[..., 1]
     rep = {"gap": int(gap.sum()), "filled": 0, "repaired": 0}
     for kind in (1, 2):
         m = partial == kind
         if not m.any():
             continue
-        p = present[kind]
+        # Beside a strip the second band can be there but faint (smeared toward the gap): where it is under
+        # ATTENUATED of what green predicts from whole pixels nearby, green alone carries the pixel.
+        o = v[..., other[kind]]
         ratio = np.full(l.shape, np.nan)
+        ratio_g = np.full(l.shape, np.nan)
+        expect = np.full(l.shape, np.nan)
         for rad in RATIO_WINDOWS:
             n, w = box(l, valid, rad)
-            d, _ = box(p, valid, rad)
-            ok = np.isnan(ratio) & (w > RATIO_COVER) & (d > 0)
+            d, _ = box(present[kind], valid, rad)
+            dg, _ = box(green_only, valid, rad)
+            do, _ = box(o, valid, rad)
+            ok = np.isnan(ratio) & (w > RATIO_COVER) & (d > 0) & (dg > 0)
             ratio[ok] = n[ok] / d[ok]
+            ratio_g[ok] = n[ok] / dg[ok]
+            expect[ok] = do[ok] / dg[ok]
         mm = m & ~np.isnan(ratio)
-        val = np.where(mm, p * np.nan_to_num(ratio), 0)
+        faint = mm & (o < ATTENUATED * np.nan_to_num(expect) * green_only)
+        p = np.where(faint, green_only, present[kind])
+        r_ = np.where(faint, ratio_g, ratio)
+        val = np.where(mm, p * np.nan_to_num(r_), 0)
         up = mm & (val > l)
         out[up] = val[up]
         write |= up
@@ -204,7 +218,8 @@ def main(tiles: Path, out: Path) -> None:
     fixture = {
         "params": {"missing_below": MISSING, "gap_grow": GAP_GROW, "partial_grow": PARTIAL_GROW, "ring": RING,
                    "ratio_windows": list(RATIO_WINDOWS), "ratio_cover": RATIO_COVER,
-                   "level_windows": list(LEVEL_WINDOWS), "level_cover": LEVEL_COVER},
+                   "level_windows": list(LEVEL_WINDOWS), "level_cover": LEVEL_COVER,
+                   "attenuated": ATTENUATED},
         "patch": {"source": f"AKARI order {order} pixel {ipix}, rows {r0}-{r0 + w - 1}, columns {c0}-{c0 + w - 1}",
                   "width": w, "planck_pixel_width": ppw, "rgb": b64(patch), "planck_rgb": b64(prgb),
                   "planck_ok": b64(ok.astype(np.uint8)), "expected": b64(filled),

@@ -11,7 +11,8 @@ import Foundation
 ///    beside a present green are gaps too: their green runs about 11% low (median over the Elnath tiles), so it can't
 ///    carry the strip. Grown 6 pixels to take in the JPEG's smeared edge.
 /// 2. Partly missing: green present, red or blue under 8, grown 6 pixels. Repaired from AKARI itself: the bands
-///    there times the local ratio (brightness / those bands) of whole pixels, in widening windows. Never lowered.
+///    there times the local ratio (brightness / those bands) of whole pixels, in widening windows; green alone where
+///    the other band is under half what green predicts (smeared beside a strip). Never lowered.
 /// 3. Gap pixels take Planck's dust strength (order 3, through the Planck stretch, blurred by half a Planck pixel)
 ///    plus the local AKARI-minus-Planck difference measured on whole pixels within 48 pixels, written back as a grey
 ///    pixel whose brightness gives that strength through the AKARI stretch. The shader is unchanged.
@@ -29,6 +30,8 @@ public enum DustGapFill {
     public static let ratioCover = 0.15
     public static let levelWindows = [16, 64, 256]
     public static let levelCover = 0.08
+    /// A second band under this share of what green predicts is treated as smeared (see the partial repair).
+    public static let attenuated = 0.5
     /// Planck's tiles used for every fill: order 3, 256-pixel tiles (pixels at order 11, 1.7′).
     public static let planckOrder = 3
     public static let planckBits = 8
@@ -157,14 +160,25 @@ public enum DustGapFill {
                     let r = Double(rgba[4 * i]) / 255, g = Double(rgba[4 * i + 1]) / 255, b = Double(rgba[4 * i + 2]) / 255
                     return kind == 1 ? wt.y * g + wt.z * b : wt.x * r + wt.y * g
                 }
+                // The second band there beside green (blue when red is missing, red when blue is), 0…1.
+                func other(_ i: Int) -> Double { Double(rgba[4 * i + (kind == 1 ? 2 : 0)]) / 255 }
+                func greenOnly(_ i: Int) -> Double { wt.y * Double(rgba[4 * i + 1]) / 255 }
                 let pSum = BoxSums(width: w) { valid[$0] ? present($0) : 0 }
+                let gSum = BoxSums(width: w) { valid[$0] ? greenOnly($0) : 0 }
+                let oSum = BoxSums(width: w) { valid[$0] ? other($0) : 0 }
                 for i in 0..<n where plan.partial[i] == kind {
                     let row = i / w, col = i % w
                     for rad in ratioWindows {
                         let k = Double((2 * rad + 1) * (2 * rad + 1))
                         let d = pSum.sum(row: row, col: col, radius: rad)
-                        guard count.sum(row: row, col: col, radius: rad) / k > ratioCover, d > 0 else { continue }
-                        let v = present(i) * (lSum.sum(row: row, col: col, radius: rad) / d)
+                        let dg = gSum.sum(row: row, col: col, radius: rad)
+                        guard count.sum(row: row, col: col, radius: rad) / k > ratioCover, d > 0, dg > 0 else { continue }
+                        let lBox = lSum.sum(row: row, col: col, radius: rad)
+                        // Beside a strip the second band can be there but faint (smeared toward the gap): under
+                        // `attenuated` of what green predicts from whole pixels nearby, green alone carries the pixel.
+                        let expect = oSum.sum(row: row, col: col, radius: rad) / dg
+                        let faint = other(i) < attenuated * expect * greenOnly(i)
+                        let v = faint ? greenOnly(i) * (lBox / dg) : present(i) * (lBox / d)
                         if v > l[i] {
                             out[i] = v
                             write[i] = true
