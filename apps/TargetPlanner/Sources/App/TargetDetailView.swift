@@ -54,7 +54,7 @@ struct TargetDetailView: View {
                     Button {
                         copy("RA \(ra)  Dec \(dec)", label: "both")
                     } label: {
-                        Label(copied == "both" ? "Copied" : "Copy both", systemImage: "doc.on.doc")
+                        Label { Text(copied == "both" ? "Copied" : "Copy both") } icon: { CopySymbol(copied: copied == "both") }
                     }
                     .buttonStyle(.borderless)
                     Button {
@@ -197,7 +197,7 @@ struct TargetDetailView: View {
             Button {
                 copy(value, label: label)
             } label: {
-                Image(systemName: copied == label ? "checkmark" : "doc.on.doc")
+                CopySymbol(copied: copied == label)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Copy \(label)")

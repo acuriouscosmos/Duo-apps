@@ -492,10 +492,11 @@ struct RigEditor: View {
                 Section {
                     Stepper(String(format: "Camera rotation %.0f°", r.rotationDeg), value: rig.rotationDeg, in: 0...359, step: 1)
                     Toggle("Camera can rotate", isOn: rig.canRotate)
+                    InfoRow(title: "Rotation and rotators", text: "Rotation as the ASIAIR shows it after a plate solve: 90° puts the frame's long side north to south, 0° east to west. Framing and mosaics use it. Turn on Camera can rotate when a rotator can turn the camera between targets; mosaic suggestions may then turn the grid to the target.")
                 } header: {
                     Text("Camera")
                 } footer: {
-                    Text("Rotation as the ASIAIR shows it after a plate solve: 90° puts the frame's long side north to south, 0° east to west. Framing and mosaics use it. Turn on Camera can rotate when a rotator can turn the camera between targets; mosaic suggestions may then turn the grid to the target.")
+                    Text("Rotation as the ASIAIR shows it: 90° is long side north to south.")
                 }
                 Section {
                     Stepper("Sub length \(Int(r.subSeconds)) seconds", value: rig.subSeconds, in: 30...1800, step: 30)

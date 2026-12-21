@@ -910,3 +910,26 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   step at each end, sunset · sunrise · Moon). The "Sky detail" offer shows on one visit to the map: left unanswered
   it becomes "Not now" (`detailDownload = .declined`) and the download is a row in Layers, Sky tiles.
 - Tests: `MethodNoteTests` (2). App layer not compiled or seen.
+
+## 2026-12-21 — Audit build PR 8: Settings pages, less text, motion, loading and empty states (aesthetics audit B6, B1, D1, D2)
+- **Settings (B6).** The top level is nine rows with a symbol and a summary line: Forecast and verdict (key, refresh,
+  thresholds), Site and sky, Rigs and filters, Ranking (minimum window, guessed brightness, moonlight through D1 and
+  D2), Plans and logging (setup, flip, panel minimum, My targets, clear statuses), Notifications, Sky map and
+  storage, Backup, About (forecast age and run, credits, Debug). The sections are the old `…Section` views, each on a
+  page; `RankingSection` is new (two rows came from Site, one from Planning). `ValueStepper` puts the name left and
+  the value right. In-app texts that pointed at "Settings, Rigs" or "Settings, Site" now name the page.
+- **Less text (B1).** `InfoRow(title:text:)` opens `MethodNoteView` (one sentence per row): the long notes for
+  credits, ranking, planning, thresholds, notifications, rotation, the photo and dust layers, the map's horizon and
+  time, moving the frame, detail downloads and on-demand tiles moved there. Other footers were cut to one line.
+  Chart legends became `ChartKey` swatches in PR 6. Rule: a footer is one line; anything longer is an `InfoRow`.
+- **Motion and touch (D1).** `Sources/App/Motion.swift`: `motion(_:value:)` (the only way to animate; nil with Reduce
+  Motion), `fadeIn()`, `copyFeedback(_:)`, `CopySymbol` (document turns into a tick, success tap). Used for: every
+  copy button; the score ring (number rolls, ring sweeps); lists re-ordering when a new ranking is published
+  (`AppModel.rowsVersion`, so typing in search does not animate); a target row zooming into its page on the outer
+  display (`matchedTransitionSource` + `navigationTransition(.zoom)`, Targets and Tonight's top targets); a light
+  tick each hour on the map's time scrubber; the verdict card fading in. No `withAnimation` elsewhere.
+- **Loading and empty states (D2).** `TargetRowPlaceholder` (Targets and Tonight while the first ranking runs) and
+  `VerdictCardPlaceholder`, both redacted; `ContentUnavailableView` with one action for no plan (build / by hand),
+  no key ("Open Settings", `AppModel.requestOpenSettings()` switches the tab) and no forecast ("Refresh now").
+- Not compiled or seen. Unverified API use to watch in the first CI run: `navigationTransition(.zoom)` inside a
+  `navigationDestination`, `sensoryFeedback` with a condition, `contentTransition(.numericText(value:))`.

@@ -156,9 +156,12 @@ struct ScoreRing: View {
             Text(String(format: "%.0f", score))
                 .font((size > 44 ? Font.title3 : Font.footnote).monospacedDigit().weight(.semibold))
                 .foregroundStyle(dimmed ? .secondary : .primary)
+                .contentTransition(.numericText(value: score))
         }
         .padding(line / 2)
         .frame(width: size, height: size)
+        // The number rolls and the ring sweeps to a new score when the night or the rig changes (audit D1).
+        .motion(value: score)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Score \(Int(score.rounded()))")
     }

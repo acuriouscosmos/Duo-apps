@@ -7,6 +7,8 @@ import SwiftUI
 struct TonightView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontal
+    /// A top target's row zooms into its page (aesthetics audit D1).
+    @Namespace private var zoom
 
     var body: some View {
         GeometryReader { proxy in
@@ -30,6 +32,7 @@ struct TonightView: View {
                 } second: {
                     NavigationStack {
                         List { planSection; ProjectWatchSection(); topSection }
+                            .motion(value: model.rowsVersion)
                             .navigationTitle("Top targets")
                             .toolbar {
                                 ToolbarItem(placement: .topBarTrailing) {
@@ -49,6 +52,8 @@ struct TonightView: View {
                         darknessSection
                         forecastSection
                     }
+                    // Top targets slide into their new order when the ranking changes (aesthetics audit D1).
+                    .motion(value: model.rowsVersion)
                     .refreshable { await model.manualRefresh() }
                     .navigationTitle("Tonight")
                     .rigSubtitle(model, night: false)
@@ -92,14 +97,22 @@ struct TonightView: View {
                 FromNowToggle()
                 FromNowNote()
             }
-            if model.topTargets(5).isEmpty {
-                RankTimeReadout()
+            let top = model.topTargets(5)
+            if top.isEmpty {
+                if model.isRanking {
+                    // Aesthetics audit D2: the rows' shape while the ranking runs.
+                    ForEach(0..<3, id: \.self) { _ in TargetRowPlaceholder() }
+                } else if let error = model.catalogError {
+                    Text(error).font(.note).foregroundStyle(Theme.warning)
+                } else {
+                    Text("Nothing clears your horizon long enough on this night.").font(.note).foregroundStyle(.secondary)
+                }
             }
-            ForEach(model.topTargets(5)) { row in
+            ForEach(top) { row in
                 NavigationLink {
-                    TargetDetailView(id: row.target.id)
+                    TargetDetailView(id: row.target.id).navigationTransition(.zoom(sourceID: row.target.id, in: zoom))
                 } label: {
-                    TargetRow(row: row)
+                    TargetRow(row: row).matchedTransitionSource(id: row.target.id, in: zoom)
                 }
             }
         } header: {
@@ -154,7 +167,14 @@ struct TonightView: View {
         if !model.hasKey || model.lastMessage != nil {
             Section("Forecast") {
                 if !model.hasKey {
-                    Text("Add your Astrospheric API key in Settings, Forecast and verdict.").foregroundStyle(Theme.warning)
+                    // Aesthetics audit D2: the system's empty state, with the one thing to do.
+                    ContentUnavailableView {
+                        Label("No forecast key", systemImage: "key")
+                    } description: {
+                        Text("Add your Astrospheric key to get the verdict. Times and targets work without it.")
+                    } actions: {
+                        Button("Open Settings") { model.requestOpenSettings() }
+                    }
                 }
                 if let message = model.lastMessage {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
@@ -204,8 +224,17 @@ struct HourlyConditionsList: View {
                 }
             }
         } else {
-            ContentUnavailableView("No forecast yet", systemImage: "cloud.moon",
-                                   description: Text("Add your API key in Settings, Forecast and verdict, then pull to refresh on Tonight."))
+            ContentUnavailableView {
+                Label("No forecast yet", systemImage: "cloud.moon")
+            } description: {
+                Text(model.hasKey ? "The forecast has not been fetched for this site." : "Add your Astrospheric key in Settings, Forecast and verdict.")
+            } actions: {
+                if model.hasKey {
+                    Button("Refresh now") { Task { await model.manualRefresh() } }
+                } else {
+                    Button("Open Settings") { model.requestOpenSettings() }
+                }
+            }
         }
     }
 }

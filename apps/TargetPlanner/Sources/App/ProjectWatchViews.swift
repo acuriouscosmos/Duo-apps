@@ -89,7 +89,7 @@ struct ProjectWatchSection: View {
             } header: {
                 Text("My projects")
             } footer: {
-                Text("Targets in progress and on your shortlist. Seasons count nights with two or more dark hours above your horizon; clouds are not part of it.")
+                Text("In progress and shortlisted. Seasons count nights with two or more dark hours; clouds are not included.")
             }
         }
     }

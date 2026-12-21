@@ -54,6 +54,7 @@ struct RootView: View {
         }
         // Show on map (target page or the map's search) opens the Map tab.
         .onChange(of: model.skyMap.openMapRequest) { tab = .map }
+        .onChange(of: model.openSettingsRequest) { tab = .settings }
         .sheet(isPresented: Binding(get: { seasonScene != nil }, set: { if !$0 { seasonScene = nil } })) {
             NavigationStack {
                 if model.catalog != nil, let id = seasonScene, let t = model.target(id) {

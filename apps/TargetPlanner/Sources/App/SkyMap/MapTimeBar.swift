@@ -25,7 +25,7 @@ struct MapTimeBar: View {
                         .controlSize(.small)
                         .disabled(map.scrubbedTime == nil)
                     Button {
-                        withAnimation(.snappy) { map.showTimeBar = false }
+                        map.showTimeBar = false
                     } label: {
                         Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
                     }
@@ -61,6 +61,8 @@ struct MapTimeBar: View {
             .padding(.vertical, 10)
             .frame(maxWidth: 520)
             .mapGlass(in: RoundedRectangle(cornerRadius: 24))
+            // A light tick as the scrubbed time crosses each hour (aesthetics audit D1).
+            .sensoryFeedback(.selection, trigger: Int((date.timeIntervalSince1970 / 3600).rounded(.down)))
         }
     }
 

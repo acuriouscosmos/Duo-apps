@@ -73,7 +73,7 @@ struct AddResultSheet: View {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                     TextField("Note (sub length, gain, processing)", text: $note, axis: .vertical)
                 } footer: {
-                    Text("The signal-to-noise PixInsight reports for the fully calibrated integration. Hours start at what you've logged in plans for this filter. Kept for comparing with integration time later; the app doesn't use it for anything else.")
+                    Text("PixInsight's signal-to-noise for the calibrated integration. Record only; hours start at what you've logged.")
                 }
             }
             .navigationTitle(target.displayName)
