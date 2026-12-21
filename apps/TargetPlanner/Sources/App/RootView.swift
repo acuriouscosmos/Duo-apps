@@ -28,7 +28,8 @@ struct RootView: View {
             }
             Tab("Targets", systemImage: "scope", value: AppTab.targets) {
                 if let id = UserDefaults.standard.string(forKey: "detailScene") {
-                    NavigationStack { TargetDetailView(id: id) }
+                    // The page reads the ranked rows through an index that isn't observed, so wait for them.
+                    NavigationStack { if model.rows.isEmpty { ProgressView() } else { TargetDetailView(id: id) } }
                 } else {
                     TargetsView()
                 }
@@ -68,7 +69,7 @@ struct RootView: View {
             case "hourly": NavigationStack { HourlyConditionsList().navigationTitle("Hourly") }
             case "key": KeyEntrySheet()
             case "result":
-                if let t = model.target("M42") { AddResultSheet(target: t) } else { ProgressView() }
+                if !model.rows.isEmpty, let t = model.target("M42") { AddResultSheet(target: t) } else { ProgressView() }
             case "hourlog":
                 if let plan = model.userLog.activePlan, let e = plan.entries.first {
                     HourLogSheet(planID: plan.id, entryID: e.id)

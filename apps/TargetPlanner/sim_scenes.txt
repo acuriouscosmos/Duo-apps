@@ -1,59 +1,21 @@
-# AUDIT SCREENSHOTS ONLY (throwaway branch claude/project-thread-yhao9a, never merge): every tab with demo data.
+# AUDIT SCREENSHOTS ONLY (throwaway branch claude/project-thread-yhao9a, never merge): second pass.
 @appearance dark
-tonight 40 -demoScene 1 -tabScene tonight
-tonight-2 14 -demoScene 1 -tabScene tonight -scrollY 540
-tonight-3 14 -demoScene 1 -tabScene tonight -scrollY 1080
-tonight-4 14 -demoScene 1 -tabScene tonight -scrollY 1620
-tonight-5 14 -demoScene 1 -tabScene tonight -scrollY 2160
-hourly 12 -demoScene 1 -sheetScene hourly
-targets 16 -demoScene 1 -tabScene targets
-targets-2 16 -demoScene 1 -tabScene targets -scrollY 560
-detail 18 -demoScene 1 -detailScene IC1805
-detail-2 18 -demoScene 1 -detailScene IC1805 -scrollY 560
-detail-3 18 -demoScene 1 -detailScene IC1805 -scrollY 1120
-detail-4 18 -demoScene 1 -detailScene IC1805 -scrollY 1680
-detail-5 18 -demoScene 1 -detailScene IC1805 -scrollY 2240
-detail-6 18 -demoScene 1 -detailScene IC1805 -scrollY 2800
-detail-7 18 -demoScene 1 -detailScene IC1805 -scrollY 3360
-detail-8 18 -demoScene 1 -detailScene IC1805 -scrollY 3920
-detail-galaxy 18 -demoScene 1 -detailScene M31
-plan 16 -demoScene 1 -tabScene plan
-plan-2 16 -demoScene 1 -tabScene plan -scrollY 540
-plan-3 16 -demoScene 1 -tabScene plan -scrollY 1080
-plan-4 16 -demoScene 1 -tabScene plan -scrollY 1620
-builder 20 -demoScene 1 -tabScene plan -sheetScene builder
-hand 14 -demoScene 1 -tabScene plan -sheetScene hand
-hourlog 14 -demoScene 1 -tabScene plan -sheetScene hourlog
-result 14 -demoScene 1 -tabScene targets -sheetScene result
-settings 12 -demoScene 1 -tabScene settings
-settings-2 12 -demoScene 1 -tabScene settings -scrollY 560
-settings-3 12 -demoScene 1 -tabScene settings -scrollY 1120
-settings-4 12 -demoScene 1 -tabScene settings -scrollY 1680
-settings-5 12 -demoScene 1 -tabScene settings -scrollY 2240
-settings-6 12 -demoScene 1 -tabScene settings -scrollY 2800
-settings-7 12 -demoScene 1 -tabScene settings -scrollY 3360
-key 10 -demoScene 1 -tabScene settings -sheetScene key
-rig-editor 12 -rigScene FRA400
-verdict-sample 12 -verdictScene 1
-season 16 -seasonScene Sh2-240
-mosaic-editor 25 -mosaicScene LBN522
-field 30 -fieldScene M42
-field-framings 30 -fieldScene M42:framings
-map-open 90 -demoScene 1 -tabScene map
-map-select 45 -demoScene 1 -skymapScene veil-select
-map-frame 40 -demoScene 1 -skymapScene frame-nan
-map-moon 40 -demoScene 1 -skymapScene moon
-map-layers 40 -demoScene 1 -skymapScene layers-emission
-map-layers-2 40 -demoScene 1 -skymapScene layers-emission -scrollY 520
-map-layers-3 40 -demoScene 1 -skymapScene layers-emission -scrollY 1040
-framing-preview 30 -framingScene IC1805
+warmup 80 -demoScene 1 -tabScene plan
+tonight 35 -demoScene 1 -tabScene tonight
+tonight-2 30 -demoScene 1 -tabScene tonight -scrollY 520
+tonight-3 30 -demoScene 1 -tabScene tonight -scrollY 1040
+tonight-4 30 -demoScene 1 -tabScene tonight -scrollY 1560
+detail 28 -demoScene 1 -detailScene IC1805
+detail-2 28 -demoScene 1 -detailScene IC1805 -scrollY 540
+detail-3 28 -demoScene 1 -detailScene IC1805 -scrollY 1080
+detail-4 28 -demoScene 1 -detailScene IC1805 -scrollY 1620
+detail-5 28 -demoScene 1 -detailScene IC1805 -scrollY 2160
+detail-6 28 -demoScene 1 -detailScene IC1805 -scrollY 2700
+detail-7 28 -demoScene 1 -detailScene IC1805 -scrollY 3240
+detail-8 28 -demoScene 1 -detailScene IC1805 -scrollY 3780
+detail-9 28 -demoScene 1 -detailScene IC1805 -scrollY 4320
+detail-10 28 -demoScene 1 -detailScene IC1805 -scrollY 4860
+detail-galaxy 28 -demoScene 1 -detailScene M31
+result 25 -demoScene 1 -tabScene targets -sheetScene result
 @appearance light
-light-tonight 16 -demoScene 1 -tabScene tonight
-light-targets 16 -demoScene 1 -tabScene targets
-light-detail 18 -demoScene 1 -detailScene IC1805
-light-detail-3 18 -demoScene 1 -detailScene IC1805 -scrollY 1120
-light-plan 16 -demoScene 1 -tabScene plan
-light-plan-2 16 -demoScene 1 -tabScene plan -scrollY 540
-light-settings 12 -demoScene 1 -tabScene settings
-light-map-select 40 -demoScene 1 -skymapScene veil-select
-light-map-layers 40 -demoScene 1 -skymapScene layers-emission
+light-detail 28 -demoScene 1 -detailScene IC1805
