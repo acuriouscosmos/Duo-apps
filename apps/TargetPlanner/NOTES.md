@@ -937,4 +937,17 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   Layers are two icon buttons in one glass group. The time bar is three rows (time and light, track with a 15-minute
   step at each end, sunset · sunrise · Moon). The "Sky detail" offer shows on one visit to the map: left unanswered
   it becomes "Not now" (`detailDownload = .declined`) and the download is a row in Layers, Sky tiles.
-- Tests: `MethodNoteTests` (2). App layer not compiled or seen.
+- Tests: `MethodNoteTests` (2); 431 core tests pass on Linux.
+- `glassEffect`, `GlassEffectContainer` and `Glass.regular.interactive()` compile on the iOS 27.2 SDK (check-only
+  branch, run 234), so `mapGlass` keeps the glass.
+- Fixes found in the simulator (commits "PR 7 fix"): the time bar's first row fits the outer display (the reset
+  button shows only while scrubbed, one word, "Now" or "Dusk"); text on a filled amber button uses
+  `Theme.onAccent`; a plan entry's actions fall back to words before bare symbols (`ViewThatFits`: title and icon,
+  title, icon); a filter's goal hours stay on one line; the Details button reads "Less" when open.
+- The verdict card's tile is now the shared `FactTile` (`fillHeight: true` so the three end level).
+- The new More menu on Plan carries `.topBarOnly()` like every other screen button (side bar note above). It still
+  uses the ellipsis symbol, which Apple advises against for an app's own item (it looks like the system's overflow
+  button): parked.
+- Seen rendered on the check-only branch (runs 236, 241, 242, outer display): Plan (header, timeline, compact
+  entries, details, More menu closed), a target page top to bottom, the map with glass controls, readout, time bar
+  and the sky detail offer. Not seen: the inner display, this PR on its own beyond its TestFlight run's scenes.
