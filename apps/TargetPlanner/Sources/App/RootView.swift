@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum AppTab: Hashable { case tonight, targets, map, plan, logbook, settings }
+enum AppTab: Hashable { case tonight, targets, map, plan, logbook }
 
 /// The spec's four tabs plus the sky map and the Logbook (feature audit FS2). On the Duo's outer display the system draws the tab bar on the side.
 struct RootView: View {
@@ -20,6 +20,7 @@ struct RootView: View {
         .first { UserDefaults.standard.string(forKey: $0) != nil }
 
     var body: some View {
+        @Bindable var model = model
         TabView(selection: $tab) {
             Tab("Tonight", systemImage: "moon.stars", value: AppTab.tonight) {
                 TonightView()
@@ -35,9 +36,6 @@ struct RootView: View {
             }
             Tab("Logbook", systemImage: "book.closed", value: AppTab.logbook) {
                 LogbookView()
-            }
-            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                SettingsView()
             }
         }
         .onAppear {
@@ -55,7 +53,7 @@ struct RootView: View {
             switch UserDefaults.standard.string(forKey: "startTab") {
             case "targets": tab = .targets
             case "plan": tab = .plan
-            case "settings": tab = .settings
+            case "settings": model.showSettings = true
             default: break
             }
         }
@@ -83,6 +81,7 @@ struct RootView: View {
                 }
             }
         }
+        .sheet(isPresented: $model.showSettings) { SettingsView() }
         .safeAreaInset(edge: .top) { StorageBanner() }
         .tint(Theme.accent)
         // Aesthetics audit A1: the app has one look, the dark one, like the sky it shows.

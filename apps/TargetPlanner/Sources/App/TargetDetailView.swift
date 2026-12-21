@@ -161,7 +161,7 @@ struct TargetDetailView: View {
                 .environment(model)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { RigPicker() }.topBarOnly()
+            ToolbarItem(placement: .topBarTrailing) { RigPicker() }
         }
     }
 

@@ -75,11 +75,10 @@ struct LogbookView: View {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                 }
-                .topBarOnly()
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Log a night", systemImage: "plus") { picking = true }
                 }
-                .topBarOnly()
+                SettingsToolbarItem(model: model)
             }
             .sheet(isPresented: $picking, onDismiss: {
                 // The editor opens once the picker has closed (one sheet at a time).

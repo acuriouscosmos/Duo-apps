@@ -30,6 +30,7 @@ map-layers 45 -skymapScene layers-emission
 # Lists and Tonight (audit build PR 6): the verdict card on a sample night, a season chart in the one chart style.
 verdict-sample 30 -verdictScene 1
 season-crescent 30 -seasonScene NGC6888
-# The side bar is for the six tabs: each tab's own buttons sit in the bar across the top (Jake, 2026-12-21).
+# Five tabs and the Settings gear above them in the side bar (Jake, 2026-12-21); Settings as a sheet.
 bars-targets 40 -startTab targets
 bars-plan 30 -startTab plan
+bars-settings 30 -startTab settings

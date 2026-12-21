@@ -213,7 +213,6 @@ struct MyTargetsView: View {
                         Label("More", systemImage: "ellipsis.circle")
                     }
                 }
-                .topBarOnly()
             }
         }
         .confirmationDialog("Clear every shortlist, in-progress, done and skip status?", isPresented: $confirmingClear,

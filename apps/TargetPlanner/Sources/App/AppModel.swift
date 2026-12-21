@@ -262,6 +262,8 @@ final class AppModel {
     /// The cached forecast if it is for the current site; another site's forecast is never used (audit B15).
     var forecastEntry: ForecastCache.Entry? { entry.flatMap { $0.isFor(site) ? $0 : nil } }
     private(set) var ledger: CreditLedger
+    /// Settings is a sheet opened by the gear button on each tab (`SettingsToolbarItem`), not a tab.
+    var showSettings = false
     private(set) var hasKey: Bool
     private(set) var keyFingerprint: String?
     private(set) var isRefreshing = false
