@@ -18,12 +18,15 @@ struct MapTimeBar: View {
                     Text(line.light(at: date).label).font(.subheadline).foregroundStyle(.secondary)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 4)
-                    Button(defaultLabel(line)) { map.scrub(to: nil) }
-                        .font(.subheadline)
-                        .lineLimit(1)
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(map.scrubbedTime == nil)
+                    // Only while the time has been moved, and one short word, so the row fits the outer display.
+                    if map.scrubbedTime != nil {
+                        Button(line.defaultTime == line.now ? "Now" : "Dusk") { map.scrub(to: nil) }
+                            .font(.subheadline)
+                            .fixedSize()
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .accessibilityLabel("Back to \(defaultLabel(line))")
+                    }
                     Button {
                         withAnimation(.snappy) { map.showTimeBar = false }
                     } label: {
@@ -75,9 +78,9 @@ struct MapTimeBar: View {
         d.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: map.timeZone))
     }
 
-    /// "Now", or "Darkness 5:58 PM" while the default is the coming dusk.
+    /// "now", or "darkness at 5:58 PM" while the default is the coming dusk.
     private func defaultLabel(_ line: MapTimeline) -> String {
-        line.defaultTime == line.now ? "Now" : "Darkness \(clock(line.defaultTime))"
+        line.defaultTime == line.now ? "now" : "darkness at \(clock(line.defaultTime))"
     }
 
     private func moonText(_ m: MapMoon) -> String {

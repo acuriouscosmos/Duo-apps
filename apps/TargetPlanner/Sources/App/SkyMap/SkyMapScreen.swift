@@ -375,8 +375,13 @@ struct DetailOfferCard: View {
                     .font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    Button("Download") { map.settings.detailDownload = .accepted }
-                        .buttonStyle(.borderedProminent)
+                    Button {
+                        map.settings.detailDownload = .accepted
+                    } label: {
+                        // Set on the label: the filled style's own white text is hard to read on the amber.
+                        Text("Download").foregroundStyle(Theme.onAccent)
+                    }
+                    .buttonStyle(.borderedProminent)
                     Button("Not now") { map.settings.detailDownload = .declined }
                         .buttonStyle(.bordered)
                 }
