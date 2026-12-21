@@ -133,11 +133,14 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
     private var _requests: [URLRequest] = []
     var status = 200
     var body = Data()
+    /// Thrown instead of answering (a failure below HTTP).
+    var failure: Error?
 
     var requests: [URLRequest] { lock.withLock { _requests } }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         lock.withLock { _requests.append(request) }
+        if let failure { throw failure }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
         return (body, response)
     }
@@ -192,6 +195,55 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
         let (service, _) = make(t, key: nil)
         await #expect(throws: ForecastError.noAPIKey) { try await service.refresh(.foreground, site: site) }
         #expect(t.requests.isEmpty)
+    }
+
+    /// Code audit C1: a request that never left the phone costs no call and no credits, so opening the app offline
+    /// any number of times leaves the day's refreshes intact. A timeout or a dropped connection still counts.
+    @Test func aRequestThatWasNeverSentIsNotCounted() async throws {
+        let t = FakeTransport()
+        let (service, _) = make(t)
+        for code in ForecastError.neverSentCodes {
+            t.failure = URLError(code)
+            for _ in 0..<6 {
+                do {
+                    try await service.refresh(.foreground, site: site)
+                    Issue.record("refresh should fail")
+                } catch {
+                    guard case .notSent = error else {
+                        Issue.record("\(code): \(error)")
+                        continue
+                    }
+                }
+            }
+        }
+        #expect(await service.ledger().calls[.foreground, default: 0] == 0)
+        #expect(await service.ledger().creditsUsed == 0)
+        #expect(await service.decision(for: .foreground, site: site) == .allowed)
+        // Signal back: the next refresh goes through.
+        t.failure = nil
+        t.body = try Fixture.data("forecast/v2-arrays.json")
+        try await service.refresh(.foreground, site: site)
+        #expect(await service.ledger().calls[.foreground] == 1)
+        #expect(await service.ledger().creditsUsed == 130)
+    }
+
+    @Test func aTimeoutOrDroppedConnectionStillCounts() async throws {
+        for code in [URLError.Code.timedOut, .networkConnectionLost, .badServerResponse] {
+            let t = FakeTransport()
+            t.failure = URLError(code)
+            let (service, _) = make(t)
+            do {
+                try await service.refresh(.foreground, site: site)
+                Issue.record("refresh should fail")
+            } catch {
+                guard case .network = error else {
+                    Issue.record("\(code): \(error)")
+                    continue
+                }
+            }
+            #expect(await service.ledger().calls[.foreground] == 1)
+            #expect(await service.ledger().creditsUsed == RefreshPolicy.estimatedCreditsPerCall)
+        }
     }
 
     @Test func failedCallKeepsTheGoodCache() async throws {

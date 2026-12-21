@@ -94,6 +94,8 @@ struct SkyStorageView: View {
             }
         case .downloading(let p):
             "Downloading file \(p.file) of \(p.files): \(size(p.done)) of \(size(p.total))."
+        case .retrying:
+            "Interrupted. Trying again shortly; nothing is downloaded twice."
         case .waitingForWiFi:
             "Waiting for Wi-Fi."
         case .failed(let m):

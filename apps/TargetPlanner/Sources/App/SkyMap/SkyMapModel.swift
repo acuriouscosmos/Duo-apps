@@ -12,6 +12,8 @@ final class SkyMapModel {
     enum DetailStatus: Equatable {
         case idle
         case downloading(DetailProgress)
+        /// A file failed; the download waits a moment and tries again by itself (DetailRetry).
+        case retrying
         case waitingForWiFi
         case failed(String)
     }
@@ -144,6 +146,9 @@ final class SkyMapModel {
     @ObservationIgnored private var pendingTimeScene: String?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var detailTask: Task<Void, Never>?
+    /// Which detail download is the current one. A download that ends after it was replaced or deleted must not
+    /// clear the newer one's task.
+    @ObservationIgnored private var detailRun = 0
     @ObservationIgnored private var fineCheck: Task<Void, Never>?
     /// Order-5 files asked for by zooming in, fetched ahead of the rest.
     @ObservationIgnored private var fineWanted: [PackManifest.File] = []
@@ -737,9 +742,20 @@ final class SkyMapModel {
             detail = .waitingForWiFi
             return
         }
+        detailRun += 1
+        let run = detailRun
         detailTask = Task { [weak self] in
             await self?.runDetail()
-            self?.detailTask = nil
+            guard let self, self.detailRun == run else { return }
+            self.detailTask = nil
+        }
+    }
+
+    /// The app came back to the front: a download that stopped while it was away starts again (part files resume).
+    func appBecameActive() {
+        switch detail {
+        case .failed, .waitingForWiFi: startDetail()
+        default: break
         }
     }
 
@@ -752,6 +768,8 @@ final class SkyMapModel {
         var finished = 0
         var doneBytes: Int64 = 0
         var total = DetailPlan.bytes(queue)
+        /// Failures in a row; a file that arrives starts the count again.
+        var failures = 0
         detail = .downloading(DetailProgress(file: 1, files: count, done: 0, total: total))
         while !queue.isEmpty, !Task.isCancelled {
             let file = queue.removeFirst()
@@ -767,9 +785,26 @@ final class SkyMapModel {
                 }
             } catch {
                 if Task.isCancelled { break }
-                detail = online && (unmetered || settings.cellularPacks) ? .failed(error.localizedDescription) : .waitingForWiFi
-                return
+                guard online, unmetered || settings.cellularPacks || sceneDetail else {
+                    detail = .waitingForWiFi
+                    return
+                }
+                failures += 1
+                guard !DetailRetry.isFinal(error), let wait = DetailRetry.delay(afterFailures: failures) else {
+                    detail = .failed(error.localizedDescription)
+                    return
+                }
+                // Try the same file again after a growing wait; its part file resumes where it stopped.
+                detail = .retrying
+                try? await Task.sleep(for: .seconds(wait))
+                if Task.isCancelled { break }
+                queue.insert(file, at: 0)
+                detail = .downloading(DetailProgress(file: index, files: files, done: base, total: sum))
+                continue
             }
+            // Deleted or replaced while the file was being checked: leave it closed for the delete to remove.
+            if Task.isCancelled { break }
+            failures = 0
             finished += 1
             doneBytes += file.bytes
             fineWanted.removeAll { $0.name == file.name }
@@ -837,11 +872,16 @@ final class SkyMapModel {
 
     /// Deletes every region pack (and any part file); the whole-sky base pack stays. Stops the download first.
     func deleteDetail() async {
-        detailTask?.cancel()
+        let running = detailTask
+        running?.cancel()
         detailTask = nil
+        detailRun += 1
         fineWanted = []
         settings.detailDownload = .declined
         detail = .idle
+        // Let the stopped download finish winding down first, so a file it was checking cannot reappear after
+        // the files are removed below.
+        await running?.value
         guard let m = manifest else { return }
         let dir = Self.packDirectory
         let regionFiles = m.files.filter { $0.regionOrder1Pixel != nil }

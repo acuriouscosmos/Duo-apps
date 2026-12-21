@@ -31,6 +31,30 @@ public enum NightMath {
         return cal.component(.hour, from: now) < 12 ? noon(today, addingNights: -1, timeZone: timeZone) : today
     }
 
+    /// Noon of "tonight" at `now`: today's date, except between midnight and the sunrise that ends last night, when
+    /// it is still last night's (Jake, 2026-12-15: tonight moves on to the coming night at sunrise).
+    /// `sunriseEnding` gives the sunrise that ends the night starting on a noon's evening.
+    public static func tonight(now: Date, timeZone: TimeZone, sunriseEnding: (Date) -> Date) -> Date {
+        let today = noon(of: now, timeZone: timeZone)
+        guard now < today else { return today }
+        let yesterday = noon(today, addingNights: -1, timeZone: timeZone)
+        return now < sunriseEnding(yesterday) ? yesterday : today
+    }
+
+    /// "Last night" while hours logged now still go to the night before tonight (sunrise to noon), else "Tonight".
+    public static func logNightLabel(now: Date, timeZone: TimeZone, tonight: Date) -> String {
+        logNight(now: now, timeZone: timeZone) < tonight ? "Last night" : "Tonight"
+    }
+
+    /// "Plan from December 21": a new plan's name when none is typed, from its first night.
+    public static func planName(firstNight: Date, timeZone: TimeZone) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = timeZone
+        f.dateFormat = "MMMM d"
+        return "Plan from \(f.string(from: firstNight))"
+    }
+
     /// The calendar year a night belongs to (the year of its evening), for the logbook's yearly totals.
     public static func year(of night: Date, timeZone: TimeZone) -> Int {
         calendar(timeZone).component(.year, from: night)

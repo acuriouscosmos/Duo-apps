@@ -24,6 +24,9 @@ public enum ForecastError: Error, Equatable, CustomStringConvertible {
     case unexpectedStatus(Int)
     case decoding(String)
     case network(String)
+    /// The request never left the phone (no connection, host not found, data not allowed): nothing reached
+    /// Astrospheric, so it costs no call and no credits (code audit C1).
+    case notSent(String)
 
     public var description: String {
         switch self {
@@ -36,7 +39,21 @@ public enum ForecastError: Error, Equatable, CustomStringConvertible {
         case .unexpectedStatus(let c): "Unexpected HTTP status \(c)."
         case .decoding(let m): "Couldn't read the forecast: \(m)"
         case .network(let m): "Network error: \(m)"
+        case .notSent(let m): "No connection: \(m) Not counted against today's refreshes."
         }
+    }
+
+    /// System errors that mean the request was never sent. Timeouts and dropped connections are not here: those
+    /// requests may have reached the server and cost credits.
+    public static let neverSentCodes: Set<URLError.Code> = [
+        .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed,
+        .internationalRoamingOff,
+    ]
+
+    /// A transport failure as a forecast error: `notSent` when the system says the request never went out.
+    public static func transport(_ error: Error) -> ForecastError {
+        if let e = error as? URLError, neverSentCodes.contains(e.code) { return .notSent(e.localizedDescription) }
+        return .network(error.localizedDescription)
     }
 }
 
@@ -68,7 +85,7 @@ public struct ForecastClient: Sendable {
         do {
             result = try await transport.send(try request(observer: observer, apiKey: apiKey))
         } catch {
-            throw .network(error.localizedDescription)
+            throw ForecastError.transport(error)
         }
         let (data, response) = result
         switch response.statusCode {
