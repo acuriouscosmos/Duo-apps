@@ -308,7 +308,9 @@ extension AppModel {
     /// Sample statuses and a plan with hour goals for the project watch scenes (simulator only).
     func seedSampleProjects() {
         let ids = seedSampleRecord()
-        guard ids.count == 3, settings.flags.isEmpty, let first = target(ids[0]), let third = target(ids[2]) else { return }
+        // Not `settings.flags.isEmpty`: the sample hours already set In progress (status follows logged hours), and
+        // with that guard the sample plan was never made (seen in run 259: "No active plan" in every Plan scene).
+        guard ids.count == 3, let first = target(ids[0]), let third = target(ids[2]) else { return }
         if userLog.plans.isEmpty {
             savePlan(name: "", entries: [PlanEntry(targetID: first.id, targetName: first.displayName, filter: .d1),
                                          PlanEntry(targetID: third.id, targetName: third.displayName, filter: .d1)], nights: 5)

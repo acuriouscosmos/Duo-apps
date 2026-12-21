@@ -27,7 +27,17 @@ logbook-watch 30 -logbookScene watch
 verdict-sample 30 -verdictScene 1
 # Five tabs and the Settings gear (Jake, 2026-12-21); Settings as a sheet of nine pages.
 bars-targets 40 -startTab targets
-bars-plan 30 -startTab plan
-# A plan entry with four filter goals: one filter and one logging row, every filter's bar under Details.
-plan-details 30 -startTab plan -planDetails 1
+# A plan entry with four filter goals (the sample plan): one filter and one logging row; every filter's bar under
+# Details.
+plan-entry 40 -logbookScene plan
+plan-details 40 -logbookScene plan -planDetails 1
 bars-settings 30 -startTab settings
+# Part 9: the target page's one Framing section. First on the schematic (no sky pack yet), then a map scene that
+# downloads the pack, then the group centre, the group centre nudged, and a nudge that cuts the target.
+framing-schematic 40 -fieldScene NGC2237 -framingChoice target:8:4
+map-layers 60 -skymapScene layers-emission
+framing-target 45 -fieldScene NGC2237
+framing-group 45 -fieldScene NGC2237 -framingChoice group:0:0
+framing-group-nudged 45 -fieldScene NGC2237 -framingChoice group:16:-8
+framing-cut 45 -fieldScene NGC2237 -framingChoice target:72:0
+framing-tradeoff 45 -fieldScene M42 -framingChoice tradeOff:0:0
