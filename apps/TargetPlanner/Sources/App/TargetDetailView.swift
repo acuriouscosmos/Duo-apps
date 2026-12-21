@@ -247,7 +247,7 @@ struct FramingPreview: View {
     }
 
     var body: some View {
-        let tint = KindIcon.color(target.kind)
+        let tint = Color(white: 0.78)
         let longSide = Rig.longSide(forRotation: rotation)
         return VStack(alignment: .leading) {
             // Phase F: real sky from the map's engine and layers once the whole-sky pack is in; the schematic until then.
@@ -487,12 +487,15 @@ struct LineStatisticsGrid: View {
 
 struct LineTagChip: View {
     let tag: LineTag
+    /// The smaller form for a list row.
+    var compact = false
 
     var body: some View {
         Text(tag.label)
-            .font(.caption.bold())
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
+            .font(compact ? .caption.weight(.medium) : .caption.bold())
+            .lineLimit(1)
+            .padding(.horizontal, compact ? 7 : 8)
+            .padding(.vertical, compact ? 2 : 3)
             .background(Capsule().fill(Self.color(tag).opacity(0.2)))
             .foregroundStyle(Self.color(tag))
     }

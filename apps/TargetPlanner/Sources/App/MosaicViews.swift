@@ -186,7 +186,8 @@ struct MosaicPreview: View {
     }
 
     private var schematic: some View {
-        let tint = KindIcon.color(target.kind)
+        // The target's outline, in a neutral tint (type colours went with the cloud icons, aesthetics audit A3).
+        let tint = Color(white: 0.78)
         return Canvas { ctx, size in
             let cov = spec.coverage(rig: rig)
             let center = spec.centre(for: target)
