@@ -78,7 +78,8 @@ struct KindIcon: View {
 /// emission nebula a solid patch; dark nebula the same patch hollow; reflection nebula a hollow patch around a
 /// star; planetary nebula a ring around a star; supernova remnant a broken ring; galaxy a tilted ellipse with a
 /// core; open cluster loose stars; globular cluster a core in a ring of stars; cluster with nebula stars in a patch.
-struct KindGlyph: Shape {
+// nonisolated: `Shape` is Sendable, so its conformance can't be tied to the main actor (the app target's default).
+nonisolated struct KindGlyph: Shape {
     let kind: TargetKind
 
     func path(in rect: CGRect) -> Path {

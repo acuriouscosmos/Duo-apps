@@ -59,7 +59,7 @@ extension View {
 }
 
 /// One entry of a chart key: a swatch drawn the way the mark is drawn, and what it is.
-struct ChartKeyItem: Identifiable {
+nonisolated struct ChartKeyItem: Identifiable {
     enum Swatch {
         case line(Color)
         case dashed(Color)
