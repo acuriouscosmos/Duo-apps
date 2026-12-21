@@ -685,3 +685,17 @@ which failed its probe); its v1 → v2 migration code is reused here, its order-
   v2 tile). Storage switch "Tone down sulfur and oxygen specks" (`toneDownSpecks`, on). Scenes
   `tone-sh2-124(-off)`.
 
+
+## 2026-12-21 — Sky map palettes and per-line brightness (framework https://claude.ai/artifact/1AXubeg3jqwagQSzofidpY)
+Jake on 2026-12-20: a brightness slider per emission line, and palettes to toggle through ("something like a foraxx
+where hydrogen is red oxygen is blueish teal and sulfur ends up coming out as yellow"). Fable 5.2 framework, then
+"Yes, build as framed". Built exactly as framed; summary and file map in SKYMAP.md "Palettes and line sliders".
+- PlannerCore: `EmissionPalette`, `EmissionMix`, `EmissionMixing` (new Sky/EmissionPalette.swift); `EmissionDisplay`
+  loses `palette(_:)`/`paletteDescription` (only the engine and one test used them) and gains `stretch(_:brightness:level:)`,
+  `totalGain`, `caption`. `SkyMapSettings` gains `palette`, three levels, `level`, `setLevel`, `pick`, `levelsMoved`,
+  `resetLevels`, `levels`, `mix`.
+- Choices beyond the framework: a line's slider is disabled (dimmed) while the line is off; the sulfur switch is
+  disabled in HOO; palette dots are each palette's colours scaled to full brightness (HOO's sulfur grey, Foraxx's sulfur
+  pink). Older screenshot scenes set the palette from their switches (sulfur on → SHO) so they still look as before.
+- Local Swift 6.1 scratch (Linux, Docker Hub `swift:6.1-noble`; Security, CryptoKit and SkyDataTests cut): 349 tests
+  pass, 13 new in `SkyPaletteTests` (framework reference rows to 1e-4, edges, clamps, settings files).

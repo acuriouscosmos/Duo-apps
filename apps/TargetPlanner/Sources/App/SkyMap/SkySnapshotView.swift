@@ -63,7 +63,8 @@ struct SkySnapshotView: UIViewRepresentable {
             let s = map.settings
             let layers = SkyMapEngine.Layers(lines: s.lines, photo: s.photo.survey, photoOpacity: s.photoOpacity,
                                              dust: s.showDust ? s.dustSurvey : nil, dustOpacity: s.dustOpacity,
-                                             brightness: s.brightness, stars: s.showStars, ground: false,
+                                             brightness: s.brightness, palette: s.palette,
+                                             levels: s.levels, stars: s.showStars, ground: false,
                                              meridian: false, altAzGrid: false, equatorialGrid: false)
             engine.draw(in: view, camera: camera, viewpoint: map.viewpoint, horizon: map.horizon, layers: layers)
         }

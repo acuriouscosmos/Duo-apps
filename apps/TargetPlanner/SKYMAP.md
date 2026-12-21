@@ -22,7 +22,9 @@ dated NOTES.md entry and an update here.
   custom targets from a pin and the discovery list stay out; (4) order: phases A–E, then audit packages 5–8, then F, G.
 - Earlier, still in force: tiles fetched on demand from CDS/simg.de/GAVO and cached; DSS2 colour (default) and
   Pan-STARRS colour; Planck dust + LDN outlines; native Metal; HOO
-  default palette, each line has a switch and there is one Brightness slider; HYG stars to magnitude 9.
+  default palette, each line has a switch; HYG stars to magnitude 9. One Brightness slider until 2026-12-20, when
+  Jake asked for a slider per line and switchable palettes: Brightness stays as the overall slider beside three line
+  sliders, and four palettes (HOO default, SHO, Foraxx, "Red, teal, yellow"); see "Palettes and line sliders".
 - Nothing is bundled but stars and constellation lines. The base pack (orders 0–2) downloads on first open of the
   Map tab; region packs once on first use; order 6, photos and dust on demand.
 - Jake, 2026-12-18 (on build 144): horizon mode (alt-az, zenith up) is the default, "much easier for me to control";
@@ -218,6 +220,26 @@ Review https://claude.ai/artifact/QXPoc9CLT13Fbhqiqv4ULL (section "Build framewo
   Reference `tools/skymap/speck_tone.py`.
 - Not done: bright-star rings/discs (mostly OIII), the survey's mottled noise (not removable without flattening
   faint nebulosity), order 6 in packs.
+
+## Palettes and line sliders (2026-12-20)
+Framework https://claude.ai/artifact/1AXubeg3jqwagQSzofidpY (Jake: "Yes, build as framed"). No pack or tile change.
+- Line sliders: `SkyMapSettings.hydrogenLevel/oxygenLevel/sulfurLevel` (0…1, middle 0.5), same law as Brightness;
+  total gain = overall × line (1/16 to 16), `EmissionDisplay.stretch(_:brightness:level:)`. One set for all palettes.
+  Row caption `EmissionDisplay.caption` ("×2.0, from 0.35 rayleighs"). Reset brightness puts all four at the middle.
+- Palettes: `EmissionPalette` (hoo, sho, foraxx, redTealYellow) and `EmissionMixing` (PlannerCore,
+  Sky/EmissionPalette.swift). Fixed palettes are matrices; Foraxx is the published PixelMath formula
+  (p = O^(1−O), q = (OH)^(1−OH); R = pS + (1−p)H, G = qH + (1−q)O, B = O; sulfur off: R = H). Rules: picking a palette
+  switches its lines on (HOO: sulfur off); one line alone keeps its own colour; HOO never draws sulfur; Foraxx without
+  hydrogen-alpha or oxygen draws the two lines left in SHO channels. `EmissionMixing.colour` is the CPU twin.
+- Shader: `EmissionUniforms.mode` (x: Foraxx, y: sulfur on) at the end of the struct in both Swift and Metal. In
+  Foraxx mode the colour uniforms are one-hot selectors so the existing sum gives (H, O, S) in slice order.
+- Layers: Emission lines first (palette 2 × 2 grid with dots, a row per line, Brightness (all lines), Reset
+  brightness, footer in words). The outer-display sheet has `.presentationContentInteraction(.scrolls)` for Layers only.
+- skymap.json: `palette`, `hydrogenLevel`, `oxygenLevel`, `sulfurLevel`; no palette saved → SHO if sulfur is on, else
+  HOO; version stays 3. Tests `SkyPaletteTests`; scenes `palette-veil-*`, `levels-nan-sho`, `layers-emission`.
+- Found in the framework: true Foraxx shows sulfur only where oxygen is bright (pink to white) on NSNS; the fixed
+  "Red, teal, yellow" gives the yellow sulfur look. Its colours (hydrogen 1, 0.1, 0; oxygen 0, 0.65, 1; sulfur
+  0.45, 0.6, 0) are constants to retune after a look on the phone.
 
 ## Working constraints
 - The sandbox reaches GitHub (raw files, PyPI) but no survey host: survey work runs in `sky-tiles.yml`. HEALPix

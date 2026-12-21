@@ -1,0 +1,18 @@
+{
+  "alignmentDiagnostics" : false,
+  "brightness" : 0.6,
+  "camera" : {
+    "degreesPerPoint" : 0.0107,
+    "latitude" : 28,
+    "longitude" : 85,
+    "mode" : "equatorial"
+  },
+  "hydrogenLevel" : 0.5,
+  "oxygenLevel" : 0.75,
+  "palette" : "redTealYellow",
+  "showHydrogen" : true,
+  "showOxygen" : true,
+  "showSulfur" : true,
+  "sulfurLevel" : 0.25,
+  "version" : 3
+}

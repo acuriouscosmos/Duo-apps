@@ -29,8 +29,9 @@ struct EmissionUniforms {
     float4 white;
     float4 soft;
     float4 colour0;    // palette columns: the colour each line adds (rgb), w = 1 when the line is on
-    float4 colour1;
+    float4 colour1;    // (Foraxx mode: one-hot selectors, so the sum is the stretched hydrogen-alpha, oxygen, sulfur)
     float4 colour2;
+    float4 mode;       // x: 1 for Foraxx; y: 1 when sulfur is on (three-line form). Zero: matrix mode.
 };
 
 struct TileOut {
@@ -77,6 +78,15 @@ fragment float4 emissionFragment(TileOut in [[stage_in]],
         v[i] = clamp(asinh(x) / asinh(top), 0.0, 1.0) * present;
     }
     float3 rgb = u.colour0.rgb * v.x * u.colour0.w + u.colour1.rgb * v.y * u.colour1.w + u.colour2.rgb * v.z * u.colour2.w;
+    if (u.mode.x > 0.5) {
+        // Foraxx (published PixelMath formula; CPU twin EmissionMixing.foraxx): rgb holds H, O, S here.
+        float h = min(rgb.x, 1.0), o = min(rgb.y, 1.0), sII = min(rgb.z, 1.0);
+        float p = pow(max(o, 1e-6), 1.0 - o);
+        float oh = o * h;
+        float q = pow(max(oh, 1e-6), 1.0 - oh);
+        float red = u.mode.y > 0.5 ? p * sII + (1.0 - p) * h : h;
+        rgb = float3(red, q * h + (1.0 - q) * o, o);
+    }
     return float4(min(rgb, float3(1.0)), 1.0);
 }
 

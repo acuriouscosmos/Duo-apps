@@ -27,6 +27,7 @@ struct EmissionUniforms {
     var colour0: SIMD4<Float>
     var colour1: SIMD4<Float>
     var colour2: SIMD4<Float>
+    var mode: SIMD4<Float>
 }
 
 /// Photo and dust passes (Shaders.metal `ImageUniforms`).
@@ -484,6 +485,8 @@ final class SkyMapEngine {
         var dust: DustLayer?
         var dustOpacity = ImageDisplay.defaultDustOpacity
         var brightness = EmissionDisplay.defaultBrightness
+        var palette = EmissionPalette.hoo
+        var levels: [EmissionLine: Double] = [:]
         var stars = true
         var ground = true
         var meridian = true
@@ -655,25 +658,33 @@ final class SkyMapEngine {
         return horizonBuffer
     }
 
-    /// Curve from the manifest, the Brightness stretch and the palette for the lines that are on.
+    /// Curve from the manifest, the stretch from Brightness and each line's slider, and the palette's mixing for the
+    /// lines that are on (EmissionMixing.mix; the shader's Foraxx mode takes one-hot selectors).
     private func emissionUniforms(_ layers: Layers) -> EmissionUniforms {
         let lines: [EmissionLine] = [.hydrogen, .oxygen, .sulfur]
         // Slices follow the manifest's line order; uniforms are indexed by slice.
         let order = curve.lines.compactMap(EmissionLine.init(packKey:))
         let bySlice = order.count == 3 ? order : lines
-        let stretch = Dictionary(uniqueKeysWithValues: lines.map { ($0, EmissionDisplay.stretch($0, brightness: layers.brightness)) })
-        let palette = EmissionDisplay.palette(layers.lines)
+        let stretch = Dictionary(uniqueKeysWithValues: lines.map {
+            ($0, EmissionDisplay.stretch($0, brightness: layers.brightness,
+                                         level: layers.levels[$0] ?? EmissionDisplay.defaultLevel))
+        })
+        let mix = EmissionMixing.mix(layers.palette, on: layers.lines)
         func slice(_ f: (EmissionLine) -> Double) -> SIMD4<Float> {
             SIMD4(Float(f(bySlice[0])), Float(f(bySlice[1])), Float(f(bySlice[2])), 0)
         }
+        let selector: [EmissionLine: SIMD3<Double>] = [.hydrogen: SIMD3(1, 0, 0), .oxygen: SIMD3(0, 1, 0), .sulfur: SIMD3(0, 0, 1)]
         func colour(_ i: Int) -> SIMD4<Float> {
-            guard let c = palette[bySlice[i]] else { return .zero }
+            let line = bySlice[i]
+            guard mix.drawn.contains(line),
+                  let c = mix.foraxx ? selector[line] : mix.columns[line] else { return .zero }
             return SIMD4(Float(c.x), Float(c.y), Float(c.z), 1)
         }
         return EmissionUniforms(knee: slice { curve.knee($0) }, asinhTop: slice { curve.scale($0) },
                                 baseSpan: SIMD4(Float(curve.base), Float(curve.span), 0, 0),
                                 black: slice { stretch[$0]!.black }, white: slice { stretch[$0]!.white },
                                 soft: slice { stretch[$0]!.soft },
-                                colour0: colour(0), colour1: colour(1), colour2: colour(2))
+                                colour0: colour(0), colour1: colour(1), colour2: colour(2),
+                                mode: SIMD4(mix.foraxx ? 1 : 0, mix.foraxxSulfur ? 1 : 0, 0, 0))
     }
 }
