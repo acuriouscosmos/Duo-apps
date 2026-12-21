@@ -40,7 +40,7 @@ struct MapSelectionPanel: View {
                     Text(summary).font(.callout)
                 }
                 if let row {
-                    Text(row.reason).font(.callout).foregroundStyle(row.hidden == nil ? Color.secondary : Color.orange)
+                    Text(row.reason).font(.callout).foregroundStyle(.secondary)
                 } else {
                     Text(model.nightOffset == 0 ? "Not in tonight's list: it never clears your horizon from this site."
                                                 : "Not in this night's list: it never clears your horizon from this site.")

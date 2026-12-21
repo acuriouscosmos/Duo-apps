@@ -202,11 +202,11 @@ struct TargetsView: View {
             if !model.forecastCovers(model.nightOffset) {
                 Label("No forecast for this night: astronomy only", systemImage: "cloud.slash")
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.secondary)
             }
             // The timing readout moved to Settings, Debug (audit B21); a catalog error still shows here.
             if let error = model.catalogError {
-                Text(error).font(.caption2).foregroundStyle(.red)
+                Text(error).font(.note).foregroundStyle(Theme.warning)
             }
         }
     }

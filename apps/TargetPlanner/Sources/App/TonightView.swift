@@ -159,10 +159,13 @@ struct TonightView: View {
     private var forecastSection: some View {
         Section("Forecast") {
             LabeledContent("Age", value: model.forecastAge)
-            if let run = model.forecastEntry?.forecast.modelTime { LabeledContent("Forecast run", value: run) }
+            // The model run as a time at the site, not the raw "2026121312" (aesthetics audit F1).
+            if let run = model.forecastEntry?.forecast.modelRunDate {
+                LabeledContent("Forecast from", value: model.day(run, format: "EEE h a"))
+            }
             CreditMeter(ledger: model.ledger)
             if !model.hasKey {
-                Text("Add your Astrospheric API key in Settings.").foregroundStyle(.orange)
+                Text("Add your Astrospheric API key in Settings.").foregroundStyle(Theme.warning)
             }
             if let message = model.lastMessage {
                 Text(message).font(.footnote).foregroundStyle(.secondary)
@@ -180,7 +183,7 @@ struct CreditMeter: View {
         VStack(alignment: .leading, spacing: 4) {
             LabeledContent("Credits today (UTC)", value: "\(ledger.creditsUsed) / \(limit.formatted())")
             ProgressView(value: Double(min(ledger.creditsUsed, limit)), total: Double(limit))
-                .tint(ledger.creditsUsed + RefreshPolicy.estimatedCreditsPerCall > limit ? .red : .accentColor)
+                .tint(ledger.creditsUsed + RefreshPolicy.estimatedCreditsPerCall > limit ? Theme.warning : Theme.accent)
             if let remaining = ledger.creditsRemaining {
                 LabeledContent("Astrospheric balance", value: remaining.formatted())
                     .font(.footnote)
@@ -300,7 +303,7 @@ struct OutlookRow: View {
                     .font(.callout)
             }
             if let rain = night.rain {
-                Label(rain, systemImage: "cloud.rain").font(.caption).foregroundStyle(.orange)
+                Label(rain, systemImage: "cloud.rain").font(.caption).foregroundStyle(Theme.warning)
             }
             Text("Moon \(Int((night.moonIllumination * 100).rounded()))% lit").font(.caption).foregroundStyle(.secondary)
         }

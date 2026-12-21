@@ -5,9 +5,9 @@ import SwiftUI
 extension VerdictLevel {
     var color: Color {
         switch self {
-        case .go: .green
-        case .marginal: .yellow
-        case .noGo: .red
+        case .go: Theme.good
+        case .marginal: Theme.marginal
+        case .noGo: Theme.poor
         }
     }
 }
@@ -15,9 +15,9 @@ extension VerdictLevel {
 extension HourClass {
     var color: Color {
         switch self {
-        case .good: .green
-        case .fair: .yellow
-        case .bad: .red
+        case .good: Theme.good
+        case .fair: Theme.marginal
+        case .bad: Theme.poor
         }
     }
 }
@@ -60,7 +60,7 @@ struct VerdictCardContent: View {
             if let clear = VerdictText.clear(v.clear, time: fmt.time) {
                 Label(clear, systemImage: v.clear?.isEmpty == false ? "moon.stars" : "cloud.fill")
                     .font(.headline)
-                    .foregroundStyle(v.clear?.isEmpty == false ? Color.green : .secondary)
+                    .foregroundStyle(v.clear?.isEmpty == false ? Theme.good : .secondary)
             }
             if let w = v.bestWindow {
                 LabeledContent(v.level == nil ? "Moon down" : "Best window", value: fmt.window(w))
@@ -78,23 +78,23 @@ struct VerdictCardContent: View {
             if let a = v.agreement {
                 Label(VerdictText.agreement(a), systemImage: a.agree ? "checkmark.circle" : "exclamationmark.triangle")
                     .font(.callout)
-                    .foregroundStyle(a.agree ? Color.secondary : .orange)
+                    .foregroundStyle(a.agree ? Color.secondary : Theme.warning)
             }
             if let fog = v.fog {
                 Label(VerdictText.fog(fog, time: fmt.time), systemImage: "cloud.fog")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.warning)
             }
             if let rain = v.rain {
                 Label(VerdictText.rain(rain, time: fmt.time), systemImage: rain.kind?.contains("snow") == true ? "cloud.snow" : "cloud.rain")
-                    .foregroundStyle(rain.level == .likely ? Color.red : .orange)
+                    .foregroundStyle(rain.level == .likely ? Theme.poor : Theme.warning)
             }
             ForEach(Array(v.dew.enumerated()), id: \.offset) { _, alert in
                 Label(VerdictText.dew(alert, time: fmt.time), systemImage: alert.level == .frost ? "snowflake" : "drop")
-                    .foregroundStyle(alert.level == .watch ? Color.primary : .orange)
+                    .foregroundStyle(alert.level == .watch ? Color.primary : Theme.warning)
             }
             if let wind = v.wind {
                 Label(VerdictText.wind(wind, time: fmt.time), systemImage: "wind")
-                    .foregroundStyle(wind.level == .noGo ? .red : .orange)
+                    .foregroundStyle(wind.level == .noGo ? Theme.poor : Theme.warning)
             }
         }
     }

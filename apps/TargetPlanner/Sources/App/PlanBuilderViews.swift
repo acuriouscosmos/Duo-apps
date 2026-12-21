@@ -117,7 +117,7 @@ struct HandPlanSheet: View {
                             }
                             if let t = timings.first(where: { $0.entryID == e.id }) {
                                 if let d = t.dropped {
-                                    Text(d.label).font(.caption).foregroundStyle(.orange)
+                                    Text(d.label).font(.caption).foregroundStyle(Theme.warning)
                                 } else if let s = t.start, let end = t.end {
                                     Text("\(model.time(s)) to \(model.time(end))").font(.caption.monospacedDigit())
                                 }
@@ -153,7 +153,8 @@ struct HandPlanSheet: View {
                         } label: {
                             HStack {
                                 KindIcon(kind: t.kind)
-                                Text(t.displayName)
+                                // Normal text colour: a list of targets, not a column of links (aesthetics audit F1).
+                                Text(t.displayName).foregroundStyle(.primary)
                                 if let c = t.commonName { Text(c).foregroundStyle(.secondary).lineLimit(1) }
                                 Spacer()
                                 if entries.contains(where: { $0.targetID == t.id }) { Image(systemName: "checkmark") }

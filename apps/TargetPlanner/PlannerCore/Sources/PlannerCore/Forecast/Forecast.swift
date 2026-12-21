@@ -16,6 +16,22 @@ public enum ForecastField: String, CaseIterable, Sendable, Codable {
 public struct Forecast: Sendable, Codable, Equatable {
     public var utcStart: Date
     public var modelTime: String?
+    /// When the forecast model ran, from Astrospheric's "2026121312" (year, month, day, hour in UTC). Nil when the
+    /// text has another shape.
+    public var modelRunDate: Date? { modelTime.flatMap(Self.runDate) }
+
+    static func runDate(_ text: String) -> Date? {
+        let digits = Array(text.utf8)
+        guard digits.count == 10, digits.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }) else { return nil }
+        func number(_ range: Range<Int>) -> Int { range.reduce(0) { $0 * 10 + Int(digits[$1] - 0x30) } }
+        let (year, month, day, hour) = (number(0..<4), number(4..<6), number(6..<8), number(8..<10))
+        guard (1...12).contains(month), (1...31).contains(day), hour < 24 else { return nil }
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        guard let date = utc.date(from: DateComponents(year: year, month: month, day: day, hour: hour)),
+              utc.component(.day, from: date) == day else { return nil }
+        return date
+    }
     /// Credits this call cost, and credits left, as the server reported them.
     public var creditCost: Int?
     public var creditsRemaining: Int?
