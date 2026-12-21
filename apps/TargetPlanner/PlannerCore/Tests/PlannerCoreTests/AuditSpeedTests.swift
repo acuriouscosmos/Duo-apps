@@ -156,3 +156,76 @@ import Testing
         }
     }
 }
+
+/// Code audit C15: kept formatters write what a fresh one writes.
+@Suite struct DateLabelsTests {
+    private func fresh(_ date: Date, _ format: String, _ zone: TimeZone, posix: Bool) -> String {
+        let f = DateFormatter()
+        if posix { f.locale = Locale(identifier: "en_US_POSIX") }
+        f.timeZone = zone
+        f.dateFormat = format
+        return f.string(from: date)
+    }
+
+    @Test func sameTextAsAFreshFormatter() {
+        let zones = ["America/New_York", "America/Denver", "UTC", "Australia/Sydney"].map { TimeZone(identifier: $0)! }
+        let formats = ["h:mm a", "EEE d MMM", "d MMM", "EEEE", "EEEE d MMMM", "MMMM d", "yyyy-MM-dd"]
+        // Around both clock changes and a year end.
+        let dates = [1_794_000_000.0, 1_773_558_000, 1_793_512_800, 1_798_761_599, 1_798_761_600].map(Date.init(timeIntervalSince1970:))
+        for round in 0..<2 {
+            for zone in zones { for format in formats { for date in dates { for posix in [true, false] {
+                #expect(DateLabels.string(date, format: format, timeZone: zone, posix: posix)
+                        == fresh(date, format, zone, posix: posix), "\(format) \(zone.identifier) round \(round)")
+            } } } }
+        }
+    }
+
+    /// The site's time zone can change in Settings: each zone has its own formatter.
+    @Test func aChangedTimeZoneIsNotServedTheOldOne() {
+        let date = Date(timeIntervalSince1970: 1_798_000_000)
+        let east = DateLabels.string(date, format: "h:mm a", timeZone: TimeZone(identifier: "America/New_York")!, posix: true)
+        let west = DateLabels.string(date, format: "h:mm a", timeZone: TimeZone(identifier: "America/Los_Angeles")!, posix: true)
+        let eastAgain = DateLabels.string(date, format: "h:mm a", timeZone: TimeZone(identifier: "America/New_York")!, posix: true)
+        #expect(east != west && east == eastAgain)
+    }
+
+    @Test func manyThreadsAtOnce() async {
+        let zone = TimeZone(identifier: "America/New_York")!
+        let expected = (0..<200).map { fresh(Date(timeIntervalSince1970: 1_798_000_000 + Double($0) * 3_600), "h:mm a", zone, posix: true) }
+        await withTaskGroup(of: Bool.self) { group in
+            for _ in 0..<8 {
+                group.addTask {
+                    (0..<200).allSatisfy {
+                        DateLabels.string(Date(timeIntervalSince1970: 1_798_000_000 + Double($0) * 3_600), format: "h:mm a",
+                                          timeZone: zone, posix: true) == expected[$0]
+                    }
+                }
+            }
+            for await ok in group { #expect(ok) }
+        }
+    }
+}
+
+/// Code audit C17: old verdict entries are dropped, nothing else is touched.
+@Suite struct VerdictRecordsTests {
+    @Test func onlyOldVerdictEntriesAreStale() {
+        let zone = TimeZone(identifier: "America/New_York")!
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = zone
+        let today = cal.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 12))!
+        let keys = [
+            "verdict.2026-12-21.FRA400", "verdict.2026-12-21.FRA400.snapshot",   // tonight
+            "verdict.2026-12-14.RC6", "verdict.2026-12-14.RC6.snapshot",         // a week ago: kept
+            "verdict.2026-12-13.RC6", "verdict.2026-12-13.RC6.snapshot",         // older: stale
+            "verdict.2026-3-8.FRA400", "verdict.2025-12-31.my.rig.snapshot",     // months old, rig id with full stops
+            "verdict.2027-1-2.FRA400",                                           // ahead: kept
+            "verdict.", "verdict.2026-12-01", "verdict.2026-12-01.", "verdict.notadate.FRA400", "verdict.2026-13-01.FRA400",
+            "verdictScene", "watch.alerted", "skymapScene", "AppleLanguages", "",
+        ]
+        let stale = VerdictRecords.staleKeys(keys, today: today, timeZone: zone)
+        #expect(Set(stale) == ["verdict.2026-12-13.RC6", "verdict.2026-12-13.RC6.snapshot", "verdict.2026-3-8.FRA400",
+                               "verdict.2025-12-31.my.rig.snapshot"])
+        #expect(VerdictRecords.staleKeys(keys, today: today, timeZone: zone, keepDays: 0).contains("verdict.2026-12-14.RC6"))
+        #expect(!VerdictRecords.staleKeys(keys, today: today, timeZone: zone, keepDays: 0).contains("verdict.2026-12-21.FRA400"))
+    }
+}

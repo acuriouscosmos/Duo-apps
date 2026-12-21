@@ -158,15 +158,12 @@ public enum ProjectWatch {
             guard item.endingSoon, let ends = item.season?.ends, let left = item.season?.nightsLeft,
                   let toGo = item.hoursToGo, let goal = item.goal else { return nil }
             if let before = sent[item.targetID], abs(before.timeIntervalSince(ends)) < 60 * 86_400 { return nil }
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.timeZone = timeZone
-            f.dateFormat = "d MMM"
+            let day = DateLabels.string(ends, format: "d MMM", timeZone: timeZone, posix: true)
             let nights = left == 1 ? "1 night" : "\(left) nights"
             return Alert(targetID: item.targetID, ends: ends, title: "\(item.name): \(nights) left this season",
                          body: String(format: "%.2f of %.1f hours logged", item.logged, goal)
                             + (item.rigID.map { " with \($0)" } ?? "")
-                            + String(format: ", %.2f to go. ", toGo) + "Its season ends about \(f.string(from: ends)).")
+                            + String(format: ", %.2f to go. ", toGo) + "Its season ends about \(day).")
         }
     }
 }

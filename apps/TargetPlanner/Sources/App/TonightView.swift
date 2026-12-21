@@ -81,10 +81,7 @@ struct TonightView: View {
     }
 
     private func dayName(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.timeZone = model.timeZone
-        f.dateFormat = "EEEE"
-        return f.string(from: date)
+        DateLabels.string(date, format: "EEEE", timeZone: model.timeZone)
     }
 
     private var topSection: some View {
@@ -223,10 +220,7 @@ struct HourlyConditionsList: View {
 extension HourlyConditionsList {
     /// "Thursday 18 December".
     func dayTitle(_ day: Date) -> String {
-        let f = DateFormatter()
-        f.timeZone = model.timeZone
-        f.dateFormat = "EEEE d MMMM"
-        return f.string(from: day)
+        DateLabels.string(day, format: "EEEE d MMMM", timeZone: model.timeZone)
     }
 }
 

@@ -116,12 +116,17 @@ actor TileLoader {
         let w = HiPS.tileWidth
         var greys: [[UInt8]?] = []
         for (i, r) in results.enumerated() {
-            guard case .data(let data) = r, let grey = Self.grey(data, width: w, height: w), remap[lines[i]] != nil else {
+            guard case .data(let data, let fetched) = r else {
+                greys.append(nil)
+                continue
+            }
+            // Only bytes written to the cache count toward the next trim, not reads from it (code audit C17).
+            if fetched { cacheWrites += Int64(data.count) }
+            guard let grey = Self.grey(data, width: w, height: w), remap[lines[i]] != nil else {
                 greys.append(nil)
                 continue
             }
             greys.append(grey)
-            cacheWrites += Int64(data.count)
         }
         let any = greys.contains { $0 != nil }
         let planes: [[UInt8]] = await Task.detached(priority: .userInitiated) { [greys] in
@@ -153,8 +158,8 @@ actor TileLoader {
         switch await fetcher.fetch(survey, key: key) {
         case .missing: return .missing
         case .failed: return .failed
-        case .data(let data):
-            cacheWrites += Int64(data.count)
+        case .data(let data, let fetched):
+            if fetched { cacheWrites += Int64(data.count) }
             if cacheWrites > 20 << 20 {
                 cacheWrites = 0
                 SurveyTileFetcher.trim(cap: cacheCap)
