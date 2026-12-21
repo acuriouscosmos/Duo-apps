@@ -18,7 +18,7 @@ struct SettingsView: View {
                 page("Notifications", "bell", notificationSummary) { NotificationSettingsPage() }
                 page("Sky map and storage", "map", mapSummary) { SkyMapSettingsPage() }
                 page("Backup", "externaldrive", "Export, import and the daily copies") { BackupSettingsPage() }
-                page("About", "info.circle", "Forecast \(model.forecastAge.lowercased())") { AboutSettingsPage() }
+                page("About", "info.circle", aboutSummary) { AboutSettingsPage() }
             }
             .navigationTitle("Settings")
             // Settings is a sheet opened by the gear button on each tab.
@@ -70,6 +70,12 @@ struct SettingsView: View {
         guard model.settings.notificationsOn else { return "Off" }
         return String(format: "Daily at %d:%02d %@", (model.settings.notifyHour + 11) % 12 + 1, model.settings.notifyMinute,
                       model.settings.notifyHour < 12 ? "AM" : "PM")
+    }
+
+    /// "Forecast 40 minutes old", or "No forecast yet" as it stands.
+    private var aboutSummary: String {
+        let age = model.forecastAge
+        return age.hasPrefix("No forecast") ? age : "Forecast \(age)"
     }
 
     private var mapSummary: String {
