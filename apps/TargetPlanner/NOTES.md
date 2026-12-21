@@ -1015,3 +1015,32 @@ awesome." Approved as a part 9 after the audit build's part 8 ("Plan sounds good
   for screenshots (with `-fieldScene <id>` or `-framingScene <id>`).
 - Not compiled on the Mac or seen yet when this was written.
 
+
+## 2026-12-21 — The background behind the lists (Jake, after the audit build)
+
+Jake: the background "is currently just black … it just feels very flat and undynamic"; a dark grey or "something
+that isn't a single block of color", no picture in mind. So four styles to choose from on the phone, in Settings,
+Appearance (a tenth Settings row): **Black** (the system's look, untouched), **Graphite** (one even dark grey),
+**Twilight** (deep blue at the top fading to near black, with a soft lighter patch) and **Starfield**
+(a darker sky with 181 faint fixed stars; 161 and about 15% brighter on build 270.1, then "slightly fainter but
+also denser by like 10-15%", Jake). All stay very dark and nothing moves. Starfield is the default:
+on build 270.1 it "is what I gravitated towards" (Jake, same day); the other three stay as choices.
+
+- `Sources/App/AppBackground.swift`: `AppBackgroundStyle` (the choice, kept in `UserDefaults` under
+  `backgroundStyle` through `@AppStorage`; a look, so not in `PlannerSettings` and not in backups), one drawing
+  function for a `Canvas`, `AppBackground`, the `.appBackground()` modifier and the Appearance page with swatches
+  (the same drawing at small scale). Colours are `Theme.Backdrop`.
+- The drawing is placed in **window** coordinates (the view reads its frame in the global space and shifts the
+  canvas), so the two panes of the inner display share one sky and the gradient does not restart in the lower pane.
+- `.appBackground()` = `scrollContentBackground(.hidden)` + the canvas as a background that ignores the safe area.
+  Every `List` and `Form` carries it (44 sites, added by script right after the closing brace), plus the screens
+  that are only a message (`ContentUnavailableView`) and the credits page. The sky map's own sheets (Layers,
+  selection, frame panel) keep `Theme.mapSheet`. A new screen needs the modifier or it shows black.
+- Grouped lists' rows keep the system's dark grey cards. The Targets list is plain style and its rows were opaque
+  black on the phone (build 273.1; Jake asked for the list to let the stars through), so its rows carry
+  `.appBackgroundRow()` (a clear `listRowBackground`; the selected row of the two-pane list gets
+  `Theme.Backdrop.selectedRow`, since a row background replaces the system's highlight). With Black nothing changes.
+- Launch arguments: `-backgroundStyle black|graphite|twilight|starfield`, `-settingsPage appearance`. Scenes
+  `bg-*` in `sim_scenes.txt`.
+- Not checked on a device before the first TestFlight build: banding of the dark gradient on the phone's display,
+  and the Targets list's selection highlight on the inner display.

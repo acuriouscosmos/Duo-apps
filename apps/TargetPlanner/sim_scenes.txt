@@ -41,3 +41,11 @@ framing-group 45 -fieldScene NGC2237 -framingChoice group:0:0
 framing-group-nudged 45 -fieldScene NGC2237 -framingChoice group:16:-8
 framing-cut 45 -fieldScene NGC2237 -framingChoice target:72:0
 framing-tradeoff 45 -fieldScene M42 -framingChoice tradeOff:0:0
+# The background behind the lists (Jake, 2026-12-21). Every scene above shows the default (Starfield); these show
+# the picker with its swatches, then the other three styles on the plain Targets list and on grouped lists.
+bg-appearance 30 -startTab settings -settingsPage appearance
+bg-twilight-targets 40 -startTab targets -backgroundStyle twilight
+bg-twilight-tonight 30 -backgroundStyle twilight
+bg-graphite-targets 40 -startTab targets -backgroundStyle graphite
+bg-graphite-plan 40 -logbookScene plan -backgroundStyle graphite
+bg-black-targets 40 -startTab targets -backgroundStyle black

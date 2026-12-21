@@ -65,6 +65,7 @@ struct PlanBuilderSheet: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle("Tonight's best plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -164,6 +165,7 @@ struct HandPlanSheet: View {
                     }
                 }
             }
+            .appBackground()
             .searchable(text: $search, prompt: "Name or alias")
             .navigationTitle("Build by hand")
             .navigationBarTitleDisplayMode(.inline)

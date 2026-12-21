@@ -130,6 +130,7 @@ struct MosaicEditorSheet: View {
                     if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
                 }
             }
+            .appBackground()
             .navigationTitle("\(target.displayName) mosaic")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

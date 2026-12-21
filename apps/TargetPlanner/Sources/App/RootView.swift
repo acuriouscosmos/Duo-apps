@@ -63,7 +63,7 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { seasonScene != nil }, set: { if !$0 { seasonScene = nil } })) {
             NavigationStack {
                 if model.catalog != nil, let id = seasonScene, let t = model.target(id) {
-                    List { SeasonSection(target: t) }.navigationTitle(t.displayName)
+                    List { SeasonSection(target: t) }.appBackground().navigationTitle(t.displayName)
                 } else {
                     ProgressView("Loading the catalog…")
                 }
@@ -78,7 +78,7 @@ struct RootView: View {
                 if projectScene == "mytargets" {
                     MyTargetsView()
                 } else {
-                    List { ProjectWatchSection() }.navigationTitle("Tonight")
+                    List { ProjectWatchSection() }.appBackground().navigationTitle("Tonight")
                 }
             }
         }
@@ -112,6 +112,7 @@ struct PlaceholderScreen: View {
     var body: some View {
         NavigationStack {
             ContentUnavailableView(title, systemImage: "hammer", description: Text(note))
+                .appBackground()
                 .navigationTitle(title)
         }
     }
@@ -136,7 +137,7 @@ struct PackageSceneView: View {
         case "framingScene":
             NavigationStack {
                 if model.catalog != nil, let t = model.target(value) {
-                    List { FramingSection(target: t) }
+                    List { FramingSection(target: t) }.appBackground()
                         .navigationTitle(t.displayName)
                 } else {
                     ProgressView("Loading the catalog…")
@@ -154,6 +155,7 @@ struct PackageSceneView: View {
                             BrightnessSection(target: t)
                         }
                     }
+                    .appBackground()
                     .navigationTitle(t.displayName)
                     .task { await model.loadFieldGroup(for: t) }
                 } else {
@@ -162,7 +164,7 @@ struct PackageSceneView: View {
             }
         default:
             NavigationStack {
-                List { Section { VerdictCardContent(v: .package8Sample(), rigID: model.rig.id) } }
+                List { Section { VerdictCardContent(v: .package8Sample(), rigID: model.rig.id) } }.appBackground()
                     .navigationTitle("Sample night")
             }
         }
