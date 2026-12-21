@@ -854,5 +854,10 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   face on one line; "Forecast from Sun 7 AM" (`Forecast.modelRunDate`); hand-built plan targets in the primary
   colour; "Also in this field" placement as a chip (`FieldPlacement.chip`) with the other centres only when they
   differ; Debug is a page under About.
-- Tests: `LookTests` (3). Nothing here was seen rendered yet: the first compile and screenshots come when this PR's
-  turn arrives (or on a check-only branch if Jake allows one).
+- Tests: `LookTests` (3). Seen rendered together with PRs 6 to 8 on the check-only branch
+  `claude/audit-build-check` (runs 236, 241, 242: Tonight, Targets, a target page, Plan, the map and its Layers
+  sheet, Settings), outer display only. Not seen: the inner display, widgets, this PR on its own beyond the
+  Logbook and map scenes of its TestFlight run.
+- Screenshot runs: the Duo simulator stalls for about five minutes after its first boot (a 35 second scene takes
+  four minutes, screenshots take 20 seconds, the app's main thread is starved and a screen can look stuck on its
+  loading state). `sim_scenes.txt` therefore starts with a `settle` scene that only waits; keep it first.
