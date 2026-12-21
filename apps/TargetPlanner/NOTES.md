@@ -744,3 +744,24 @@ This PR: FS1, FS2, FS5, FS6 and code C2, C4, C5, C6, C9, C18 (night helpers). FS
   conditions). Linux scratch (Swift 6.1.3, stand-ins for Security/CryptoKit/SQLite3, SkyDataTests cut): 373 pass.
 - For FS17 (run planner, not approved yet): its output can be ordinary plans; a run's hours need nothing new in the
   record. Month-by-Moon data would come from `NightContext`, not from `NightSkyRecord` (that is the past).
+
+## 2026-12-21 — Audit build PR 2: My targets and the project watch (FS3, FS4; design https://claude.ai/artifact/Na8DKu14NjLF9RDBVZSUj7)
+- **Shortlist** is a fourth status (`TargetFlag`: shortlist, inProgress, done, skip; `Scorer.swift`). It changes no
+  score. Logging hours turns no status or Shortlist into In progress (`TargetStatus.afterLogging`; Done and Skip are
+  never overridden); the app calls it from `followLoggedHours` whenever hours above zero are saved.
+- **Project watch** (`Planner/ProjectWatch.swift`): one `Item` per shortlisted or in-progress target, with hours
+  logged against the goal for the active rig and framing (`TargetRecord.projectParts`, `logs(projectKey:)`), and the
+  season (`SeasonNote`). `ProjectWatch.alertNights = 21`: an item is "ending soon" under 21 usable nights left.
+  `ProjectWatch.alerts(_:sent:timeZone:)` gives each target one alert per season; the app keeps what it sent in
+  UserDefaults "watch.alerted" (`sendSeasonAlerts`). Settings switch "Season ending alert" (`seasonAlertOn`, on by
+  default). No hour estimates anywhere: goals are the ones Jake set.
+- **Screens** (`ProjectWatchViews.swift`): "My projects" section on Tonight after the plan; My targets screen
+  (Shortlist, In progress, Done, Skipped lists) from the Targets toolbar bookmark and from Settings; a Status filter in
+  the Targets options menu; the target page's Status section is a menu with all four; shortlisted rows carry a bookmark.
+- **Map**: shortlisted and in-progress targets always show (`MapTargetTier.mine`, drawn blue, after planned targets in
+  `MapOverlay` candidates).
+- The watch is rebuilt when settings or the log change, after the catalog loads and when the app becomes active
+  (`refreshProjectWatch`, off the main actor, newest run wins).
+- Screenshot scenes `-logbookScene watch|mytargets` (simulator only, `seedSampleProjects`).
+- Tests: `ProjectWatchTests` (8). Linux scratch: 381 pass. The app layer was written before PR 1 merged and first
+  compiles in CI when this PR is pushed.
