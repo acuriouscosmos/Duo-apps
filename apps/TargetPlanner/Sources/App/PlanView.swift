@@ -333,8 +333,10 @@ struct PlanEntryRow: View {
                         .font(.value)
                 }
             }
+            // Words before bare symbols: on the outer display the titles fit once their symbols are dropped.
             ViewThatFits(in: .horizontal) {
                 actions(hasGoals: hasGoals).labelStyle(.titleAndIcon)
+                actions(hasGoals: hasGoals).labelStyle(.titleOnly)
                 actions(hasGoals: hasGoals).labelStyle(.iconOnly)
             }
             .font(.label)
@@ -386,7 +388,7 @@ struct PlanEntryRow: View {
             }
             Spacer(minLength: 0)
             Button { withAnimation { showDetails.toggle() } } label: {
-                Label("Details", systemImage: showDetails ? "chevron.up" : "chevron.down")
+                Label(showDetails ? "Less" : "Details", systemImage: showDetails ? "chevron.up" : "chevron.down")
             }
         }
     }
@@ -445,10 +447,13 @@ struct FilterGoalsList: View {
                 let logged = entry.loggedHours(filter: f)
                 VStack(alignment: .leading, spacing: Theme.Space.tight) {
                     HStack(spacing: Theme.Space.small) {
-                        Text(f.rawValue).font(.label).foregroundStyle(.secondary)
+                        // The filter's name and the hours keep their width; the bar takes what is left.
+                        Text(f.rawValue).font(.label).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                         ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
                             .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
+                            .frame(minWidth: 24)
                         Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
+                            .lineLimit(1).fixedSize()
                     }
                     .accessibilityElement(children: .combine)
                     if entry.mosaic == nil {
