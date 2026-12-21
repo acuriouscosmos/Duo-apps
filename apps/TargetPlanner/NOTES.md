@@ -1022,7 +1022,8 @@ Jake: the background "is currently just black … it just feels very flat and un
 that isn't a single block of color", no picture in mind. So four styles to choose from on the phone, in Settings,
 Appearance (a tenth Settings row): **Black** (the system's look, untouched), **Graphite** (one even dark grey),
 **Twilight** (deep blue at the top fading to near black, with a soft lighter patch) and **Starfield**
-(a darker sky with about 160 faint fixed stars). All stay very dark and nothing moves. Starfield is the default:
+(a darker sky with 181 faint fixed stars; 161 and about 15% brighter on build 270.1, then "slightly fainter but
+also denser by like 10-15%", Jake). All stay very dark and nothing moves. Starfield is the default:
 on build 270.1 it "is what I gravitated towards" (Jake, same day); the other three stay as choices.
 
 - `Sources/App/AppBackground.swift`: `AppBackgroundStyle` (the choice, kept in `UserDefaults` under

@@ -62,13 +62,15 @@ nonisolated enum AppBackgroundStyle: String, CaseIterable, Identifiable, Sendabl
             return Double(state >> 11) / Double(1 << 53)
         }
         var out: [Star] = []
-        for _ in 0..<230 {
+        // 252 tries leave 181 stars. Jake on build 270.1 (161 stars): "slightly fainter but also denser by like
+        // 10-15%". The first 161 are where they were; 20 joined them, and every star is about 15% fainter.
+        for _ in 0..<252 {
             let x = next() * 1000, y = next() * 1000
             let size = next(), light = next(), tint = next(), keep = next()
             // Fewer stars lower down, where most of the reading happens.
             if keep < (y / 1000) * 0.55 { continue }
             out.append(Star(x: x, y: y, radius: 0.35 + size * size * size * 0.95,
-                            opacity: 0.10 + light * light * 0.42,
+                            opacity: 0.085 + light * light * 0.357,
                             tint: tint < 0.14 ? 1 : (tint > 0.84 ? 2 : 0)))
         }
         return out
