@@ -75,6 +75,9 @@ struct RootView: View {
             if UserDefaults.standard.string(forKey: "detailScene") != nil { tab = .targets }
         }
         .task { await AuditScenes.run(model) }
+        .overlay(alignment: .bottomLeading) {
+            if UserDefaults.standard.bool(forKey: "auditDiag") { AuditDiagOverlay() }
+        }
         .sheet(isPresented: Binding(get: { auditSheet != nil }, set: { if !$0 { auditSheet = nil } })) {
             switch auditSheet {
             case "builder": PlanBuilderSheet()
@@ -216,15 +219,21 @@ struct PackageSceneView: View {
 /// CHECK ONLY (branch claude/audit-build-check, never merge): demo data and a scroll offset for the CI scenes.
 @MainActor
 enum AuditScenes {
+    /// -auditOmit card,timeline,outlook,darkness,motion: parts of Tonight left out, to find which one stalls.
+    nonisolated static let omit = Set((UserDefaults.standard.string(forKey: "auditOmit") ?? "").split(separator: ",").map(String.init))
+
     /// The bundled real forecast (2026-12-13) moved forward by whole days so it covers tonight.
     nonisolated static func seedForecast(_ cache: ForecastCache) {
-        guard cache.load() == nil, let url = Bundle.main.url(forResource: "demo-forecast", withExtension: "json"),
+        guard let url = Bundle.main.url(forResource: "demo-forecast", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               var root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               var hours = root["HourlyForecast"] as? [[String: Any]] else { return }
         let iso = ISO8601DateFormatter()
         guard let first = (hours.first?["UTCForecastHour"] as? String).flatMap({ iso.date(from: $0) }) else { return }
-        let days = ((Date.now.timeIntervalSince(first)) / 86400).rounded(.down)
+        // The first hour is 10 AM at the site. Counting days from 2 hours 50 minutes before it (about sunrise) puts
+        // the forecast's first night, a clear one, on tonight; -auditCloudy 1 puts its second, overcast night there.
+        var days = ((Date.now.timeIntervalSince(first.addingTimeInterval(-10200))) / 86400).rounded(.down)
+        if UserDefaults.standard.bool(forKey: "auditCloudy") { days -= 1 }
         for i in hours.indices {
             if let d = (hours[i]["UTCForecastHour"] as? String).flatMap({ iso.date(from: $0) }) {
                 hours[i]["UTCForecastHour"] = iso.string(from: d.addingTimeInterval(days * 86400))
@@ -237,7 +246,7 @@ enum AuditScenes {
 
     static func run(_ model: AppModel) async {
         let d = UserDefaults.standard
-        if d.string(forKey: "demoScene") != nil, model.userLog.plans.isEmpty {
+        if d.string(forKey: "demoScene") != nil, !d.bool(forKey: "auditNoPlan"), model.userLog.plans.isEmpty {
             for _ in 0..<60 where model.rows.isEmpty { try? await Task.sleep(for: .seconds(0.5)) }
             try? await Task.sleep(for: .seconds(1))
             if let choice = await model.buildPlanChoices().first, model.userLog.plans.isEmpty {
@@ -276,5 +285,36 @@ enum AuditScenes {
         let top0 = -s.adjustedContentInset.top
         let maxY = max(top0, s.contentSize.height - s.bounds.height + s.adjustedContentInset.bottom)
         s.setContentOffset(CGPoint(x: s.contentOffset.x, y: min(top0 + y, maxY)), animated: false)
+    }
+}
+
+
+/// CHECK ONLY (never merge): what the model holds, and two counters that stop if the main thread or the task pool
+/// stalls (a timer on the run loop, and a sleeping task).
+struct AuditDiagOverlay: View {
+    @Environment(AppModel.self) private var model
+    @State private var timerBeats = 0
+    @State private var taskBeats = 0
+    private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("timer \(timerBeats) · task \(taskBeats)")
+            Text("publish started \(model.auditPublish.started) · current \(model.auditPublish.current) · feed set \(model.auditPublish.feedSet)")
+            Text("feed \(model.feed == nil ? "nil" : "yes") · verdict \(model.verdict.map { $0.level?.rawValue ?? "astronomy" } ?? "nil")")
+            Text("rows \(model.rows.count) · version \(model.rowsVersion) · ranking \(model.isRanking ? "yes" : "no")")
+            Text("omit \(AuditScenes.omit.sorted().joined(separator: ","))")
+        }
+        .font(.system(size: 11).monospacedDigit())
+        .foregroundStyle(.green)
+        .padding(6)
+        .background(.black)
+        .onReceive(timer) { _ in timerBeats += 1 }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                taskBeats += 1
+            }
+        }
     }
 }

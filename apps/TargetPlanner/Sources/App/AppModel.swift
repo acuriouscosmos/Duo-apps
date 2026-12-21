@@ -69,6 +69,8 @@ final class AppModel {
     private(set) var tonightMoon: Double?
     /// Publishes in flight: only the newest one's results are kept (audit B14).
     @ObservationIgnored private var publishRuns = RunGeneration()
+    /// CHECK ONLY (never merge): publishes started, those still current when their work ended, and feeds set.
+    var auditPublish = (started: 0, current: 0, feedSet: 0)
     @ObservationIgnored private var publishTask: Task<Void, Never>?
     @ObservationIgnored private var lastSettingsChange: ContinuousClock.Instant?
 
@@ -477,6 +479,7 @@ final class AppModel {
     func publishTonight() async {
         // Audit B14: an older publish that finishes last must not overwrite a newer one's plan timings and feed.
         let generation = publishRuns.next()
+        auditPublish.started += 1   // CHECK ONLY
         let settings = settings, forecast = forecastEntry?.forecast, fetched = forecastEntry?.fetchedAt, day = nightDay(0)
         let precipitation = precip?.forecast
         let options = estimateOptions
@@ -585,6 +588,7 @@ final class AppModel {
                     tonight, following, c.moonIllumination, MoonNight(context: c), c.moonLineEffect(scale: moonlight), sky)
         }.value
         guard publishRuns.isCurrent(generation) else { return }
+        auditPublish.current += 1   // CHECK ONLY
         var made = result.0
         tonightPlan = result.1
         tonightMoon = result.3
@@ -608,6 +612,7 @@ final class AppModel {
         checkForChange = false
         let oldSnapshot = Notifier.storedSnapshot(night: day, rigID: settings.activeRigID, timeZone: timeZone)
         feed = made
+        auditPublish.feedSet += 1   // CHECK ONLY
         if let store = SharedFeedStore.sharedKeychain() {
             do { try store.write(made, as: WidgetFeed.key) } catch { lastMessage = "Widgets not updated: \(error)" }
         }

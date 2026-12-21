@@ -1,33 +1,25 @@
-# CHECK ONLY (branch claude/audit-build-check, never merge): every screen of audit build PRs 2 to 8, outer display.
+# CHECK ONLY (branch claude/audit-build-check, never merge): diagnostic run for Tonight (verdict card never shown in
+# run 236) plus the screens fixed after it. The full 33-scene list is in this file's history (commit f30f79a).
 @appearance dark
-warmup 80 -demoScene 1 -tabScene plan
-tonight 35 -demoScene 1 -tabScene tonight
+warmup 80 -demoScene 1 -auditNoPlan 1 -tabScene plan
+diag-cloudy 35 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight
+diag-cloudy-nocard 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit card
+diag-cloudy-notimeline 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit timeline
+diag-cloudy-nooutlook 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit outlook
+diag-cloudy-nodark 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit darkness
+diag-cloudy-nomotion 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit motion
+diag-cloudy-bare 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit card,timeline,outlook,darkness,motion
+diag-clear 30 -demoScene 1 -auditNoPlan 1 -auditDiag 1 -tabScene tonight
+tonight 35 -demoScene 1 -auditDiag 1 -tabScene tonight
 tonight-2 30 -demoScene 1 -tabScene tonight -scrollY 520
 tonight-3 30 -demoScene 1 -tabScene tonight -scrollY 1040
+tonight-4 30 -demoScene 1 -tabScene tonight -scrollY 1560
 tonight-end 30 -demoScene 1 -tabScene tonight -scrollY 6000
 targets 30 -demoScene 1 -tabScene targets
-detail 28 -demoScene 1 -detailScene IC1805
-detail-2 28 -demoScene 1 -detailScene IC1805 -scrollY 540
-detail-3 28 -demoScene 1 -detailScene IC1805 -scrollY 1080
-detail-4 28 -demoScene 1 -detailScene IC1805 -scrollY 1620
-detail-5 28 -demoScene 1 -detailScene IC1805 -scrollY 2160
-detail-6 28 -demoScene 1 -detailScene IC1805 -scrollY 2700
-detail-7 28 -demoScene 1 -detailScene IC1805 -scrollY 3240
 plan 30 -demoScene 1 -tabScene plan
 plan-2 30 -demoScene 1 -tabScene plan -scrollY 500
-plan-3 30 -demoScene 1 -tabScene plan -scrollY 1000
 plan-details 30 -demoScene 1 -tabScene plan -scrollY 500 -auditExpand 1
-map 75 -demoScene 1 -tabScene map
-map-expanded 40 -demoScene 1 -tabScene map -auditExpand 1
-map-layers 45 -skymapScene layers-emission
+map-expanded 60 -demoScene 1 -tabScene map -auditExpand 1
 settings 25 -demoScene 1 -tabScene settings
-settings-forecast 25 -demoScene 1 -sheetScene settings-forecast
-settings-ranking 25 -demoScene 1 -sheetScene settings-ranking
-settings-plans 25 -demoScene 1 -sheetScene settings-plans
-settings-rigs 25 -demoScene 1 -sheetScene settings-rigs
-method 25 -demoScene 1 -sheetScene method
-placeholders 25 -demoScene 1 -sheetScene placeholders
-hourly 25 -demoScene 1 -sheetScene hourly
-logbook 25 -demoScene 1 -tabScene logbook
-logbook-watch 30 -logbookScene watch
-logbook-mytargets 25 -logbookScene mytargets
+detail-night 28 -demoScene 1 -detailScene IC1805 -scrollY 300
+detail-mid 28 -demoScene 1 -detailScene IC1805 -scrollY 1350

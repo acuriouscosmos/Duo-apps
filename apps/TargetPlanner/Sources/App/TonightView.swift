@@ -53,7 +53,7 @@ struct TonightView: View {
                         forecastSection
                     }
                     // Top targets slide into their new order when the ranking changes (aesthetics audit D1).
-                    .motion(value: model.rowsVersion)
+                    .motion(value: AuditScenes.omit.contains("motion") ? 0 : model.rowsVersion)
                     .refreshable { await model.manualRefresh() }
                     .navigationTitle("Tonight")
                     .rigSubtitle(model, night: false)
@@ -70,15 +70,16 @@ struct TonightView: View {
 
     private var verdictSection: some View {
         Section {
-            VerdictCard()
-            ConditionsTimeline()
+            // CHECK ONLY (-auditOmit).
+            if !AuditScenes.omit.contains("card") { VerdictCard() }
+            if !AuditScenes.omit.contains("timeline") { ConditionsTimeline() }
         }
     }
 
     /// Tonight and the next two nights the forecast reaches, for the active rig (audit F3).
     @ViewBuilder private var outlookSection: some View {
         let nights = model.feed?.outlook(rigID: model.settings.activeRigID, time: model.formatter.time) ?? []
-        if nights.count > 1 {
+        if nights.count > 1, !AuditScenes.omit.contains("outlook") {
             Section("Next nights on \(model.rig.id)") {
                 ForEach(Array(nights.enumerated()), id: \.element.id) { i, n in
                     OutlookRow(title: i == 0 ? "Tonight" : dayName(n.night), night: n)
@@ -148,7 +149,7 @@ struct TonightView: View {
 
     private var darknessSection: some View {
         Section("Darkness") {
-            DarknessStrip()
+            if !AuditScenes.omit.contains("darkness") { DarknessStrip() }
             // Audit F4: moonrise, moonset and the dark hours without the Moon, in clock times.
             if let moon = model.moonNight {
                 LabeledContent("Moon", value: moon.summary(time: model.formatter.time))
