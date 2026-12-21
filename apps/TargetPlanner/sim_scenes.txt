@@ -1,25 +1,13 @@
-# CHECK ONLY (branch claude/audit-build-check, never merge): diagnostic run for Tonight (verdict card never shown in
-# run 236) plus the screens fixed after it. The full 33-scene list is in this file's history (commit f30f79a).
+# CHECK ONLY (branch claude/audit-build-check, never merge): is the Tonight stall of runs 236 and 241 the simulator's
+# first minutes after boot? The same overcast scene straight after the warm-up and again after 200 idle seconds.
+# The full 33-scene list is in this file's history (commit f30f79a).
 @appearance dark
 warmup 80 -demoScene 1 -auditNoPlan 1 -tabScene plan
+diag-early 35 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight
+settle 200 -demoScene 1 -auditNoPlan 1 -auditDiag 1 -tabScene settings
 diag-cloudy 35 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight
-diag-cloudy-nocard 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit card
-diag-cloudy-notimeline 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit timeline
-diag-cloudy-nooutlook 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit outlook
-diag-cloudy-nodark 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit darkness
-diag-cloudy-nomotion 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit motion
-diag-cloudy-bare 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight -auditOmit card,timeline,outlook,darkness,motion
-diag-clear 30 -demoScene 1 -auditNoPlan 1 -auditDiag 1 -tabScene tonight
-tonight 35 -demoScene 1 -auditDiag 1 -tabScene tonight
-tonight-2 30 -demoScene 1 -tabScene tonight -scrollY 520
-tonight-3 30 -demoScene 1 -tabScene tonight -scrollY 1040
-tonight-4 30 -demoScene 1 -tabScene tonight -scrollY 1560
-tonight-end 30 -demoScene 1 -tabScene tonight -scrollY 6000
-targets 30 -demoScene 1 -tabScene targets
-plan 30 -demoScene 1 -tabScene plan
+diag-cloudy-again 35 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -auditDiag 1 -tabScene tonight
+cloudy-2 30 -demoScene 1 -auditNoPlan 1 -auditCloudy 1 -tabScene tonight -scrollY 520
+tonight 45 -demoScene 1 -auditDiag 1 -tabScene tonight
 plan-2 30 -demoScene 1 -tabScene plan -scrollY 500
 plan-details 30 -demoScene 1 -tabScene plan -scrollY 500 -auditExpand 1
-map-expanded 60 -demoScene 1 -tabScene map -auditExpand 1
-settings 25 -demoScene 1 -tabScene settings
-detail-night 28 -demoScene 1 -detailScene IC1805 -scrollY 300
-detail-mid 28 -demoScene 1 -detailScene IC1805 -scrollY 1350
