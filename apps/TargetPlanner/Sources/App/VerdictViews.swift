@@ -30,12 +30,9 @@ struct VerdictCard: View {
         // No wrapper around the card: it sets its own row insets and background.
         if let v = model.verdict {
             VerdictCardContent(v: v, rigID: model.rig.id)
+                .fadeIn()
         } else {
-            HStack {
-                ProgressView()
-                Text("Working out tonight's verdict…").foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 4)
+            VerdictCardPlaceholder()
         }
     }
 }

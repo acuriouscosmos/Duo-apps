@@ -170,8 +170,17 @@ final class AppModel {
     private(set) var tracks: NightTracks?
     /// Every target scored for the active rig, best first; hidden rows carry `hidden`.
     private(set) var rows: [ScoredTarget] = [] {
-        didSet { rowIndex = Dictionary(rows.enumerated().map { ($1.target.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+        didSet {
+            rowIndex = Dictionary(rows.enumerated().map { ($1.target.id, $0) }, uniquingKeysWith: { a, _ in a })
+            rowsVersion &+= 1
+        }
     }
+    /// Counts each published ranking, so lists animate into a new order when the ranking changes and not while a
+    /// search is typed (aesthetics audit D1).
+    private(set) var rowsVersion = 0
+    /// Raised by "Open Settings" buttons in empty states; the root view switches tab.
+    private(set) var openSettingsRequest = 0
+    func requestOpenSettings() { openSettingsRequest += 1 }
     @ObservationIgnored private var rowIndex: [String: Int] = [:]
     private(set) var isRanking = false
     /// Debug readout: seconds to build the night's tracks and to score them for the rig.

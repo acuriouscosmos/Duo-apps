@@ -52,7 +52,7 @@ struct IntegrationPanel: View {
         } header: {
             Text("Imaging on \(model.rig.id)")
         } footer: {
-            Text("Hours belong to the target and stay when a plan is deleted. Logging hours sets In progress; Done and Skip hide it from the Targets list.")
+            Text("Hours stay with the target when a plan is deleted. Done and Skip hide it from the Targets list.")
         }
         Section("Notes") {
             RecordNotesField(targetID: t.id)

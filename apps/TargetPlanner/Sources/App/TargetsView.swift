@@ -76,6 +76,8 @@ struct TargetsView: View {
     @State private var minHydrogen = 0.0
     @State private var status = StatusFilter.any
     @State private var selection: String?
+    /// A row zooms into its page on the outer display (aesthetics audit D1).
+    @Namespace private var zoom
 
     var body: some View {
         GeometryReader { proxy in
@@ -97,7 +99,9 @@ struct TargetsView: View {
             } else {
                 NavigationStack {
                     list(selectable: false)
-                        .navigationDestination(for: String.self) { id in TargetDetailView(id: id) }
+                        .navigationDestination(for: String.self) { id in
+                            TargetDetailView(id: id).navigationTransition(.zoom(sourceID: id, in: zoom))
+                        }
                 }
             }
         }
@@ -137,11 +141,14 @@ struct TargetsView: View {
     @ViewBuilder
     private func list(selectable: Bool) -> some View {
         let rows = filtered
+        // Aesthetics audit D2: rows in the shape of the real ones while the first ranking runs.
+        let loading = model.rows.isEmpty && model.isRanking
         Group {
             if selectable {
                 List(selection: $selection) {
                     header
                     Section {
+                        if loading { placeholders }
                         ForEach(rows) { row in TargetRow(row: row).tag(row.target.id) }
                     }
                 }
@@ -149,18 +156,21 @@ struct TargetsView: View {
                 List {
                     header
                     Section {
+                        if loading { placeholders }
                         ForEach(rows) { row in
-                            NavigationLink(value: row.target.id) { TargetRow(row: row) }
+                            NavigationLink(value: row.target.id) {
+                                TargetRow(row: row).matchedTransitionSource(id: row.target.id, in: zoom)
+                            }
                         }
                     }
                 }
             }
         }
         .listStyle(.plain)
+        // The list slides into its new order when a new ranking arrives, not while a search is typed (audit D1).
+        .motion(value: model.rowsVersion)
         .overlay {
-            if model.rows.isEmpty && model.isRanking {
-                ProgressView("Ranking targets…")
-            } else if rows.isEmpty && !model.rows.isEmpty {
+            if rows.isEmpty && !model.rows.isEmpty {
                 ContentUnavailableView.search(text: search)
             }
         }
@@ -176,6 +186,10 @@ struct TargetsView: View {
             ToolbarItem(placement: .topBarTrailing) { optionsMenu }
             SettingsToolbarItem(model: model)
         }
+    }
+
+    private var placeholders: some View {
+        ForEach(0..<8, id: \.self) { _ in TargetRowPlaceholder() }
     }
 
     private var header: some View {

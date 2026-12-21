@@ -40,10 +40,9 @@ struct SkyStorageView: View {
                     Button("Delete detail packs", role: .destructive) { confirmDelete = true }
                 }
                 Toggle("Use cellular data for packs", isOn: $map.settings.cellularPacks)
+                InfoRow(title: "How detail downloads", text: "Detail downloads nearest your view first, and each file resumes on its own. The finest detail downloads by region as you zoom in; download it everywhere before a trip to a dark site without a signal.")
             } header: {
                 Text("Downloads")
-            } footer: {
-                Text("Detail downloads nearest your view first, and each file resumes on its own. The finest detail downloads by region as you zoom in; download it everywhere before a trip to a dark site without a signal.")
             }
             Section {
                 Toggle("Survey tiles when zoomed in (6″)", isOn: $map.settings.surveyDetail)
@@ -60,10 +59,9 @@ struct SkyStorageView: View {
                     map.clearSurveyCache()
                     cacheBytes = 0
                 }
+                InfoRow(title: "On-demand tiles and specks", text: "Past the packs, emission tiles come from the survey's servers, and photos and dust from CDS, on any connection. They are kept here, oldest used first to go. The survey leaves stars fainter than magnitude 16 in its emission images as single-pixel specks; the packs have them removed, and this switch removes them from the zoomed-in survey tiles too. Planetary nebulae and other targets under a few arcminutes are left alone. Toning down also takes out the larger sulfur and oxygen specks left by brighter stars, at the two finest zoom levels; hydrogen-alpha is not changed.")
             } header: {
                 Text("On-demand tiles")
-            } footer: {
-                Text("Past the packs, emission tiles come from the survey's servers, and photos and dust from CDS, on any connection. They are kept here, oldest used first to go. The survey leaves stars fainter than magnitude 16 in its emission images as single-pixel specks; the packs have them removed, and this switch removes them from the zoomed-in survey tiles too. Planetary nebulae and other targets under a few arcminutes are left alone. Toning down also takes out the larger sulfur and oxygen specks left by brighter stars, at the two finest zoom levels; hydrogen-alpha is not changed.")
             }
         }
         .navigationTitle("Sky map storage")
