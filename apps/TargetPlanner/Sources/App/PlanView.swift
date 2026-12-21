@@ -109,18 +109,18 @@ struct PlanView: View {
         SettingsToolbarItem(model: model)
     }
 
+    /// The system's empty state (aesthetics audit D2): a symbol, one sentence, then the two ways to start as
+    /// ordinary rows (buttons inside the empty state's own actions area were squeezed to one letter a line in a
+    /// list row on the outer display).
     private var emptyState: some View {
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("No active plan").font(.headline)
-                Text("A plan is one to four targets in order, kept until the hours you want are captured (or for a number of nights). Each night the app re-times the hand-offs for the same order.")
-                    .font(.callout).foregroundStyle(.secondary)
-                Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
-                    .buttonStyle(.borderedProminent)
-                Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
-                    .buttonStyle(.bordered)
+            ContentUnavailableView {
+                Label("No active plan", systemImage: "calendar.day.timeline.left")
+            } description: {
+                Text("A plan is one to four targets in order, re-timed every night until their hours are in.")
             }
-            .padding(.vertical, 6)
+            Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
+            Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
         }
     }
 
@@ -212,7 +212,7 @@ struct PlanView: View {
                 EditButton().font(.caption)
             }
         } footer: {
-            Text("Hours logged here count for tonight's night and stay with the target in the Logbook, also after it leaves the plan. Add targets from their pages (Add to plan).")
+            Text("Hours stay with the target in the Logbook. Add targets from their pages.")
         }
     }
 
@@ -277,6 +277,7 @@ struct CopyPlanButton: View {
             UIPasteboard.general.string = model.asiairText(plan)
             copied = true
         }
+        .copyFeedback(copied)
     }
 }
 
@@ -359,6 +360,7 @@ struct PlanEntryRow: View {
         }
         .opacity(dropped == nil && timing?.past != true ? 1 : 0.55)
         .padding(.vertical, Theme.Space.tight)
+        .motion(value: showDetails)
         .sheet(isPresented: $showLog) { HourLogSheet(planID: plan.id, entryID: entry.id) }
         .sheet(isPresented: $showGoals) { FilterGoalsSheet(planID: plan.id, entryID: entry.id) }
     }
@@ -431,7 +433,7 @@ struct PlanEntryRow: View {
                         copied = false
                     }
                 } label: {
-                    Label(copied ? "Copied" : "Coordinates", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label { Text(copied ? "Copied" : "Coordinates") } icon: { CopySymbol(copied: copied) }
                 }
                 .accessibilityLabel("Copy coordinates, J2000")
             }
@@ -444,7 +446,7 @@ struct PlanEntryRow: View {
                     .accessibilityLabel("Filters and hours")
             }
             Spacer(minLength: 0)
-            Button { withAnimation { showDetails.toggle() } } label: {
+            Button { showDetails.toggle() } label: {
                 Label(showDetails ? "Less" : "Details", systemImage: showDetails ? "chevron.up" : "chevron.down")
             }
         }

@@ -192,6 +192,7 @@ struct MapControls: View {
             if map.showTimeBar {
                 MapTimeBar(map: map)
                     .frame(maxWidth: .infinity)
+                    .transition(.opacity)
             }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -202,7 +203,7 @@ struct MapControls: View {
                 GlassEffectContainer(spacing: 8) {
                     VStack(alignment: .trailing, spacing: 8) {
                         Button {
-                            withAnimation(.snappy) { map.showTimeBar.toggle() }
+                            map.showTimeBar.toggle()
                         } label: {
                             Label(clockText, systemImage: "clock")
                                 .font(.subheadline.monospacedDigit())
@@ -227,6 +228,7 @@ struct MapControls: View {
                 }
             }
         }
+        .motion(value: map.showTimeBar)
     }
 
     private func iconButton(_ title: String, _ symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
@@ -246,7 +248,7 @@ struct MapControls: View {
         let c = centre
         VStack(alignment: .leading, spacing: 4) {
             Button {
-                withAnimation(.snappy) { expanded.toggle() }
+                expanded.toggle()
             } label: {
                 if expanded {
                     VStack(alignment: .leading, spacing: 2) {
@@ -274,7 +276,7 @@ struct MapControls: View {
                         copied = false
                     }
                 } label: {
-                    Label(copied ? "Copied (J2000)" : "Copy coordinates", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label { Text(copied ? "Copied (J2000)" : "Copy coordinates") } icon: { CopySymbol(copied: copied) }
                         .foregroundStyle(Theme.accent)
                 }
                 .buttonStyle(.plain)
@@ -284,6 +286,7 @@ struct MapControls: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .mapGlass(in: RoundedRectangle(cornerRadius: expanded ? Theme.Corner.card : 18))
+        .motion(value: expanded)
     }
 
     /// J2000 right ascension and declination of the centre (copied for the ASIAIR).
@@ -440,10 +443,11 @@ struct MapPanel: View {
                 }
                 Toggle("Dark nebula outlines (Lynds)", isOn: $map.settings.darkNebulaOutlines)
                     .disabled(map.settings.photo == .none && !map.settings.showDust)
+                InfoRow(title: "About the photo and dust layers", text: "Under the emission lines; turn every line off to see the photo alone. Tiles load from CDS as you look around and stay in the cache (Storage). Pan-STARRS covers declination −30° and north; NSNS true colour is the narrowband survey's red, green and blue continuum (stars partly removed), over its own area. Dust shows in brown: Planck (353 to 857 gigahertz) is smooth at about 5′; AKARI (65 to 140 micrometres) is about 1′, sharper in dense clouds but grainy and striped in faint cirrus. Dark nebula outlines show with the photo or dust, at least \(Int(MapOverlay.minimumOutlinePoints)) points across.")
             } header: {
                 Text("Photo and dust")
             } footer: {
-                Text("Under the emission lines; turn every line off to see the photo alone. Tiles load from CDS as you look around and stay in the cache (Storage). Pan-STARRS covers declination −30° and north; NSNS true colour is the narrowband survey's red, green and blue continuum (stars partly removed), over its own area. Dust shows in brown: Planck (353 to 857 gigahertz) is smooth at about 5′; AKARI (65 to 140 micrometres) is about 1′, sharper in dense clouds but grainy and striped in faint cirrus. Dark nebula outlines show with the photo or dust, at least \(Int(MapOverlay.minimumOutlinePoints)) points across.")
+                Text("Shown under the emission lines.")
             }
             Section {
                 Picker("Targets", selection: $map.settings.targetSet) {
@@ -476,10 +480,9 @@ struct MapPanel: View {
                 Toggle("Meridian", isOn: $map.settings.showMeridian)
                 Toggle("Altitude and azimuth grid", isOn: $map.settings.showAltAzGrid)
                 Toggle("Equatorial grid (J2000)", isOn: $map.settings.showEquatorialGrid)
+                InfoRow(title: "Horizon and map time", text: "The shaded band above the ground is your horizon from Settings, Site and sky (the orange line; flat 30° unless you drew one). The map opens at the start of astronomical darkness, or at the current time once it is dark; the clock button scrubs through tonight.")
             } header: {
                 Text("Lines")
-            } footer: {
-                Text("The shaded band above the ground is your horizon from Settings, Site (the orange line; flat 30° unless you drew one). The map opens at the start of astronomical darkness, or at the current time once it is dark; the clock button scrubs through tonight.")
             }
             Section {
                 LabeledContent("Status", value: statusText)

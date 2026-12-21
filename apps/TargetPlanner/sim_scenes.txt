@@ -15,22 +15,17 @@
 # are in git history.
 # The first scene only waits: the simulator stalls for about five minutes after its first boot (NOTES, audit build
 # PR 5), and a scene shot in that time can show a screen stuck on its loading state.
-# The record and the Logbook (audit build PR 1, NOTES 2026-12-21): the Logbook tab on sample hours seeded in the
-# simulator only (three targets, two rigs): nights with conditions, targets, one target's record, the log editor.
+# Audit build scenes of PRs 1 to 7 (logbook-targets, -record, -editor, -mytargets, map-layers, season-crescent) are in
+# git history.
+# The Logbook on sample hours seeded in the simulator only (three targets, two rigs); the settle scene seeds no plan.
 settle 240 -logbookScene nights
+# Settings, text and motion (audit build PR 8): the Plan tab with no plan (system empty state, two ordinary rows).
+plan-empty 30 -startTab plan
 logbook-nights 30 -logbookScene nights
-logbook-targets 25 -logbookScene targets
-logbook-record 25 -logbookScene record
-logbook-editor 25 -logbookScene editor
-# My targets and the project watch (audit build PR 2): the same sample with statuses and hour goals.
+# The project watch on Tonight; this scene seeds the sample plan (four filter goals on its first entry).
 logbook-watch 30 -logbookScene watch
-logbook-mytargets 25 -logbookScene mytargets
-# Look foundations (audit build PR 5): the map's Layers sheet on the outer display.
-map-layers 45 -skymapScene layers-emission
-# Lists and Tonight (audit build PR 6): the verdict card on a sample night, a season chart in the one chart style.
 verdict-sample 30 -verdictScene 1
-season-crescent 30 -seasonScene NGC6888
-# Five tabs and the Settings gear above them in the side bar (Jake, 2026-12-21); Settings as a sheet.
+# Five tabs and the Settings gear (Jake, 2026-12-21); Settings as a sheet of nine pages.
 bars-targets 40 -startTab targets
 bars-plan 30 -startTab plan
 # A plan entry with four filter goals: one filter and one logging row, every filter's bar under Details.

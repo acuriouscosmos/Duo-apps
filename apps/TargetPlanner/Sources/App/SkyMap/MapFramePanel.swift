@@ -46,8 +46,9 @@ struct MapFramePanel: View {
                 } else {
                     Text("No target: this frame gives coordinates only.").font(.callout).foregroundStyle(.secondary)
                 }
+                InfoRow(title: "Moving the frame", text: "Pan the map to move the frame; the sky moves beneath it. A long press moves it to that spot; a tap on a target outside the frame moves it onto that target; a tap on a target inside the frame makes it the frame's target and leaves the frame where it is.")
             } footer: {
-                Text("Pan the map to move the frame; the sky moves beneath it. A long press moves it to that spot; a tap on a target outside the frame moves it onto that target; a tap on a target inside the frame makes it the frame's target and leaves the frame where it is.")
+                Text("Pan the map to move the frame.")
             }
 
             CoordinateCopySection(title: f.isMosaic ? "Mosaic centre for the ASIAIR" : "Frame centre for the ASIAIR",
@@ -257,12 +258,12 @@ struct CoordinateCopySection: View {
             Button {
                 copy(ra, label: "ra")
             } label: {
-                Label(copied == "ra" ? "Copied" : "Copy right ascension", systemImage: "doc.on.doc")
+                Label { Text(copied == "ra" ? "Copied" : "Copy right ascension") } icon: { CopySymbol(copied: copied == "ra") }
             }
             Button {
                 copy(dec, label: "dec")
             } label: {
-                Label(copied == "dec" ? "Copied" : "Copy declination", systemImage: "doc.on.doc")
+                Label { Text(copied == "dec" ? "Copied" : "Copy declination") } icon: { CopySymbol(copied: copied == "dec") }
             }
         }
     }

@@ -54,7 +54,7 @@ struct TargetDetailView: View {
                     Button {
                         copy("RA \(ra)  Dec \(dec)", label: "both")
                     } label: {
-                        Label(copied == "both" ? "Copied" : "Copy both", systemImage: "doc.on.doc")
+                        Label { Text(copied == "both" ? "Copied" : "Copy both") } icon: { CopySymbol(copied: copied == "both") }
                     }
                     .buttonStyle(.borderless)
                     Button {
@@ -113,7 +113,7 @@ struct TargetDetailView: View {
                     if let m = row.mosaicSpec {
                         LabeledContent("Suggested grid", value: "\(m.label), \(Int((m.overlap * 100).rounded()))% overlap")
                     } else if !model.settings.mosaicRigIDs.contains(model.rig.id) {
-                        Text("Mosaics are off for \(model.rig.id), so this target is ranked as a single frame. Turn them on in Settings, Rigs.")
+                        Text("Mosaics are off for \(model.rig.id), so this target is ranked as a single frame. Turn them on in Settings, Rigs and filters.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Button("Plan as mosaic", systemImage: "square.grid.2x2") { showMosaic = true }
@@ -197,7 +197,7 @@ struct TargetDetailView: View {
             Button {
                 copy(value, label: label)
             } label: {
-                Image(systemName: copied == label ? "checkmark" : "doc.on.doc")
+                CopySymbol(copied: copied == label)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Copy \(label)")

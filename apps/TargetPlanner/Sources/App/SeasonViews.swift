@@ -30,7 +30,7 @@ struct SeasonSection: View {
         } header: {
             Text("Season from your site")
         } footer: {
-            Text("Each bar is one night of the coming year: hours in \(model.settings.darknessLimit == .nautical ? "nautical" : "astronomical") darkness with the target above your horizon. Clouds are not included.")
+            Text("One bar per night of the coming year: dark hours with the target above your horizon. Clouds are not included.")
         }
         .task(id: target.id + " " + model.seasonKey) {
             season = nil

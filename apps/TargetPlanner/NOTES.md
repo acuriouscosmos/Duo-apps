@@ -958,3 +958,32 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
 - Seen rendered on the check-only branch (runs 236, 241, 242, outer display): Plan (header, timeline, compact
   entries, details, More menu closed), a target page top to bottom, the map with glass controls, readout, time bar
   and the sky detail offer. Not seen: the inner display, this PR on its own beyond its TestFlight run's scenes.
+
+## 2026-12-21 — Audit build PR 8: Settings pages, less text, motion, loading and empty states (aesthetics audit B6, B1, D1, D2)
+- **Settings (B6).** The top level is nine rows with a symbol and a summary line: Forecast and verdict (key, refresh,
+  thresholds), Site and sky, Rigs and filters, Ranking (minimum window, guessed brightness, moonlight through D1 and
+  D2), Plans and logging (setup, flip, panel minimum, My targets, clear statuses), Notifications, Sky map and
+  storage, Backup, About (forecast age and run, credits, Debug). The sections are the old `…Section` views, each on a
+  page; `RankingSection` is new (two rows came from Site, one from Planning). `ValueStepper` puts the name left and
+  the value right. In-app texts that pointed at "Settings, Rigs" or "Settings, Site" now name the page.
+- **Less text (B1).** `InfoRow(title:text:)` opens `MethodNoteView` (one sentence per row): the long notes for
+  credits, ranking, planning, thresholds, notifications, rotation, the photo and dust layers, the map's horizon and
+  time, moving the frame, detail downloads and on-demand tiles moved there. Other footers were cut to one line.
+  Chart legends became `ChartKey` swatches in PR 6. Rule: a footer is one line; anything longer is an `InfoRow`.
+- **Motion and touch (D1).** `Sources/App/Motion.swift`: `motion(_:value:)` (the only way to animate; nil with Reduce
+  Motion), `fadeIn()`, `copyFeedback(_:)`, `CopySymbol` (document turns into a tick, success tap). Used for: every
+  copy button; the score ring (number rolls, ring sweeps); lists re-ordering when a new ranking is published
+  (`AppModel.rowsVersion`, so typing in search does not animate); a target row zooming into its page on the outer
+  display (`matchedTransitionSource` + `navigationTransition(.zoom)`, Targets and Tonight's top targets); a light
+  tick each hour on the map's time scrubber; the verdict card fading in. No `withAnimation` elsewhere.
+- **Loading and empty states (D2).** `TargetRowPlaceholder` (Targets and Tonight while the first ranking runs) and
+  `VerdictCardPlaceholder`, both redacted; `ContentUnavailableView` with one action for no plan (build / by hand),
+  no key ("Open Settings", `AppModel.requestOpenSettings()` shows the Settings sheet) and no forecast ("Refresh now").
+- `navigationTransition(.zoom)` inside a `navigationDestination`, `sensoryFeedback` with a condition and
+  `contentTransition(.numericText(value:))` compile on the iOS 27.2 SDK (check-only branch, run 234).
+- Fix found in the simulator (commit "PR 8 fix"): the empty Plan screen's two buttons are ordinary rows under the
+  `ContentUnavailableView` (its `actions:` inside a List row squeezed them to one letter a line); Settings summaries
+  were shortened to fit one line.
+- Seen rendered on the check-only branch (runs 236, 241, 242, outer display): Settings top level and its Forecast,
+  Ranking, Plans and Rigs pages, the method note page, placeholder rows, the empty Plan and no-key states. Not seen:
+  motion and touch feedback (stills only), the inner display, the phone.
