@@ -26,6 +26,22 @@ struct TargetDetailView: View {
         let p = CoordinateFormat.position(of: t, jnow: jnow)
         let ra = CoordinateFormat.ra(p.ra), dec = CoordinateFormat.dec(p.dec)
         return List {
+            // Aesthetics audit B7: the name large, what it is under it, the score ring at the right.
+            Section {
+                HStack(alignment: .top, spacing: Theme.Space.medium) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(t.commonName ?? t.displayName).font(.title2.bold())
+                        Text(Self.subtitle(t)).font(.label).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: Theme.Space.small)
+                    ScoreRing(score: row.score, band: row.band, dimmed: row.hidden != nil, size: 56)
+                }
+                .listRowInsets(EdgeInsets(top: Theme.Space.tight, leading: Theme.Space.tight, bottom: Theme.Space.tight,
+                                          trailing: Theme.Space.tight))
+                .listRowBackground(Color.clear)
+                .accessibilityElement(children: .combine)
+            }
+
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     coordinateLine("Right ascension", ra)
@@ -53,30 +69,42 @@ struct TargetDetailView: View {
                 Text("Coordinates for the ASIAIR")
             }
 
-            // Labelled with the night the picker shows, not always "tonight" (audit B4).
+            // Labelled with the night the picker shows, not always "tonight" (audit B4). One compact block (aesthetics
+            // audit B7): the four factors with their values, then usable time, transit and the Moon as tiles.
             Section("\(model.nightLabel(model.nightOffset)) on \(model.rig.id)") {
-                LabeledContent("Score", value: String(format: "%.0f", row.score))
-                FactorStrip(row: row)
-                Text(row.reason).font(.callout).foregroundStyle(.secondary)
-                // Audit F15: a small target with company reads better with its neighbours named.
-                if let group = model.fieldGroup(for: t), group.mostWhole > 0 {
-                    let n = group.mostWhole
-                    Text("Shares the field with \(n) more catalog target\(n == 1 ? "" : "s"): see Also in this field.")
-                        .font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: Theme.Space.medium) {
+                    FactorBars(row: row)
+                    HStack(spacing: Theme.Space.small) {
+                        FactTile(label: "Usable", value: Scorer.formatHours(row.usableHours),
+                                 detail: String(format: "of %.1f up", row.track.upMinutes / 60))
+                        FactTile(label: "Transit", value: model.time(row.track.transit),
+                                 detail: String(format: "peak %.0f°", row.track.maxAltitude))
+                        if let sep = row.track.moonSeparation {
+                            FactTile(label: "Moon", value: String(format: "%.0f%% lit", (model.tracks?.context.moonIllumination ?? 0) * 100),
+                                     detail: String(format: "%.0f° away", sep))
+                        }
+                    }
+                    Text(row.reason).font(.note).foregroundStyle(.secondary)
+                    Text(Self.skyAndFill(row)).font(.note.monospacedDigit()).foregroundStyle(.secondary)
+                    // Audit F15: a small target with company reads better with its neighbours named.
+                    if let group = model.fieldGroup(for: t), group.mostWhole > 0 {
+                        let n = group.mostWhole
+                        Text("Shares the field with \(n) more catalog target\(n == 1 ? "" : "s"): see Also in this field.")
+                            .font(.note).foregroundStyle(.secondary)
+                    }
                 }
-                LabeledContent("Usable", value: String(format: "%.1f of %.1f hours up", row.usableHours, row.track.upMinutes / 60))
-                LabeledContent("Transit", value: model.time(row.track.transit))
-                LabeledContent("Highest", value: String(format: "%.0f°", row.track.maxAltitude))
-                if let sky = row.track.skyMu {
-                    LabeledContent("Mean sky", value: String(format: "%.2f mag/arcsec²", sky))
-                }
-                if let sep = row.track.moonSeparation {
-                    LabeledContent("Moon", value: String(format: "%.0f%% lit, %.0f° away",
-                                                         (model.tracks?.context.moonIllumination ?? 0) * 100, sep))
-                }
-                LabeledContent("Fill", value: String(format: "%.0f%% of the short side", row.fill * 100)
-                               + (row.mosaicSpec.map { " as a \($0.label) mosaic" } ?? (row.mosaic ? " (mosaic)" : "")))
+                .padding(.vertical, Theme.Space.tight)
             }
+
+            IntegrationPanel(row: row)
+
+            if let context = model.tracks?.context {
+                Section(model.nightOffset == 0 ? "Altitude tonight" : "Altitude, night of \(model.nightLabel(model.nightOffset))") {
+                    AltitudeChart(points: NightTracks.curve(for: t, in: context))
+                }
+            }
+
+            SeasonSection(target: t)
 
             // Mosaics on for this rig: every target can be planned as one; otherwise only targets wider than the frame.
             if row.mosaic || row.mosaicSpec != nil || t.majArcmin / 60 > model.rig.fovLongDeg
@@ -93,16 +121,6 @@ struct TargetDetailView: View {
                     Text("Mosaic on \(model.rig.id)")
                 }
             }
-
-            IntegrationPanel(row: row)
-
-            if let context = model.tracks?.context {
-                Section(model.nightOffset == 0 ? "Altitude tonight" : "Altitude, night of \(model.nightLabel(model.nightOffset))") {
-                    AltitudeChart(points: NightTracks.curve(for: t, in: context))
-                }
-            }
-
-            SeasonSection(target: t)
 
             Section("Framing on \(model.rig.name)") {
                 FramingPreview(rig: model.rig, target: t)
@@ -122,8 +140,6 @@ struct TargetDetailView: View {
             BrightnessSection(target: t)
 
             Section("About") {
-                LabeledContent("Type", value: t.kind.label)
-                if let c = t.constellation { LabeledContent("Constellation", value: Constellation.name(c)) }
                 LabeledContent("Size", value: String(format: "%.1f′ × %.1f′", t.majArcmin, t.minArcmin))
                 if let v = t.vmag { LabeledContent("V magnitude", value: String(format: "%.1f", v)) }
                 if let b = t.bmag { LabeledContent("B magnitude", value: String(format: "%.1f", b)) }
@@ -138,20 +154,6 @@ struct TargetDetailView: View {
                     Text(names.joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-
-            Section {
-                // A menu: five choices don't fit a segmented control on the outer display.
-                Picker("Status", selection: flagBinding) {
-                    Text("None").tag(TargetFlag?.none)
-                    ForEach(TargetFlag.allCases, id: \.self) { flag in
-                        Label(flag.label, systemImage: flag.symbol).tag(TargetFlag?.some(flag))
-                    }
-                }
-            } header: {
-                Text("Status")
-            } footer: {
-                Text("Shortlist keeps it in My targets, on Tonight and on the map. Logging hours sets In progress. Done and Skip hide it from the Targets list.")
-            }
         }
         .navigationTitle(t.displayName)
         .navigationBarTitleDisplayMode(.inline)
@@ -165,8 +167,22 @@ struct TargetDetailView: View {
         }
     }
 
-    private var flagBinding: Binding<TargetFlag?> {
-        Binding(get: { model.settings.flags[id] }, set: { model.setFlag($0, for: id) })
+    /// "NGC 7000 · Emission nebula · Cygnus": the catalogue number only when the title is the common name.
+    private static func subtitle(_ t: Target) -> String {
+        var parts: [String] = []
+        if t.commonName != nil { parts.append(t.displayName) }
+        parts.append(t.kind.label)
+        if let c = t.constellation { parts.append(Constellation.name(c)) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "Mean sky 20.85 mag/arcsec² · fills 64% of the short side as a 2 × 2 mosaic"
+    private static func skyAndFill(_ row: ScoredTarget) -> String {
+        var parts: [String] = []
+        if let sky = row.track.skyMu { parts.append(String(format: "Mean sky %.2f mag/arcsec²", sky)) }
+        let fill = String(format: "fills %.0f%% of the short side", row.fill * 100)
+        parts.append(fill + (row.mosaicSpec.map { " as a \($0.label) mosaic" } ?? (row.mosaic ? " (mosaic)" : "")))
+        return parts.joined(separator: " · ")
     }
 
     private func coordinateLine(_ label: String, _ value: String) -> some View {
@@ -367,31 +383,71 @@ struct BrightnessSection: View {
                     LabeledContent("Outline above 5 rayleighs in hydrogen-alpha",
                                    value: fill.formatted(.percent.precision(.fractionLength(0))))
                 }
+                // Aesthetics audit B7: how the numbers are made is one tap away, not a paragraph under the section.
+                NavigationLink {
+                    MethodNoteView(title: "How brightness is measured", text: footer)
+                } label: {
+                    Label("How these are measured", systemImage: "info.circle")
+                }
             } header: {
                 Text("Brightness")
-            } footer: {
-                Text(footer)
             }
         }
     }
 
-    /// One percentile per line among measured or published values of targets that frame on the rig (audit D8).
+    /// One percentile per line among measured or published values of targets that frame on the rig (audit D8), each
+    /// as a short line with a bar in the line's colour (aesthetics audit B7).
     @ViewBuilder private var percentiles: some View {
         if let index = model.brightnessIndex(for: model.rig) {
             if target.lineIntensities != nil {
-                ForEach(EmissionLine.allCases, id: \.self) { line in
-                    if let p = index.percentile(of: target, line: line) {
-                        Text("Brighter in \(line.shortName) than \(Int((p * 100).rounded()))% of \(index.count(line).formatted()) measured nebulae that fit \(model.rig.id)")
-                            .font(.callout)
+                let lines = EmissionLine.allCases.compactMap { line in
+                    index.percentile(of: target, line: line).map { (line: line, p: $0) }
+                }
+                if !lines.isEmpty {
+                    VStack(alignment: .leading, spacing: Theme.Space.small) {
+                        ForEach(lines.indices, id: \.self) { i in
+                            let item = lines[i]
+                            percentileBar(item.line.name, item.p, colour: Self.colour(item.line),
+                                          note: "brighter than \(Int((item.p * 100).rounded()))% of \(index.count(item.line).formatted())")
+                        }
+                        Text("Among measured nebulae that fit \(model.rig.id).").font(.note).foregroundStyle(.secondary)
                     }
+                    .padding(.vertical, Theme.Space.tight)
                 }
             } else if target.isRankedOnDust, let p = index.percentile(of: target) {
-                Text("Denser than \(Int((p * 100).rounded()))% of \(index.darkCount.formatted()) measured dark nebulae that fit \(model.rig.id)")
-                    .font(.callout)
+                percentileBar("Dust", p, colour: Theme.Series.target,
+                              note: "denser than \(Int((p * 100).rounded()))% of \(index.darkCount.formatted()) measured dark nebulae that fit \(model.rig.id)")
             } else if let p = index.percentile(of: target) {
-                Text("Brighter than \(Int((p * 100).rounded()))% of the catalog's \(target.kind.label.lowercased())s that fit \(model.rig.id)")
-                    .font(.callout)
+                percentileBar("Brightness", p, colour: Theme.Series.target,
+                              note: "brighter than \(Int((p * 100).rounded()))% of the catalog's \(target.kind.label.lowercased())s that fit \(model.rig.id)")
             }
+        }
+    }
+
+    private func percentileBar(_ label: String, _ p: Double, colour: Color, note: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label).font(.label)
+                Spacer(minLength: Theme.Space.small)
+                Text(note).font(.note.monospacedDigit()).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing)
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(.tertiarySystemFill))
+                    Capsule().fill(colour).frame(width: g.size.width * max(0, min(p, 1)))
+                }
+            }
+            .frame(height: 5)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label): \(note)")
+    }
+
+    private static func colour(_ line: EmissionLine) -> Color {
+        switch line {
+        case .hydrogen: Theme.hydrogen
+        case .oxygen: Theme.oxygen
+        case .sulfur: Theme.sulfur
         }
     }
 
@@ -457,6 +513,22 @@ struct BrightnessSection: View {
             text = LineStatistics.text(r, kind: kind) + " rayleighs (\(kind.label); survey under " + LineStatistics.text(surveyLimit) + ")"
         }
         return LabeledContent(line.name, value: text).monospacedDigit()
+    }
+}
+
+/// A method note on its own page: sentences as separate paragraphs.
+struct MethodNoteView: View {
+    let title: String
+    let text: String
+
+    var body: some View {
+        List {
+            ForEach(Array(MethodNote.paragraphs(text).enumerated()), id: \.offset) { _, paragraph in
+                Text(paragraph).font(.callout)
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

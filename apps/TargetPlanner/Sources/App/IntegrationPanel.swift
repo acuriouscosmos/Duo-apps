@@ -39,12 +39,20 @@ struct IntegrationPanel: View {
                 .sheet(item: $logging) { _ in
                     HourLogEditor(targetID: t.id, preferredFilter: row.filter, original: nil)
                 }
-            SIIRow(target: t)
+            // Aesthetics audit B7: the things Jake changes sit together: hours, the plan, the status.
             AddToPlanButton(target: t, filter: row.filter)
+            // A menu: five choices don't fit a segmented control on the outer display.
+            Picker("Status", selection: Binding(get: { model.settings.flags[t.id] }, set: { model.setFlag($0, for: t.id) })) {
+                Text("None").tag(TargetFlag?.none)
+                ForEach(TargetFlag.allCases, id: \.self) { flag in
+                    Label(flag.label, systemImage: flag.symbol).tag(TargetFlag?.some(flag))
+                }
+            }
+            SIIRow(target: t)
         } header: {
             Text("Imaging on \(model.rig.id)")
         } footer: {
-            Text("Hours belong to the target: they count in every plan and stay when a plan is deleted.")
+            Text("Hours belong to the target and stay when a plan is deleted. Logging hours sets In progress; Done and Skip hide it from the Targets list.")
         }
         Section("Notes") {
             RecordNotesField(targetID: t.id)

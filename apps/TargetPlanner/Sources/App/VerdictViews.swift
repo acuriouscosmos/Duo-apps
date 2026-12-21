@@ -101,14 +101,7 @@ struct VerdictCardContent: View {
     }
 
     private func tile(_ label: String, _ value: String?, _ symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label(label, systemImage: symbol).font(.note).foregroundStyle(.secondary)
-            Text(value ?? "No value").font(.value).lineLimit(2).minimumScaleFactor(0.8)
-        }
-        .padding(Theme.Space.small)
-        .frame(maxWidth: .infinity, minHeight: 54, alignment: .topLeading)
-        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
-        .accessibilityElement(children: .combine)
+        FactTile(label: label, value: value ?? "No value", symbol: symbol)
     }
 
     /// "Best window 9:10 PM to 3:40 AM · 5.5 good hours · forecast 40 minutes old"

@@ -4,6 +4,9 @@ import Foundation
 public enum ScoreFactor: String, Sendable, CaseIterable {
     case time, framing, brightness, seeing
 
+    /// "Time", "Framing", "Brightness", "Seeing".
+    public var label: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
+
     /// The factor's weight in the score.
     public var weight: Double {
         switch self {
@@ -69,5 +72,32 @@ extension ScoredTarget {
         case .seeing: "Limited by seeing"
         case nil: nil
         }
+    }
+}
+
+/// A long method note cut into its sentences, for a page of its own (aesthetics audit B7, B1).
+public enum MethodNote {
+    /// Splits after a full stop that is followed by a space and a capital letter or an opening quote, so "DR0.2" and
+    /// "0.35 or more" stay whole. Each paragraph keeps its full stop.
+    public static func paragraphs(_ text: String) -> [String] {
+        var out: [String] = []
+        var current = ""
+        let chars = Array(text)
+        var i = 0
+        while i < chars.count {
+            let c = chars[i]
+            current.append(c)
+            if c == ".", i + 2 < chars.count, chars[i + 1] == " ",
+               chars[i + 2].isUppercase || chars[i + 2] == "\"" || chars[i + 2] == "\u{201C}" {
+                out.append(current)
+                current = ""
+                i += 2
+                continue
+            }
+            i += 1
+        }
+        let rest = current.trimmingCharacters(in: .whitespaces)
+        if !rest.isEmpty { out.append(rest) }
+        return out
     }
 }
