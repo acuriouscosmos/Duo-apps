@@ -15,6 +15,11 @@ public struct FieldNeighbour: Sendable, Identifiable {
     public let onTarget: FieldPlacement
     /// With the recommended centre; nil when there is none.
     public let recommended: FieldPlacement?
+    /// With the trade-off centre; nil when there is none.
+    public let tradeOff: FieldPlacement?
+    /// Where its outline falls in the frame centred on the target (whole, partly or outside), also for a neighbour
+    /// inside or around the target, so a kept complex can say it is whole in the frame.
+    public let outlineOnTarget: FieldPlacement
     /// How much it counts when choosing the centre (0: it never moves the frame).
     public let weight: Double
     /// How prominent it is on the rig (the weight it would have), for the order of the list.
@@ -50,31 +55,106 @@ public enum FieldPlacement: String, Sendable {
     }
 }
 
+/// A neighbour the trade-off centre gives up: whole in the frame centred on the target, not whole there.
+public struct FieldDrop: Sendable, Identifiable {
+    public var id: String { target.id }
+    public let target: Target
+    /// `.partly` or `.outside`, with the trade-off centre.
+    public let placement: FieldPlacement
+}
+
+/// Why a target that fits one frame and has company gets no group centre (one line on the page).
+public enum FieldNoCentreReason: Sendable, Equatable {
+    /// The best move, with or without giving neighbours up, gains less than the bar.
+    case addsTooLittle
+    /// A better field exists but it would cut this complex, which the centred frame holds whole.
+    case wouldCut(Target)
+
+    public static func == (a: Self, b: Self) -> Bool {
+        switch (a, b) {
+        case (.addsTooLittle, .addsTooLittle): true
+        case let (.wouldCut(x), .wouldCut(y)): x.id == y.id
+        default: false
+        }
+    }
+
+    /// "No group centre: the best move adds too little to be worth leaving Sh2-185 centred."
+    public func text(targetName: String) -> String {
+        switch self {
+        case .addsTooLittle:
+            "No group centre: the best move adds too little to be worth leaving \(targetName) centred."
+        case .wouldCut(let complex):
+            "No group centre: a better field would cut \(complex.displayName), which this frame holds whole."
+        }
+    }
+}
+
 public struct FieldGroup: Sendable {
+    /// Which of the two group centres.
+    public enum Centre: Sendable {
+        /// The recommended (no-loss) centre: drops nothing the centred frame holds whole.
+        case recommended
+        /// The trade-off centre: gives up neighbours the centred frame holds whole for clearly more.
+        case tradeOff
+    }
+
     public let target: Target
     /// The frame's long side, degrees north through east (the rig's camera angle).
     public let angle: Double
-    /// Neighbours in the frame centred on the target or with the recommended centre, most prominent first.
+    /// Neighbours in the frame centred on the target or with either group centre, most prominent first.
     public let neighbours: [FieldNeighbour]
-    /// A centre that holds more neighbours whole while keeping the target and every neighbour the centred frame
-    /// holds whole; nil when centring on the target is as good, or the target doesn't fit one frame.
+    /// A centre that holds more neighbours whole while keeping the target, every neighbour the centred frame holds
+    /// whole and every kept complex; nil when centring on the target is as good, or the target doesn't fit one frame.
     public let recommendedCentre: Equatorial?
+    /// A centre that gives up at least one neighbour the centred frame holds whole for a net gain of at least
+    /// `tradeOffMinimumGain` (and beats the recommended centre by `tradeOffMargin` when there is one). It keeps the
+    /// target and every kept complex whole.
+    public let tradeOffCentre: Equatorial?
+    /// Net gain in weight over the centred frame (the score that picks the centre); nil without the centre.
+    public let recommendedGain: Double?
+    public let tradeOffGain: Double?
+    /// Neighbours whole with the trade-off centre and not in the centred frame, most prominent first (from every
+    /// scored neighbour, not only the listed ones).
+    public let tradeOffAdds: [Target]
+    /// Neighbours the centred frame holds whole that the trade-off centre does not, most prominent first.
+    public let tradeOffDrops: [FieldDrop]
+    /// Complexes around the target that the centred frame holds whole: neither centre may cut them.
+    public let keptComplexes: [Target]
+    /// Set when the target fits one frame and has weighted neighbours but gets neither centre.
+    public let noCentreReason: FieldNoCentreReason?
 
     public var targetPosition: Equatorial { Equatorial(ra: target.raDeg, dec: target.decDeg) }
 
-    /// How far the recommended centre is from the target, arcminutes.
-    public var recommendedOffsetArcmin: Double? {
-        recommendedCentre.map { FieldGroup.separationDeg(targetPosition, $0) * 60 }
+    public func centre(_ which: Centre) -> Equatorial? {
+        switch which {
+        case .recommended: recommendedCentre
+        case .tradeOff: tradeOffCentre
+        }
     }
+
+    /// How far a centre is from the target, arcminutes.
+    public func offsetArcmin(_ which: Centre) -> Double? {
+        centre(which).map { FieldGroup.separationDeg(targetPosition, $0) * 60 }
+    }
+
+    /// Direction of a centre from the target, degrees north through east.
+    public func bearing(_ which: Centre) -> Double? {
+        centre(which).map { FieldGroup.bearing(from: targetPosition, to: $0) }
+    }
+
+    /// How far the recommended centre is from the target, arcminutes.
+    public var recommendedOffsetArcmin: Double? { offsetArcmin(.recommended) }
 
     /// Direction of the recommended centre from the target, degrees north through east.
-    public var recommendedBearing: Double? {
-        recommendedCentre.map { FieldGroup.bearing(from: targetPosition, to: $0) }
-    }
+    public var recommendedBearing: Double? { bearing(.recommended) }
 
-    /// Neighbours whole in the frame centred on the target, and with the recommended centre.
+    /// Neighbours whole in the frame centred on the target, with the recommended centre, with the trade-off centre.
     public var wholeOnTarget: [FieldNeighbour] { neighbours.filter { $0.onTarget == .whole } }
     public var wholeRecommended: [FieldNeighbour] { neighbours.filter { $0.recommended == .whole } }
+    public var wholeTradeOff: [FieldNeighbour] { neighbours.filter { $0.tradeOff == .whole } }
+
+    /// The most neighbours whole in any of the framings (centred, recommended, trade-off).
+    public var mostWhole: Int { max(wholeOnTarget.count, wholeRecommended.count, wholeTradeOff.count) }
 
     // MARK: Rules
 
@@ -84,7 +164,13 @@ public struct FieldGroup: Sendable {
     /// The recommended centre must add at least this much weight over the centred frame: about a 10′ nebula or
     /// galaxy on the FRA400, more than one small dark cloud.
     public static let minimumGain = 0.45
+    /// The trade-off centre's net gain over the centred frame, after what it drops (Jake, 2026-12-20: keep 0.45).
+    public static let tradeOffMinimumGain = 0.45
+    /// How much more a trade-off must gain than the recommended centre to show beside it.
+    public static let tradeOffMargin = 0.45
     public static let maxNeighbours = 15
+    /// The most prominent weighted neighbours that score a centre (plus every one the centred frame holds whole).
+    static let maxMovers = 60
     /// Grid steps across the room the target leaves in the frame, per axis.
     static let steps = 25
     /// Outline samples per neighbour (plus its centre).
@@ -153,58 +239,55 @@ public struct FieldGroup: Sendable {
                 relation = nil
             }
             let w = weight(c, rig: rig)
+            let s = samples(c, angle: angle)
             items.append(Item(target: c, separation: sep, relation: relation, weight: relation == nil ? w : 0, prominence: w,
-                              samples: samples(c, angle: angle)))
+                              samples: s, onTarget: frame.fraction(s, centre: centre)))
         }
-        // Only the most prominent decide the centre.
-        let movers = items.filter { $0.weight > 0 }.sorted { $0.weight > $1.weight }.prefix(60)
-        // A recommended centre never drops a neighbour the centred frame holds whole.
-        let keep = items.filter { $0.weight > 0 && frame.fraction($0.samples, centre: centre) == 1 }
-        func keepsAll(_ c: Equatorial) -> Bool { keep.allSatisfy { frame.fraction($0.samples, centre: c) == 1 } }
+        // The most prominent decide the centre, and every neighbour the centred frame holds whole is scored too, so a
+        // drop is always counted and named.
+        let weighted = items.filter { $0.weight > 0 }.sorted { $0.weight > $1.weight }
+        let keep = weighted.filter { $0.onTarget == 1 }
+        let top = weighted.prefix(maxMovers)
+        let topIDs = Set(top.map(\.target.id))
+        let scored = Array(top) + keep.filter { !topIDs.contains($0.target.id) }
+        // A complex around the target that the centred frame holds whole is part of what is framed: never cut.
+        let complexes = items.filter { $0.relation == .around && $0.onTarget == 1 }
 
-        func score(_ at: Equatorial) -> Double {
-            movers.reduce(0) { sum, m in
-                let f = frame.fraction(m.samples, centre: at)
-                return sum + m.weight * f * f
+        let search = scored.isEmpty ? nil
+            : CentreSearch(frame: frame, centre: centre, targetSamples: targetSamples, scored: scored, keep: keep,
+                           complexes: complexes)
+        let noLoss = search?.best(keepNeighbours: true, keepComplexes: true)
+        let free = search?.best(keepNeighbours: false, keepComplexes: true)
+
+        var recommended: CentreSearch.Result?
+        if let r = noLoss, r.gain >= minimumGain, r.wholeCount > r.wholeCountOnTarget { recommended = r }
+        var tradeOff: CentreSearch.Result?
+        if let r = free, r.gain >= tradeOffMinimumGain, !r.dropped.isEmpty, !r.added.isEmpty,
+           r.wholeWeight > r.wholeWeightOnTarget, recommended.map({ r.gain - $0.gain >= tradeOffMargin }) ?? true {
+            tradeOff = r
+        }
+
+        var reason: FieldNoCentreReason?
+        if let search, recommended == nil, tradeOff == nil {
+            reason = .addsTooLittle
+            // Would the best field with nothing kept have been worth it, had it not cut a kept complex?
+            if !complexes.isEmpty, let open = search.best(keepNeighbours: false, keepComplexes: false), open.gain >= minimumGain,
+               let cut = complexes.first(where: { frame.fraction($0.samples, centre: open.centre) < 1 }) {
+                reason = .wouldCut(cut.target)
             }
         }
 
-        var recommended: Equatorial?
-        if let room = frame.room(for: targetSamples, about: centre), !movers.isEmpty {
-            let base = score(centre)
-            var grid: [(u: Double, v: Double, c: Equatorial, s: Double)] = []
-            for i in 0..<steps {
-                for j in 0..<steps {
-                    let u = room.u.lowerBound + (room.u.upperBound - room.u.lowerBound) * Double(i) / Double(steps - 1)
-                    let v = room.v.lowerBound + (room.v.upperBound - room.v.lowerBound) * Double(j) / Double(steps - 1)
-                    let c = frame.point(u: u, v: v, about: centre)
-                    if keepsAll(c) { grid.append((u, v, c, score(c))) }
-                }
-            }
-            if let best = grid.map(\.s).max(), best - base >= minimumGain {
-                // The middle of the best region, so the group sits centred rather than on an edge of what works.
-                let near = grid.filter { $0.s >= best - 0.02 }
-                let mu = near.map(\.u).reduce(0, +) / Double(near.count)
-                let mv = near.map(\.v).reduce(0, +) / Double(near.count)
-                let mid = frame.point(u: mu, v: mv, about: centre)
-                var pick = near.min { ($0.u - mu) * ($0.u - mu) + ($0.v - mv) * ($0.v - mv)
-                    < ($1.u - mu) * ($1.u - mu) + ($1.v - mv) * ($1.v - mv) }!.c
-                if score(mid) >= best - 0.02, frame.fraction(targetSamples, centre: mid) == 1, keepsAll(mid) { pick = mid }
-                // The room was worked out on the target's plane; the frame turns slightly with local north off it.
-                if frame.fraction(targetSamples, centre: pick) == 1,
-                   wholeCount(movers, frame: frame, at: pick) > wholeCount(movers, frame: frame, at: centre) {
-                    recommended = pick
-                }
-            }
-        }
-
+        let recCentre = recommended?.centre, tradeCentre = tradeOff?.centre
         let neighbours: [FieldNeighbour] = items.compactMap { item in
-            let on = item.relation ?? frame.placement(item.samples, centre: centre)
-            let rec = recommended.map { item.relation ?? frame.placement(item.samples, centre: $0) }
-            guard on.isInFrame || rec?.isInFrame == true else { return nil }
+            let outline = FrameBox.placement(fraction: item.onTarget)
+            let on = item.relation ?? outline
+            let rec = recCentre.map { item.relation ?? frame.placement(item.samples, centre: $0) }
+            let trade = tradeCentre.map { item.relation ?? frame.placement(item.samples, centre: $0) }
+            guard on.isInFrame || rec?.isInFrame == true || trade?.isInFrame == true else { return nil }
             return FieldNeighbour(target: item.target, separationArcmin: item.separation * 60,
                                   bearing: bearing(from: centre, to: Equatorial(ra: item.target.raDeg, dec: item.target.decDeg)),
-                                  onTarget: on, recommended: rec, weight: item.weight, prominence: item.prominence)
+                                  onTarget: on, recommended: rec, tradeOff: trade, outlineOnTarget: outline,
+                                  weight: item.weight, prominence: item.prominence)
         }
         .sorted { a, b in
             let ra = rank(a), rb = rank(b)
@@ -213,12 +296,17 @@ public struct FieldGroup: Sendable {
             return a.separationArcmin < b.separationArcmin
         }
         return FieldGroup(target: target, angle: angle, neighbours: Array(neighbours.prefix(maxNeighbours)),
-                          recommendedCentre: recommended)
+                          recommendedCentre: recCentre, tradeOffCentre: tradeCentre,
+                          recommendedGain: recommended?.gain, tradeOffGain: tradeOff?.gain,
+                          tradeOffAdds: tradeOff?.added.map(\.target) ?? [],
+                          tradeOffDrops: tradeOff?.dropped.map { FieldDrop(target: $0.item.target,
+                                                                          placement: FrameBox.placement(fraction: $0.fraction)) } ?? [],
+                          keptComplexes: complexes.map(\.target), noCentreReason: reason)
     }
 
-    /// Whole neighbours first (centred or recommended), then partly, then inside and around the target.
+    /// Whole neighbours first (centred or with either centre), then partly, then inside and around the target.
     static func rank(_ n: FieldNeighbour) -> Int {
-        let p = [n.onTarget, n.recommended ?? .outside]
+        let p = [n.onTarget, n.recommended ?? .outside, n.tradeOff ?? .outside]
         if p.contains(.whole) { return 0 }
         if p.contains(.partly) { return 1 }
         return n.onTarget == .withinTarget ? 2 : 3
@@ -231,10 +319,8 @@ public struct FieldGroup: Sendable {
         let weight: Double
         let prominence: Double
         let samples: [Equatorial]
-    }
-
-    static func wholeCount<S: Sequence>(_ items: S, frame: FrameBox, at c: Equatorial) -> Int where S.Element == Item {
-        items.reduce(0) { $0 + (frame.fraction($1.samples, centre: c) == 1 ? 1 : 0) }
+        /// Share of the outline in the frame centred on the target.
+        let onTarget: Double
     }
 
     /// The outline (an unknown angle lies along the frame, as in the framing preview) and the centre, J2000.
@@ -281,6 +367,117 @@ public struct FieldGroup: Sendable {
     }
 }
 
+/// The grid search shared by both group centres (group centre trade-offs framework, 2026-12-20): a 25 × 25 grid of
+/// frame centres over the room the target leaves, each kept only if the target is whole on that centre's own tangent
+/// plane (the room is worked out on the target's plane, and the frame turns with local north off it, so edge centres
+/// used to fail a final check and hide the whole centre), scored by the sum of weight × (share in the frame)².
+struct CentreSearch {
+    struct Point {
+        let u: Double
+        let v: Double
+        let centre: Equatorial
+        let score: Double
+        /// Every neighbour the centred frame holds whole is whole here.
+        let keepsNeighbours: Bool
+        /// Every kept complex is whole here.
+        let keepsComplexes: Bool
+    }
+
+    struct Result {
+        let centre: Equatorial
+        /// Best score less the centred frame's: net of anything dropped, since a dropped neighbour loses its weight.
+        let gain: Double
+        let wholeCount: Int
+        let wholeCountOnTarget: Int
+        let wholeWeight: Double
+        let wholeWeightOnTarget: Double
+        /// Whole here and not in the centred frame, most prominent first.
+        let added: [FieldGroup.Item]
+        /// Whole in the centred frame and not here, with the share still in the frame.
+        let dropped: [(item: FieldGroup.Item, fraction: Double)]
+    }
+
+    let frame: FrameBox
+    let centre: Equatorial
+    let targetSamples: [Equatorial]
+    /// Neighbours that score a centre, most prominent first.
+    let scored: [FieldGroup.Item]
+    let keep: [FieldGroup.Item]
+    let complexes: [FieldGroup.Item]
+    let base: Double
+    let grid: [Point]
+
+    /// Nil when the target doesn't fit one frame.
+    init?(frame: FrameBox, centre: Equatorial, targetSamples: [Equatorial], scored: [FieldGroup.Item],
+          keep: [FieldGroup.Item], complexes: [FieldGroup.Item]) {
+        guard let room = frame.room(for: targetSamples, about: centre) else { return nil }
+        self.frame = frame
+        self.centre = centre
+        self.targetSamples = targetSamples
+        self.scored = scored
+        self.keep = keep
+        self.complexes = complexes
+        base = scored.reduce(0) { $0 + $1.weight * $1.onTarget * $1.onTarget }
+        let keepIDs = Set(keep.map(\.target.id))
+        var grid: [Point] = []
+        let n = FieldGroup.steps
+        for i in 0..<n {
+            for j in 0..<n {
+                let u = room.u.lowerBound + (room.u.upperBound - room.u.lowerBound) * Double(i) / Double(n - 1)
+                let v = room.v.lowerBound + (room.v.upperBound - room.v.lowerBound) * Double(j) / Double(n - 1)
+                let c = frame.point(u: u, v: v, about: centre)
+                guard frame.fraction(targetSamples, centre: c) == 1 else { continue }
+                var score = 0.0, keepsAll = true
+                for item in scored {
+                    let f = frame.fraction(item.samples, centre: c)
+                    score += item.weight * f * f
+                    if f < 1, keepIDs.contains(item.target.id) { keepsAll = false }
+                }
+                let complexesWhole = complexes.allSatisfy { frame.fraction($0.samples, centre: c) == 1 }
+                grid.append(Point(u: u, v: v, centre: c, score: score, keepsNeighbours: keepsAll, keepsComplexes: complexesWhole))
+            }
+        }
+        self.grid = grid
+    }
+
+    func score(at c: Equatorial) -> Double {
+        scored.reduce(0) { sum, m in
+            let f = frame.fraction(m.samples, centre: c)
+            return sum + m.weight * f * f
+        }
+    }
+
+    /// The best allowed centre: the middle of the near-best region when it passes the same tests, else the allowed
+    /// grid centre nearest that middle.
+    func best(keepNeighbours: Bool, keepComplexes: Bool) -> Result? {
+        let allowed = grid.filter { (!keepNeighbours || $0.keepsNeighbours) && (!keepComplexes || $0.keepsComplexes) }
+        guard let best = allowed.map(\.score).max() else { return nil }
+        // The middle of the best region, so the group sits centred rather than on an edge of what works.
+        let near = allowed.filter { $0.score >= best - 0.02 }
+        let mu = near.map(\.u).reduce(0, +) / Double(near.count)
+        let mv = near.map(\.v).reduce(0, +) / Double(near.count)
+        var pick = near.min { ($0.u - mu) * ($0.u - mu) + ($0.v - mv) * ($0.v - mv)
+            < ($1.u - mu) * ($1.u - mu) + ($1.v - mv) * ($1.v - mv) }!.centre
+        let mid = frame.point(u: mu, v: mv, about: centre)
+        func whole(_ items: [FieldGroup.Item]) -> Bool { items.allSatisfy { frame.fraction($0.samples, centre: mid) == 1 } }
+        if score(at: mid) >= best - 0.02, frame.fraction(targetSamples, centre: mid) == 1,
+           !keepNeighbours || whole(keep), !keepComplexes || whole(complexes) {
+            pick = mid
+        }
+        var added: [FieldGroup.Item] = [], dropped: [(item: FieldGroup.Item, fraction: Double)] = []
+        var wholeCount = 0, wholeCount0 = 0, wholeWeight = 0.0, wholeWeight0 = 0.0
+        for item in scored {
+            let f = frame.fraction(item.samples, centre: pick)
+            if f == 1 { wholeCount += 1; wholeWeight += item.weight }
+            if item.onTarget == 1 { wholeCount0 += 1; wholeWeight0 += item.weight }
+            if f == 1, item.onTarget < 1 { added.append(item) }
+            if item.onTarget == 1, f < 1 { dropped.append((item, f)) }
+        }
+        return Result(centre: pick, gain: best - base, wholeCount: wholeCount, wholeCountOnTarget: wholeCount0,
+                      wholeWeight: wholeWeight, wholeWeightOnTarget: wholeWeight0, added: added, dropped: dropped)
+    }
+}
+
 /// The rig's frame as a box on the tangent plane of its centre: u along the long side, v along the short side.
 struct FrameBox {
     let ax: (Double, Double)
@@ -317,8 +514,11 @@ struct FrameBox {
     }
 
     func placement(_ samples: [Equatorial], centre: Equatorial) -> FieldPlacement {
-        let f = fraction(samples, centre: centre)
-        return f == 1 ? .whole : (f > 0 ? .partly : .outside)
+        Self.placement(fraction: fraction(samples, centre: centre))
+    }
+
+    static func placement(fraction f: Double) -> FieldPlacement {
+        f == 1 ? .whole : (f > 0 ? .partly : .outside)
     }
 
     /// The offsets (u, v) of a frame centre, about `centre`'s plane, that keep every sample inside; nil when the

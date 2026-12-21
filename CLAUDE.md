@@ -81,6 +81,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   (Also in this field, recommended group centre) merged as PR 21; F17, F18 left. Integration-hour ranges (PR 22)
   dropped by Jake 2026-12-20, not merged. More measured sulfur (options A + C, NOTES 2026-12-20) on the
   `claude/project-thread-y9qw6x` branch.
+  Group centre trade-offs (frame-edge fix, trade-off centre, kept complex, no-centre reason; NOTES 2026-12-21) on the
+  `claude/project-thread-5fckqq` branch.
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.

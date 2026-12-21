@@ -11,7 +11,7 @@ struct RootView: View {
     /// Audit packages 7 and 8 screenshot scenes: -mosaicScene <target id> (mosaic editor on the active rig),
     /// -rigScene <rig id> (rig editor), -verdictScene 1 (the verdict card on a sample night with every package 8 line).
     /// Sky map Phase F: -framingScene <target id> (the target page's framing preview over real sky).
-    /// Audit package 9: -fieldScene <target id> (Also in this field and the recommended framing), -dustScene <target id>
+    /// Audit package 9: -fieldScene <target id>[:framings] (Also in this field and the framings), -dustScene <target id>
     /// (the Brightness section with measured dust).
     @State private var packageScene: String? = ["mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
                                                 "dustScene"]
@@ -100,10 +100,12 @@ struct PackageSceneView: View {
             }
         case "fieldScene", "dustScene":
             NavigationStack {
-                if model.catalog != nil, let t = model.target(value) {
+                // "-fieldScene M42:framings" skips the list so both framings fit one screenshot.
+                let id = value.split(separator: ":").first.map(String.init) ?? value
+                if model.catalog != nil, let t = model.target(id) {
                     List {
                         if scene == "fieldScene" {
-                            FieldNeighboursSection(target: t)
+                            FieldNeighboursSection(target: t, showsList: !value.hasSuffix(":framings"))
                         } else {
                             BrightnessSection(target: t)
                         }

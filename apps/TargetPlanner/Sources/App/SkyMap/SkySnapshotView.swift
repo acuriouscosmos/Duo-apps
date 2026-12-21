@@ -82,6 +82,8 @@ struct FramingSkyView: View {
     let height: CGFloat
     /// Other targets drawn faintly (the group in "Recommended framing", audit F15).
     var others: [Target] = []
+    /// Targets the framing gives up, drawn in orange (the trade-off framing's dropped neighbours).
+    var dropped: [Target] = []
 
     var body: some View {
         let centre = spec.centre(for: target)
@@ -96,6 +98,7 @@ struct FramingSkyView: View {
                     let sz = SIMD2(Double(s.width), Double(s.height))
                     let view = camera.clamped(size: sz).view(size: sz)
                     Self.drawOthers(others, view: view, in: &ctx)
+                    Self.drawOthers(dropped, colour: .orange, view: view, in: &ctx)
                     Self.drawOverlay(target: target, tint: tint, rig: rig, spec: spec, centre: centre, view: view, in: &ctx)
                 }
                 .allowsHitTesting(false)
@@ -117,15 +120,17 @@ struct FramingSkyView: View {
 
     nonisolated private static func cg(_ p: SIMD2<Double>) -> CGPoint { CGPoint(x: p.x, y: p.y) }
 
-    /// Outlines of other targets, thin and white, under the target's own.
-    nonisolated static func drawOthers(_ others: [Target], view: ViewState, in ctx: inout GraphicsContext) {
+    /// Outlines of other targets, thin and white (or `colour`), under the target's own.
+    nonisolated static func drawOthers(_ others: [Target], colour: Color = .white, view: ViewState,
+                                       in ctx: inout GraphicsContext) {
         for t in others {
             let v = SkyFrames.vector(ra: t.raDeg, dec: t.decDeg)
             guard let o = MapOverlay.outline(t, vector: v, view: view), let first = o.points.first else { continue }
             var path = Path()
             path.move(to: cg(first))
             for p in o.points.dropFirst() { path.addLine(to: cg(p)) }
-            ctx.stroke(path, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 1, dash: o.dashed ? [4, 3] : []))
+            ctx.stroke(path, with: .color(colour.opacity(colour == .white ? 0.75 : 0.9)),
+                       style: StrokeStyle(lineWidth: colour == .white ? 1 : 1.4, dash: o.dashed ? [4, 3] : []))
         }
     }
 

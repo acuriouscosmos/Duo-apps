@@ -584,6 +584,43 @@ The dust footer says the word and the ranking use the outline less half the ring
 Now a tap inside a frame on another target that fits in one frame (`MapFraming.retargets`) makes it the framing's
 target and leaves the frame where it is; the framing's own target or a region larger than the frame still picks the panel.
 
+## 2026-12-21 — Group centre trade-offs (framework https://claude.ai/artifact/YN91qeFUm71m7v37Hgq6ra)
+Jake asked why some targets (Sh2-185) get no group centre in Also in this field. Read-only review, then a Fable 5.2
+framework; he chose "Trade-offs shown, complex kept" and "Keep 0.45 and say why". Built in
+`PlannerCore/Imaging/FieldGroup.swift` (shared `CentreSearch`), reference port and expected outcomes in the project
+files `field-group/` (fg.py, final.py, expected_FRA400.csv, expected_RC6.csv).
+- **Frame-edge fix.** Each grid centre counts only if the target is whole on that centre's own tangent plane. Before,
+  the room was worked out on the target's plane only; edge centres failed the final check and hid the whole centre
+  (IC 410, NGC 281 and about 110 FRA400 nebulae had none). Pinned by `tadpolesHaveAGroupCentre` (fails on main) and
+  `edgeCentreAtHighDeclination` (dec 60, neighbour 2.62° east: 82′ now, none before).
+- **Scored set** = the 60 most prominent weighted neighbours plus every one the centred frame holds whole, so a drop
+  is always counted and named.
+- **Kept complex** = every "Around this target" neighbour the centred frame holds whole. Neither centre may cut it
+  (IC 59 moves 113′ → 70′ north and keeps Sh2-185; IC 63 and the Soul lose their centre). Weight stays 0.
+- **Trade-off centre** = best centre with the keep rule lifted (complexes still kept). Offered when net gain ≥ 0.45
+  (`tradeOffMinimumGain`), it drops ≥ 1 kept neighbour, adds ≥ 1 whole, whole weight rises, and, beside a no-loss
+  centre, it gains ≥ 0.45 more (`tradeOffMargin`). Adds and drops come from the whole scored set.
+- **No-centre reason** (target fits, has weighted company, no centre): "would cut <complex>" when the best field with
+  nothing kept gains ≥ 0.45 and cuts a kept complex; otherwise "adds too little". Slightly stricter than final.py (it
+  checks the cut), which moves 3 reasons (G84.2-0.8, LBN580 on FRA400; LBN510 on RC6) to "adds too little".
+- **Check against the expected files** (scratch Swift 6.1, every listable nebula north of −30, ASIAIR 90): FRA400 878
+  no-loss, 239 trade-off only, 277 both; RC6 561, 24, 23, exactly the framework's counts. Differences: LBN122 no-loss
+  offset 133′ vs 117′ (grid rounding) and the 3 reasons above. FRA400 debug build on Linux: about 80 ms per target.
+- **App.** Target page: rows say each framing where they differ ("… with the trade-off centre"), an Around row says
+  whole or partly in the frame; a reason line under the list; new "Trade-off framing on <rig>" section (loss in the
+  first sentence, orange dropped outlines in the preview, Frame the trade-off on the map, Add to plan with the
+  trade-off centre, Trade-off centre for the ASIAIR). Map frame card: second line and "Move to the trade-off centre".
+  Score line counts the most whole in any framing. No change to PlanEntry (a trade-off centre is stored like any
+  moved centre), no catalog rebuild, no new host.
+- **Scenes:** field-m42, field-m42-framings (`-fieldScene M42:framings` skips the list), field-ic410-framings,
+  field-sh2-185, field-ic63, plus field-m81 and field-rosette.
+- **Scratch tests on Linux:** the Phase B recipe still works; this time APIKeyStore.swift and SharedFeedStore.swift
+  (Security), TilePack.swift (FoundationNetworking, SHA256 stand-in) and the test files that need them
+  (SkyDataTests, SharedFeedStoreTests, WidgetFeedTests, ForecastTests, AuditFixTests, AuditPackage3and4Tests) had to
+  be left out or patched.
+- Parked (framework): letting a complex the centred frame cuts pull the frame until it is whole; the 42 FRA400 targets
+  where a move gains 0.45 but adds no whole neighbour or no whole weight.
+
 ## 2026-12-20 — More measured sulfur: options A + C (options review https://claude.ai/artifact/UaaC7fsGrMCgtMPkawSkpq)
 Jake asked how to get more SII targets; he picked "A + C: use survey sulfur better" on the review's card (B, a search
 of the sulfur map for new objects, not chosen). No new measuring: the columns were already in emission-measured.csv.

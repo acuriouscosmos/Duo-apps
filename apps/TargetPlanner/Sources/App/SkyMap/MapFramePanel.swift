@@ -53,17 +53,33 @@ struct MapFramePanel: View {
             CoordinateCopySection(title: f.isMosaic ? "Mosaic centre for the ASIAIR" : "Frame centre for the ASIAIR",
                                   position: centre)
 
-            // Audit F15: the target's group centre, when one holds more of its neighbours whole.
-            if !f.isMosaic, let t = target, let group = model.fieldGroup(for: t), let c = group.recommendedCentre {
+            // Audit F15: the target's group centre, when one holds more of its neighbours whole, and the trade-off
+            // centre, which gives some up for clearly more (Jake, 2026-12-20).
+            if !f.isMosaic, let t = target, let group = model.fieldGroup(for: t),
+               group.recommendedCentre != nil || group.tradeOffCentre != nil {
                 Section {
-                    let names = group.wholeRecommended.prefix(4).map { $0.target.commonName ?? $0.target.displayName }
-                    Text("Centred \(FieldGroup.arcText(group.recommendedOffsetArcmin ?? 0)) \(FieldGroup.compass(group.recommendedBearing ?? 0)) of the target, the frame holds \(names.joined(separator: ", "))\(group.wholeRecommended.count > names.count ? " and more" : "") whole with it.")
-                        .font(.callout)
-                    let atGroup = FieldGroup.separationDeg(centre, c) * 60 < 0.5
-                    Button(atGroup ? "At the group centre" : "Move to the group centre", systemImage: "rectangle.3.group") {
-                        model.moveFramingToGroupCentre(group)
+                    if let c = group.recommendedCentre {
+                        let names = group.wholeRecommended.prefix(4).map { $0.target.commonName ?? $0.target.displayName }
+                        Text("Centred \(FieldGroup.arcText(group.recommendedOffsetArcmin ?? 0)) \(FieldGroup.compass(group.recommendedBearing ?? 0)) of the target, the frame holds \(names.joined(separator: ", "))\(group.wholeRecommended.count > names.count ? " and more" : "") whole with it.")
+                            .font(.callout)
+                        let atGroup = FieldGroup.separationDeg(centre, c) * 60 < 0.5
+                        Button(atGroup ? "At the group centre" : "Move to the group centre", systemImage: "rectangle.3.group") {
+                            model.moveFramingToGroupCentre(group)
+                        }
+                        .disabled(atGroup)
                     }
-                    .disabled(atGroup)
+                    if let c = group.tradeOffCentre {
+                        let adds = group.tradeOffAdds.prefix(3).map { $0.commonName ?? $0.displayName }
+                        let drops = FieldNeighboursSection.nameList(group.tradeOffDrops.map(\.target), limit: 3)
+                        Text("A trade-off centre \(FieldGroup.arcText(group.offsetArcmin(.tradeOff) ?? 0)) \(FieldGroup.compass(group.bearing(.tradeOff) ?? 0)) adds \(adds.joined(separator: ", "))\(group.tradeOffAdds.count > adds.count ? " and more" : ""), and drops \(drops).")
+                            .font(.callout)
+                        let atTradeOff = FieldGroup.separationDeg(centre, c) * 60 < 0.5
+                        Button(atTradeOff ? "At the trade-off centre" : "Move to the trade-off centre",
+                               systemImage: "arrow.left.arrow.right") {
+                            model.moveFramingToGroupCentre(group, at: .tradeOff)
+                        }
+                        .disabled(atTradeOff)
+                    }
                 } header: {
                     Text("Also in this field")
                 }

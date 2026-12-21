@@ -9,27 +9,45 @@ import SwiftUI
 struct FieldNeighboursSection: View {
     @Environment(AppModel.self) private var model
     let target: Target
+    /// False only for the CI screenshot of the framings (`-fieldScene <id>:framings`), which skips the list.
+    var showsList = true
     @State private var message: String?
+    @State private var tradeOffMessage: String?
 
     var body: some View {
         if let group = model.fieldGroup(for: target), !group.neighbours.isEmpty {
-            Section {
-                ForEach(group.neighbours) { n in
-                    NavigationLink {
-                        TargetDetailView(id: n.target.id)
-                    } label: {
-                        row(n, group: group)
+            if showsList {
+                Section {
+                    ForEach(group.neighbours) { n in
+                        NavigationLink {
+                            TargetDetailView(id: n.target.id)
+                        } label: {
+                            row(n, group: group)
+                        }
                     }
+                } header: {
+                    Text("Also in this field on \(model.rig.id)")
+                } footer: {
+                    Text(footer(group))
                 }
-            } header: {
-                Text("Also in this field on \(model.rig.id)")
-            } footer: {
-                Text(footer(group))
+            }
+
+            // Group centre trade-offs: one line on why there is no centre (Jake, 2026-12-20: "Keep 0.45 and say why").
+            if let reason = group.noCentreReason {
+                Section {
+                    Text(reason.text(targetName: target.displayName))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
 
             if let centre = group.recommendedCentre {
                 recommended(group, centre: centre)
                 CoordinateCopySection(title: "Group centre for the ASIAIR", position: centre)
+            }
+
+            if let centre = group.tradeOffCentre {
+                tradeOff(group, centre: centre)
+                CoordinateCopySection(title: "Trade-off centre for the ASIAIR", position: centre)
             }
         }
     }
@@ -48,15 +66,24 @@ struct FieldNeighboursSection: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Text(placementText(n, group: group))
                     .font(.caption)
-                    .foregroundStyle(n.onTarget == .whole || n.recommended == .whole ? Color.green : Color.secondary)
+                    .foregroundStyle([n.onTarget, n.recommended, n.tradeOff].contains(.whole) ? Color.green : Color.secondary)
             }
         }
     }
 
-    /// "In the frame", or both framings where they differ.
+    /// "In the frame", or each framing where it differs: "In the frame centred on M42; outside the frame with the
+    /// trade-off centre". A complex around the target says whether the centred frame holds it whole (then both centres
+    /// keep it whole).
     private func placementText(_ n: FieldNeighbour, group: FieldGroup) -> String {
-        guard let rec = n.recommended, rec != n.onTarget else { return n.onTarget.label }
-        return "\(n.onTarget.label) centred on \(target.displayName); \(rec.label.lowercased()) with the group centre"
+        var base = n.onTarget.label
+        if n.onTarget == .around {
+            base += n.outlineOnTarget == .whole ? ", whole in the frame" : ", partly in the frame"
+        }
+        var others: [String] = []
+        if let rec = n.recommended, rec != n.onTarget { others.append("\(rec.label.lowercased()) with the group centre") }
+        if let trade = n.tradeOff, trade != n.onTarget { others.append("\(trade.label.lowercased()) with the trade-off centre") }
+        guard !others.isEmpty else { return base }
+        return ([base + " centred on \(target.displayName)"] + others).joined(separator: "; ")
     }
 
     @ViewBuilder
@@ -85,6 +112,60 @@ struct FieldNeighboursSection: View {
         } footer: {
             Text("The plan keeps this centre for \(target.displayName); its ASIAIR row and Frame on map use it.")
         }
+    }
+
+    /// The trade-off framing (Jake, 2026-12-20: "Trade-offs shown, complex kept"): worded so the loss is in the first
+    /// sentence; dropped outlines are orange in the preview.
+    @ViewBuilder
+    private func tradeOff(_ group: FieldGroup, centre: Equatorial) -> some View {
+        Section {
+            Text(tradeOffSummary(group)).font(.callout)
+            if model.skyMap.packStatus == .ready {
+                let whole = group.wholeTradeOff.map(\.target)
+                let shown = whole + group.tradeOffAdds.filter { a in !whole.contains { $0.id == a.id } }
+                FramingSkyView(target: target, rig: model.rig,
+                               spec: MosaicSpec(rows: 1, columns: 1, angle: group.angle, centre: centre), height: 220,
+                               others: shown, dropped: group.tradeOffDrops.map(\.target))
+            }
+            Button {
+                model.startGroupFraming(group, at: .tradeOff, openMap: true)
+            } label: {
+                Label("Frame the trade-off on the map", systemImage: "viewfinder")
+            }
+            Button {
+                tradeOffMessage = model.addToPlan(target, filter: model.defaultFilter(for: target), centre: centre)
+            } label: {
+                Label("Add to plan with the trade-off centre", systemImage: "calendar.badge.plus")
+            }
+            if let tradeOffMessage { Text(tradeOffMessage).font(.caption).foregroundStyle(.secondary) }
+        } header: {
+            Text("Trade-off framing on \(model.rig.id)")
+        } footer: {
+            Text("A trade-off gives up neighbours that the frame centred on \(target.displayName) holds whole; their "
+                 + "outlines are orange in the preview. The plan keeps this centre for \(target.displayName); its ASIAIR "
+                 + "row and Frame on map use it.")
+        }
+    }
+
+    /// "Centre 92′ north of M42: the frame adds Horsehead Nebula region, NGC 2023, LBN 950 and 2 more whole, but no
+    /// longer holds IC 430 whole. It still holds all of M42."
+    private func tradeOffSummary(_ group: FieldGroup) -> String {
+        let moved = group.offsetArcmin(.tradeOff).map(FieldGroup.arcText) ?? ""
+        let way = group.bearing(.tradeOff).map(FieldGroup.compass) ?? ""
+        let adds = Self.nameList(group.tradeOffAdds)
+        let drops = Self.nameList(group.tradeOffDrops.map(\.target))
+        let complexes = group.keptComplexes.map(\.displayName)
+        let still = complexes.isEmpty ? "It still holds all of \(target.displayName)."
+            : "It still holds all of \(target.displayName) and of \(ListFormatter.localizedString(byJoining: complexes)) around it."
+        return "Centre \(moved) \(way) of \(target.displayName): the frame adds \(adds) whole, but no longer holds "
+            + "\(drops) whole. " + still
+    }
+
+    /// Up to four names, then "and N more".
+    static func nameList(_ targets: [Target], limit: Int = 4) -> String {
+        let names = targets.prefix(limit).map { $0.commonName ?? $0.displayName }
+        if targets.count > names.count { return names.joined(separator: ", ") + " and \(targets.count - names.count) more" }
+        return ListFormatter.localizedString(byJoining: names)
     }
 
     private func summary(_ group: FieldGroup, gained: [FieldNeighbour]) -> String {
