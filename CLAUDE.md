@@ -87,9 +87,11 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Audit build (2026-12-21; three Fable 5.2 audits, design and PR order https://claude.ai/artifact/Na8DKu14NjLF9RDBVZSUj7 ):
   PR 1 the record and the Logbook (hours, goals, notes belong to the target; saved file `userlog-v2.json`; NOTES
   2026-12-21) merged as PR 28. PR 2 My targets and the project watch (Shortlist status, status follows logged hours,
-  "My projects" on Tonight, season ending alert) on the `claude/project-thread-iupc6c` branch; PRs 3–8 follow one at a
-  time on the same branch. They are already written and compile together on the check-only branch
-  `claude/audit-build-check` (screenshot harness included; NEVER merge it; deleting it needs Jake's OK).
+  "My projects" on Tonight, season ending alert) merged as PR 29. PR 3 forecast, plan and map download fixes (offline
+  refresh costs nothing, detail download retries, pack download streaming in `PackStream`) on the
+  `claude/project-thread-iupc6c` branch; PRs 4–8 follow one at a time on the same branch. They are already written
+  and compile together on the check-only branch `claude/audit-build-check` (screenshot harness included; NEVER merge
+  it; deleting it needs Jake's OK; its "PR n fix:" commits belong to PR n).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
   Rules that hold everywhere:
   - All logic in `PlannerCore` (no UIKit; `swift test` on the Mac runner); helpers the app uses must be public.
