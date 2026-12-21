@@ -281,8 +281,11 @@ struct CopyPlanButton: View {
 }
 
 /// One entry as a compact card (aesthetics audit B4): the block number, name, filter and tonight's window on top (the
-/// whole line opens the target, chevron at the trailing edge); hours against the goal per filter; logging; one line of
-/// actions. Altitudes, the flip, the Moon, the horizon and tomorrow's times sit behind Details.
+/// whole line opens the target, chevron at the trailing edge); hours against the goal; logging; one line of actions.
+/// A project with several filters shows one filter at a time (tonight's to begin with; the menu on its name changes
+/// it) with one logging row, so its card is as short as a single-filter one (Jake, 2026-12-21, build 253.1: four
+/// filters gave eight rows and the cards were not compact). Every filter's bar, altitudes, the flip, the Moon, the
+/// horizon and tomorrow's times sit behind Details.
 struct PlanEntryRow: View {
     @Environment(AppModel.self) private var model
     let plan: Plan
@@ -290,7 +293,10 @@ struct PlanEntryRow: View {
     @State private var copied = false
     @State private var showLog = false
     @State private var showGoals = false
-    @State private var showDetails = false
+    /// Launch argument -planDetails 1 (CI screenshots) starts with Details open.
+    @State private var showDetails = UserDefaults.standard.bool(forKey: "planDetails")
+    /// The filter the goal row shows and logs, once chosen from its menu; tonight's filter until then.
+    @State private var chosenFilter: ImagingFilter?
 
     var body: some View {
         let timing = model.tonightPlan?.planID == plan.id ? model.tonightPlan?.timing(entry.id) : nil
@@ -314,8 +320,10 @@ struct PlanEntryRow: View {
                     }
                 }
             }
-            if hasGoals {
-                FilterGoalsList(plan: plan, entry: entry)
+            if hasGoals, entry.mosaic == nil {
+                goalRows(chosenFilter.flatMap { f in entry.goals.contains { $0.filter == f } ? f : nil } ?? filter)
+            } else if hasGoals {
+                FilterGoalsList(entry: entry)
             } else {
                 ProgressLine(logged: progress.logged, goal: progress.goal, level: entry.goal)
             }
@@ -332,6 +340,7 @@ struct PlanEntryRow: View {
                     Text("\(model.logNightLabel) with \(entry.filter.rawValue): \(entry.hours(on: model.logNight(), filter: entry.filter), specifier: "%.2f") hours")
                         .font(.value)
                 }
+                .frame(minHeight: Self.stepperRow)
             }
             // Words before bare symbols: on the outer display the titles fit once their symbols are dropped.
             ViewThatFits(in: .horizontal) {
@@ -342,6 +351,9 @@ struct PlanEntryRow: View {
             .font(.label)
             .buttonStyle(.borderless)
             if showDetails {
+                if hasGoals, entry.mosaic == nil, entry.goals.count > 1 {
+                    FilterGoalsList(entry: entry)
+                }
                 details(timing)
             }
         }
@@ -349,6 +361,51 @@ struct PlanEntryRow: View {
         .padding(.vertical, Theme.Space.tight)
         .sheet(isPresented: $showLog) { HourLogSheet(planID: plan.id, entryID: entry.id) }
         .sheet(isPresented: $showGoals) { FilterGoalsSheet(planID: plan.id, entryID: entry.id) }
+    }
+
+    /// A row that holds a stepper is at least this tall: on the phone a stepper beside a one-line label is drawn taller
+    /// than the row it reports, and ran into the lines above and below (build 253.1).
+    static let stepperRow: CGFloat = 44
+
+    /// One filter of a project with hour goals: its name (a menu of the project's filters when there are several), a
+    /// bar and hours captured of hours wanted, then that night's hours with it.
+    @ViewBuilder private func goalRows(_ f: ImagingFilter) -> some View {
+        let night = model.logNight()
+        let wanted = entry.hourGoals?[f.rawValue] ?? 0
+        let logged = entry.loggedHours(filter: f)
+        HStack(spacing: Theme.Space.small) {
+            if entry.goals.count > 1 {
+                Menu {
+                    Picker("Filter", selection: Binding(get: { f }, set: { chosenFilter = $0 })) {
+                        ForEach(entry.goals.map { $0.filter }, id: \.self) { g in
+                            Text(String(format: "%@ · %.2f of %.1f hours", g.rawValue, entry.loggedHours(filter: g),
+                                        entry.hourGoals?[g.rawValue] ?? 0)).tag(g)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: Theme.Space.tight) {
+                        Text(f.rawValue)
+                        Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                    }
+                    .font(.label).lineLimit(1).fixedSize()
+                }
+                .accessibilityLabel("Filter shown: \(f.rawValue)")
+            } else {
+                Text(f.rawValue).font(.label).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+            }
+            ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
+                .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
+                .frame(minWidth: 24)
+            Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
+                .lineLimit(1).fixedSize()
+        }
+        Stepper(value: Binding(get: { entry.hours(on: night, filter: f) },
+                               set: { model.logHours($0, plan: plan.id, entry: entry.id, filter: f) }),
+                in: 0...14, step: 0.25) {
+            Text("\(model.logNightLabel) with \(f.rawValue): \(entry.hours(on: night, filter: f), specifier: "%.2f") hours")
+                .font(.value).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(minHeight: Self.stepperRow)
     }
 
     /// "D1 · 9:40 PM to 1:15 AM · 3.5 hours", or why there is no block tonight.
@@ -432,39 +489,29 @@ struct PlanEntryRow: View {
     }
 }
 
-/// An entry's hour goals: per filter one line with the filter, a bar and hours captured of hours wanted, then
-/// tonight's hours with that filter (single targets; mosaics log by panel). The editor for the filters and hours
-/// opens from the entry's Goals button.
+/// Every filter of an entry's hour goals in one aligned block: the filter, a bar and hours captured of hours wanted.
+/// Shown for a mosaic (which logs by panel) and under Details; the editor for the filters and hours opens from the
+/// entry's Goals button.
 struct FilterGoalsList: View {
-    @Environment(AppModel.self) private var model
-    let plan: Plan
     let entry: PlanEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.small) {
+        Grid(alignment: .leading, horizontalSpacing: Theme.Space.small, verticalSpacing: Theme.Space.tight) {
             ForEach(entry.goals.map { $0.filter }, id: \.self) { f in
                 let wanted = entry.hourGoals?[f.rawValue] ?? 0
                 let logged = entry.loggedHours(filter: f)
-                VStack(alignment: .leading, spacing: Theme.Space.tight) {
-                    HStack(spacing: Theme.Space.small) {
-                        // The filter's name and the hours keep their width; the bar takes what is left.
-                        Text(f.rawValue).font(.label).foregroundStyle(.secondary).lineLimit(1).fixedSize()
-                        ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
-                            .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
-                            .frame(minWidth: 24)
-                        Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
-                            .lineLimit(1).fixedSize()
-                    }
-                    .accessibilityElement(children: .combine)
-                    if entry.mosaic == nil {
-                        let night = model.logNight()
-                        Stepper(value: Binding(get: { entry.hours(on: night, filter: f) },
-                                               set: { model.logHours($0, plan: plan.id, entry: entry.id, filter: f) }),
-                                in: 0...14, step: 0.25) {
-                            Text("\(model.logNightLabel) with \(f.rawValue): \(entry.hours(on: night, filter: f), specifier: "%.2f") hours")
-                                .font(.value)
-                        }
-                    }
+                GridRow {
+                    // The filter names and the hours take their own width; the bars share what is left and line up.
+                    Text(f.rawValue).font(.label).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                        .accessibilityHidden(true)
+                    ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
+                        .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
+                        .frame(minWidth: 24)
+                        .accessibilityHidden(true)
+                    Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
+                        .lineLimit(1).fixedSize()
+                        .gridColumnAlignment(.trailing)
+                        .accessibilityLabel(String(format: "%@: %.2f of %.1f hours", f.rawValue, logged, wanted))
                 }
             }
         }

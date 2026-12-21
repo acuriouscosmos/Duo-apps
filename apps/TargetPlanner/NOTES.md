@@ -948,6 +948,13 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
 - The verdict card's tile is now the shared `FactTile` (`fillHeight: true` so the three end level).
 - The new More menu on Plan still uses the ellipsis symbol, which Apple advises against for an app's own toolbar
   item (it looks like the system's overflow button): parked.
+- Fix after Jake's device check of build 253.1 (inner display, landscape; "I don't think compact entries for plans
+  worked", "the right panel is cramped"): a project with four filter goals drew a bar and a stepper for every filter
+  (eight rows), and each stepper ran into the hours above and below it (on the phone a `Stepper` beside a one-line
+  label reports the label's height, about 20 points, and draws about 31). Now `PlanEntryRow.goalRows` shows one
+  filter (tonight's; a menu on its name lists the others with their hours) and one logging row; rows with a stepper
+  are at least 44 points (`PlanEntryRow.stepperRow`); `FilterGoalsList` is bars only in a `Grid` (mosaics, and under
+  Details). The simulator's sample plan (`-logbookScene watch`) has four goals; `-planDetails 1` opens Details.
 - Seen rendered on the check-only branch (runs 236, 241, 242, outer display): Plan (header, timeline, compact
   entries, details, More menu closed), a target page top to bottom, the map with glass controls, readout, time bar
   and the sky detail offer. Not seen: the inner display, this PR on its own beyond its TestFlight run's scenes.

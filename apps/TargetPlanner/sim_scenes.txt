@@ -33,4 +33,6 @@ season-crescent 30 -seasonScene NGC6888
 # Five tabs and the Settings gear above them in the side bar (Jake, 2026-12-21); Settings as a sheet.
 bars-targets 40 -startTab targets
 bars-plan 30 -startTab plan
+# A plan entry with four filter goals: one filter and one logging row, every filter's bar under Details.
+plan-details 30 -startTab plan -planDetails 1
 bars-settings 30 -startTab settings
