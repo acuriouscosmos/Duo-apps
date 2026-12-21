@@ -910,3 +910,31 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   do not use the ellipsis symbol for an app's own toolbar item. Scenes `bars-targets`, `bars-plan`
   (`-startTab targets | plan | settings`).
 
+
+## 2026-12-21 — Audit build PR 7: Plan, target page, map controls (aesthetics audit B4, B5, B7, C3)
+- **Plan entries (B4).** `PlanEntryRow` is a compact card: a numbered badge in the block's tint, the name, and one
+  line "D1 · 9:40 PM to 1:15 AM · 3.5 hours" (the whole line opens the target, so the chevron sits at the trailing
+  edge). Per filter one line with a bar and "x of y hours", then tonight's stepper. One action line: Coordinates
+  (copies the same "RA … Dec …" text as the target page), Hours log, Goals (`FilterGoalsSheet`, moved out of
+  `FilterGoalsList`), Details. Details holds the J2000 coordinates, altitudes, flip, Moon distance, horizon and
+  tomorrow's times. The action line falls back to icons when the titles don't fit.
+- **Plan actions (B5).** `PlanControls` is gone. The toolbar's More menu has Rename, Keep until, Pause, Finish and,
+  in its own group, Delete plan (same confirmation; the dialog and the rename alert now hang on the screen's root, one
+  dialog for the active plan and the other plans). The header keeps a progress bar, "Night 3 · 12.5 of 40.0 hours ·
+  FRA400", the nights stepper when the plan is kept for nights, and `CopyPlanButton` (ASIAIR text).
+- **Target page (B7).** Order: header (common name large, catalogue number · type · constellation, `ScoreRing` at 56
+  points), coordinates (unchanged), the night block (`FactorBars` two by two with values, `FactTile`s for usable,
+  transit and Moon, the reason, sky and fill in one line), Imaging (hours, Log a night, Add to plan, Status picker,
+  sulfur row), Notes, Integration results, Altitude, Season, Mosaic, Framing, Also in this field, Brightness, About.
+  The Status section at the bottom is gone (its picker is in Imaging). Brightness shows each line's percentile as a
+  bar in the line's colour; the long method note is a page behind "How these are measured" (`MethodNoteView`,
+  `MethodNote.paragraphs` in PlannerCore).
+- **Map controls (C3).** `mapGlass(in:interactive:)` is the only place the map's chrome gets its material
+  (`glassEffect`; iOS 27 deployment target, so no availability check). NOT compiled yet: if `glassEffect`,
+  `GlassEffectContainer` or `Glass.regular.interactive()` are refused, change that one modifier back to
+  `.background(.ultraThinMaterial, in: shape)` and drop the container. The readout is one line (coordinates and
+  field width); a tap opens the full readout with Copy. Time is a glass capsule with the clock time; Search and
+  Layers are two icon buttons in one glass group. The time bar is three rows (time and light, track with a 15-minute
+  step at each end, sunset · sunrise · Moon). The "Sky detail" offer shows on one visit to the map: left unanswered
+  it becomes "Not now" (`detailDownload = .declined`) and the download is a row in Layers, Sky tiles.
+- Tests: `MethodNoteTests` (2). App layer not compiled or seen.

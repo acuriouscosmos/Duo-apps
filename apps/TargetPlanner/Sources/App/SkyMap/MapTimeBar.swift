@@ -10,9 +10,13 @@ struct MapTimeBar: View {
     var body: some View {
         if let line = map.timeline {
             let date = map.viewpoint.date
+            // Aesthetics audit C3: three rows in glass instead of six in flat blur. The time and how dark it is; the
+            // track with a 15-minute step at each end; sunset, sunrise and the Moon in one line.
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .center) {
+                HStack(alignment: .firstTextBaseline) {
                     Text(clock(date)).font(.headline.monospacedDigit())
+                    Text(line.light(at: date).label).font(.subheadline).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 4)
                     Button(defaultLabel(line)) { map.scrub(to: nil) }
                         .font(.subheadline)
@@ -21,50 +25,50 @@ struct MapTimeBar: View {
                         .controlSize(.small)
                         .disabled(map.scrubbedTime == nil)
                     Button {
-                        map.showTimeBar = false
+                        withAnimation(.snappy) { map.showTimeBar = false }
                     } label: {
                         Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close the time scrubber")
                 }
-                Text(line.light(at: date).label).font(.subheadline).foregroundStyle(.secondary)
-                if let moon = map.moon {
-                    Text(moonText(moon)).font(.caption).foregroundStyle(.secondary)
-                }
-                TimeTrack(line: line, date: date, now: map.timeIsNow ? nil : Date.now,
-                          zone: map.timeZone) { map.scrub(to: $0) }
-                    .frame(height: 30)
-                HStack {
-                    Text("Sunset \(clock(line.range.lowerBound))")
-                    Spacer()
-                    Text("Sunrise \(clock(line.range.upperBound))")
-                }
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
-                HStack {
+                HStack(spacing: 6) {
                     Button {
                         map.scrub(to: line.stepped(date, minutes: -MapTimeline.stepMinutes))
                     } label: {
-                        Label("15 minutes", systemImage: "chevron.left")
+                        Image(systemName: "chevron.left").frame(width: 30, height: 30).contentShape(Rectangle())
                     }
                     .disabled(date <= line.range.lowerBound)
-                    Spacer()
+                    .accessibilityLabel("15 minutes earlier")
+                    TimeTrack(line: line, date: date, now: map.timeIsNow ? nil : Date.now,
+                              zone: map.timeZone) { map.scrub(to: $0) }
+                        .frame(height: 30)
                     Button {
                         map.scrub(to: line.stepped(date, minutes: MapTimeline.stepMinutes))
                     } label: {
-                        Label("15 minutes", systemImage: "chevron.right").labelStyle(TrailingIconLabelStyle())
+                        Image(systemName: "chevron.right").frame(width: 30, height: 30).contentShape(Rectangle())
                     }
                     .disabled(date >= line.range.upperBound)
+                    .accessibilityLabel("15 minutes later")
                 }
-                .font(.subheadline)
-                .lineLimit(1)
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
+                Text(footText(line))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
             }
-            .padding(10)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
             .frame(maxWidth: 520)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
+            .mapGlass(in: RoundedRectangle(cornerRadius: 24))
         }
+    }
+
+    /// "Sunset 4:20 PM · Sunrise 7:10 AM · Moon 45% lit, 30° up in the east"
+    private func footText(_ line: MapTimeline) -> String {
+        var parts = ["Sunset \(clock(line.range.lowerBound))", "Sunrise \(clock(line.range.upperBound))"]
+        if let moon = map.moon { parts.append(moonText(moon)) }
+        return parts.joined(separator: " · ")
     }
 
     private func clock(_ d: Date) -> String {
@@ -138,16 +142,6 @@ private struct TimeTrack: View {
         case .twilight: Color(red: 0.2, green: 0.3, blue: 0.55)
         case .astronomicalTwilight: Color(red: 0.1, green: 0.13, blue: 0.3)
         case .dark: Color(red: 0.03, green: 0.03, blue: 0.07)
-        }
-    }
-}
-
-/// Text first, icon after (the forward step).
-private struct TrailingIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.title
-            configuration.icon
         }
     }
 }

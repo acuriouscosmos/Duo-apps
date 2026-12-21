@@ -166,39 +166,26 @@ struct SkyMapScreen: View {
 
 enum MapPanelKind: Hashable { case layers, search }
 
-/// Centre readout (tap to copy), field width, pack status, Search and Layers.
+/// The map's own controls in Liquid Glass (aesthetics audit C3). Every control goes through this one modifier, so
+/// a change of material is one edit.
+extension View {
+    func mapGlass(in shape: some Shape = Capsule(), interactive: Bool = false) -> some View {
+        glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+    }
+}
+
+/// Centre readout (one line; tap for the full readout and Copy), pack status, and one group of glass buttons: map
+/// time, Search and Layers (aesthetics audit C3).
 struct MapControls: View {
     let map: SkyMapModel
     @Binding var panel: MapPanelKind?
     @State private var copied = false
+    @State private var expanded = false
 
     var body: some View {
         VStack(alignment: .leading) {
             HStack(alignment: .top) {
-                Button {
-                    let c = centre
-                    UIPasteboard.general.string = "\(CoordinateFormat.ra(c.ra)) \(CoordinateFormat.dec(c.dec))"
-                    copied = true
-                    Task {
-                        try? await Task.sleep(for: .seconds(1.5))
-                        copied = false
-                    }
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if map.camera.mode == .horizon {
-                            Text("Azimuth \(Int(map.camera.longitude.rounded()) % 360)° \(Compass.point(azimuth: map.camera.longitude)) · Altitude \(Int(map.camera.latitude.rounded()))°")
-                        }
-                        Text("Right ascension \(CoordinateFormat.ra(centre.ra))")
-                        Text("Declination \(CoordinateFormat.dec(centre.dec))")
-                        Text(copied ? "Copied (J2000)" : "Field \(fieldText) · J2000 · \(timeText)")
-                            .foregroundStyle(.secondary)
-                    }
-                    .font(.caption.monospacedDigit())
-                    .padding(8)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Map centre. Tap to copy right ascension and declination.")
+                readout
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)
@@ -212,37 +199,91 @@ struct MapControls: View {
                     PackStatusBadge(map: map)
                 }
                 Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 8) {
-                    Button {
-                        map.showTimeBar.toggle()
-                    } label: {
-                        Label(clockText, systemImage: "clock")
-                            .monospacedDigit()
-                            .foregroundStyle(map.scrubbedTime == nil ? Color.primary : Color.accentColor)
-                            .padding(10)
-                            .background(.ultraThinMaterial, in: Capsule())
+                GlassEffectContainer(spacing: 8) {
+                    VStack(alignment: .trailing, spacing: 8) {
+                        Button {
+                            withAnimation(.snappy) { map.showTimeBar.toggle() }
+                        } label: {
+                            Label(clockText, systemImage: "clock")
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(map.scrubbedTime == nil ? Color.primary : Theme.accent)
+                                .padding(.horizontal, 12)
+                                .frame(height: 44)
+                                .mapGlass(interactive: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Map time \(clockText). Opens the time scrubber.")
+                        VStack(spacing: 0) {
+                            iconButton("Search", "magnifyingglass", on: panel == .search) {
+                                panel = panel == .search ? nil : .search
+                            }
+                            Divider().frame(width: 28)
+                            iconButton("Layers", "square.3.layers.3d", on: panel == .layers) {
+                                panel = panel == .layers ? nil : .layers
+                            }
+                        }
+                        .mapGlass(in: RoundedRectangle(cornerRadius: 22), interactive: true)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Map time \(clockText). Opens the time scrubber.")
-                    Button {
-                        panel = panel == .search ? nil : .search
-                    } label: {
-                        Label("Search", systemImage: "magnifyingglass")
-                            .padding(10)
-                            .background(.ultraThinMaterial, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    Button {
-                        panel = panel == .layers ? nil : .layers
-                    } label: {
-                        Label("Layers", systemImage: "square.3.layers.3d")
-                            .padding(10)
-                            .background(.ultraThinMaterial, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
                 }
             }
         }
+    }
+
+    private func iconButton(_ title: String, _ symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.medium))
+                .foregroundStyle(on ? Theme.accent : Color.primary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+
+    /// One line (coordinates and field width); a tap opens the full readout with Copy, another tap closes it.
+    @ViewBuilder private var readout: some View {
+        let c = centre
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                withAnimation(.snappy) { expanded.toggle() }
+            } label: {
+                if expanded {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if map.camera.mode == .horizon {
+                            Text("Azimuth \(Int(map.camera.longitude.rounded()) % 360)° \(Compass.point(azimuth: map.camera.longitude)) · Altitude \(Int(map.camera.latitude.rounded()))°")
+                        }
+                        Text("Right ascension \(CoordinateFormat.ra(c.ra))")
+                        Text("Declination \(CoordinateFormat.dec(c.dec))")
+                        Text("Field \(fieldText) · J2000 · \(timeText)").foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text("\(CoordinateFormat.ra(c.ra))  \(CoordinateFormat.dec(c.dec)) · \(fieldText)")
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Map centre, right ascension \(CoordinateFormat.ra(c.ra)), declination \(CoordinateFormat.dec(c.dec)), field \(fieldText)")
+            .accessibilityHint(expanded ? "Shows one line" : "Shows the full readout and Copy")
+            if expanded {
+                Button {
+                    UIPasteboard.general.string = "\(CoordinateFormat.ra(c.ra)) \(CoordinateFormat.dec(c.dec))"
+                    copied = true
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        copied = false
+                    }
+                } label: {
+                    Label(copied ? "Copied (J2000)" : "Copy coordinates", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .foregroundStyle(Theme.accent)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .font(.caption.monospacedDigit())
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .mapGlass(in: RoundedRectangle(cornerRadius: expanded ? Theme.Corner.card : 18))
     }
 
     /// J2000 right ascension and declination of the centre (copied for the ASIAIR).
@@ -313,8 +354,9 @@ struct PackStatusBadge: View {
         Label(text, systemImage: systemImage)
             .font(.caption)
             .lineLimit(3)
-            .padding(8)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .mapGlass(in: RoundedRectangle(cornerRadius: Theme.Corner.card))
             .frame(maxWidth: 320, alignment: .leading)
     }
 }
@@ -329,7 +371,7 @@ struct DetailOfferCard: View {
             let fine = map.regionCounts(fine: true)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Sky detail").font(.headline)
-                Text("Download the survey area down to 26″ a pixel: \(mb(detail.allBytes - detail.bytes)), on Wi-Fi. The finest detail (13″, about \(mb(fine.allBytes / Int64(max(fine.all, 1)))) a region) then downloads where you zoom in.")
+                Text("Download the survey area down to 26″ a pixel: \(mb(detail.allBytes - detail.bytes)), on Wi-Fi. The finest detail (13″, about \(mb(fine.allBytes / Int64(max(fine.all, 1)))) a region) then downloads where you zoom in. Later: Layers, Sky tiles.")
                     .font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
@@ -341,8 +383,13 @@ struct DetailOfferCard: View {
                 .font(.callout)
             }
             .padding(12)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Corner.card))
+            .mapGlass(in: RoundedRectangle(cornerRadius: Theme.Corner.card))
             .frame(maxWidth: 340, alignment: .leading)
+            // Aesthetics audit C3: the offer shows on one visit to the map. Left unanswered it counts as "Not now"
+            // and the download stays in Layers, Sky tiles.
+            .onDisappear {
+                if map.settings.detailDownload == .notAsked { map.settings.detailDownload = .declined }
+            }
         }
     }
 
@@ -434,6 +481,15 @@ struct MapPanel: View {
                 LabeledContent("On this phone", value: ByteCountFormatter.string(fromByteCount: map.packBytesOnDisk,
                                                                                     countStyle: .file))
                 if let m = map.manifest { LabeledContent("Survey", value: m.survey) }
+                // The map's one-time "Sky detail" offer lives here afterwards (aesthetics audit C3).
+                if map.packStatus == .ready, map.manifest != nil, !map.settings.detailDownload.downloads {
+                    let detail = map.regionCounts(fine: false)
+                    Button("Download sky detail (\(ByteCountFormatter.string(fromByteCount: detail.allBytes - detail.bytes, countStyle: .file)))",
+                           systemImage: "arrow.down.circle") {
+                        map.settings.detailDownload = .accepted
+                        map.startDetail()
+                    }
+                }
                 NavigationLink("Storage") { SkyStorageView(map: map) }
             } header: {
                 Text("Sky tiles")
