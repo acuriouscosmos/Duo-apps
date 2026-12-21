@@ -16,8 +16,8 @@ nonisolated enum AppBackgroundStyle: String, CaseIterable, Identifiable, Sendabl
     /// The `UserDefaults` key (`@AppStorage`). A look, not a planning setting, so it is not in `PlannerSettings` and
     /// not in backups. Simulator scenes set it with the launch argument `-backgroundStyle <name>`.
     static let key = "backgroundStyle"
-    /// The style a fresh install shows.
-    static let standard = AppBackgroundStyle.twilight
+    /// The style a fresh install shows: the one Jake "gravitated towards" on build 270.1 (2026-12-21).
+    static let standard = AppBackgroundStyle.starfield
 
     var id: String { rawValue }
 
