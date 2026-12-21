@@ -979,5 +979,11 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
 - **Loading and empty states (D2).** `TargetRowPlaceholder` (Targets and Tonight while the first ranking runs) and
   `VerdictCardPlaceholder`, both redacted; `ContentUnavailableView` with one action for no plan (build / by hand),
   no key ("Open Settings", `AppModel.requestOpenSettings()` switches the tab) and no forecast ("Refresh now").
-- Not compiled or seen. Unverified API use to watch in the first CI run: `navigationTransition(.zoom)` inside a
-  `navigationDestination`, `sensoryFeedback` with a condition, `contentTransition(.numericText(value:))`.
+- `navigationTransition(.zoom)` inside a `navigationDestination`, `sensoryFeedback` with a condition and
+  `contentTransition(.numericText(value:))` compile on the iOS 27.2 SDK (check-only branch, run 234).
+- Fix found in the simulator (commit "PR 8 fix"): the empty Plan screen's two buttons are ordinary rows under the
+  `ContentUnavailableView` (its `actions:` inside a List row squeezed them to one letter a line); Settings summaries
+  were shortened to fit one line.
+- Seen rendered on the check-only branch (runs 236, 241, 242, outer display): Settings top level and its Forecast,
+  Ranking, Plans and Rigs pages, the method note page, placeholder rows, the empty Plan and no-key states. Not seen:
+  motion and touch feedback (stills only), the inner display, the phone.
