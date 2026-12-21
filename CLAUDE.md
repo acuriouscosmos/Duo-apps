@@ -99,8 +99,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
   with one filter and one logging row, plan actions in a More menu, target page header and night block, map controls
   in glass through `mapGlass`; five tabs with Settings behind a gear) merged as PR 34. PR 8 Settings, text and motion
   (nine Settings pages, long notes behind `InfoRow`, motion only through `Sources/App/Motion.swift`, placeholder and
-  empty states) on the `claude/project-thread-iupc6c` branch; then a part 9 Jake asked for 2026-12-21 (one Framing
-  section on the target page with a nudge on the preview).
+  empty states) merged as PR 35. Part 9, asked by Jake 2026-12-21: one Framing section on the target page
+  (`Sources/App/FramingSection.swift`: target, group or trade-off centre, and arrows that nudge the frame; the
+  arithmetic is `FrameNudge` in PlannerCore) on the `claude/project-thread-iupc6c` branch.
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
@@ -125,6 +126,13 @@ A new app folder needs its own app record in App Store Connect (can't be created
   - At most five tabs: with the bars on the side the phone's tab bar has five places (a sixth tab becomes a More
     button; the simulator does not show this). Settings is a sheet behind `SettingsToolbarItem`
     (`Sources/App/SideBar.swift`), the last toolbar item on each tab's first screen (Jake, 2026-12-21).
+  - A footer is one line; a longer note goes behind an `InfoRow`. Animate only through `motion(_:value:)`
+    (`Sources/App/Motion.swift`, nothing with Reduce Motion). A row that holds a `Stepper` outside a plain List row
+    is at least 44 points tall (`PlanEntryRow.stepperRow`): on the phone the stepper is drawn taller than a one-line
+    label's row.
+  - TestFlight: a build that is not offered about 15 minutes after "Upload succeeded" was lost in Apple's
+    processing (261.1, 2026-12-21); run the workflow again. A Mac job that waits too long for a runner fails with
+    "not acquired by Runner"; run it again too.
   - UI: no letter-only labels; spell names out (Right ascension, hours, Hydrogen-alpha). Proper names stay (D1, D2,
     L-Quad, FRA400, RC6, J2000, JNow).
 
