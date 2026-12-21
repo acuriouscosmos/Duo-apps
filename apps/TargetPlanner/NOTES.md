@@ -797,3 +797,35 @@ This PR: FS1, FS2, FS5, FS6 and code C2, C4, C5, C6, C9, C18 (night helpers). FS
   C11 by tracing the code paths named in the audit (all four held). Not reproduced on a device.
 - Linux scratch: 396 pass (add nothing to the scratch script for PackStream.swift: it imports FoundationNetworking
   itself). The app layer first compiles in CI when this PR is pushed.
+
+## 2026-12-21 — Audit build PR 4: speed (code audit C10, C12, C13, C14, C15, C17)
+Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` holds the comparisons.
+- **C12 search.** `Target.searchKey`: every name folded once when the target is made, one per line. `SearchTerm`
+  folds the typed text once; `Target.matches(_:)` is a byte search for plain ASCII names and the old text
+  comparison for the rest. `Catalog.fold` has an ASCII fast path (`foldGeneral` is the reference). Used by
+  `Catalog.search`, `TargetList.filter`, `AppModel.searchCatalog`. Measured on Linux (release build, whole catalog):
+  127 ms a search before, 3 ms after; the tests compare old and new matching over the bundled catalog.
+- **C13 settings changes.** `SettingsChange.kind(from:to:)` (PlannerCore/Settings) sorts a change into none, saveOnly,
+  publish, ranking or tracks; the app's `settings` observer does only that much. Table: site (name only = saveOnly,
+  else tracks), darknessLimit = tracks; rigs (name only = publish, else ranking), activeRigID, minimumWindowMinutes,
+  flags, rankGuessesLower, mosaicRigIDs, filtersInWheel, narrowbandMoonlight = ranking; thresholds, notificationsOn,
+  notifyHour, notifyMinute, logReminderOn, meridianFlipLoss, setupMinutes, flipMinutes, minimumPanelHours = publish;
+  seasonAlertOn = saveOnly (the project watch refresh is separate). **A new setting needs a line in
+  `SettingsChange.fields`**: `SettingsChangeTests.everySettingIsSorted` fails until it has one, and a difference
+  no line explains takes the full path. Timing: the first change acts at once; changes within 300 ms of the last
+  (a held stepper, typing) wait 300 ms for the newest (`rescore(debounce:)`, `schedulePublish`). `AppModel.offMain`
+  runs heavy work detached and passes cancellation on (a detached task doesn't inherit it): work not yet started is
+  skipped, and the season tag loop stops between targets.
+- **C14 night tracks.** `Parallel.map` (PlannerCore/Planner) builds the track summaries in slices on every core, same
+  order and values (`ParallelTests` compares all targets). Linux, 4 cores, release: 150 ms before, 46 ms after.
+- **C15 date labels.** `DateLabels.string(_:format:timeZone:posix:)` keeps one formatter per pattern, time zone and
+  locale kind (cleared for the phone's locale when the region or 12/24 hour setting changes). Used for the per-label
+  sites: `AppModel.time/day/nightLabel`, Tonight's day names, `NightFormatter.time`, `Notifier.weekday`, the season
+  alert. One-off file-name stamps (backups, SafeStore) still make their own.
+- **C17 housekeeping.** `VerdictRecords.staleKeys` + `Notifier.pruneVerdicts`: verdict entries in the preferences
+  for nights over a week old are removed when the app becomes active. `SurveyFetch.data(_, fetched:)`: only bytes
+  written to the tile cache count toward the next trim.
+- **C10.** `AppModel.reloadCatalogIfTheCutMoved`: the catalog is read again (800 ms after the last change) when the
+  site's latitude moves its declination cut; the old one stays in use until the new one is in. Loading the whole
+  catalog instead was rejected: brightness percentiles and the hand-built plan search count the loaded rows.
+- Linux scratch: 411 pass. The app layer first compiles in CI when this PR is pushed.

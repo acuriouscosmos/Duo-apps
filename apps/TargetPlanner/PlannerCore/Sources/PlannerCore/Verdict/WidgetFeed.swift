@@ -224,11 +224,7 @@ public struct NightFormatter: Sendable {
 
     /// "9:10 PM"
     public func time(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = timeZone
-        f.dateFormat = "h:mm a"
-        return f.string(from: date)
+        DateLabels.string(date, format: "h:mm a", timeZone: timeZone, posix: true)
     }
 
     /// "9:10 PM to 3:40 AM"

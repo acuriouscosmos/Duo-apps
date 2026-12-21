@@ -77,3 +77,29 @@ public enum ChangeAlert {
         return k.prefix(1).uppercased() + k.dropFirst()
     }
 }
+
+/// The app keeps the last verdict per night and rig in its preferences under "verdict.<year>-<month>-<day>.<rig>"
+/// (and the same with ".snapshot"). Only tonight's is ever read, so older ones are dropped (code audit C17).
+public enum VerdictRecords {
+    public static let prefix = "verdict."
+
+    /// The keys among `keys` that are verdict entries for nights more than `keepDays` before `today`. Keys of any
+    /// other shape are never returned.
+    public static func staleKeys(_ keys: some Sequence<String>, today: Date, timeZone: TimeZone,
+                                 keepDays: Int = 7) -> [String] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        guard let cutoff = cal.date(byAdding: .day, value: -keepDays, to: cal.startOfDay(for: today)) else { return [] }
+        return keys.filter { key in
+            guard key.hasPrefix(prefix) else { return false }
+            // "2026-12-21" is everything up to the next full stop; a rig id may hold full stops of its own.
+            let rest = key.dropFirst(prefix.count)
+            guard let end = rest.firstIndex(of: "."), end < rest.index(before: rest.endIndex) else { return false }
+            let parts = rest[..<end].split(separator: "-", omittingEmptySubsequences: false)
+            guard parts.count == 3, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
+                  y > 2000, (1...12).contains(m), (1...31).contains(d),
+                  let night = cal.date(from: DateComponents(year: y, month: m, day: d)) else { return false }
+            return night < cutoff
+        }
+    }
+}

@@ -24,6 +24,7 @@ final class AppModel {
             case .tracks:
                 recomputeAstronomy()
                 rebuildTracks(debounce: true)
+                reloadCatalogIfTheCutMoved()
                 // A new location: the cached forecast is another site's, so fetch one as soon as the policy allows.
                 if settings.site.observer != oldValue.site.observer, entry?.isFor(site) == false {
                     Task { await refresh(.foreground, quietWhenRefused: true) }
@@ -185,6 +186,9 @@ final class AppModel {
     private var trackTask: Task<Void, Never>?
     private var scoreTask: Task<Void, Never>?
     private var catalogTask: Task<Void, Never>?
+    /// The declination cut the catalog in memory was read with, and a pending re-read after the latitude moved.
+    @ObservationIgnored private var catalogMinDec: Double?
+    @ObservationIgnored private var catalogReload: Task<Void, Never>?
 
     // Season (audit F2, package 6) and the morning log reminder (audit F9, package 5); see AppModel+Season and
     // AppModel+Logging.
@@ -349,10 +353,7 @@ final class AppModel {
     /// Night label for the picker: "Tonight", "Sun 14 Dec".
     func nightLabel(_ offset: Int) -> String {
         if offset == 0 { return "Tonight" }
-        let f = DateFormatter()
-        f.timeZone = timeZone
-        f.dateFormat = "EEE d MMM"
-        return f.string(from: nightDay(offset))
+        return DateLabels.string(nightDay(offset), format: "EEE d MMM", timeZone: timeZone)
     }
 
     /// Whether the cached forecast reaches night `offset` at all.
@@ -364,12 +365,27 @@ final class AppModel {
 
     // MARK: Ranking
 
+    /// The catalog is read with a cut at the declination that never rises (latitude minus 90°). When the site's
+    /// latitude moves, it is read again with the new cut, so targets a more southern site can see don't stay
+    /// missing until the next launch (code audit C10). The catalog in use stays until the new one is in.
+    private func reloadCatalogIfTheCutMoved() {
+        guard let loaded = catalogMinDec, abs(settings.site.observer.latitude - 90 - loaded) > 0.01 else { return }
+        catalogReload?.cancel()
+        catalogReload = Task {
+            // Wait out typing in the latitude field.
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled else { return }
+            loadCatalog()
+        }
+    }
+
     private func loadCatalog() {
         guard let url = Bundle.main.url(forResource: "targets", withExtension: "sqlite") else {
             catalogError = "targets.sqlite is missing from the app."
             return
         }
         let minDec = settings.site.observer.latitude - 90
+        catalogMinDec = minDec
         catalogTask = Task {
             let result = await Task.detached(priority: .userInitiated) { () -> Result<Catalog, Error> in
                 Result { try Catalog(url: url, minDec: minDec) }
@@ -692,6 +708,7 @@ final class AppModel {
         scheduleBackgroundRefresh()
         refreshProjectWatch()
         skyMap.appBecameActive()
+        Notifier.pruneVerdicts(today: nightDay(0), timeZone: timeZone)
         let rain = await refreshPrecipitation(force: false)
         let fetched = await refresh(.foreground, quietWhenRefused: true)
         if !fetched { republishAfterQuietRefresh(rainChanged: rain) }
@@ -812,19 +829,13 @@ final class AppModel {
 
     func time(_ date: Date?) -> String {
         guard let date else { return "—" }
-        let f = DateFormatter()
-        f.timeZone = timeZone
-        f.dateFormat = "h:mm a"
-        return f.string(from: date)
+        return DateLabels.string(date, format: "h:mm a", timeZone: timeZone)
     }
 
     /// "16 Dec" (or another DateFormatter pattern) in the site's time zone.
     func day(_ date: Date?, format: String = "d MMM") -> String {
         guard let date else { return "—" }
-        let f = DateFormatter()
-        f.timeZone = timeZone
-        f.dateFormat = format
-        return f.string(from: date)
+        return DateLabels.string(date, format: format, timeZone: timeZone)
     }
 
     var forecastAge: String {
