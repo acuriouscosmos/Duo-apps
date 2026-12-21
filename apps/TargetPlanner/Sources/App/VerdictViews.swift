@@ -70,6 +70,8 @@ struct VerdictCardContent: View {
                     tile("Seeing", tiles.seeingText, "sparkles")
                     tile("Wind", tiles.windText, "wind")
                 }
+                // The three tiles end level when one value takes two lines.
+                .fixedSize(horizontal: false, vertical: true)
             }
             Text(facts(fmt)).font(.label).foregroundStyle(.secondary)
             let notes = warnings(fmt)
@@ -80,6 +82,7 @@ struct VerdictCardContent: View {
                             .font(.label)
                             .padding(.horizontal, Theme.Space.small)
                             .padding(.vertical, Theme.Space.tight)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
                     }
                 }
@@ -106,7 +109,7 @@ struct VerdictCardContent: View {
             Text(value ?? "No value").font(.value).lineLimit(2).minimumScaleFactor(0.8)
         }
         .padding(Theme.Space.small)
-        .frame(maxWidth: .infinity, minHeight: 54, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 54, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
         .accessibilityElement(children: .combine)
     }
