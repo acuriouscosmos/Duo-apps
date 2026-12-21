@@ -13,6 +13,10 @@ final class PackStubProtocol: URLProtocol, @unchecked Sendable {
         var status: Int?
         /// Send this many bytes of the answer, then fail as a dropped connection.
         var dropAfter: Int?
+        /// The file the download is written to. A real connection drops after its bytes were delivered; the stub
+        /// waits (up to 5 seconds) until this file holds them, because a failure reported in the same breath as the
+        /// data lets URLSession on Apple platforms discard data it has not delivered yet (seen in CI run 234).
+        var dropOnceWritten: URL?
         /// Send the answer and never finish (for cancellation).
         var stalls = false
     }
@@ -62,8 +66,18 @@ final class PackStubProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didLoad: Data(send[at..<end]))
             at = end
         }
-        if reply.dropAfter != nil {
-            client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+        if let dropAfter = reply.dropAfter {
+            let written = reply.dropOnceWritten
+            DispatchQueue.global().async { [self] in
+                if let written {
+                    for _ in 0..<250 {
+                        let size = (try? FileManager.default.attributesOfItem(atPath: written.path)[.size] as? Int) ?? 0
+                        if size >= dropAfter { break }
+                        Thread.sleep(forTimeInterval: 0.02)
+                    }
+                }
+                client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+            }
         } else if !reply.stalls {
             client?.urlProtocolDidFinishLoading(self)
         }
@@ -192,8 +206,8 @@ struct StreamTransport: PackTransport {
         defer { s.invalidate() }
         let name = unique("drop")
         let data = bytes(120_000)
-        PackStubProtocol.set(name, .init(body: data, dropAfter: 60_000))
         let part = tempDir().appending(path: name + ".part")
+        PackStubProtocol.set(name, .init(body: data, dropAfter: 60_000, dropOnceWritten: part))
         await #expect(throws: (any Error).self) {
             try await s.fetch(URLRequest(url: url(name)), appendingTo: part, from: 0) { _ in }
         }
@@ -224,7 +238,7 @@ struct StreamTransport: PackTransport {
         let dir = tempDir()
         let transport = StreamTransport(stream: s)
 
-        PackStubProtocol.set(name, .init(body: data, dropAfter: 90_000))
+        PackStubProtocol.set(name, .init(body: data, dropAfter: 90_000, dropOnceWritten: PackStore.partURL(file, in: dir)))
         await #expect(throws: (any Error).self) {
             try await PackStore.install(file, from: url(name), into: dir, transport: transport)
         }
