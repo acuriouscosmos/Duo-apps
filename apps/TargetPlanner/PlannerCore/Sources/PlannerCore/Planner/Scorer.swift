@@ -1,11 +1,13 @@
 import Foundation
 
-/// Manual per-target history (spec, Settings model: History).
+/// Per-target status (spec, Settings model: History). Shortlist (feature audit FS3) marks a target wanted next; it
+/// changes nothing in the ranking. In progress raises the score a little; Done and Skip hide the target.
 public enum TargetFlag: String, Codable, Sendable, CaseIterable {
-    case inProgress, done, skip
+    case shortlist, inProgress, done, skip
 
     public var label: String {
         switch self {
+        case .shortlist: "Shortlist"
         case .inProgress: "In progress"
         case .done: "Done"
         case .skip: "Skip"

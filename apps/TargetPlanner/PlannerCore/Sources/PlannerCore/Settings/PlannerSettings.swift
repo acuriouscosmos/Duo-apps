@@ -28,6 +28,9 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var narrowbandMoonlight = Scorer.narrowbandMoonlight
     /// Morning reminder to log hours after a usable night with a plan (audit F9, package 5; default on).
     public var logReminderOn = true
+    /// An alert when a target in progress has under three weeks of season left and hours still to go (feature
+    /// audit FS4; default on, once per target per season).
+    public var seasonAlertOn = true
     /// Planner (audit F13, package 7): minutes lost to slew, plate solve, focus and guiding settle at each target,
     /// and to a meridian flip; spec values 10 and 10.
     public var setupMinutes = 10.0
@@ -49,7 +52,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower,
              thresholds, notificationsOn, notifyHour, notifyMinute, meridianFlipLoss,
              mosaicRigIDs, filtersInWheel, narrowbandMoonlight, logReminderOn, setupMinutes, flipMinutes,
-             minimumPanelHours
+             minimumPanelHours, seasonAlertOn
     }
 
     public init(from decoder: Decoder) throws {
@@ -73,6 +76,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         mosaicRigIDs = try c.field(Set<String>.self, .mosaicRigIDs, lenient: l) ?? d.mosaicRigIDs
         narrowbandMoonlight = try c.field(Double.self, .narrowbandMoonlight, lenient: l) ?? d.narrowbandMoonlight
         logReminderOn = try c.field(Bool.self, .logReminderOn, lenient: l) ?? d.logReminderOn
+        seasonAlertOn = try c.field(Bool.self, .seasonAlertOn, lenient: l) ?? d.seasonAlertOn
         setupMinutes = try c.field(Double.self, .setupMinutes, lenient: l) ?? d.setupMinutes
         flipMinutes = try c.field(Double.self, .flipMinutes, lenient: l) ?? d.flipMinutes
         minimumPanelHours = try c.field(Double.self, .minimumPanelHours, lenient: l) ?? d.minimumPanelHours
