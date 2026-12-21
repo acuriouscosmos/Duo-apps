@@ -166,13 +166,15 @@ struct TargetsView: View {
         }
         .searchable(text: $search, prompt: "Name or alias")
         .navigationTitle("Targets")
+        .rigSubtitle(model, night: true)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { NightPicker() }
-            ToolbarItem(placement: .topBarTrailing) { RigPicker() }
+            ToolbarItem(placement: .topBarLeading) { NightPicker() }.topBarOnly()
+            ToolbarItem(placement: .topBarTrailing) { RigPicker() }.topBarOnly()
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink { MyTargetsView() } label: { Label("My targets", systemImage: "bookmark") }
             }
-            ToolbarItem(placement: .topBarTrailing) { optionsMenu }
+            .topBarOnly()
+            ToolbarItem(placement: .topBarTrailing) { optionsMenu }.topBarOnly()
         }
     }
 
@@ -185,12 +187,19 @@ struct TargetsView: View {
                         Button {
                             if on { kinds.remove(group) } else { kinds.insert(group) }
                         } label: {
-                            // The chip shows the same icon as the rows, so the chips double as the key.
+                            // The chip shows the same icon as the rows, so the chips double as the key. Filled
+                            // when on, outlined when off, so the state shows even with every chip on (audit B3).
                             Label { Text(group.rawValue) } icon: { KindIcon(kind: group.iconKind) }
+                                .font(.footnote.weight(.medium))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .foregroundStyle(on ? Color.black : Color.secondary)
+                                .background(on ? Theme.accent : Color.clear, in: Capsule())
+                                .overlay(Capsule().strokeBorder(Color.secondary.opacity(on ? 0 : 0.5)))
+                                .contentShape(Capsule())
                         }
-                        .buttonStyle(.bordered)
-                        .tint(on ? .accentColor : .gray)
-                        .font(.caption)
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
             }

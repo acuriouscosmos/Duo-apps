@@ -14,6 +14,11 @@ struct SeasonSection: View {
                 SeasonStrip(season: s)
                     .accessibilityElement()
                     .accessibilityLabel(statusText(s))
+                ChartKey(items: [ChartKeyItem(.bar(Theme.Series.night), "Up, Moon down"),
+                                 ChartKeyItem(.bar(Theme.Series.night.opacity(0.35)), "Up, Moon up"),
+                                 ChartKeyItem(.bar(Theme.Series.cloud.opacity(0.3)), "Dark hours"),
+                                 ChartKeyItem(.bar(Theme.good), "Best weeks"),
+                                 ChartKeyItem(.dashed(Theme.Series.rule), "Two hours")])
                 Text(statusText(s)).font(.callout)
                 if !s.bestWeeks.isEmpty {
                     Text("Best weeks (most moonless dark hours): " + s.bestWeeks.map { weekText($0, in: s) }.joined(separator: "; "))
@@ -25,7 +30,7 @@ struct SeasonSection: View {
         } header: {
             Text("Season from your site")
         } footer: {
-            Text("Each bar is one night: hours in \(model.settings.darknessLimit == .nautical ? "nautical" : "astronomical") darkness with the target above your horizon. Darker part: Moon down; lighter part: Moon up; green marks under the bars: best weeks. The dashed line is two hours. Clouds are not included.")
+            Text("Each bar is one night of the coming year: hours in \(model.settings.darknessLimit == .nautical ? "nautical" : "astronomical") darkness with the target above your horizon. Clouds are not included.")
         }
         .task(id: target.id + " " + model.seasonKey) {
             season = nil
@@ -84,26 +89,26 @@ struct SeasonStrip: View {
             // Best weeks: a green band under the bars (shading behind them was hidden where the bars are tall).
             for r in season.bestWeeks {
                 let rect = CGRect(x: CGFloat(r.lowerBound) * w, y: h + 1, width: max(CGFloat(r.count) * w, 3), height: band - 1)
-                ctx.fill(Path(rect), with: .color(.green))
+                ctx.fill(Path(rect), with: .color(Theme.good))
             }
             for (k, n) in nights.enumerated() {
                 let x = CGFloat(k) * w
                 ctx.fill(Path(CGRect(x: x, y: y(n.darkHours), width: w, height: h - y(n.darkHours))),
-                         with: .color(.gray.opacity(0.15)))
+                         with: .color(Theme.Series.cloud.opacity(0.15)))
                 if n.upHours > 0 {
                     let moonUp = n.upHours - n.moonlessHours
                     ctx.fill(Path(CGRect(x: x, y: y(n.moonlessHours), width: w, height: h - y(n.moonlessHours))),
-                             with: .color(.indigo))
+                             with: .color(Theme.Series.night))
                     if moonUp > 0 {
                         ctx.fill(Path(CGRect(x: x, y: y(n.upHours), width: w, height: y(n.moonlessHours) - y(n.upHours))),
-                                 with: .color(.indigo.opacity(0.35)))
+                                 with: .color(Theme.Series.night.opacity(0.35)))
                     }
                 }
             }
             var line = Path()
             line.move(to: CGPoint(x: 0, y: y(SeasonSky.usableHours)))
             line.addLine(to: CGPoint(x: size.width, y: y(SeasonSky.usableHours)))
-            ctx.stroke(line, with: .color(.orange), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            ctx.stroke(line, with: .color(Theme.Series.rule), style: Theme.Series.ruleLine)
 
             var lastX: CGFloat = -100
             for m in months {
@@ -114,7 +119,7 @@ struct SeasonStrip: View {
                 ctx.stroke(tick, with: .color(.secondary), lineWidth: 1)
                 // Every month when there is room; never a name cut off at the right edge.
                 guard x - lastX > 20, x + 20 < size.width else { continue }
-                ctx.draw(Text(m.name).font(.caption2).foregroundColor(.secondary),
+                ctx.draw(Text(m.name).font(.axis).foregroundColor(.secondary),
                          at: CGPoint(x: x + 2, y: h + band + 2), anchor: .topLeading)
                 lastX = x
             }

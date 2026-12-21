@@ -861,3 +861,52 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
 - Screenshot runs: the Duo simulator stalls for about five minutes after its first boot (a 35 second scene takes
   four minutes, screenshots take 20 seconds, the app's main thread is starved and a screen can look stuck on its
   loading state). `sim_scenes.txt` therefore starts with a `settle` scene that only waits; keep it first.
+
+## 2026-12-21 — Audit build PR 6: lists and Tonight (aesthetics audit B3, A3, C1, E1, E2)
+- **Target row (B3).** Three lines: name and `ScoreRing`; "x hours · peak N° · transit"; one notable line (the
+  limiting factor, line tags as compact chips, mosaic chip, season warning, or the reason a row is hidden). The
+  filter is not in the row (audit B11 still holds). `PlannerCore/Planner/ScoreNotes.swift`: `ScoreFactor`,
+  `ScoreBand` (0.7 / 0.4), `ScoredTarget.limitingFactor` (a factor is named only when it costs 10 points or more and
+  at least 1.5 times the next one; otherwise the row says nothing) and `limitNote`.
+- **Type glyphs (A3).** `KindIcon` draws `KindGlyph` shapes in the secondary colour: no colour per type any more.
+  Kind filter chips are filled amber when on and outlined when off.
+- **Rig and night under the title (C1).** `rigSubtitle(_:night:)` uses `navigationSubtitle` (compiles on the
+  iOS 27.2 SDK).
+- **Verdict card (E1).** `VerdictCardContent`: the verdict word on a wash of its colour, the clear line, `MoonBadge`
+  (`MoonPhaseName`, SF Symbols moonphase.*), three tiles from `NightTiles.make` (mean cloud, mean seeing without
+  zeros, peak wind), warnings as neutral chips. `DarknessStrip` replaces the darkness rows. Forecast age, "Forecast
+  from" and the credits meter moved to Settings, About.
+- **One chart style (E2).** `Sources/App/ChartStyle.swift`: `Theme.Series` (target white, horizon grey, Moon light
+  grey and always dashed, `night` indigo for dark time, `rule` for reference lines), `nightAxes(values:timeZone:)`
+  (two-hour labels, 0.5 pt grid, axis font) and `ChartKey` (swatches with two or three words, replacing the sentences
+  under each chart). Used by the altitude chart, Tonight's conditions chart, the plan timeline and the season strip.
+  The hour labels are now formatted with the site's time zone explicitly (`Date.FormatStyle(timeZone:)`): the
+  aesthetics audit saw them follow the phone's zone although `\.timeZone` was set in the environment. The plan
+  timeline now washes the dark window (as Tonight does) instead of tinting the twilight ends. The season strip's
+  two-hour line is a neutral dashed rule, not orange (orange means "needs action"). Widgets keep their own charts
+  (G1 not approved); the horizon editor keeps its diagram colours.
+- Tests: `ScoreNotesTests` (6), `NightTilesTests` (5), `MoonUpWindowsTests` (4); see the end of this entry for
+  what was seen.
+- Fixes found at the first compile and in the simulator (commits "PR 6 fix"): `KindGlyph` and `ChartKeyItem` are
+  `nonisolated` (a `Shape` is `Sendable`; the app target defaults to the main actor); the verdict card's three tiles
+  end level and its warning chips share one width; a row whose usable time is under 0.6 of its time up says
+  "Limited by cloud" (`ScoredTarget.isCloudedOut`), not "Limited by a short window".
+- Seen rendered with PRs 7 and 8 on the check-only branch (runs 236, 241, 242, outer display): Tonight on a clear and
+  on an overcast demo night (verdict card, conditions chart, My projects, top targets with score rings, darkness
+  strip, the no-key state), Targets, the altitude and season charts. Not seen: "Limited by cloud" in a row, the
+  inner display, this PR on its own beyond the scenes of its TestFlight run (`verdict-sample`, `season-crescent`).
+- Parked, as before this PR: a night past the forecast's last hours gets a "marginal" verdict with no forecast
+  hours; on a fully overcast night every score is 0 and Top targets lists them in no particular order.
+- **Side bar holds the tabs (Jake, 2026-12-21).** On his phone the outer display's side bar did not show all six
+  tabs: Logbook and Settings needed a scroll or the overflow button (the simulator showed six with three toolbar
+  buttons above them, so this cannot be reproduced in CI). The system stacks status, toolbar buttons and tabs in
+  that one bar and an app cannot lengthen it (Apple, "Adjusting bar behavior on iPhone Duo"). Every toolbar button
+  of a tab screen or pushed page now has `.topBarOnly()` (`Sources/App/SideBar.swift`:
+  `axisBehavior(.horizontalOnly)`, iOS 27.1), so it sits in the bar across the top and the side bar holds the tabs
+  and the system's Back button. Sheets are unchanged. If six tabs still do not fit on the phone, the remaining
+  choice is five tabs with Settings as a button. Facts from the same article: a text-only or custom-view toolbar
+  item never goes to the side bar; by default the toolbar gives way to the tabs
+  (`toolbarVerticalCompressionBehavior`); `toolbarVerticalBehavior(.disabled)` turns the side bar off for a view;
+  do not use the ellipsis symbol for an app's own toolbar item. Scenes `bars-targets`, `bars-plan`
+  (`-startTab targets | plan | settings`).
+

@@ -23,6 +23,7 @@ struct PlanView: View {
                         List { header(plan); timelineSection(plan) }
                             .navigationDestination(for: String.self) { TargetDetailView(id: $0) }
                             .navigationTitle("Plan")
+                            .rigSubtitle(model, night: false)
                             .toolbar { toolbar }
                     }
                 } second: {
@@ -47,6 +48,7 @@ struct PlanView: View {
                     }
                     .navigationDestination(for: String.self) { TargetDetailView(id: $0) }
                     .navigationTitle("Plan")
+                    .rigSubtitle(model, night: false)
                     .toolbar { toolbar }
                 }
             }
@@ -56,7 +58,7 @@ struct PlanView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { RigPicker() }
+        ToolbarItem(placement: .topBarLeading) { RigPicker() }.topBarOnly()
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
@@ -65,6 +67,7 @@ struct PlanView: View {
                 Label("New plan", systemImage: "plus")
             }
         }
+        .topBarOnly()
     }
 
     private var emptyState: some View {
@@ -502,37 +505,34 @@ struct PlanTimeline: View {
         let tonight = model.tonightPlan?.planID == plan.id ? model.tonightPlan : nil
         let timings = tonight?.timings ?? []
         let curves = altitudeCurves(tonight)
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Space.small) {
             Chart {
+                // The dark window, washed the same way as on Tonight's chart (aesthetics audit E2); the clear ends
+                // are twilight.
+                if let dark = feed?.darkStart, let dawn = feed?.darkEnd {
+                    RectangleMark(xStart: .value("Start", dark), xEnd: .value("End", dawn),
+                                  yStart: .value("Bottom", -20), yEnd: .value("Top", 100))
+                        .foregroundStyle(Theme.Series.nightWash)
+                }
                 // Audit F8: each target's altitude through the night, in its block colour.
                 ForEach(curves, id: \.id) { c in
                     ForEach(c.points, id: \.date) { p in
                         LineMark(x: .value("Time", p.date), y: .value("Altitude", p.altitude),
                                  series: .value("Target", c.id))
                             .foregroundStyle(Self.color(for: c.index).opacity(0.7))
-                            .lineStyle(StrokeStyle(lineWidth: 1.2))
+                            .lineStyle(Theme.Series.thinLine)
                     }
-                }
-                if let sunset = feed?.sunset, let dark = feed?.darkStart {
-                    RectangleMark(xStart: .value("Start", sunset), xEnd: .value("End", dark),
-                                  yStart: .value("Bottom", -20), yEnd: .value("Top", 100))
-                        .foregroundStyle(.blue.opacity(0.15))
-                }
-                if let dawn = feed?.darkEnd, let sunrise = feed?.sunrise {
-                    RectangleMark(xStart: .value("Start", dawn), xEnd: .value("End", sunrise),
-                                  yStart: .value("Bottom", -20), yEnd: .value("Top", 100))
-                        .foregroundStyle(.blue.opacity(0.15))
                 }
                 ForEach(feed?.cloud ?? [], id: \.date) { p in
                     RectangleMark(xStart: .value("Hour", p.date), xEnd: .value("Hour end", p.date.addingTimeInterval(3600)),
                                   yStart: .value("Cloud bottom", 93), yEnd: .value("Cloud top", 100))
-                        .foregroundStyle(.gray.opacity(min(p.value / 100, 1) * 0.9))
+                        .foregroundStyle(Theme.Series.cloud.opacity(min(p.value / 100, 1) * 0.9))
                 }
                 ForEach(Array(plan.entries.enumerated()), id: \.element.id) { i, e in
                     if let t = timings.first(where: { $0.entryID == e.id }), let s = t.start, let end = t.end {
                         RectangleMark(xStart: .value("Start", s), xEnd: .value("End", end),
                                       yStart: .value("Block bottom", -18), yEnd: .value("Block top", -4))
-                            .foregroundStyle(t.past ? Color.gray.opacity(0.5) : Self.color(for: i))
+                            .foregroundStyle(t.past ? Theme.Series.done : Self.color(for: i))
                             .annotation(position: .overlay) {
                                 // The entry's number always fits; the name joins it when the block is wide enough,
                                 // instead of being cut to "L…" (aesthetics audit F1).
@@ -540,37 +540,33 @@ struct PlanTimeline: View {
                                     Text("\(i + 1) \(e.targetName)")
                                     Text("\(i + 1)")
                                 }
-                                .font(.caption2.bold()).foregroundStyle(.black).lineLimit(1)
+                                .font(.axis.bold()).foregroundStyle(.black).lineLimit(1)
                             }
                     }
                 }
                 ForEach(feed?.moonCurve ?? [], id: \.date) { p in
                     LineMark(x: .value("Time", p.date), y: .value("Moon altitude", max(p.value, 0)),
                              series: .value("Target", "Moon"))
-                        .foregroundStyle(.gray)
-                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        .foregroundStyle(Theme.Series.moon)
+                        .lineStyle(Theme.Series.moonLine)
                 }
                 if let from = tonight?.from {
                     RuleMark(x: .value("Now", from))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                        .foregroundStyle(Theme.Series.rule)
+                        .lineStyle(Theme.Series.ruleLine)
                 }
             }
             .chartXScale(domain: (feed?.sunset ?? .now)...(feed?.sunrise ?? .now.addingTimeInterval(12 * 3600)))
             // The cloud strip sits above 90° so it clears the "90" axis label (aesthetics audit F1).
             .chartYScale(domain: -20...100)
-            .chartYAxis { AxisMarks(values: [0, 30, 60, 90]) { AxisGridLine(); AxisValueLabel() } }
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: 2)) { _ in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.hour(), centered: false)
-                }
-            }
-            .chartLegend(.hidden)
+            .nightAxes(values: [0, 30, 60, 90], timeZone: model.timeZone)   // site time, not the phone's (audit B19)
             .frame(height: Theme.Chart.full)
-            .environment(\.timeZone, model.timeZone)   // site time, not the phone's (audit B19)
-            Text("Blocks: numbered in plan order, grey once done (From now). Thin lines: each target's altitude in degrees. Dashed line: Moon altitude. Top strip: cloud, darker is cloudier. Shaded ends: twilight.")
-                .font(.caption2).foregroundStyle(.secondary)
+            ChartKey(items: [ChartKeyItem(.bar(Theme.planTint(0)), "Plan blocks, numbered"),
+                             ChartKeyItem(.bar(Theme.Series.done), "Done"),
+                             ChartKeyItem(.line(Theme.planTint(0).opacity(0.7)), "Target altitude"),
+                             ChartKeyItem(.dashed(Theme.Series.moon), "Moon"),
+                             ChartKeyItem(.bar(Theme.Series.cloud), "Cloud, top strip"),
+                             ChartKeyItem(.wash(Theme.Series.nightWash), "Dark window")])
         }
     }
 }

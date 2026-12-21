@@ -99,7 +99,6 @@ struct TargetDetailView: View {
             if let context = model.tracks?.context {
                 Section(model.nightOffset == 0 ? "Altitude tonight" : "Altitude, night of \(model.nightLabel(model.nightOffset))") {
                     AltitudeChart(points: NightTracks.curve(for: t, in: context))
-                        .environment(\.timeZone, model.timeZone)
                 }
             }
 
@@ -162,7 +161,7 @@ struct TargetDetailView: View {
                 .environment(model)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { RigPicker() }
+            ToolbarItem(placement: .topBarTrailing) { RigPicker() }.topBarOnly()
         }
     }
 
@@ -199,30 +198,39 @@ struct TargetDetailView: View {
     }
 }
 
-/// Altitude through the dark window against the horizon profile, with the Moon.
+/// Altitude through the dark window against the horizon profile, with the Moon. Drawn in the shared chart style
+/// (aesthetics audit E2): white target, grey horizon, dashed Moon, hours in site time.
 struct AltitudeChart: View {
+    @Environment(AppModel.self) private var model
     let points: [CurvePoint]
 
     var body: some View {
-        Chart {
-            ForEach(points.indices, id: \.self) { i in
-                let p = points[i]
-                LineMark(x: .value("Time", p.date), y: .value("Altitude", clamp(p.altitude)),
-                         series: .value("Series", "Target"))
-                    .foregroundStyle(by: .value("Series", "Target"))
-                LineMark(x: .value("Time", p.date), y: .value("Altitude", clamp(p.horizon)),
-                         series: .value("Series", "Horizon"))
-                    .foregroundStyle(by: .value("Series", "Horizon"))
-                LineMark(x: .value("Time", p.date), y: .value("Altitude", clamp(p.moonAltitude)),
-                         series: .value("Series", "Moon"))
-                    .foregroundStyle(by: .value("Series", "Moon"))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        VStack(alignment: .leading, spacing: Theme.Space.small) {
+            Chart {
+                ForEach(points.indices, id: \.self) { i in
+                    let p = points[i]
+                    LineMark(x: .value("Time", p.date), y: .value("Altitude", clamp(p.horizon)),
+                             series: .value("Series", "Horizon"))
+                        .foregroundStyle(Theme.Series.horizon)
+                        .lineStyle(Theme.Series.thinLine)
+                    LineMark(x: .value("Time", p.date), y: .value("Altitude", clamp(p.moonAltitude)),
+                             series: .value("Series", "Moon"))
+                        .foregroundStyle(Theme.Series.moon)
+                        .lineStyle(Theme.Series.moonLine)
+                    LineMark(x: .value("Time", p.date), y: .value("Altitude", clamp(p.altitude)),
+                             series: .value("Series", "Target"))
+                        .foregroundStyle(Theme.Series.target)
+                        .lineStyle(Theme.Series.line)
+                }
             }
+            .chartYScale(domain: 0...90)
+            .nightAxes(values: [0, 30, 60, 90], timeZone: model.timeZone)
+            .frame(height: Theme.Chart.full)
+            ChartKey(items: [ChartKeyItem(.line(Theme.Series.target), "Target"),
+                             ChartKeyItem(.line(Theme.Series.horizon), "Your horizon"),
+                             ChartKeyItem(.dashed(Theme.Series.moon), "Moon")])
         }
-        .chartForegroundStyleScale(["Target": Color.yellow, "Horizon": Color.gray, "Moon": Color.cyan])
-        .chartYScale(domain: 0...90)
-        .chartYAxis { AxisMarks(values: [0, 30, 60, 90]) }
-        .frame(height: Theme.Chart.full)
+        .accessibilityLabel("Altitude in degrees through the dark window")
     }
 
     private func clamp(_ v: Double) -> Double { min(max(v, 0), 90) }
@@ -247,7 +255,7 @@ struct FramingPreview: View {
     }
 
     var body: some View {
-        let tint = KindIcon.color(target.kind)
+        let tint = Color(white: 0.78)
         let longSide = Rig.longSide(forRotation: rotation)
         return VStack(alignment: .leading) {
             // Phase F: real sky from the map's engine and layers once the whole-sky pack is in; the schematic until then.
@@ -487,12 +495,15 @@ struct LineStatisticsGrid: View {
 
 struct LineTagChip: View {
     let tag: LineTag
+    /// The smaller form for a list row.
+    var compact = false
 
     var body: some View {
         Text(tag.label)
-            .font(.caption.bold())
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
+            .font(compact ? .caption.weight(.medium) : .caption.bold())
+            .lineLimit(1)
+            .padding(.horizontal, compact ? 7 : 8)
+            .padding(.vertical, compact ? 2 : 3)
             .background(Capsule().fill(Self.color(tag).opacity(0.2)))
             .foregroundStyle(Self.color(tag))
     }

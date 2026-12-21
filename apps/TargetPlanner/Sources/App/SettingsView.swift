@@ -57,6 +57,12 @@ struct SettingsView: View {
                 }
 
                 Section("About") {
+                    // Moved from Tonight (aesthetics audit E1): the forecast's bookkeeping.
+                    LabeledContent("Forecast age", value: model.forecastAge)
+                    if let run = model.forecastEntry?.forecast.modelRunDate {
+                        LabeledContent("Forecast from", value: model.day(run, format: "EEE h a"))
+                    }
+                    CreditMeter(ledger: model.ledger)
                     NavigationLink("Sky map storage") { SkyStorageView(map: model.skyMap) }
                     NavigationLink("Sky map credits") { SkyCreditsView() }
                     // The Debug readout has its own page (aesthetics audit F1).
