@@ -8,9 +8,9 @@ public enum TargetList {
     /// (audit B5: searching M31 on a night it isn't up found nothing). The list dims hidden rows and shows why.
     public static func filter(_ rows: [ScoredTarget], query: String, showHidden: Bool,
                               include: (ScoredTarget) -> Bool) -> [ScoredTarget] {
-        let q = Catalog.fold(query.trimmingCharacters(in: .whitespaces))
-        if q.isEmpty { return rows.filter { (showHidden || $0.hidden == nil) && include($0) } }
-        return rows.filter { row in include(row) && row.target.searchNames.contains { Catalog.fold($0).contains(q) } }
+        let term = SearchTerm(query)
+        if term.isEmpty { return rows.filter { (showHidden || $0.hidden == nil) && include($0) } }
+        return rows.filter { row in row.target.matches(term) && include(row) }
     }
 
     /// Brightest first by one line. Each key is worked out once (audit B20); survey upper limits sort below

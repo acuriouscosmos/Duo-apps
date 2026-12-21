@@ -57,6 +57,9 @@ public struct Target: Sendable, Identifiable, Hashable {
     public let fittedOutline: FittedOutline?
     /// Planck dust measured inside the outline, for dark and reflection nebulae (audit D5).
     public let dust: DustMeasure?
+    /// Every name folded for search (`Catalog.fold`), one per line, built once here so a keystroke doesn't fold
+    /// the whole catalog again (code audit C12).
+    public let searchKey: String
 
     public init(id: String, aliases: [String] = [], commonName: String? = nil, otherNames: [String] = [],
                 kind: TargetKind, raDeg: Double, decDeg: Double, majArcmin: Double, minArcmin: Double? = nil,
@@ -88,6 +91,8 @@ public struct Target: Sendable, Identifiable, Hashable {
         self.paSource = paSource
         self.fittedOutline = fittedOutline
         self.dust = dust
+        searchKey = ([id, Self.display(id)] + aliases + [commonName].compactMap { $0 } + otherNames)
+            .map(Catalog.fold).joined(separator: "\n")
     }
 
     /// The framing angle is the survey fit's, not a catalog's.
@@ -128,6 +133,50 @@ public struct Target: Sendable, Identifiable, Hashable {
     /// All names, for search.
     public var searchNames: [String] {
         [id, displayName] + aliases + [commonName].compactMap { $0 } + otherNames
+    }
+
+    /// Whether a search term is inside any of the names. A folded term holds no line break, so it can't match
+    /// across two names. Plain ASCII names are searched as bytes; names with other characters are compared as text,
+    /// as before. An empty term matches everything.
+    public func matches(_ term: SearchTerm) -> Bool {
+        guard !term.bytes.isEmpty else { return true }
+        let fast: Bool? = searchKey.utf8.withContiguousStorageIfAvailable { hay in
+            guard hay.allSatisfy({ $0 < 0x80 }) else { return nil }
+            return term.bytes.withUnsafeBufferPointer { SearchTerm.find($0, in: hay) }
+        } ?? nil
+        return fast ?? searchKey.contains(term.text)
+    }
+}
+
+/// A search term folded once (`Catalog.fold`), ready to be matched against many targets.
+public struct SearchTerm: Sendable, Equatable {
+    public let text: String
+    let bytes: [UInt8]
+
+    public init(_ query: String) {
+        text = Catalog.fold(query)
+        bytes = Array(text.utf8)
+    }
+
+    public var isEmpty: Bool { text.isEmpty }
+
+    /// Plain byte search: does `needle` occur in `hay`?
+    static func find(_ needle: UnsafeBufferPointer<UInt8>, in hay: UnsafeBufferPointer<UInt8>) -> Bool {
+        let n = needle.count
+        guard n > 0 else { return true }
+        guard n <= hay.count else { return false }
+        let first = needle[0]
+        var i = 0
+        let last = hay.count - n
+        while i <= last {
+            if hay[i] == first {
+                var j = 1
+                while j < n, hay[i + j] == needle[j] { j += 1 }
+                if j == n { return true }
+            }
+            i += 1
+        }
+        return false
     }
 }
 
@@ -271,12 +320,33 @@ public struct Catalog: Sendable {
 
     /// Case- and space-insensitive match on every name.
     public func search(_ query: String, in list: [Target]? = nil) -> [Target] {
-        let q = Self.fold(query)
-        guard !q.isEmpty else { return list ?? targets }
-        return (list ?? targets).filter { t in t.searchNames.contains { Self.fold($0).contains(q) } }
+        let term = SearchTerm(query)
+        guard !term.isEmpty else { return list ?? targets }
+        return (list ?? targets).filter { $0.matches(term) }
     }
 
+    /// Lower case, with spaces and hyphens removed. Plain ASCII (nearly every catalog name) is folded byte by
+    /// byte; anything else goes the general way. Both give the same text.
     public static func fold(_ s: String) -> String {
+        var s = s
+        let fast: String? = s.withUTF8 { bytes in
+            guard bytes.allSatisfy({ $0 < 0x80 }) else { return nil }
+            return String(unsafeUninitializedCapacity: bytes.count) { out in
+                var n = 0
+                for b in bytes {
+                    // Space, tab, line feed, vertical tab, form feed, carriage return, and the hyphen.
+                    if b == 0x20 || (b >= 0x09 && b <= 0x0D) || b == 0x2D { continue }
+                    out[n] = (b >= 0x41 && b <= 0x5A) ? b + 0x20 : b
+                    n += 1
+                }
+                return n
+            }
+        }
+        return fast ?? foldGeneral(s)
+    }
+
+    /// The reference fold, for text outside ASCII.
+    static func foldGeneral(_ s: String) -> String {
         s.lowercased().filter { !$0.isWhitespace && $0 != "-" }
     }
 }
