@@ -513,7 +513,7 @@ struct MapPanel: View {
     }
 
     private var targetsFooter: String {
-        let always = "The selected target (yellow) and your active plan's targets (green) always show; targets below the horizon hide while the ground is on."
+        let always = "The selected target (yellow) and your active plan's targets (green) and your shortlisted and in-progress targets (blue) always show; targets below the horizon hide while the ground is on."
         switch map.settings.targetSet {
         case .off: return always
         case .tonightsBest: return "The top \(MapOverlay.bestCount) on the Targets list for \(model.rig.id). " + always

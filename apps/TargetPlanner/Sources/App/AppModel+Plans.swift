@@ -295,6 +295,7 @@ extension AppModel {
         var log = userLog
         log.setHours(hours, slot: slot, target: e.targetID, name: e.targetName)
         userLog = log
+        if hours > 0 { followLoggedHours(e.targetID) }
     }
 
     /// Deletes a plan. The hours logged for its targets stay in their records (feature audit FS1). The view

@@ -36,6 +36,21 @@ enum KindGroup: String, CaseIterable, Identifiable {
     }
 }
 
+/// Feature audit FS3: the list narrowed to the targets marked on their pages.
+enum StatusFilter: String, CaseIterable, Identifiable {
+    case any = "Any status", mine = "Shortlist or in progress", shortlist = "Shortlist", inProgress = "In progress"
+    var id: String { rawValue }
+
+    func allows(_ flag: TargetFlag?) -> Bool {
+        switch self {
+        case .any: true
+        case .mine: flag == .shortlist || flag == .inProgress
+        case .shortlist: flag == .shortlist
+        case .inProgress: flag == .inProgress
+        }
+    }
+}
+
 enum TargetSort: String, CaseIterable, Identifiable {
     case score = "Score", transit = "Transit", hours = "Hours up"
     case hydrogen = "Hydrogen-alpha", oxygen = "Oxygen III", sulfur = "Sulfur II"
@@ -59,6 +74,7 @@ struct TargetsView: View {
     /// Audit F5: only targets with these tags, and a minimum measured hydrogen-alpha (rayleighs, 0 = any).
     @State private var requiredTags: Set<LineTag> = []
     @State private var minHydrogen = 0.0
+    @State private var status = StatusFilter.any
     @State private var selection: String?
 
     var body: some View {
@@ -89,8 +105,10 @@ struct TargetsView: View {
 
     private var filtered: [ScoredTarget] {
         // With a search term, hidden rows show too, dimmed with their reason (audit B5).
+        let flags = model.settings.flags
         var rows = TargetList.filter(model.rows, query: search, showHidden: showHidden) { row in
             kinds.contains(KindGroup.of(row.target.kind))
+                && status.allows(flags[row.target.id])
                 && row.target.majArcmin >= minSize
                 && (!mosaicsOnly || row.mosaic || row.mosaicSpec != nil)
                 && (requiredTags.isEmpty || requiredTags.isSubset(of: row.target.lineTags))
@@ -151,6 +169,9 @@ struct TargetsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { NightPicker() }
             ToolbarItem(placement: .topBarTrailing) { RigPicker() }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink { MyTargetsView() } label: { Label("My targets", systemImage: "bookmark") }
+            }
             ToolbarItem(placement: .topBarTrailing) { optionsMenu }
         }
     }
@@ -174,7 +195,7 @@ struct TargetsView: View {
                 }
             }
             FromNowNote()
-            if !requiredTags.isEmpty || minHydrogen > 0 {
+            if !requiredTags.isEmpty || minHydrogen > 0 || status != .any {
                 Label(filterNote, systemImage: "line.3.horizontal.decrease.circle")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -192,6 +213,7 @@ struct TargetsView: View {
 
     private var filterNote: String {
         var parts = LineTag.allCases.filter(requiredTags.contains).map(\.label)
+        if status != .any { parts.insert(status.rawValue.lowercased(), at: 0) }
         if minHydrogen > 0 { parts.append("hydrogen-alpha at least \(Int(minHydrogen)) rayleighs (measured)") }
         return "Showing only: " + parts.joined(separator: ", ")
     }
@@ -228,6 +250,9 @@ struct TargetsView: View {
                     Text("Moderate or brighter (50)").tag(HydrogenStrength.moderateFrom)
                     Text("Strong (200)").tag(HydrogenStrength.strongFrom)
                 }
+            }
+            Picker("Status", selection: $status) {
+                ForEach(StatusFilter.allCases) { Text($0.rawValue).tag($0) }
             }
             Toggle("Show hidden", isOn: $showHidden)
             Toggle("Mosaic targets only", isOn: $mosaicsOnly)

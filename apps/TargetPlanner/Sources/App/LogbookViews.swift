@@ -178,6 +178,7 @@ struct LogbookView: View {
         guard let scene = UserDefaults.standard.string(forKey: "logbookScene") else { return }
         for _ in 0..<120 where model.catalog == nil { try? await Task.sleep(for: .milliseconds(250)) }
         let ids = model.seedSampleRecord()
+        if scene == "watch" || scene == "mytargets" { model.seedSampleProjects() }
         switch scene {
         case "targets": page = .targets
         case "results": page = .results
@@ -301,6 +302,20 @@ extension AppModel {
                                              rigID: rigA, filter: .d1, snrDB: 31.42, hours: 12.5, note: "600 second subs"))
         userLog = log
         return targets.map(\.id)
+    }
+
+    /// Sample statuses and a plan with hour goals for the project watch scenes (simulator only).
+    func seedSampleProjects() {
+        let ids = seedSampleRecord()
+        guard ids.count == 3, settings.flags.isEmpty, let first = target(ids[0]), let third = target(ids[2]) else { return }
+        if userLog.plans.isEmpty {
+            savePlan(name: "", entries: [PlanEntry(targetID: first.id, targetName: first.displayName, filter: .d1),
+                                         PlanEntry(targetID: third.id, targetName: third.displayName, filter: .d1)], nights: 5)
+            if let plan = userLog.activePlan {
+                updatePlan(plan.id) { $0.entries[0].hourGoals = ["D1": 12, "D2": 6]; $0.entries[1].hourGoals = ["D1": 5] }
+            }
+        }
+        settings.flags = [ids[0]: .inProgress, ids[1]: .shortlist, ids[2]: .inProgress, "M33": .done, "M45": .skip]
     }
     #endif
 }

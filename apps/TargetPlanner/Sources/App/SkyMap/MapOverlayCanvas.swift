@@ -8,6 +8,8 @@ struct MapOverlayCanvas: View {
 
     nonisolated static let selectedColour = Color(red: 1.0, green: 0.84, blue: 0.47)
     nonisolated static let plannedColour = Color(red: 0.55, green: 0.95, blue: 0.62)
+    /// Shortlisted and in-progress targets (feature audit FS3).
+    nonisolated static let mineColour = Color(red: 0.55, green: 0.80, blue: 1.0)
     /// Dark nebula outlines that come with the photo and dust (Phase E): dust brown, apart from the rest of All.
     nonisolated static let darkColour = Color(red: 0.95, green: 0.72, blue: 0.48)
 
@@ -19,6 +21,7 @@ struct MapOverlayCanvas: View {
         switch tier {
         case .selected: selectedColour
         case .planned: plannedColour
+        case .mine: mineColour
         case .ranked: Color(white: 0.92)
         case .other: Color(white: 0.7)
         }
