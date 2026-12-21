@@ -14,6 +14,8 @@ nonisolated enum Theme {
 
     /// Amber. Also the asset catalog's AccentColor, so system controls match.
     static let accent = Color(red: 1.0, green: 0.84, blue: 0.47)
+    /// Text and symbols on a filled accent button: near black, since white on the amber is hard to read.
+    static let onAccent = Color(white: 0.1)
     static let good = Color.green
     static let marginal = Color.yellow
     static let poor = Color.red
