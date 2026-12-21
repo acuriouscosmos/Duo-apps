@@ -154,7 +154,7 @@ struct TonightView: View {
         if !model.hasKey || model.lastMessage != nil {
             Section("Forecast") {
                 if !model.hasKey {
-                    Text("Add your Astrospheric API key in Settings.").foregroundStyle(Theme.warning)
+                    Text("Add your Astrospheric API key in Settings, Forecast and verdict.").foregroundStyle(Theme.warning)
                 }
                 if let message = model.lastMessage {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
@@ -205,7 +205,7 @@ struct HourlyConditionsList: View {
             }
         } else {
             ContentUnavailableView("No forecast yet", systemImage: "cloud.moon",
-                                   description: Text("Add your API key in Settings, then pull to refresh on Tonight."))
+                                   description: Text("Add your API key in Settings, Forecast and verdict, then pull to refresh on Tonight."))
         }
     }
 }

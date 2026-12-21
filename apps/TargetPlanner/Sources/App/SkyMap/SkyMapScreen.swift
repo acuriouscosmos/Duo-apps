@@ -474,7 +474,7 @@ struct MapPanel: View {
             } header: {
                 Text("Lines")
             } footer: {
-                Text("The shaded band above the ground is your horizon from Settings, Site (the orange line; flat 30° unless you drew one). The map opens at the start of astronomical darkness, or at the current time once it is dark; the clock button scrubs through tonight.")
+                Text("The shaded band above the ground is your horizon from Settings, Site and sky (the orange line; flat 30° unless you drew one). The map opens at the start of astronomical darkness, or at the current time once it is dark; the clock button scrubs through tonight.")
             }
             Section {
                 LabeledContent("Status", value: statusText)
