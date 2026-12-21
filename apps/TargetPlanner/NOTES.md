@@ -887,3 +887,13 @@ Every item must give exactly what the slower code gave; `AuditSpeedTests.swift` 
   (G1 not approved); the horizon editor keeps its diagram colours.
 - Tests: `ScoreNotesTests` (6), `NightTilesTests` (5), `MoonUpWindowsTests` (4); see the end of this entry for
   what was seen.
+- Fixes found at the first compile and in the simulator (commits "PR 6 fix"): `KindGlyph` and `ChartKeyItem` are
+  `nonisolated` (a `Shape` is `Sendable`; the app target defaults to the main actor); the verdict card's three tiles
+  end level and its warning chips share one width; a row whose usable time is under 0.6 of its time up says
+  "Limited by cloud" (`ScoredTarget.isCloudedOut`), not "Limited by a short window".
+- Seen rendered with PRs 7 and 8 on the check-only branch (runs 236, 241, 242, outer display): Tonight on a clear and
+  on an overcast demo night (verdict card, conditions chart, My projects, top targets with score rings, darkness
+  strip, the no-key state), Targets, the altitude and season charts. Not seen: "Limited by cloud" in a row, the
+  inner display, this PR on its own beyond the scenes of its TestFlight run (`verdict-sample`, `season-crescent`).
+- Parked, as before this PR: a night past the forecast's last hours gets a "marginal" verdict with no forecast
+  hours; on a fully overcast night every score is 0 and Top targets lists them in no particular order.

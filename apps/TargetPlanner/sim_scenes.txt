@@ -27,3 +27,6 @@ logbook-watch 30 -logbookScene watch
 logbook-mytargets 25 -logbookScene mytargets
 # Look foundations (audit build PR 5): the map's Layers sheet on the outer display.
 map-layers 45 -skymapScene layers-emission
+# Lists and Tonight (audit build PR 6): the verdict card on a sample night, a season chart in the one chart style.
+verdict-sample 30 -verdictScene 1
+season-crescent 30 -seasonScene NGC6888
