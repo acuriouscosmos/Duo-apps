@@ -144,7 +144,9 @@ struct TargetRow: View {
                         Text(name).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if model.settings.flags[row.target.id] == .inProgress {
-                        Image(systemName: "hourglass").foregroundStyle(.orange)
+                        Image(systemName: "hourglass").foregroundStyle(.orange).accessibilityLabel("In progress")
+                    } else if model.settings.flags[row.target.id] == .shortlist {
+                        Image(systemName: "bookmark.fill").foregroundStyle(.teal).accessibilityLabel("Shortlist")
                     }
                 }
                 HStack(spacing: 10) {

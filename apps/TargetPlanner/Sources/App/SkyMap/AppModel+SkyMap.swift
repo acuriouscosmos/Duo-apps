@@ -9,6 +9,9 @@ extension AppModel {
         let map = skyMap
         let s = map.settings
         let planned = (userLog.activePlan?.entries ?? []).compactMap { target($0.targetID) }
+        // Feature audit FS3: shortlisted and in-progress targets always show, like the plan's.
+        let mine = settings.flags.filter { $0.value == .shortlist || $0.value == .inProgress }.keys.sorted()
+            .compactMap { target($0) }
         let ranked: [Target] = s.targetSet == .off ? []
             : Array(rows.lazy.filter { $0.hidden == nil }.prefix(MapOverlay.bestCount).map(\.target))
         return MapOverlay.Input(
@@ -16,7 +19,7 @@ extension AppModel {
             ranked: ranked, toHorizon: s.showGround ? map.viewpoint.toHorizon : nil,
             starNames: s.showStars && s.showStarNames ? map.starNames : [],
             constellationLines: s.showConstellations ? map.constellationLines : [],
-            darkNebulae: s.showsDarkNebulae)
+            darkNebulae: s.showsDarkNebulae, mine: mine)
     }
 
     /// The overlay for a map view of `size` points, as drawn (the canvas and the tap rule use the same frame).

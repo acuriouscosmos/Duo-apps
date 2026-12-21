@@ -6,6 +6,8 @@ enum AppTab: Hashable { case tonight, targets, map, plan, logbook, settings }
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var tab = AppTab.tonight
+    /// -logbookScene watch | mytargets (CI screenshots): which of the two is shown in a sheet.
+    @State var projectScene: String?
     /// Launch argument -seasonScene <target id>: shows that target's season section alone (CI screenshots).
     @State private var seasonScene = UserDefaults.standard.string(forKey: "seasonScene")
     /// Audit packages 7 and 8 screenshot scenes: -mosaicScene <target id> (mosaic editor on the active rig),
@@ -45,7 +47,10 @@ struct RootView: View {
                 tab = .map
             }
             // Launch argument -logbookScene <page>: opens the Logbook on sample hours (CI screenshots, simulator only).
-            if UserDefaults.standard.string(forKey: "logbookScene") != nil { tab = .logbook }
+            // -logbookScene watch | mytargets: the same sample with statuses and goals, on Tonight or in My targets.
+            if let scene = UserDefaults.standard.string(forKey: "logbookScene") {
+                tab = scene == "watch" || scene == "mytargets" ? .tonight : .logbook
+            }
         }
         // Show on map (target page or the map's search) opens the Map tab.
         .onChange(of: model.skyMap.openMapRequest) { tab = .map }
@@ -61,8 +66,33 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { packageScene != nil }, set: { if !$0 { packageScene = nil } })) {
             PackageSceneView(scene: packageScene ?? "", value: UserDefaults.standard.string(forKey: packageScene ?? "") ?? "")
         }
+        .task { await applyProjectScene() }
+        .sheet(isPresented: Binding(get: { projectScene != nil }, set: { if !$0 { projectScene = nil } })) {
+            NavigationStack {
+                if projectScene == "mytargets" {
+                    MyTargetsView()
+                } else {
+                    List { ProjectWatchSection() }.navigationTitle("Tonight")
+                }
+            }
+        }
         .safeAreaInset(edge: .top) { StorageBanner() }
         .tint(Color(red: 1.0, green: 0.84, blue: 0.47))
+    }
+}
+
+extension RootView {
+    /// CI screenshots (simulator only): seeds the sample projects for the watch on Tonight and for My targets.
+    func applyProjectScene() async {
+        #if targetEnvironment(simulator)
+        guard let scene = UserDefaults.standard.string(forKey: "logbookScene"), scene == "watch" || scene == "mytargets"
+        else { return }
+        for _ in 0..<120 where model.catalog == nil { try? await Task.sleep(for: .milliseconds(250)) }
+        model.seedSampleProjects()
+        // The watch is worked out a moment after the statuses change.
+        try? await Task.sleep(for: .seconds(3))
+        projectScene = scene
+        #endif
     }
 }
 
