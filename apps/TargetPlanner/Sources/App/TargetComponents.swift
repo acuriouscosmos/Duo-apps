@@ -136,6 +136,8 @@ struct ScoreRing: View {
     let score: Double
     var band: ScoreBand
     var dimmed = false
+    /// 38 in a list row; larger in the target page's header.
+    var size: CGFloat = 38
 
     static func colour(_ band: ScoreBand) -> Color {
         switch band {
@@ -146,16 +148,18 @@ struct ScoreRing: View {
     }
 
     var body: some View {
+        let line: CGFloat = size > 44 ? 5 : 4
         ZStack {
-            Circle().stroke(Color(.tertiarySystemFill), lineWidth: 4)
+            Circle().stroke(Color(.tertiarySystemFill), lineWidth: line)
             Circle().trim(from: 0, to: min(max(score / 100, 0), 1))
-                .stroke(dimmed ? Color.secondary : Self.colour(band), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .stroke(dimmed ? Color.secondary : Self.colour(band), style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(String(format: "%.0f", score))
-                .font(.footnote.monospacedDigit().weight(.semibold))
+                .font((size > 44 ? Font.title3 : Font.footnote).monospacedDigit().weight(.semibold))
                 .foregroundStyle(dimmed ? .secondary : .primary)
         }
-        .frame(width: 38, height: 38)
+        .padding(line / 2)
+        .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Score \(Int(score.rounded()))")
     }
@@ -200,6 +204,67 @@ struct FactorStrip: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label) \(Int((value * 100).rounded())) percent")
+    }
+}
+
+/// The four score factors on the target page (aesthetics audit B7): two by two, each with its name, its value out
+/// of 100 and a bar in the score's colours.
+struct FactorBars: View {
+    let row: ScoredTarget
+
+    var body: some View {
+        Grid(horizontalSpacing: Theme.Space.large, verticalSpacing: Theme.Space.small) {
+            GridRow { bar(.time); bar(.framing) }
+            GridRow { bar(.brightness); bar(.seeing) }
+        }
+    }
+
+    private func bar(_ factor: ScoreFactor) -> some View {
+        let value = max(0, min(row.value(of: factor), 1))
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(factor.label).font(.label).foregroundStyle(.secondary)
+                Spacer(minLength: Theme.Space.tight)
+                Text("\(Int((value * 100).rounded()))").font(.value)
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(.tertiarySystemFill))
+                    Capsule().fill(ScoreRing.colour(ScoreBand(fraction: value))).frame(width: g.size.width * value)
+                }
+            }
+            .frame(height: 5)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(factor.label) \(Int((value * 100).rounded())) out of 100")
+    }
+}
+
+/// A small tile: what it is, its value, and an optional second line (aesthetics audit E1, B7).
+struct FactTile: View {
+    let label: String
+    let value: String
+    var detail: String?
+    var symbol: String?
+    /// Take the height the row offers, so tiles side by side end level when one value wraps.
+    var fillHeight = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let symbol {
+                Label(label, systemImage: symbol).font(.note).foregroundStyle(.secondary)
+            } else {
+                Text(label).font(.note).foregroundStyle(.secondary)
+            }
+            Text(value).font(.value).lineLimit(2).minimumScaleFactor(0.8)
+            if let detail {
+                Text(detail).font(.note.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            }
+        }
+        .padding(Theme.Space.small)
+        .frame(maxWidth: .infinity, minHeight: 54, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
+        .accessibilityElement(children: .combine)
     }
 }
 

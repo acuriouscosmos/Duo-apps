@@ -189,3 +189,18 @@ import Testing
         #expect(night(rise: 2, set: nil, up: false).upWindows(sunset: sunrise, sunrise: sunset).isEmpty)
     }
 }
+
+@Suite struct MethodNoteTests {
+    @Test func sentencesBecomeParagraphs() {
+        let note = "Rayleighs. Survey values are measured; \"about\" marks an estimate. Survey: narrowband (DR0.2, about 10″); oxygen is calibrated to about ±30%."
+        let p = MethodNote.paragraphs(note)
+        #expect(p == ["Rayleighs.", "Survey values are measured; \"about\" marks an estimate.",
+                      "Survey: narrowband (DR0.2, about 10″); oxygen is calibrated to about ±30%."])
+    }
+
+    @Test func numbersAndOneSentenceStayWhole() {
+        #expect(MethodNote.paragraphs("Sulfur-rich: 0.35 or more, with at least 3 rayleighs.") == ["Sulfur-rich: 0.35 or more, with at least 3 rayleighs."])
+        #expect(MethodNote.paragraphs("").isEmpty)
+        #expect(ScoreFactor.brightness.label == "Brightness")
+    }
+}
