@@ -7,17 +7,19 @@ struct TargetResultsRows: View {
     @Environment(AppModel.self) private var model
     let target: Target
     @State private var adding = false
+    @State private var removing: IntegrationResult?
 
     var body: some View {
         let mine = model.userLog.results.filter { $0.targetID == target.id }.sorted { $0.date > $1.date }
         ForEach(mine) { r in
             ResultRow(result: r, showTarget: false)
                 .swipeActions {
-                    Button("Remove", role: .destructive) { model.userLog.results.removeAll { $0.id == r.id } }
+                    Button("Remove", role: .destructive) { removing = r }
                 }
         }
         Button("Add integration result", systemImage: "waveform.path.ecg") { adding = true }
             .sheet(isPresented: $adding) { AddResultSheet(target: target) }
+            .removeResultDialog($removing)
     }
 }
 
@@ -99,31 +101,43 @@ struct AddResultSheet: View {
     }
 }
 
-/// Every integration result, newest first, with a CSV to share (Settings).
-struct AllResultsView: View {
+extension View {
+    /// Code audit C2: removing an integration result asks first.
+    func removeResultDialog(_ result: Binding<IntegrationResult?>) -> some View {
+        modifier(RemoveResultDialog(result: result))
+    }
+}
+
+private struct RemoveResultDialog: ViewModifier {
     @Environment(AppModel.self) private var model
+    @Binding var result: IntegrationResult?
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("Remove this result?", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil } }),
+                                   titleVisibility: .visible, presenting: result) { r in
+            Button("Remove", role: .destructive) { model.userLog.results.removeAll { $0.id == r.id } }
+            Button("Cancel", role: .cancel) {}
+        } message: { r in
+            Text(String(format: "%.2f dB at %.1f hours, ", r.snrDB, r.hours) + "\(r.filter.rawValue) on \(r.rigID), \(r.targetName). It can't be undone.")
+        }
+    }
+}
+
+/// Every integration result, newest first (the Logbook's Results page). The CSV is in the Logbook's share menu.
+struct AllResultsRows: View {
+    @Environment(AppModel.self) private var model
+    /// The list that shows these rows asks before removing (`removeResultDialog`).
+    @Binding var removing: IntegrationResult?
 
     var body: some View {
-        List {
-            if model.userLog.results.isEmpty {
-                Text("Add results from a target's page, under Imaging.").foregroundStyle(.secondary)
-            }
-            ForEach(model.userLog.results.sorted { $0.date > $1.date }) { r in
-                ResultRow(result: r, showTarget: true)
-                    .swipeActions {
-                        Button("Remove", role: .destructive) { model.userLog.results.removeAll { $0.id == r.id } }
-                    }
-            }
+        if model.userLog.results.isEmpty {
+            Text("Add results from a target's page, under Integration results.").foregroundStyle(.secondary)
         }
-        .navigationTitle("Integration results")
-        .toolbar {
-            if !model.userLog.results.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: model.userLog.resultsCSV, preview: SharePreview("Integration results (CSV)")) {
-                        Label("Share as CSV", systemImage: "square.and.arrow.up")
-                    }
+        ForEach(model.userLog.results.sorted { $0.date > $1.date }) { r in
+            ResultRow(result: r, showTarget: true)
+                .swipeActions {
+                    Button("Remove", role: .destructive) { removing = r }
                 }
-            }
         }
     }
 }

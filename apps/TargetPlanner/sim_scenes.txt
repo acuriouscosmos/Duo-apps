@@ -11,14 +11,11 @@
 # dotclip-corner) and speck toning (tone-sh2-124, tone-sh2-124-off) are in git history.
 # Group centre trade-offs scenes (field-m42, field-m42-framings, field-ic410-framings, field-sh2-185, field-ic63) are in
 # git history.
-# Palettes and line sliders (2026-12-20 framework https://claude.ai/artifact/1AXubeg3jqwagQSzofidpY): the Veil at 4 degrees
-# in each palette, sliders at the middle (compare with project files sky-map/palette-framework/palettes.jpg; the first
-# scene also fetches the sky pack and the region's packs), Foraxx at 1 degree on order-6 survey tiles, North America in
-# SHO with hydrogen-alpha at x0.5 (gold and blue, not green), and Layers open in "Red, teal, yellow" with sulfur at x0.5.
-palette-veil-hoo 90 -skymapScene palette-veil-hoo
-palette-veil-sho 40 -skymapScene palette-veil-sho
-palette-veil-foraxx 40 -skymapScene palette-veil-foraxx
-palette-veil-rty 40 -skymapScene palette-veil-rty
-palette-veil-foraxx-fine 45 -skymapScene palette-veil-foraxx-fine
-levels-nan-sho 60 -skymapScene levels-nan-sho
-layers-emission 45 -skymapScene layers-emission
+# Palettes and line sliders scenes (palette-veil-hoo, -sho, -foraxx, -rty, -foraxx-fine, levels-nan-sho, layers-emission)
+# are in git history.
+# The record and the Logbook (audit build PR 1, NOTES 2026-12-21): the Logbook tab on sample hours seeded in the
+# simulator only (three targets, two rigs): nights with conditions, targets, one target's record, the log editor.
+logbook-nights 45 -logbookScene nights
+logbook-targets 25 -logbookScene targets
+logbook-record 25 -logbookScene record
+logbook-editor 25 -logbookScene editor

@@ -146,7 +146,7 @@ struct PlanView: View {
                 EditButton().font(.caption)
             }
         } footer: {
-            Text("Hours logged here count for tonight's night. Add targets from their pages (Add to plan).")
+            Text("Hours logged here count for tonight's night and stay with the target in the Logbook, also after it leaves the plan. Add targets from their pages (Add to plan).")
         }
     }
 
@@ -189,8 +189,8 @@ struct PlanView: View {
 enum DeletePlanText {
     static func message(_ plan: Plan) -> String {
         let hours = plan.entries.reduce(0) { $0 + $1.loggedHours }
-        let logged = hours > 0 ? String(format: " and the %.2f hours logged in it", hours) : ""
-        return "This removes \(plan.name)\(logged). It can't be undone."
+        let kept = hours > 0 ? String(format: " The %.2f hours logged for its targets stay in the Logbook.", hours) : ""
+        return "This removes \(plan.name).\(kept) The plan itself can't be brought back."
     }
 }
 
@@ -320,10 +320,12 @@ struct PlanEntryRow: View {
                     .font(.callout.monospacedDigit())
                 MosaicPanelsList(plan: plan, entry: entry, timing: timing)
             } else if !hasGoals {
-                Stepper(value: Binding(get: { entry.hours(on: model.logNight()) },
-                                       set: { model.logHours($0, plan: plan.id, entry: entry.id) }),
+                // Code audit C5: the stepper sets the entry's own filter only; a night's hours with another filter
+                // (added in the hours log) are left alone.
+                Stepper(value: Binding(get: { entry.hours(on: model.logNight(), filter: entry.filter) },
+                                       set: { model.logHours($0, plan: plan.id, entry: entry.id, filter: entry.filter) }),
                         in: 0...14, step: 0.25) {
-                    Text("\(model.logNightLabel): \(entry.hours(on: model.logNight()), specifier: "%.2f") hours captured")
+                    Text("\(model.logNightLabel) with \(entry.filter.rawValue): \(entry.hours(on: model.logNight(), filter: entry.filter), specifier: "%.2f") hours")
                         .font(.callout.monospacedDigit())
                 }
             }
