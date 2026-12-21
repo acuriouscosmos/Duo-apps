@@ -1,0 +1,222 @@
+{
+  "plans" : [
+    {
+      "created" : "2026-12-13T18:04:11Z",
+      "entries" : [
+        {
+          "filter" : "D1",
+          "goal" : "clean",
+          "hourGoals" : {
+            "D1" : 10,
+            "D2" : 5
+          },
+          "id" : "00000000-0000-4000-8000-000000000002",
+          "logs" : [
+
+          ],
+          "targetID" : "NGC6888",
+          "targetName" : "NGC 6888"
+        },
+        {
+          "filter" : "L-Quad",
+          "goal" : "deep",
+          "id" : "00000000-0000-4000-8000-000000000003",
+          "logs" : [
+
+          ],
+          "targetID" : "M31",
+          "targetName" : "M 31"
+        },
+        {
+          "filter" : "D1",
+          "goal" : "clean",
+          "hourGoals" : {
+            "D1" : 12
+          },
+          "id" : "00000000-0000-4000-8000-000000000005",
+          "logs" : [
+
+          ],
+          "mosaic" : {
+            "angle" : 90,
+            "columns" : 2,
+            "overlap" : 0.15,
+            "rows" : 1
+          },
+          "targetID" : "NGC7000",
+          "targetName" : "NGC 7000"
+        }
+      ],
+      "firstNight" : "2026-12-13T17:00:00Z",
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "keepUntilGoals" : true,
+      "name" : "Cygnus week",
+      "nights" : 5,
+      "rigID" : "FRA400",
+      "status" : "active"
+    },
+    {
+      "created" : "2026-12-12T18:00:00Z",
+      "entries" : [
+
+      ],
+      "firstNight" : "2026-12-12T17:00:00Z",
+      "id" : "00000000-0000-4000-8000-000000000006",
+      "name" : "Old plan",
+      "nights" : 3,
+      "rigID" : "RC6",
+      "status" : "finished"
+    }
+  ],
+  "records" : {
+    "IC1805" : {
+      "framings" : {
+
+      },
+      "goals" : {
+
+      },
+      "logs" : [
+        {
+          "conditions" : {
+            "fromPlanBlock" : false,
+            "moonIllumination" : 0.62,
+            "moonUpFraction" : 0
+          },
+          "filter" : "UV\/IR cut",
+          "hours" : 1.5,
+          "night" : "2026-12-18T17:00:00Z",
+          "rigID" : "RC6",
+          "subSeconds" : 600,
+          "subs" : 9
+        }
+      ],
+      "notes" : "",
+      "targetName" : "IC 1805",
+      "undatedHours" : 0
+    },
+    "M31" : {
+      "framings" : {
+
+      },
+      "goals" : {
+
+      },
+      "logs" : [
+
+      ],
+      "notes" : "",
+      "targetName" : "M 31",
+      "undatedHours" : 0
+    },
+    "NGC6888" : {
+      "framings" : {
+
+      },
+      "goals" : {
+        "FRA400" : {
+          "D1" : 10,
+          "D2" : 5
+        }
+      },
+      "logs" : [
+        {
+          "filter" : "D1",
+          "hours" : 2.5,
+          "night" : "2026-12-13T17:00:00Z",
+          "rigID" : "FRA400"
+        },
+        {
+          "filter" : "D1",
+          "hours" : 1.75,
+          "night" : "2026-12-14T17:00:00Z",
+          "rigID" : "FRA400"
+        },
+        {
+          "filter" : "D2",
+          "hours" : 1,
+          "night" : "2026-12-15T17:00:00Z",
+          "rigID" : "FRA400"
+        },
+        {
+          "conditions" : {
+            "altitudeHigh" : 52,
+            "altitudeLow" : 31,
+            "cloud" : 8,
+            "fromPlanBlock" : true,
+            "moonIllumination" : 0.43,
+            "moonSeparation" : 71,
+            "moonUpFraction" : 0.6,
+            "seeing" : 3.4,
+            "transparency" : 12,
+            "verdict" : "GO",
+            "windowEnd" : "2026-12-17T01:10:00Z",
+            "windowStart" : "2026-12-16T23:10:00Z"
+          },
+          "filter" : "D2",
+          "hours" : 2,
+          "night" : "2026-12-16T17:00:00Z",
+          "rigID" : "FRA400",
+          "subSeconds" : 600,
+          "subs" : 12
+        }
+      ],
+      "notes" : "Guiding was rough on the 16th.",
+      "targetName" : "NGC 6888",
+      "undatedHours" : 0
+    },
+    "NGC7000" : {
+      "framings" : {
+        "FRA400" : {
+          "filter" : "D1",
+          "mosaic" : {
+            "angle" : 90,
+            "columns" : 2,
+            "overlap" : 0.15,
+            "rows" : 1
+          }
+        }
+      },
+      "goals" : {
+        "FRA400|1x2" : {
+          "D1" : 12
+        }
+      },
+      "logs" : [
+        {
+          "filter" : "D1",
+          "grid" : "1x2",
+          "hours" : 1.5,
+          "night" : "2026-12-15T17:00:00Z",
+          "panel" : 0,
+          "rigID" : "FRA400"
+        },
+        {
+          "filter" : "D1",
+          "grid" : "1x2",
+          "hours" : 1,
+          "night" : "2026-12-15T17:00:00Z",
+          "panel" : 1,
+          "rigID" : "FRA400"
+        }
+      ],
+      "notes" : "",
+      "targetName" : "NGC 7000",
+      "undatedHours" : 6
+    }
+  },
+  "results" : [
+    {
+      "date" : "2026-12-16T12:00:00Z",
+      "filter" : "D1",
+      "hours" : 4.25,
+      "id" : "00000000-0000-4000-8000-000000000007",
+      "note" : "Crescent, 600 s subs",
+      "rigID" : "FRA400",
+      "snrDB" : 31.4,
+      "targetID" : "NGC6888",
+      "targetName" : "NGC 6888"
+    }
+  ],
+  "schema" : 2
+}

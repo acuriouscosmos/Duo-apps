@@ -99,7 +99,18 @@ public enum SafeStore {
     public static func load<T: Decodable & Sendable>(_ type: T.Type, from url: URL, keepIn: URL, empty: T,
                                                      now: Date = .now, dates: JSONDecoder.DateDecodingStrategy = .iso8601)
         -> LoadOutcome<T> {
-        guard let data = try? Data(contentsOf: url) else { return LoadOutcome(value: empty, problem: nil) }
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            // Code audit C9: only a missing file starts clean. A file that is there but can't be read (locked,
+            // damaged) is reported and never saved over; there is nothing to copy aside.
+            guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
+                return LoadOutcome(value: empty, problem: nil)
+            }
+            return LoadOutcome(value: empty, problem: LoadProblem(kind: .unreadable, file: url.lastPathComponent,
+                                                                  keptAs: nil, detail: error.localizedDescription))
+        }
         let strict = decoder(lenient: false)
         strict.dateDecodingStrategy = dates
         let strictError: Error
@@ -143,7 +154,9 @@ public enum SafeStore {
 /// Settings and records in one file: exported from Settings, written daily, imported back.
 /// The API key stays in the keychain and is never in a backup.
 public struct Backup: Codable, Sendable, Equatable {
-    public static let currentFormat = 1
+    /// 2 since the record (feature audit FS1): `userLog` holds a record per target. Format 1 backups still import;
+    /// their logs are moved to the records as they are read.
+    public static let currentFormat = 2
 
     public var format: Int
     public var created: Date
@@ -186,7 +199,7 @@ public struct Backup: Codable, Sendable, Equatable {
         public var summary: String {
             var parts: [String] = []
             if let log = userLog {
-                let nights = log.plans.flatMap(\.entries).flatMap(\.logs).count
+                let nights = log.records.values.reduce(0) { $0 + $1.logs.count }
                 parts.append(count(log.plans.count, "plan"))
                 parts.append(count(nights, "hour log"))
                 parts.append(count(log.results.count, "integration result"))
@@ -226,7 +239,7 @@ public struct Backup: Codable, Sendable, Equatable {
             }
             return Contents(settings: b.settings, userLog: b.userLog, created: b.created, partial: true)
         }
-        if !keys.isDisjoint(with: ["plans", "manualHours", "results", "calibration"]) {
+        if !keys.isDisjoint(with: ["plans", "manualHours", "results", "calibration", "records", "schema"]) {
             let (log, partial) = decodeEither(UserLog.self, data)
             guard let log else { throw ImportError.notTargetPlanner }
             return Contents(settings: nil, userLog: log, created: nil, partial: partial)

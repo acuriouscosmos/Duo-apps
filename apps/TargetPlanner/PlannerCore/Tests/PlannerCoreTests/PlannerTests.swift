@@ -95,7 +95,7 @@ import Testing
     @Test func olderFilesStillLoad() throws {
         let log = #"{"plans":[],"calibration":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"targetID":"T","targetName":"T","rigID":"FRA400","filter":"D1","hours":4,"level":"clean","modelHours":2}],"manualHours":{"NGC7000":2.5}}"#
         let decoded = try JSONDecoder().decode(UserLog.self, from: Data(log.utf8))
-        #expect(decoded.manualHours["NGC7000"] == 2.5)
+        #expect(decoded.records["NGC7000"]?.undatedHours == 2.5)
         let settings = #"{"framesKept":0.9,"faintStructureR":40,"meridianFlipLoss":false,"measuredSII":{"NGC6888":0.4}}"#
         #expect(try JSONDecoder().decode(PlannerSettings.self, from: Data(settings.utf8)).meridianFlipLoss == false)
         #expect(decoded.results.isEmpty)
@@ -109,7 +109,7 @@ import Testing
                                              filter: .d1, snrDB: 31.25, hours: 50, note: "300 s, gain 100"))
         let back = try JSONDecoder().decode(UserLog.self, from: JSONEncoder().encode(log))
         #expect(back == log)
-        let csv = log.resultsCSV.split(separator: "\n")
+        let csv = log.resultsCSV(timeZone: TimeZone(identifier: "UTC")!).split(separator: "\n")
         #expect(csv.count == 2 && csv[0] == "date,target,name,rig,filter,snr_db,hours,note")
         #expect(csv[1].hasSuffix(",FRA400,D1,31.25,50.00,\"300 s, gain 100\""), "\(csv[1])")
     }
@@ -210,9 +210,16 @@ import Testing
         entry.setHours(1.25, on: night.addingTimeInterval(86_400))
         entry.setHours(3, on: night)                                     // replaces that night's value
         #expect(entry.loggedHours == 4.25)
+        // In a user log the hours belong to the target's record (FS1); the plan's entry reads them from there.
         var log = UserLog()
-        log.plans = [Plan(name: "P", rigID: "FRA400", entries: [entry], firstNight: night)]
-        log.manualHours["NGC6888"] = 2
+        log.plans = [Plan(name: "P", rigID: "FRA400", entries: [PlanEntry(targetID: "NGC6888", targetName: "NGC 6888", filter: .d1)],
+                          firstNight: night)]
+        func slot(_ n: Date) -> HourLog { HourLog(night: n, hours: 0, filter: .d1, rigID: "FRA400") }
+        log.setHours(2.5, slot: slot(night), target: "NGC6888")
+        log.setHours(1.25, slot: slot(night.addingTimeInterval(86_400)), target: "NGC6888")
+        log.setHours(3, slot: slot(night), target: "NGC6888")
+        #expect(log.plans[0].entries[0].loggedHours == 4.25)
+        log.updateRecord("NGC6888") { $0.undatedHours = 2 }
         #expect(log.loggedHours(for: "NGC6888") == 6.25)
         let data = try JSONEncoder().encode(log)
         #expect(try JSONDecoder().decode(UserLog.self, from: data) == log)

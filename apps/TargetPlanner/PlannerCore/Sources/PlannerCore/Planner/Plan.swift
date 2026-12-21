@@ -1,29 +1,41 @@
 import Foundation
 
-/// Hours captured on one night for one plan entry.
+/// Hours captured on one night for one target. Since the record (feature audit FS1) logs belong to the target
+/// (`TargetRecord.logs`); a plan entry's `logs` are the ones that match its rig and framing.
 public struct HourLog: Codable, Sendable, Hashable {
     /// Noon (local) of the date whose evening started the night.
     public var night: Date
     public var hours: Double
-    /// Mosaic panel index, for a mosaic entry.
+    /// Mosaic panel index, for a mosaic.
     public var panel: Int?
-    /// The filter shot (nil in logs written before per-filter goals: the entry's filter).
+    /// The filter shot (nil in logs written before per-filter goals: the entry's filter; the record always sets it).
     public var filter: ImagingFilter?
     /// Entered as subs × seconds (audit F9): the count and length kept so the editor shows them again.
     /// nil for hours entered directly and in logs from before package 5. `hours` is always the total.
     public var subs: Int?
     public var subSeconds: Double?
+    /// The rig that shot it (FS1). nil only inside a plan entry read from a file older than the record.
+    public var rigID: String?
+    /// The mosaic grid `panel` counts in, "rows x columns" (`MosaicSpec.gridKey`); nil for a single frame.
+    public var grid: String?
+    /// The night's conditions, kept as a record (FS5). Nothing ranks or plans from them.
+    public var conditions: NightConditions?
 
-    public init(night: Date, hours: Double, panel: Int? = nil, filter: ImagingFilter? = nil) {
+    public init(night: Date, hours: Double, panel: Int? = nil, filter: ImagingFilter? = nil, rigID: String? = nil,
+                grid: String? = nil) {
         self.night = night
         self.hours = hours
         self.panel = panel
         self.filter = filter
+        self.rigID = rigID
+        self.grid = grid
     }
 
     /// A log entered as a number of subs of one length; hours = subs × seconds / 3600.
-    public init(night: Date, subs: Int, subSeconds: Double, panel: Int? = nil, filter: ImagingFilter? = nil) {
-        self.init(night: night, hours: Self.hours(subs: subs, seconds: subSeconds), panel: panel, filter: filter)
+    public init(night: Date, subs: Int, subSeconds: Double, panel: Int? = nil, filter: ImagingFilter? = nil,
+                rigID: String? = nil, grid: String? = nil) {
+        self.init(night: night, hours: Self.hours(subs: subs, seconds: subSeconds), panel: panel, filter: filter,
+                  rigID: rigID, grid: grid)
         self.subs = subs
         self.subSeconds = subSeconds
     }
@@ -35,6 +47,12 @@ public struct HourLog: Codable, Sendable, Hashable {
         abs(night.timeIntervalSince(other.night)) < 3600 && panel == other.panel
             && (filter ?? entryFilter) == (other.filter ?? entryFilter)
     }
+
+    /// Same slot in a target's record: night, rig, filter, panel and grid. One log is kept per slot.
+    public func sameRecordSlot(as other: HourLog) -> Bool {
+        abs(night.timeIntervalSince(other.night)) < 3600 && panel == other.panel && filter == other.filter
+            && rigID == other.rigID && grid == other.grid
+    }
 }
 
 public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
@@ -44,7 +62,11 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
     public var filter: ImagingFilter
     /// The level this entry is shot to (spec: "When an entry reaches its chosen level").
     public var goal: ResultLevel
-    public var logs: [HourLog]
+    /// The target's logs that count for this entry: same rig as the plan and same framing (a single frame, or the
+    /// same mosaic grid). A copy kept in step by `UserLog` (feature audit FS1); the record is `TargetRecord.logs`,
+    /// so hours carry from one plan to the next and outlive the plan. Saved files from before the record hold
+    /// the logs here; they are moved to the record when read.
+    public internal(set) var logs: [HourLog]
     /// Set when the entry is a mosaic (spec, Phase 5: a mosaic is one plan entry).
     public var mosaic: MosaicSpec?
     /// Hours wanted per filter, by filter raw value (Jake, 2026-12-16: the project's filters and hours).
@@ -177,7 +199,8 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
 
     /// Saves an edited or new log: removes `old` (when editing), then puts `new` in its slot, replacing any log that
     /// was there (one log per night, panel and filter). A log with no hours is removed instead.
-    public mutating func replaceLog(_ old: HourLog?, with new: HourLog) {
+    /// Changes this entry's copy only: the app logs through `UserLog.saveLog`.
+    mutating func replaceLog(_ old: HourLog?, with new: HourLog) {
         if let old, let i = logs.firstIndex(of: old) { logs.remove(at: i) }
         logs.removeAll { $0.sameSlot(as: new, entryFilter: filter) }
         if new.hours > 0 {
@@ -186,7 +209,7 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
         }
     }
 
-    public mutating func removeLog(_ log: HourLog) {
+    mutating func removeLog(_ log: HourLog) {
         if let i = logs.firstIndex(of: log) { logs.remove(at: i) }
     }
 
@@ -203,9 +226,12 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
         }
     }
 
-    /// Sets the hours for one night (and panel, for a mosaic, and filter, for hour goals); 0 removes the log.
-    public mutating func setHours(_ hours: Double, on night: Date, panel: Int? = nil, filter f: ImagingFilter? = nil) {
-        logs.removeAll { Self.sameNight($0.night, night) && $0.panel == panel && (f == nil || ($0.filter ?? filter) == f) }
+    /// Sets the hours for one night, panel (for a mosaic) and filter; 0 removes the log. No filter means the entry's
+    /// own filter, so another filter's log for the same night is left alone (code audit C5: it used to be merged).
+    /// Changes this entry's copy only: the app logs through `UserLog.setHours`.
+    mutating func setHours(_ hours: Double, on night: Date, panel: Int? = nil, filter f: ImagingFilter? = nil) {
+        let wanted = f ?? filter
+        logs.removeAll { Self.sameNight($0.night, night) && $0.panel == panel && ($0.filter ?? filter) == wanted }
         if hours > 0 {
             logs.append(HourLog(night: night, hours: hours, panel: panel, filter: f))
             logs.sort { $0.night < $1.night }
@@ -272,82 +298,6 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable {
 
     /// Entries still shot: all of them, except those whose goals are met in a plan kept until goals.
     public func isShooting(_ e: PlanEntry) -> Bool { !(untilGoals && e.goalsMet) }
-}
-
-/// The user's own records, stored as JSON beside the settings: plans and hours captured outside plans.
-/// Calibration entries from older versions are ignored (Jake removed calibration, 2026-12-17). The spec says
-/// SwiftData; JSON keeps it in PlannerCore and testable, and the widgets get what they need from the feed.
-public struct UserLog: Codable, Sendable, Equatable {
-    public var plans: [Plan] = []
-    /// Hours captured outside any plan, entered on the target page, by target id.
-    public var manualHours: [String: Double] = [:]
-    /// Measured results of finished integrations (record only; nothing reads them for estimates).
-    public var results: [IntegrationResult] = []
-
-    public init() {}
-
-    enum CodingKeys: String, CodingKey { case plans, manualHours, results }
-
-    public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        // Lenient reads (recovery after a failed strict read, see SafeStore) drop the plans or results that fail.
-        let l = decoder.isLenient
-        plans = try c.list(Plan.self, .plans, lenient: l) ?? []
-        manualHours = try c.dict(Double.self, .manualHours, lenient: l) ?? [:]
-        results = try c.list(IntegrationResult.self, .results, lenient: l) ?? []
-    }
-
-    /// Hours logged in plans for a target with one filter (manual hours carry no filter).
-    public func loggedHours(for targetID: String, filter: ImagingFilter) -> Double {
-        plans.flatMap(\.entries).filter { $0.targetID == targetID }.reduce(0) { $0 + $1.loggedHours(filter: filter) }
-    }
-
-    /// Results as CSV, oldest first, for keeping or analysing elsewhere.
-    public var resultsCSV: String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withFullDate]
-        func esc(_ s: String) -> String { s.contains(",") || s.contains("\"") ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s }
-        let rows = results.sorted { $0.date < $1.date }.map { r in
-            [f.string(from: r.date), r.targetID, esc(r.targetName), r.rigID, r.filter.rawValue,
-             String(format: "%.2f", r.snrDB), String(format: "%.2f", r.hours), esc(r.note)].joined(separator: ",")
-        }
-        return (["date,target,name,rig,filter,snr_db,hours,note"] + rows).joined(separator: "\n") + "\n"
-    }
-
-    public var activePlan: Plan? { plans.first { $0.status == .active } }
-
-    /// Every hour logged for a target: plan entries plus manual hours.
-    public func loggedHours(for targetID: String) -> Double {
-        plans.flatMap(\.entries).filter { $0.targetID == targetID }.reduce(0) { $0 + $1.loggedHours }
-            + (manualHours[targetID] ?? 0)
-    }
-
-    /// Makes `plan` the one active plan (others that were active are paused).
-    public mutating func activate(_ id: UUID) {
-        for i in plans.indices {
-            if plans[i].id == id { plans[i].status = .active }
-            else if plans[i].status == .active { plans[i].status = .paused }
-        }
-    }
-
-    /// Empty when the file is missing or unreadable. The app uses `loadSafely`, which keeps an unreadable file.
-    public static func load(from url: URL) -> UserLog {
-        guard let data = try? Data(contentsOf: url) else { return UserLog() }
-        return (try? SafeStore.decoder(lenient: false).decode(UserLog.self, from: data)) ?? UserLog()
-    }
-
-    /// Reads the file; a file that fails a strict read is copied to `keepIn` and reported (audit B1).
-    public static func loadSafely(from url: URL, keepIn: URL, now: Date = .now) -> LoadOutcome<UserLog> {
-        SafeStore.load(UserLog.self, from: url, keepIn: keepIn, empty: UserLog(), now: now)
-    }
-
-    public func save(to url: URL) throws {
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let e = JSONEncoder()
-        e.dateEncodingStrategy = .iso8601
-        e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try e.encode(self).write(to: url, options: .atomic)
-    }
 }
 
 /// A plan entry's timing on one night.
