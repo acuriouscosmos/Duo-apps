@@ -1118,3 +1118,21 @@ D1 or D2 and farther from the Moon than the rule time exactly as before (`narrow
 - Scenes: `-logbookScene run` seeds the framework's sample run, `-lookAhead 1` opens its look ahead.
 - The look ahead waits for the catalog (`model.catalog != nil` in its task id): run 287's scenes opened it before the catalog
   was read and it stayed at "Next 0 nights". Any page that looks targets up once must do the same.
+
+## 2026-12-22 — Tonight's forecast keeps the evening (Jake: "NO-GO, clear from 4:03 AM" after a night he imaged)
+**Cause**: Astrospheric answers from about three hours after its model run, so a download at 6:25 AM (06 UTC run) starts at
+4:00 AM. It replaced the whole cache, and the verdict counted every dark hour before it as Bad: NO-GO, "clear from" the first
+grid step after 4:00, and no cloud bars at all (the bars needed the first and the last dark step covered). Until sunrise
+Tonight is still the night just ending, so it shows then, and after any download in the night. The clouds that really came
+at 4 AM were a miss by the forecast itself, which had 0%.
+- **`Forecast.extended(with:)`**: the hours just before a new download come from the one before it (unbroken run with a cloud
+  value, at most 36 hours, same site). `ForecastCache` keeps them in `forecast-earlier.json`; `Entry.forecast` is the joined
+  one (verdict, ranking, charts, widget), `Entry.latest` the download alone (Hourly list, raw forecast page). The new
+  download wins wherever it has an hour.
+- **Nothing kept from before** (new install, new site): `NightVerdict.forecastFrom` is set when the forecast starts more than
+  half an hour after dusk. If the unknown hours could have raised the level there is none ("No verdict", with "Forecast
+  starts at 4:00 AM; the hours before are unknown"); GO from known hours stands. Hours past the forecast's end still count
+  as Bad.
+- Bars are drawn for whatever part of the dark window the forecast covers.
+- Tests: `ForecastNightTests`, with Jake's morning as the first case.
+- The plan name "LBN 797: From 2027-12-21" was typed: the app's own is "Plan from December 21", without a year.

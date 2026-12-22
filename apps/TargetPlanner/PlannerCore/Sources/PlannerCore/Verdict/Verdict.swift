@@ -153,6 +153,9 @@ public struct NightVerdict: Codable, Sendable, Equatable {
     public var agreement: ForecastAgreement?
     /// Fog after sunset from the National Weather Service.
     public var fog: FogAlert?
+    /// The forecast's first hour when it starts more than half an hour into the dark window with nothing kept from
+    /// before it: the hours up to then are unknown, not cloudy. nil otherwise.
+    public var forecastFrom: Date?
 
     public struct HourMark: Codable, Sendable, Equatable {
         public var start: Date
@@ -386,7 +389,8 @@ public enum Verdict {
                                 forecastFetchedAt: fetchedAt, hours: [])
         }
 
-        // Steps the forecast doesn't reach count as Bad: an unknown hour can't make a night GO.
+        // Steps the forecast doesn't reach count as Bad: an unknown hour can't make a night GO. It can't make one
+        // NO-GO either: see `forecastFrom` below for a forecast that starts in the middle of the night.
         let classes: [HourClass] = c.steps.map { date in
             guard f.hourIndex(for: date) != nil else { return .bad }
             return classify(cloud: f.value(.cloudCover, at: date), transparency: f.value(.transparency, at: date),
@@ -398,8 +402,9 @@ public enum Verdict {
         let good = Double(classes.filter { $0 == .good }.count) * step / 60
 
         var marks: [NightVerdict.HourMark] = []
-        if let first = c.steps.first, let last = c.steps.last,
-           var h = f.hourIndex(for: first), let lastHour = f.hourIndex(for: last) {
+        // The hours of the dark window the forecast covers, also when it starts after dusk or ends before dawn.
+        let covered = c.steps.compactMap { f.hourIndex(for: $0) }
+        if var h = covered.first, let lastHour = covered.last {
             while h <= lastHour {
                 let start = f.date(ofHour: h)
                 let cls = classify(cloud: f.value(.cloudCover, hour: h), transparency: f.value(.transparency, hour: h),
@@ -409,13 +414,26 @@ public enum Verdict {
             }
         }
 
-        return NightVerdict(level: level(classes, stepMinutes: step, thresholds: t), bestWindow: window,
-                            goodHours: good,
-                            dew: t.dewWarnings ? dew(forecast: f, from: nightStart, to: nightEnd, thresholds: t) : [],
-                            wind: wind(forecast: f, from: c.darkStart ?? nightStart, to: c.darkEnd ?? nightEnd,
-                                       rig: rig, thresholds: t),
-                            forecastFetchedAt: fetchedAt, hours: marks,
-                            clear: clearSpells(context: c, forecast: f, thresholds: t))
+        var v = NightVerdict(level: level(classes, stepMinutes: step, thresholds: t), bestWindow: window,
+                             goodHours: good,
+                             dew: t.dewWarnings ? dew(forecast: f, from: nightStart, to: nightEnd, thresholds: t) : [],
+                             wind: wind(forecast: f, from: c.darkStart ?? nightStart, to: c.darkEnd ?? nightEnd,
+                                        rig: rig, thresholds: t),
+                             forecastFetchedAt: fetchedAt, hours: marks,
+                             clear: clearSpells(context: c, forecast: f, thresholds: t))
+        let unknown = c.steps.prefix { $0 < f.utcStart }.count
+        if unknown > clearMinimumSteps {
+            v.forecastFrom = f.utcStart
+            // A level the unknown hours could have raised is no verdict. GO stands: it rests on known hours.
+            let ifClear = Array(repeating: HourClass.good, count: unknown) + classes.dropFirst(unknown)
+            if level(ifClear, stepMinutes: step, thresholds: t) != v.level {
+                v.level = nil
+                v.bestWindow = nil
+                v.goodHours = 0
+                v.clear = nil
+            }
+        }
+        return v
     }
 }
 
@@ -455,6 +473,11 @@ public enum VerdictText {
         var parts = spells.prefix(2).map(phrase)
         if spells.count > 2 { parts.append("more later") }
         return "Clear " + parts.joined(separator: ", then ")
+    }
+
+    /// "Forecast starts at 4:00 AM; the hours before are unknown"; nil when it covers the evening.
+    public static func partial(_ v: NightVerdict, time: (Date) -> String) -> String? {
+        v.forecastFrom.map { "Forecast starts at \(time($0)); the hours before are unknown" }
     }
 
     /// "Rain likely from 11:00 PM to 3:00 AM (70% chance)", "Chance of snow from 2:00 AM (40%)".

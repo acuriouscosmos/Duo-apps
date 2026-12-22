@@ -127,6 +127,9 @@ A new app folder needs its own app record in App Store Connect (can't be created
     without `moonRules`.
   - No hour estimates in the UI (Jake, 2026-12-17); the SNR model only ranks and picks a filter. Jake's own image
     data (integration results log) is record only and never feeds the model.
+  - A forecast download starts a few hours after its model run. Read `ForecastCache.Entry.forecast` (joined with the hours
+    kept from before) for anything about the night, `latest` only to show the download itself. An hour before the
+    forecast starts is unknown, never cloudy (`NightVerdict.forecastFrom`).
   - A new `PlannerSettings` field needs a line in `SettingsChange.fields` (what a change to it must redo); a test
     fails until it has one.
   - Colours are defined only in `Sources/App/Theme.swift` (accent = taps only; good, marginal, poor; warning; the

@@ -82,6 +82,38 @@ public struct Forecast: Sendable, Codable, Equatable {
     public func date(ofHour hour: Int) -> Date { utcStart.addingTimeInterval(Double(hour) * 3600) }
 }
 
+extension Forecast {
+    /// Hours of the forecast before that are kept in front of a new one: enough for a whole night and the evening
+    /// before it.
+    public static let earlierHoursKept = 36
+
+    /// This forecast with the hours just before it taken from `earlier`. Astrospheric answers from about three hours
+    /// after its model run, so a download in the night no longer holds the evening. Only an unbroken run of hours
+    /// with a cloud value that ends where this forecast starts is taken: a hole would read as an hour with nothing
+    /// against it.
+    public func extended(with earlier: Forecast, keeping limit: Int = Forecast.earlierHoursKept) -> Forecast {
+        let gap = utcStart.timeIntervalSince(earlier.utcStart) / 3600
+        let offset = Int(gap.rounded())
+        guard offset > 0, abs(gap - Double(offset)) < 1.0 / 60 else { return self }
+        var first = offset
+        while first > 0, offset - first < limit, earlier.value(.cloudCover, hour: first - 1) != nil { first -= 1 }
+        guard first < offset else { return self }
+        func joined<T>(_ old: [String: [T?]], _ new: [String: [T?]]) -> [String: [T?]] {
+            var out: [String: [T?]] = [:]
+            for key in Set(old.keys).union(new.keys) {
+                let before = old[key] ?? []
+                out[key] = (first..<offset).map { $0 < before.count ? before[$0] : nil } + (new[key] ?? [])
+            }
+            return out
+        }
+        var out = self
+        out.utcStart = earlier.date(ofHour: first)
+        out.series = joined(earlier.series, series)
+        out.colors = joined(earlier.colors, colors)
+        return out
+    }
+}
+
 /// Forecast hours that fall on one local calendar day.
 public struct ForecastDay: Sendable, Equatable, Identifiable {
     public var day: Date
