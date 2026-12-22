@@ -76,7 +76,7 @@ FIELD_FACTOR, FIELD_MIN = 1.4, 5.0    # field height: factor x major axis, at le
 FIELD_MAX = 40 * 60.0                 # a tangent-plane banner is 2.14 times wider than this
 BANNER = (1026, 480)
 THUMB = 192
-THUMB_QUALITY, BANNER_QUALITY = 75, 75
+THUMB_QUALITY, THUMB_QUALITY_SMALL, BANNER_QUALITY = 70, 55, 75      # small: targets under LISTED_ARCMIN
 
 HOSTS = ["https://alasky.cds.unistra.fr", "https://alaskybis.cds.unistra.fr"]
 PHOTO_SURVEY = "CDS/P/DSS2/color"
@@ -85,7 +85,9 @@ CONNECTIONS = 4
 
 LINE_KINDS = {"emission", "snr", "cluster_neb", "pn"}
 PHOTO_KINDS = {"galaxy", "open_cluster", "globular"}
+SURVEY_PREFIX = "NSNS-"               # targets found in the narrowband survey itself: always in line colours
 SMALL_ARCMIN = 8.0
+BLUE_MISSING = 0.12                   # blue over red in a photo's brightest pixels, below this there is no blue plate
 PHOTO_CLEAR, PHOTO_FAINT = 25, 10     # `structure` of a photo that shows its nebula clearly, and at all
 ORDER6_ARCMIN = 15.0                  # line targets under this get the survey's order 6
 # What each line looks like: hydrogen-alpha red, oxygen teal, sulfur yellow (the map's "Red, teal, yellow").
@@ -136,7 +138,7 @@ def load_targets(catalog: Path, overrides: Path = OVERRIDES) -> list[Target]:
         f = fixes.get(id_, {})
         field = f.get("field_arcmin", max(FIELD_MIN, FIELD_FACTOR * maj))
         out.append(Target(id_, kind, name or "", f.get("ra", ra), f.get("dec", dec), maj, min(field, FIELD_MAX),
-                          bool(continuum), f.get("source", "lines" if id_.startswith("NSNS-") else None)))
+                          bool(continuum), f.get("source", "lines" if id_.startswith(SURVEY_PREFIX) else None)))
     return out
 
 
@@ -210,6 +212,16 @@ def lift(square: np.ndarray):
         x = np.clip((a.astype(np.float32) - low * 0.8) * gain / 255, 0, None)
         return np.clip(255 * x / (1 + 0.25 * np.maximum(x - 0.6, 0)), 0, 255).astype(np.uint8)
     return apply
+
+
+def without_colour_if_blue_missing(photo: np.ndarray) -> np.ndarray:
+    """DSS2 has no blue plate for eleven fields, mostly in the Milky Way; the photo there is solid orange. Those are
+    shown in grey, from the red plate. The test is the blue in the brightest pixels: stars always have some."""
+    red = photo[..., 0]
+    bright = red >= np.percentile(red, 99.5)
+    if np.median(photo[bright][:, 2]) >= BLUE_MISSING * np.median(red[bright]):
+        return photo
+    return np.repeat(red[..., None], 3, axis=2)
 
 
 def structure(square: np.ndarray) -> float:
@@ -327,6 +339,20 @@ def order_for(t: Target, max_order: int) -> int:
     return next((o for o in range(max_order) if hp.nside2resol(1 << (o + 9)) <= pixel), max_order)
 
 
+def stretch(small: np.ndarray, good: np.ndarray, line: str, faint: bool) -> tuple[float, float, float]:
+    """Black point, white point and softening (rayleighs) from a line's 96 x 96 centre square. Targets found in the
+    survey itself (`faint`) are dimmer than the stars left in it, so for them the stars are taken out before
+    measuring and the floor is a third as high."""
+    low, high = np.percentile(good, [5, 99.7])
+    floor = FLOOR[line]
+    if faint:
+        calm = gaussian_filter(percentile_filter(np.nan_to_num(small, nan=float(np.median(good))), 40, 7), 1.5)
+        high, floor = 1.3 * np.percentile(calm, 99.5), floor / 3
+    black = max(BLACK_MIN[line], 0.8 * low)
+    white = max(high, floor, 2 * black if faint else 3 * black)
+    return black, white, max((white - black) / STRETCH, 0.5)
+
+
 def line_picture(tiles: LineTiles, t: Target, max_order: int):
     """(banner, thumbnail, share of the thumbnail without data) in line colours, stretched for this target."""
     order = order_for(t, max_order)
@@ -349,10 +375,7 @@ def line_picture(tiles: LineTiles, t: Target, max_order: int):
         good = small[np.isfinite(small)]
         if good.size == 0:
             continue
-        low, high = np.percentile(good, [5, 99.7])
-        black = max(BLACK_MIN[ln], 0.8 * low)
-        white = max(high, FLOOR[ln], 3 * black)
-        soft = max((white - black) / STRETCH, 0.5)
+        black, white, soft = stretch(small, good, ln, faint=t.id.startswith(SURVEY_PREFIX))
         v = np.arcsinh(np.maximum(np.nan_to_num(r[k], nan=-1.0) - black, 0) / soft) / np.arcsinh((white - black) / soft)
         rgb += np.clip(v, 0, 1)[..., None] * np.array(LINE_RGB[ln], np.float32)
     banner = (np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)
@@ -451,12 +474,16 @@ def _start(photo_dir: Path, packs: Path | None, order6: Path | None, shows: dict
     _state.update(photos=photo_dir, shows=shows, tiles=LineTiles(packs, order6) if packs else None)
 
 
+def read_photo(t: Target) -> np.ndarray:
+    return without_colour_if_blue_missing(np.asarray(Image.open(_state["photos"] / t.file).convert("RGB")))
+
+
 def _photo_shows(t: Target) -> tuple[str, float]:
-    return t.id, structure(centre_square(np.asarray(Image.open(_state["photos"] / t.file).convert("RGB"))))
+    return t.id, structure(centre_square(read_photo(t)))
 
 
 def _render(t: Target) -> dict:
-    photo = np.asarray(Image.open(_state["photos"] / t.file).convert("RGB"))
+    photo = read_photo(t)
     square = centre_square(photo)
     photo_shows, lines_show, lines = _state["shows"][t.id], 0.0, None
     if needs_lines(t, photo_shows):
@@ -470,7 +497,7 @@ def _render(t: Target) -> dict:
         banner, thumb = curve(photo), curve(square)
     return {"id": t.id, "kind": t.kind, "maj": t.maj, "source": source, "shows": shown, "photo_shows": photo_shows,
             "lines_show": lines_show, "blank": bool(square.std() < 1.0),
-            "thumb": webp(thumb, THUMB_QUALITY), "banner": webp(banner, BANNER_QUALITY)}
+            "thumb": webp(thumb, THUMB_QUALITY if t.maj >= LISTED_ARCMIN else THUMB_QUALITY_SMALL), "banner": webp(banner, BANNER_QUALITY)}
 
 
 def photo_strength(targets: list[Target], photo_dir: Path, workers: int) -> dict[str, float]:
@@ -489,10 +516,11 @@ has. No endorsement by any of the sources below is implied.
 source = "photo": Digitized Sky Survey 2 in colour.
   The Digitized Sky Surveys were produced at the Space Telescope Science Institute under U.S. Government grant NAG
   W-2166, from photographic data obtained using the Oschin Schmidt Telescope on Palomar Mountain and the UK Schmidt
-  Telescope. Terms and full acknowledgement: https://archive.stsci.edu/dss/copyright.html . Coloured and turned into
+  Telescope. Copyright is held by several institutions, among them the UK SERC/PPARC, the Anglo-Australian Observatory,
+  Caltech and AURA; CC BY-NC-SA 4.0, no for-profit use: https://archive.stsci.edu/dss/copyright.html . Coloured and turned into
   a HiPS by CDS, Strasbourg (CDS/P/DSS2/color, https://doi.org/10.26093/cds/aladin/ht9n-7r). Cut out with hips2fits,
   https://alasky.cds.unistra.fr/hips-image-services/hips2fits , a service provided by CDS.
-  Changed here: dim fields were brightened; compressed as WebP.
+  Changed here: dim fields were brightened; fields without a blue plate are shown in grey; compressed as WebP.
 
 source = "lines": Northern Sky Narrowband Survey (NSNS) DR0.2 by Stefan Ziegenbalg,
   http://www.simg.de/nebulae3/dr0_2 (HiPS mirror: GAVO Data Center, https://dc.g-vo.org/nsns), CC BY-NC-SA 4.0. NSNS
@@ -625,7 +653,8 @@ def sheets(results: list[dict], targets: list[Target], folder: Path):
     names = {t.id: t.name for t in targets}
     messier = sorted((i for i in by_id if i[0] == "M" and i[1:].isdigit()), key=lambda i: int(i[1:]))
     radio = re.compile(r"G\d")                       # remnants known mostly from radio surveys
-    named = sorted((r["id"] for r in results if names[r["id"]] and r["id"] not in messier and not radio.match(r["id"])),
+    named = sorted((r["id"] for r in results if names[r["id"]] and r["id"] not in messier and not radio.match(r["id"])
+                    and not r["id"].startswith(SURVEY_PREFIX)),
                    key=lambda i: -by_id[i]["maj"])
     best = [by_id[i] for i in messier + named][:200]
     for n in range(0, len(best), 100):

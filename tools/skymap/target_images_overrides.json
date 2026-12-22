@@ -1,4 +1,11 @@
 {
- "NGC7822": {"field_arcmin": 150, "why": "the catalog's 20' is only the bright rim; the complex with Cederblad 214 is about 2 degrees"},
- "NGC6960": {"ra": 312.75, "dec": 30.9, "why": "the size is the whole Veil's, the position the western arc's; centred on the whole"}
+ "IC447": {"source": "photo", "why": "a reflection nebula, filed under emission"},
+ "M27": {"source": "lines", "why": "burned out in the photo"},
+ "M78": {"field_arcmin": 16, "why": "the catalog's 4.5' is only the core, which is burned out in the photo"},
+ "M108": {"field_arcmin": 12, "why": "the galaxy is 8.7' long, not the catalog's 4'"},
+ "NGC1579": {"source": "photo", "why": "mostly a reflection nebula"},
+ "NGC1977": {"source": "photo", "field_arcmin": 40, "why": "a reflection nebula (the Running Man), larger than its 10' cluster"},
+ "NGC6530": {"field_arcmin": 60, "why": "the cluster in M8: at its own size the photo is one burned-out patch"},
+ "NGC6960": {"ra": 312.75, "dec": 30.9, "why": "the size is the whole Veil's, the position the western arc's; centred on the whole"},
+ "NGC7822": {"field_arcmin": 150, "why": "the catalog's 20' is only the bright rim; the complex with Cederblad 214 is about 2 degrees"}
 }
