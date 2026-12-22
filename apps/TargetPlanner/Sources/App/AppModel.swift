@@ -635,10 +635,11 @@ final class AppModel {
                                  level: (plan.flatMap { made.rig($0.rigID) } ?? made.rig(settings.activeRigID))?.verdict.level,
                                  night: day)
         guard let v = made.rig(settings.activeRigID)?.verdict, v.level != nil else { return }
-        let snapshot = VerdictSnapshot(level: v.level, after: oldSnapshot, forecast: fetched, service: precipitation?.fetchedAt)
+        let snapshot = VerdictSnapshot(level: v.level, after: oldSnapshot, forecast: fetched, service: precipitation?.fetchedAt,
+                                       rain: v.rain?.level, rainKind: v.rain?.kind)
         Notifier.storeSnapshot(snapshot, night: day, rigID: settings.activeRigID, timeZone: timeZone)
         let dusk = made.darkStart ?? made.sunset ?? .distantPast
-        // Jake, 2026-12-22: only when tonight's pick changes, or GO becomes NO-GO or the reverse.
+        // Jake, 2026-12-22: only when tonight's pick changes, or GO becomes NO-GO or the reverse, or rain becomes likely.
         let changes = ChangeAlert.changes(from: oldSnapshot, to: snapshot, replaced: result.6?.replaced, pick: result.6?.pick)
         if settings.notificationsOn, now < dusk, let title = ChangeAlert.title(changes, rigName: settings.activeRig.id) {
             let lines = ChangeAlert.lines(changes).joined(separator: " ")

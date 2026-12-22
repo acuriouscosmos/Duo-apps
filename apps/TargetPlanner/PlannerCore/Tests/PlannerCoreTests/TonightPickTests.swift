@@ -156,9 +156,32 @@ import Testing
         #expect(ChangeAlert.lines([.pick(from: "A with D1", to: nil)]) == ["Now nothing to shoot (was A with D1)."])
     }
 
+    /// Jake, 2026-12-22: "bring back the rain alert".
+    @Test func rainThatBecomesLikelyIsToldOnce() {
+        let a = Self.noon, b = a.addingTimeInterval(3600), c = a.addingTimeInterval(7200)
+        let dry = VerdictSnapshot(level: .go, service: a)
+        let possible = VerdictSnapshot(level: .go, after: dry, service: b, rain: .possible, rainKind: "rain")
+        #expect(ChangeAlert.changes(from: dry, to: possible).isEmpty)
+        let likely = VerdictSnapshot(level: .go, after: possible, service: c, rain: .likely, rainKind: "snow")
+        let told = ChangeAlert.changes(from: possible, to: likely)
+        #expect(told == [.rainLikely(kind: "snow")])
+        #expect(ChangeAlert.title(told, rigName: "FRA400") == "Snow now likely tonight" && ChangeAlert.lines(told) == ["Snow now likely."])
+        // Still likely, and likely again after a launch without the service's file: told already.
+        let later = VerdictSnapshot(level: .go, after: likely, service: c.addingTimeInterval(3600), rain: .likely, rainKind: "rain")
+        #expect(ChangeAlert.changes(from: likely, to: later).isEmpty)
+        let missing = VerdictSnapshot(level: .go, after: later)
+        #expect(missing.rain == .likely && ChangeAlert.changes(from: missing, to: later).isEmpty)
+        // A dry forecast in between makes it news again. Not on the first look at a night.
+        let dryAgain = VerdictSnapshot(level: .go, after: later, service: b)
+        #expect(ChangeAlert.changes(from: dryAgain, to: later).count == 1 && ChangeAlert.changes(from: nil, to: likely).isEmpty)
+        // With a turned verdict, one alert says both.
+        let both = ChangeAlert.changes(from: possible, to: VerdictSnapshot(level: .noGo, after: possible, service: c, rain: .likely))
+        #expect(ChangeAlert.lines(both) == ["Was GO.", "Rain or snow now likely."])
+    }
+
     /// Snapshots stored by earlier builds had the window and the rain in them.
     @Test func olderSnapshotsStillRead() throws {
-        let old = try JSONDecoder().decode(VerdictSnapshot.self, from: Data(#"{"level":"GO","window":{"start":0,"end":3600},"rain":"possible"}"#.utf8))
+        let old = try JSONDecoder().decode(VerdictSnapshot.self, from: Data(#"{"level":"GO","window":{"start":0,"end":3600},"rain":1}"#.utf8))
         #expect(old.level == .go && old.call == nil)
         #expect(VerdictSnapshot(level: .marginal, after: old).call == .go)
     }
