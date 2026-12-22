@@ -26,10 +26,12 @@ settle 240 -logbookScene nights
 # Run planner Phase B scenes (run-plan, run-ahead, plan-ahead) are in git history.
 # Run planner Phase C scenes (plan-empty, plan-row; PR 42) are in git history.
 # Several filters per kind scenes (run-setup, run-targets, run-page, plan-filters, run-ahead; PR 43) are in git history.
-# Weather-aware runs Phase A (2026-12-22): six nights by the weather (sample), the plan's cards and the goals editor. The other
-# scenes of build 304.1 (run-targets, run-page, run-standby, run-calendar) are in git history.
-run-ahead 40 -logbookScene run -lookAhead 1 -runWeather sample
-plan-standby 40 -logbookScene run -planEntries 1
-plan-goals 40 -logbookScene run -planEntries 1 -planGoals 1
+# Weather-aware runs Phase A scenes (run-targets, run-page, run-standby, run-calendar, run-ahead, plan-standby, plan-goals,
+# plan-goal-hours; PR 44) are in git history.
+# Weather-aware runs Phase B (2026-12-22): the likely finish with hour goals and without (no weather, so it comes first), the
+# run builder's page, and the setting.
+run-page 45 -startTab plan -runScene run -runWeather none
+run-open 45 -logbookScene run -lookAhead 1 -runWeather none
+plan-settings 25 -startTab settings -settingsPage plans
 # Last: it makes its own plan the active one.
-plan-goal-hours 40 -logbookScene run -planEntries 1 -samplePlan goals
+run-finish 45 -logbookScene run -lookAhead 1 -runWeather none -samplePlan ranges

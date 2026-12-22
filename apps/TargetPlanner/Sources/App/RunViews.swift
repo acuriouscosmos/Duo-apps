@@ -21,7 +21,7 @@ struct LookAheadView: View {
             if horizontal == .regular, let ahead, count > 0 {
                 HingeSplit(full: full, insets: insets) {
                     NavigationStack {
-                        List { RunWeatherSection(run: ahead.run); RunProjectsSection(ahead: ahead) }.appBackground()
+                        List { RunWeatherSection(run: ahead.run); finish(ahead); RunProjectsSection(ahead: ahead) }.appBackground()
                             .navigationTitle("Look ahead")
                             .navigationBarTitleDisplayMode(.inline)
                     }
@@ -41,6 +41,7 @@ struct LookAheadView: View {
                                                    description: Text("Raise its number of nights to look further ahead."))
                         } else if let ahead {
                             RunWeatherSection(run: ahead.run)
+                            finish(ahead)
                             RunProjectsSection(ahead: ahead)
                             RunCalendarSection(ahead: ahead, selected: $night)
                         } else {
@@ -60,6 +61,10 @@ struct LookAheadView: View {
             guard count > 0, model.catalog != nil else { return }
             ahead = await model.lookAhead(plan, nights: count)
         }
+    }
+
+    private func finish(_ ahead: AppModel.LookAhead) -> some View {
+        RunFinishSection(plan: plan, nights: count, run: ahead.run)
     }
 
     private var done: some ToolbarContent {
@@ -149,6 +154,90 @@ extension NightOutlook.Label {
         case .unlikely: Theme.poor
         }
     }
+}
+
+/// When the hour goals are likely reached, from the weather of past years: one line per target, or the clear hours to
+/// expect while a target has no goal.
+struct RunFinishSection: View {
+    @Environment(AppModel.self) private var model
+    let plan: Plan
+    let nights: Int
+    let run: RunSchedule
+    @State private var finish: AppModel.LikelyFinish?
+
+    /// Targets still without an hour goal; a standby has no part in this.
+    private var open: Int { plan.mainEntries.count { $0.goals.isEmpty } }
+
+    var body: some View {
+        Section {
+            switch finish {
+            case nil:
+                ProgressView("Playing the run through past years…")
+            case .noRecord:
+                Text("No typical weather for this site: the record covers places within about 100 km of Providence.").noteText()
+            case .range(let f):
+                ForEach(f.finishes) { row($0) }
+                if open > 0 || f.finishes.isEmpty, let clear = f.clearHours {
+                    LabeledContent {
+                        Text(String(format: "%.0f to %.0f hours", clear.low, clear.high)).font(.value).foregroundStyle(.primary)
+                    } label: {
+                        Text("Clear dark sky to expect").font(.label)
+                        Text(nights == 1 ? "Tonight" : "Over the next \(nights) nights, if you shot every one").font(.note)
+                    }
+                }
+                InfoRow(title: "How likely finish is worked out", text: Self.note)
+            }
+        } header: {
+            Text("Likely finish")
+        } footer: {
+            if case .range = finish {
+                Text(open > 0 ? "A target needs an hour goal, set under Goals on the Plan tab, to have a finish."
+                     : "It moves with the weather and with the hours you log.")
+            }
+        }
+        .task(id: Request(plan: plan, nights: nights, key: model.finishKey)) {
+            if let made = await model.likelyFinish(plan, nights: nights) { finish = made }
+        }
+    }
+
+    private struct Request: Equatable {
+        let plan: Plan
+        let nights: Int
+        let key: String
+    }
+
+    private func row(_ f: RunFinish.Finish) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.small) {
+            RunSwatch(index: run.projects.firstIndex { $0.id == f.id } ?? 0)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(f.name).font(.rowTitle).lineLimit(1)
+                Text(f.words { model.day($0, format: "d MMMM") }).font(.label)
+                if let last = lastNight, let middle = f.middle, middle > last {
+                    Text("Past this plan's last night, \(model.day(last, format: "d MMMM"))").font(.note).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The last night of a plan kept for a number of nights.
+    private var lastNight: Date? { plan.untilGoals ? nil : run.nights.last?.night }
+
+    private static let note = """
+    The app plays the rest of this run through the weather of each year since 2010, night by night from tonight, with the \
+    same rules that lay out your nights: the Moon rules, setup, the meridian flip and how the targets share the mount. The \
+    next nights follow the forecast.
+
+    The first date is when one past year in ten was done, the second when nine in ten were. Tried on past years, such a \
+    range held about three times in four, so take it as likely and not as a promise.
+
+    You don't shoot every clear night. "Clear nights you shoot", in Settings under Plans and logging, sets how many count.
+
+    The weather is the hourly cloud record of the airports at Providence, Boston and Hartford (NOAA). It comes with the \
+    app, so nothing about your site is sent anywhere.
+
+    The hours are the goals you set yourself.
+    """
 }
 
 /// The calendar of the nights past the weather: a colour per target, the picked night under it.
@@ -277,8 +366,8 @@ struct RunProjectsSection: View {
                         }
                     }
                     if p.hasGoals {
-                        Text(p.goalReached.map { "Could reach its hours on \(model.day($0, format: "EEE d MMM"))" }
-                             ?? "Does not reach its hours in these nights")
+                        Text(p.goalReached.map { "With every later night clear, done on \(model.day($0, format: "EEE d MMM"))" }
+                             ?? "Not done in these nights, even if clear")
                             .font(.note).foregroundStyle(.secondary)
                     }
                 }

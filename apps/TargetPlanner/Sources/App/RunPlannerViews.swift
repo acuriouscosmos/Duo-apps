@@ -372,6 +372,8 @@ struct RunPage: View {
     @Binding var chosen: [RunCandidate]
     let onSaved: () -> Void
     @State private var ahead: AppModel.LookAhead?
+    /// The run `ahead` was laid out for.
+    @State private var laidOut: Plan?
     @State private var standbys: [RunCandidates.Standby] = []
     @State private var choice = StandbyChoice.best
     @State private var night = 0
@@ -384,7 +386,7 @@ struct RunPage: View {
                               height: proxy.size.height + insets.top + insets.bottom)
             if horizontal == .regular, let ahead {
                 HingeSplit(full: full, insets: insets) {
-                    List { RunWeatherSection(run: ahead.run); RunProjectsSection(ahead: ahead) }.appBackground()
+                    List { RunWeatherSection(run: ahead.run); finish(ahead); RunProjectsSection(ahead: ahead) }.appBackground()
                 } second: {
                     List { standbySection; saving; RunCalendarSection(ahead: ahead, selected: $night) }.appBackground()
                 }
@@ -392,6 +394,7 @@ struct RunPage: View {
                 List {
                     if let ahead {
                         RunWeatherSection(run: ahead.run)
+                        finish(ahead)
                         RunProjectsSection(ahead: ahead)
                         standbySection
                         saving
@@ -421,11 +424,17 @@ struct RunPage: View {
             let list = await Task.detached(priority: .userInitiated) {
                 found.standbys(for: picked, apart: apart, mineFirst: mineFirst)
             }.value
-            let made = await model.lookAhead(model.runPlan(setup, chosen: picked, standby: standby(in: list)?.candidate, name: ""), nights: setup.nights)
+            let plan = model.runPlan(setup, chosen: picked, standby: standby(in: list)?.candidate, name: "")
+            let made = await model.lookAhead(plan, nights: setup.nights)
             guard !Task.isCancelled else { return }
             standbys = list
             ahead = made
+            laidOut = plan
         }
+    }
+
+    @ViewBuilder private func finish(_ ahead: AppModel.LookAhead) -> some View {
+        if let laidOut { RunFinishSection(plan: laidOut, nights: setup.nights, run: ahead.run) }
     }
 
     private func standby(in list: [RunCandidates.Standby]) -> RunCandidates.Standby? {

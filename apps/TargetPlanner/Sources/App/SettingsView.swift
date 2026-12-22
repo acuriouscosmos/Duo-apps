@@ -12,6 +12,8 @@ struct SettingsView: View {
     @State private var showAppearance = UserDefaults.standard.string(forKey: "settingsPage") == "appearance"
     /// -settingsPage moon: Settings opens on the Moon rules.
     @State private var showMoonRules = UserDefaults.standard.string(forKey: "settingsPage") == "moon"
+    /// -settingsPage plans: Settings opens on Plans and logging.
+    @State private var showPlans = UserDefaults.standard.string(forKey: "settingsPage") == "plans"
 
     var body: some View {
         NavigationStack {
@@ -30,6 +32,7 @@ struct SettingsView: View {
             .appBackground()
             .navigationDestination(isPresented: $showAppearance) { AppearanceSettingsPage() }
             .navigationDestination(isPresented: $showMoonRules) { MoonRulesPage() }
+            .navigationDestination(isPresented: $showPlans) { PlanSettingsPage() }
             .navigationTitle("Settings")
             // Settings is a sheet opened by the gear button on each tab.
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
