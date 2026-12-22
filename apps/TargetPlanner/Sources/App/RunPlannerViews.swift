@@ -6,19 +6,28 @@ nonisolated struct RunSetup: Equatable, Sendable {
     var rigID: String
     var nights = 30
     var kinds: Set<RunKind> = []
-    /// Filters changed from the kind's own.
-    var filters: [RunKind: ImagingFilter] = [:]
+    /// Filters changed from the kind's own, one or more each.
+    var filters: [RunKind: Set<ImagingFilter>] = [:]
     var mineFirst = true
 
     static let spans = [14, 30, 60]
 
-    func filter(_ kind: RunKind, wheel: Set<ImagingFilter>) -> ImagingFilter? {
-        filters[kind].flatMap { wheel.contains($0) ? $0 : nil } ?? kind.standardFilter(available: wheel)
+    /// The kind's filters in display order; empty only with an empty wheel.
+    func filters(_ kind: RunKind, wheel: Set<ImagingFilter>) -> [ImagingFilter] {
+        let picked = SNRModel.displayOrder.filter { wheel.contains($0) && filters[kind]?.contains($0) == true }
+        return picked.isEmpty ? kind.standardFilter(available: wheel).map { [$0] } ?? [] : picked
+    }
+
+    /// Adds or removes one filter of a kind; the last one stays.
+    mutating func toggle(_ f: ImagingFilter, for kind: RunKind, wheel: Set<ImagingFilter>) {
+        var now = Set(filters(kind, wheel: wheel))
+        if now.contains(f) { now.remove(f) } else { now.insert(f) }
+        if !now.isEmpty { filters[kind] = now }
     }
 
     /// The ticked kinds with their filters.
-    func ticked(wheel: Set<ImagingFilter>) -> [RunKind: ImagingFilter] {
-        Dictionary(uniqueKeysWithValues: kinds.compactMap { k in filter(k, wheel: wheel).map { (k, $0) } })
+    func ticked(wheel: Set<ImagingFilter>) -> [RunKind: [ImagingFilter]] {
+        Dictionary(uniqueKeysWithValues: kinds.map { ($0, filters($0, wheel: wheel)) }).filter { !$0.value.isEmpty }
     }
 }
 
@@ -37,15 +46,18 @@ extension AppModel {
     }
 
     /// The run as an ordinary plan that chooses its order each night. An entry takes the hour goals last set for its
-    /// target when they include the run's filter, and the hours already logged; the app proposes no goals.
+    /// target when they cover the run's filters, and the hours already logged; the app proposes no goals. Without goals
+    /// an entry's filters even out their hours over the run (`Plan.share`).
     func runPlan(_ setup: RunSetup, chosen: [RunCandidate], name: String) -> Plan {
         let rig = rigNamed(setup.rigID)
         let entries = chosen.map { c -> PlanEntry in
             let t = c.target
             let mosaic = settings.mosaicRigIDs.contains(rig.id) && t.majArcmin > rig.fovLongDeg * 60
                 ? Mosaic.suggest(for: t, rig: rig).flatMap { $0.panels > 1 ? $0 : nil } : nil
-            var e = PlanEntry(targetID: t.id, targetName: t.displayName, filter: c.filter, mosaic: mosaic)
-            if let goals = userLog.rememberedGoals(for: t.id, rigID: rig.id, mosaic: mosaic), goals[c.filter.rawValue] != nil {
+            var e = PlanEntry(targetID: t.id, targetName: t.displayName, filter: c.filters[0], mosaic: mosaic)
+            e.chosenFilters = c.filters
+            if let goals = userLog.rememberedGoals(for: t.id, rigID: rig.id, mosaic: mosaic),
+               c.filters.allSatisfy({ goals[$0.rawValue] != nil }) {
                 e.hourGoals = goals
             }
             return e
@@ -86,7 +98,10 @@ struct RunPlannerView: View {
         var start = RunSetup(rigID: rigID)
         // Launch argument -runScene setup | targets | run (CI screenshots): starts on that page with three kinds ticked.
         let scene = UserDefaults.standard.string(forKey: "runScene")
-        if scene != nil { start.kinds = [.dark, .sulfurRich, .remnant] }
+        if scene != nil {
+            start.kinds = [.dark, .sulfurRich, .remnant]
+            start.filters = [.dark: [.uvIRCut, .irPass], .remnant: [.d1, .d2]]
+        }
         _setup = State(initialValue: start)
         _path = State(initialValue: scene == "targets" ? [.targets] : scene == "run" ? [.targets, .run] : [])
     }
@@ -152,7 +167,7 @@ struct RunSetupPage: View {
                 Text("Kinds of target")
             } footer: {
                 Text(wheel.isEmpty ? "No filters in the wheel. Turn them on in Settings, Rigs and filters."
-                     : "Tick one or more. Each filter keeps to its Moon rule.")
+                     : "Tick one or more, each with one filter or several.")
             }
             Section {
                 Toggle("Start from My targets", isOn: $setup.mineFirst)
@@ -167,30 +182,63 @@ struct RunSetupPage: View {
     }
 
     private func kindRow(_ kind: RunKind, wheel: Set<ImagingFilter>) -> some View {
-        let on = setup.kinds.contains(kind)
-        return HStack(spacing: Theme.Space.small) {
-            Button {
-                if on { setup.kinds.remove(kind) } else { setup.kinds.insert(kind) }
-            } label: {
-                HStack(spacing: Theme.Space.small) {
-                    TickMark(on: on)
-                    KindIcon(kind: kind.iconKind).foregroundStyle(.secondary).accessibilityHidden(true)
-                    Text(kind.label)
-                    Spacer(minLength: 0)
+        let on = setup.kinds.contains(kind), filters = setup.filters(kind, wheel: wheel)
+        return Group {
+            if on, !filters.isEmpty {
+                // Several filters beside a long name don't fit the outer display: they go under it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Space.small) {
+                        tick(kind, on: on)
+                        filterMenu(kind, filters: filters, wheel: wheel)
+                    }
+                    VStack(alignment: .leading, spacing: Theme.Space.small) {
+                        tick(kind, on: on)
+                        HStack {
+                            Spacer(minLength: 0)
+                            filterMenu(kind, filters: filters, wheel: wheel)
+                        }
+                    }
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(on ? .isSelected : [])
-            if on, let filter = setup.filter(kind, wheel: wheel) {
-                Picker("Filter for \(kind.label)", selection: Binding(get: { filter }, set: { setup.filters[kind] = $0 })) {
-                    ForEach(SNRModel.displayOrder.filter(wheel.contains)) { Text($0.rawValue).tag($0) }
-                }
-                .labelsHidden()
-                .fixedSize()
+            } else {
+                tick(kind, on: on)
             }
         }
         .frame(minHeight: 32)
+    }
+
+    private func tick(_ kind: RunKind, on: Bool) -> some View {
+        Button {
+            if on { setup.kinds.remove(kind) } else { setup.kinds.insert(kind) }
+        } label: {
+            HStack(spacing: Theme.Space.small) {
+                TickMark(on: on)
+                KindIcon(kind: kind.iconKind).foregroundStyle(.secondary).accessibilityHidden(true)
+                Text(kind.label).lineLimit(1).fixedSize()
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The kind's filters; the menu stays open while they are ticked.
+    private func filterMenu(_ kind: RunKind, filters: [ImagingFilter], wheel: Set<ImagingFilter>) -> some View {
+        Menu {
+            ForEach(SNRModel.displayOrder.filter(wheel.contains)) { f in
+                Toggle(f.rawValue, isOn: Binding(get: { filters.contains(f) },
+                                                 set: { _ in setup.toggle(f, for: kind, wheel: wheel) }))
+                    .disabled(filters == [f])
+            }
+        } label: {
+            HStack(spacing: Theme.Space.tight) {
+                Text(filters.words)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .lineLimit(1).fixedSize()
+        }
+        .menuActionDismissBehavior(.disabled)
+        .accessibilityLabel("Filters for \(kind.label): \(filters.words)")
     }
 
     private static let note = """
@@ -199,6 +247,9 @@ struct RunSetupPage: View {
 
     Hydrogen-alpha rich means 50 rayleighs or more, measured or published. Oxygen rich and Sulfur rich are the tags on \
     the target pages. A dark nebula needs 1.2 magnitudes of dust or more. A target of several kinds is listed once.
+
+    A kind can have several filters. Each of its targets then shoots one filter a night, and the hours even out between \
+    them over the run. Hour goals you have set for a target and all of its filters count instead.
 
     When each filter may shoot with the Moon up is set in Settings, Rigs and filters, Moon rules.
     """
@@ -250,7 +301,7 @@ struct RunTargetsPage: View {
                 Button("Show \(group.list.count - rows.count) more") { expanded.insert(group.kind) }
             }
         } header: {
-            Text("\(group.kind.label) with \(group.filter.rawValue)")
+            Text("\(group.kind.label) with \(group.filters.words)")
         }
     }
 

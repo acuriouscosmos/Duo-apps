@@ -78,6 +78,30 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
     public var centreRA: Double?
     public var centreDec: Double?
 
+    /// The filters this entry is shot with, by raw value, when a run chose them (Jake, 2026-12-22: both D1 and D2 on a
+    /// remnant, UV/IR cut and IR pass on a dark nebula). They limit the hour goals to the ones shot here; without
+    /// goals they share the nights evenly. nil: `filter` alone, or every filter with an hour goal. Optional, so older
+    /// plans still load.
+    public var filterNames: [String]?
+
+    /// `filterNames` in display order; nil when none was chosen.
+    public var chosenFilters: [ImagingFilter]? {
+        get {
+            let names = Set(filterNames ?? [])
+            let found = SNRModel.displayOrder.filter { names.contains($0.rawValue) }
+            return found.isEmpty ? nil : found
+        }
+        set { filterNames = newValue?.map(\.rawValue) }
+    }
+
+    /// Every filter the entry is shot with, in display order: those with an hour goal, else the chosen ones, else its own.
+    public var plannedFilters: [ImagingFilter] { goals.isEmpty ? chosenFilters ?? [filter] : goals.map { $0.filter } }
+
+    /// Adds a filter to the chosen ones; nothing to do where none were chosen.
+    public mutating func include(_ f: ImagingFilter) {
+        if let chosen = chosenFilters, !chosen.contains(f) { chosenFilters = chosen + [f] }
+    }
+
     public var centre: Equatorial? {
         get { centreRA.flatMap { ra in centreDec.map { Equatorial(ra: ra, dec: $0) } } }
         set {
@@ -102,15 +126,24 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
 
     public var loggedHours: Double { logs.reduce(0) { $0 + $1.hours } }
 
-    /// Hour goals by filter, in display order (D1, D2, L-Quad).
+    /// Hour goals by filter, in display order (D1, D2, L-Quad): of the chosen filters only, when a run chose them.
+    /// `hourGoals` keeps the others, so the target's record doesn't lose them.
     public var goals: [(filter: ImagingFilter, hours: Double)] {
-        SNRModel.displayOrder.compactMap { f in hourGoals?[f.rawValue].map { (f, $0) } }
+        let chosen = chosenFilters
+        return SNRModel.displayOrder.compactMap { f in
+            chosen?.contains(f) == false ? nil : hourGoals?[f.rawValue].map { (f, $0) }
+        }
     }
 
     public mutating func setGoal(_ hours: Double?, for f: ImagingFilter) {
         var g = hourGoals ?? [:]
         g[f.rawValue] = hours.map { max($0, 0.5) }
         hourGoals = g
+        if hours != nil {
+            include(f)
+        } else if let chosen = chosenFilters, chosen.count > 1 {
+            chosenFilters = chosen.filter { $0 != f }
+        }
     }
 
     /// Hours logged with one filter (logs without a filter count as the entry's filter).
@@ -130,16 +163,16 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
         goals.reduce((0, 0)) { acc, g in (acc.0 + min(loggedHours(filter: g.filter), g.hours), acc.1 + g.hours) }
     }
 
-    /// Filters that still want hours, in display order. Without goals the entry's own; with every goal met the first.
+    /// Filters that still want hours, in display order. Without goals all it is shot with; with every goal met the first.
     public var openFilters: [ImagingFilter] {
-        guard !goals.isEmpty else { return [filter] }
+        guard !goals.isEmpty else { return plannedFilters }
         let open = goals.map { $0.filter }.filter { remaining($0) > 1e-9 }
         return open.isEmpty ? [goals[0].filter] : open
     }
 
     /// Share of one filter's goal still to go (1 without a goal for it).
     public func shareLeft(_ f: ImagingFilter) -> Double {
-        guard let goal = hourGoals?[f.rawValue], goal > 0 else { return 1 }
+        guard let goal = goals.first(where: { $0.filter == f })?.hours, goal > 0 else { return 1 }
         return remaining(f) / goal
     }
 
@@ -154,7 +187,7 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
     /// (the entry's filter first, shown even at 0).
     public var hoursByFilter: [(filter: ImagingFilter, logged: Double, goal: Double?)] {
         if !goals.isEmpty { return goals.map { ($0.filter, loggedHours(filter: $0.filter), $0.hours) } }
-        let used = Set(logs.map { $0.filter ?? filter })
+        let used = Set(logs.map { $0.filter ?? filter }).union(plannedFilters)
         let order = [filter] + SNRModel.displayOrder.filter { $0 != filter && used.contains($0) }
         return order.map { ($0, loggedHours(filter: $0), nil) }
     }

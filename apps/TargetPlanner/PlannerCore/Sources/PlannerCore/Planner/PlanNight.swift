@@ -121,9 +121,18 @@ extension Plan {
         return min(max(1 - hoursGiven(e) / ceiling, 0), 1)
     }
 
-    /// Hours logged for an entry since the plan began.
-    public func hoursGiven(_ e: PlanEntry) -> Double {
-        e.logs.filter { $0.night > firstNight.addingTimeInterval(-3600) }.reduce(0) { $0 + $1.hours }
+    /// Hours logged for an entry since the plan began, with one filter or (nil) all of them.
+    public func hoursGiven(_ e: PlanEntry, filter f: ImagingFilter? = nil) -> Double {
+        e.logs.filter { $0.night > firstNight.addingTimeInterval(-3600) && (f == nil || ($0.filter ?? e.filter) == f) }
+            .reduce(0) { $0 + $1.hours }
+    }
+
+    /// How much one filter of an entry still wants the night, against its others: the share of its hour goal left. An entry
+    /// with several filters and no goals evens out their hours since the plan began: the one with the fewest goes first.
+    func share(_ e: PlanEntry, filter f: ImagingFilter) -> Double {
+        guard e.goals.isEmpty else { return e.shareLeft(f) }
+        let fewest = e.plannedFilters.map { hoursGiven(e, filter: $0) }.min() ?? 0
+        return (1 + fewest) / (1 + hoursGiven(e, filter: f))
     }
 }
 
@@ -168,7 +177,7 @@ public struct PlanNight: Sendable {
                                               narrowbandMoonlight: options.narrowbandMoonlight,
                                               clearCloud: options.clearCloud, moonRules: options.moonRules)
             let filter = open.count == 1 ? open[0]
-                : FilterChoice.pick(zip(open, made).map { ($0, e.shareLeft($0), $1.usable) }) ?? e.leadingFilter
+                : FilterChoice.pick(zip(open, made).map { ($0, plan.share(e, filter: $0), $1.usable) }) ?? e.leadingFilter
             filters[e.targetID] = filter
             tracks.append(made[open.firstIndex(of: filter)!])
         }

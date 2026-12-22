@@ -109,7 +109,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   Run planner (Jake, 2026-12-21; framework https://claude.ai/artifact/4bMvofg4Zqgm11AkJcS7xd ; NOTES 2026-12-22), three
   phases on `claude/project-thread-tosso3`, one PR each: A Moon rules per filter and sky hours (merged, PR 39), B every plan
   obeys the rules (`PlanNight`, `RunSchedule`, "Look ahead by the Moon"; merged, PR 40), C the builder ("Plan a run by the Moon",
-  `RunKind`, `RunCandidates`, `Sources/App/RunPlannerViews.swift`).
+  `RunKind`, `RunCandidates`, `Sources/App/RunPlannerViews.swift`; merged, PR 42). Then, asked by Jake 2026-12-22: several
+  filters per kind (`PlanEntry.chosenFilters`, `plannedFilters`; read the latter for what an entry is shot with).
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).

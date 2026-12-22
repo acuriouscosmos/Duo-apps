@@ -107,7 +107,9 @@ public struct RunSchedule: Sendable {
         }
         var bias = EntryBias(qualities: qualities)
         for (e, l) in zip(entries, lanes) where e.goals.isEmpty {
-            bias.ceilings[e.targetID] = plan.hoursGiven(e) + (l.first?.ceiling ?? 0)
+            // Any of its filters: two filters allowed at the same step are one hour of the sky, not two.
+            let any = (0..<count).reduce(0) { sum, k in sum + SeasonSky.hours(SkyHours.anyOf(l.map { $0.allowed[k] })) }
+            bias.ceilings[e.targetID] = plan.hoursGiven(e) + any
         }
 
         var given = Array(repeating: [ImagingFilter: Double](), count: entries.count)
@@ -120,7 +122,7 @@ public struct RunSchedule: Sendable {
             for (i, e) in working.entries.enumerated() {
                 let open = e.openFilters
                 let options5 = lanes[i].filter { open.contains($0.filter) }
-                    .map { (filter: $0.filter, share: e.shareLeft($0.filter), usable: Self.halfSteps($0.allowed[k])) }
+                    .map { (filter: $0.filter, share: working.share(e, filter: $0.filter), usable: Self.halfSteps($0.allowed[k])) }
                 let filter = FilterChoice.pick(options5) ?? e.leadingFilter
                 bias.filters[e.targetID] = filter
                 let usable = options5.first { $0.filter == filter }?.usable ?? []

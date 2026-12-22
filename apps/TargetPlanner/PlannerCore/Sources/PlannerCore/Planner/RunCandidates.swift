@@ -1,10 +1,12 @@
 import Foundation
 
-/// A target a run could hold: its kind's filter and the hours the sky allows it over the span.
+/// A target a run could hold: its kind's filters and the hours the sky allows it over the span.
 public struct RunCandidate: Sendable, Identifiable {
     public let target: Target
     public let kind: RunKind
-    public let filter: ImagingFilter
+    /// Every filter ticked for the kind, in display order.
+    public let filters: [ImagingFilter]
+    /// Time with any of the filters allowed.
     public let hours: SkyHours
     /// Rank on a standard night (`PlanWeight.standingQuality`).
     public let quality: Double
@@ -23,7 +25,7 @@ public struct RunCandidate: Sendable, Identifiable {
     /// Why no night of the span allows it; nil when one does.
     public var impossibleReason: String? {
         guard !isPossible else { return nil }
-        return hours.upTotal > 0 ? "Too much Moon for \(filter.rawValue) on every night it is up"
+        return hours.upTotal > 0 ? "Too much Moon for \(filters.words) on every night it is up"
             : "Below your horizon on every night while it is dark"
     }
 }
@@ -32,7 +34,7 @@ public struct RunCandidate: Sendable, Identifiable {
 public struct RunCandidates: Sendable {
     public struct Group: Sendable, Identifiable {
         public let kind: RunKind
-        public let filter: ImagingFilter
+        public let filters: [ImagingFilter]
         /// The user's own targets first (when asked for), then by value; the ones no night allows last.
         public let list: [RunCandidate]
 
@@ -45,13 +47,13 @@ public struct RunCandidates: Sendable {
     public let groups: [Group]
     public var all: [RunCandidate] { groups.flatMap(\.list) }
 
-    /// `kinds`: the ticked kinds with their filters. `flags`: the user's status per target; done and skipped ones are
+    /// `kinds`: the ticked kinds with their filters, one or more each. `flags`: the user's status per target; done and skipped ones are
     /// left out. `mineFirst`: "Start from My targets". `quality`: 0 leaves a target out (it doesn't frame on the rig), unless
     /// it is one of the user's own.
-    public init(targets: [Target], kinds: [RunKind: ImagingFilter], sky: SeasonSky, nights: Int, rules: MoonRules,
+    public init(targets: [Target], kinds: [RunKind: [ImagingFilter]], sky: SeasonSky, nights: Int, rules: MoonRules,
                 flags: [String: TargetFlag] = [:], mineFirst: Bool = true, limit: Int = listLimit,
                 quality: @Sendable (Target) -> Double) {
-        let ticked = RunKind.listingOrder.filter { kinds[$0] != nil }
+        let ticked = RunKind.listingOrder.filter { kinds[$0]?.isEmpty == false }
         let kindOf: [RunKind?] = Parallel.map(targets.count) { i in
             flags[targets[i].id] == .done || flags[targets[i].id] == .skip ? nil : ticked.first { $0.contains(targets[i]) }
         }
@@ -59,13 +61,13 @@ public struct RunCandidates: Sendable {
         for (t, k) in zip(targets, kindOf) { if let k { members[k, default: []].append(t) } }
 
         groups = RunKind.allCases.compactMap { kind -> Group? in
-            guard let filter = kinds[kind] else { return nil }
+            guard let filters = kinds[kind], !filters.isEmpty else { return nil }
             let own = members[kind] ?? []
             let qualities = Parallel.map(own.count) { quality(own[$0]) }
             func candidate(_ i: Int) -> RunCandidate {
                 let t = own[i], flag = flags[t.id]
-                return RunCandidate(target: t, kind: kind, filter: filter,
-                                    hours: SkyHours(track: SkyTrack(target: t, sky: sky, nights: nights), rule: rules[filter]),
+                return RunCandidate(target: t, kind: kind, filters: filters,
+                                    hours: SkyHours(track: SkyTrack(target: t, sky: sky, nights: nights), rules: filters.map { rules[$0] }),
                                     quality: qualities[i], isMine: flag == .shortlist || flag == .inProgress,
                                     seasonEnd: sky.seasonEnd(ra: t.raDeg, dec: t.decDeg, within: nights))
             }
@@ -87,7 +89,7 @@ public struct RunCandidates: Sendable {
             }
             let possible = mine.filter(\.isPossible).sorted { $0.value > $1.value }
             let list = mineFirst ? possible + others : (possible + others).sorted { $0.value > $1.value }
-            return Group(kind: kind, filter: filter, list: list + mine.filter { !$0.isPossible })
+            return Group(kind: kind, filters: filters, list: list + mine.filter { !$0.isPossible })
         }
     }
 

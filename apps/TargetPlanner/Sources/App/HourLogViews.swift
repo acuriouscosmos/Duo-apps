@@ -60,7 +60,7 @@ struct HourLogSheet: View {
                 if let plan = model.userLog.plans.first(where: { $0.id == planID }),
                    let entry = plan.entries.first(where: { $0.id == entryID }) {
                     HourLogEditor(targetID: entry.targetID, rigID: plan.rigID, mosaic: entry.mosaic,
-                                  preferredFilter: entry.goals.isEmpty ? entry.filter : model.filterTonight(entry),
+                                  preferredFilter: model.filterTonight(entry),
                                   original: edit.log)
                 }
             }

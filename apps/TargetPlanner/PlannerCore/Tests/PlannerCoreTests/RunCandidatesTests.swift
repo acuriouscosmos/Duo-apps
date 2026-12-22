@@ -10,6 +10,11 @@ import Testing
 
     static func make(_ kinds: [RunKind: ImagingFilter], flags: [String: TargetFlag] = [:], mineFirst: Bool = true,
                      limit: Int = RunCandidates.listLimit, targets: [Target] = targets) -> RunCandidates {
+        make(kinds.mapValues { [$0] }, flags: flags, mineFirst: mineFirst, limit: limit, targets: targets)
+    }
+
+    static func make(_ kinds: [RunKind: [ImagingFilter]], flags: [String: TargetFlag] = [:], mineFirst: Bool = true,
+                     limit: Int = RunCandidates.listLimit, targets: [Target] = targets) -> RunCandidates {
         RunCandidates(targets: targets, kinds: kinds, sky: sky, nights: 30, rules: MoonRules(), flags: flags, mineFirst: mineFirst,
                       limit: limit) { PlanWeight.standingQuality($0, rig: .fra400, site: .home) }
     }
@@ -77,13 +82,28 @@ import Testing
         let chosen = c.all.filter { $0.id == "LDN1622" }
         // The night before the full Moon only D1 far from the Moon may shoot.
         let f = try #require(c.filler(night: 1, chosen: chosen, apart: Self.apart))
-        #expect(f.filter == .d1 && f.hours.nights[1].hours >= 1)
+        #expect(f.filters == [.d1] && f.hours.nights[1].hours >= 1)
         let dark = Self.make([.dark: .uvIRCut])
         #expect(dark.filler(night: 1, chosen: [], apart: Self.apart) == nil)
     }
 
+    /// Two filters on a kind (Jake, 2026-12-22): the candidate's hours are the steps either allows, each once.
+    @Test func severalFiltersOnAKind() throws {
+        let mine: [String: TargetFlag] = ["LDN1622": .shortlist]     // listed whatever its rank
+        let both = Self.make([.dark: [.uvIRCut, .irPass]], flags: mine)
+        let uv = Self.make([.dark: .uvIRCut], flags: mine), ir = Self.make([.dark: .irPass], flags: mine)
+        func hours(_ c: RunCandidates) throws -> SkyHours { try #require(c.all.first { $0.id == "LDN1622" }).hours }
+        let a = try hours(both), u = try hours(uv), i = try hours(ir)
+        #expect(a.total >= max(u.total, i.total) && a.total < u.total + i.total)
+        for k in a.nights.indices {
+            #expect(a.nights[k].allowed == zip(u.nights[k].allowed, i.nights[k].allowed).map { $0 || $1 })
+        }
+        #expect(both.groups[0].filters == [.uvIRCut, .irPass] && [ImagingFilter.uvIRCut, .irPass].words == "UV/IR cut and IR pass")
+        #expect([ImagingFilter.d1, .d2, .irPass].words == "D1, D2 and IR pass" && [ImagingFilter.d1].words == "D1")
+    }
+
     @Test func nothingTicked() {
-        let c = Self.make([:])
+        let c = Self.make([RunKind: [ImagingFilter]]())
         #expect(c.all.isEmpty && c.suggestion(apart: Self.apart).isEmpty)
     }
 }

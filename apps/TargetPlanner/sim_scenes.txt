@@ -24,10 +24,10 @@ settle 240 -logbookScene nights
 # AKARI dust gap scenes (elnath-akari, elnath-akari-4, cas-akari, taurus-akari; PR 38) are in git history.
 # Run planner Phase A scenes (sky-hours-ldn1622, sky-hours-ic443, moon-rules; PR 39) are in git history.
 # Run planner Phase B scenes (run-plan, run-ahead, plan-ahead) are in git history.
-# Run planner Phase C (2026-12-22): the three pages of "Plan a run by the Moon", and the empty Plan tab's third row.
-plan-empty 25 -startTab plan
-plan-row 30 -logbookScene run
-run-ahead 40 -logbookScene run -lookAhead 1
+# Run planner Phase C scenes (plan-empty, plan-row; PR 42) are in git history.
+# Several filters per kind (2026-12-22): the setup page, the targets, the run, its look ahead and the saved entries' cards.
 run-setup 30 -startTab plan -runScene setup
 run-targets 40 -startTab plan -runScene targets
 run-page 45 -startTab plan -runScene run
+plan-filters 40 -logbookScene run -planEntries 1
+run-ahead 40 -logbookScene run -lookAhead 1

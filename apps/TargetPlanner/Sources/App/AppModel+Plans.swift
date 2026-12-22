@@ -40,7 +40,10 @@ extension AppModel {
         if let remembered = userLog.rememberedGoals(for: e.targetID, rigID: rigID, mosaic: e.mosaic) {
             e.hourGoals = remembered
         }
-        if e.goals.isEmpty { e.setGoal(suggestedGoal(e, filter: e.filter, rigID: rigID), for: e.filter) }
+        // A run's entry gets one for each of its filters, any other for its own when it has none.
+        for f in e.chosenFilters ?? (e.goals.isEmpty ? [e.filter] : []) where e.hourGoals?[f.rawValue] == nil {
+            e.setGoal(suggestedGoal(e, filter: f, rigID: rigID), for: f)
+        }
         return e
     }
 
@@ -59,7 +62,7 @@ extension AppModel {
     /// The filter an entry shoots tonight, by the Moon rules and the hours still wanted, from the last publish
     /// (`PlanNight`); the one furthest from its goal for an entry of a plan that isn't timed for tonight.
     func filterTonight(_ e: PlanEntry) -> ImagingFilter {
-        if let f = tonightPlan?.timing(e.id)?.filter, e.goals.isEmpty ? f == e.filter : e.goals.contains(where: { $0.filter == f }) { return f }
+        if let f = tonightPlan?.timing(e.id)?.filter, e.plannedFilters.contains(f) { return f }
         return e.leadingFilter
     }
 
@@ -75,7 +78,7 @@ extension AppModel {
         let sky = await seasonSky(), rules = settings.moonRules
         bias.ceilings = await Task.detached(priority: .userInitiated) {
             Dictionary(open.map { e, t in
-                (t.id, plan.hoursGiven(e) + SkyHours(track: SkyTrack(target: t, sky: sky, nights: count), rule: rules[e.filter]).total)
+                (t.id, plan.hoursGiven(e) + SkyHours(track: SkyTrack(target: t, sky: sky, nights: count), rules: e.plannedFilters.map { rules[$0] }).total)
             }, uniquingKeysWith: { a, _ in a })
         }.value
         return bias
@@ -215,7 +218,7 @@ extension AppModel {
         let center = spec.centre(for: t)
         let rig = rigNamed(plan.rigID)
         let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
-        let filter: ImagingFilter? = e.goals.isEmpty ? nil : timing?.filter ?? filterTonight(e)
+        let filter: ImagingFilter? = e.goals.isEmpty && e.plannedFilters.count == 1 ? nil : timing?.filter ?? filterTonight(e)
         return Mosaic.panelsTonight(panels, center: center, hours: e.panelHours(filter: filter),
                                     blockHours: timing?.hours ?? 0, minimumHours: settings.minimumPanelHours)
     }
@@ -304,6 +307,7 @@ extension AppModel {
                     $0.entries[i].mosaic = mosaic
                     $0.entries[i].centre = centre
                     $0.entries[i].filter = filter
+                    $0.entries[i].include(filter)
                     if let goal { $0.entries[i].setGoal(goal, for: filter) }
                 }
                 return "Updated in \(plan.name)."

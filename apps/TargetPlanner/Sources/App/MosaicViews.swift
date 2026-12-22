@@ -235,15 +235,14 @@ struct MosaicPanelsList: View {
     let plan: Plan
     let entry: PlanEntry
     let timing: EntryTiming?
-    /// Filter the panel hours are logged with, for an entry with hour goals (default: tonight's filter).
+    /// Filter the panel hours are logged with, for an entry with several (default: tonight's filter).
     @State private var chosenFilter: ImagingFilter?
 
     var body: some View {
         if let spec = entry.mosaic, let t = model.target(entry.targetID) {
-            let goalFilters = entry.goals.map { $0.filter }
-            // Code audit C5: with no hour goals the panel steppers log the entry's own filter (not "any filter").
-            let logFilter: ImagingFilter? = goalFilters.isEmpty ? entry.filter
-                : (chosenFilter.flatMap { goalFilters.contains($0) ? $0 : nil } ?? model.filterTonight(entry))
+            // Code audit C5: the panel steppers log one of the entry's filters (not "any filter").
+            let filters = entry.plannedFilters
+            let logFilter: ImagingFilter? = chosenFilter.flatMap { filters.contains($0) ? $0 : nil } ?? model.filterTonight(entry)
             let center = spec.centre(for: t)
             let rig = model.rigNamed(plan.rigID)
             let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
@@ -260,9 +259,9 @@ struct MosaicPanelsList: View {
                     .font(.callout)
             }
             DisclosureGroup("\(spec.panels) panels, western first") {
-                if goalFilters.count > 1, let logFilter {
+                if filters.count > 1, let logFilter {
                     Picker("Logging hours with", selection: Binding(get: { logFilter }, set: { chosenFilter = $0 })) {
-                        ForEach(goalFilters) { Text($0.rawValue).tag($0) }
+                        ForEach(filters) { Text($0.rawValue).tag($0) }
                     }
                 }
                 ForEach(Array(order.enumerated()), id: \.element.id) { i, p in

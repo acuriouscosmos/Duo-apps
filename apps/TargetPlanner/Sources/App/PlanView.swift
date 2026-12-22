@@ -43,8 +43,11 @@ struct PlanView: View {
                 NavigationStack {
                     List {
                         if let plan = model.userLog.activePlan {
-                            header(plan)
-                            timelineSection(plan)
+                            // Launch argument -planEntries 1 (CI screenshots): the entries alone, at the top.
+                            if !UserDefaults.standard.bool(forKey: "planEntries") {
+                                header(plan)
+                                timelineSection(plan)
+                            }
                             entriesSection(plan)
                         } else {
                             emptyState
@@ -323,7 +326,7 @@ struct PlanEntryRow: View {
         let dropped = timing?.dropped
         let progress = model.progress(entry, rigID: plan.rigID)
         let hasGoals = !entry.goals.isEmpty
-        let filter = hasGoals ? model.filterTonight(entry) : entry.filter
+        let filter = model.filterTonight(entry)
         let index = plan.entries.firstIndex(of: entry) ?? 0
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             NavigationLink(value: entry.targetID) {
@@ -340,8 +343,8 @@ struct PlanEntryRow: View {
                     }
                 }
             }
-            if hasGoals, entry.mosaic == nil {
-                goalRows(chosenFilter.flatMap { f in entry.goals.contains { $0.filter == f } ? f : nil } ?? filter)
+            if entry.mosaic == nil, hasGoals || entry.plannedFilters.count > 1 {
+                filterRows(chosenFilter.flatMap { entry.plannedFilters.contains($0) ? $0 : nil } ?? filter, hasGoals: hasGoals)
             } else if hasGoals {
                 FilterGoalsList(entry: entry)
             } else {
@@ -351,7 +354,7 @@ struct PlanEntryRow: View {
                 Text("\(model.logNightLabel): \(entry.hours(on: model.logNight()), specifier: "%.2f") hours captured over all panels")
                     .font(.value)
                 MosaicPanelsList(plan: plan, entry: entry, timing: timing)
-            } else if !hasGoals {
+            } else if entry.plannedFilters.count == 1, !hasGoals {
                 // Code audit C5: the stepper sets the entry's own filter only; a night's hours with another filter
                 // (added in the hours log) are left alone.
                 Stepper(value: Binding(get: { entry.hours(on: model.logNight(), filter: entry.filter) },
@@ -388,19 +391,20 @@ struct PlanEntryRow: View {
     /// than the row it reports, and ran into the lines above and below (build 253.1).
     static let stepperRow: CGFloat = 44
 
-    /// One filter of a project with hour goals: its name (a menu of the project's filters when there are several), a
-    /// bar and hours captured of hours wanted, then that night's hours with it.
-    @ViewBuilder private func goalRows(_ f: ImagingFilter) -> some View {
-        let night = model.logNight()
+    /// One filter of a project with hour goals or several filters: its name (a menu when there are several), a bar and
+    /// hours captured of hours wanted (hours logged without a goal), then that night's hours with it.
+    @ViewBuilder private func filterRows(_ f: ImagingFilter, hasGoals: Bool) -> some View {
+        let night = model.logNight(), filters = entry.plannedFilters
         let wanted = entry.hourGoals?[f.rawValue] ?? 0
         let logged = entry.loggedHours(filter: f)
         HStack(spacing: Theme.Space.small) {
-            if entry.goals.count > 1 {
+            if filters.count > 1 {
                 Menu {
                     Picker("Filter", selection: Binding(get: { f }, set: { chosenFilter = $0 })) {
-                        ForEach(entry.goals.map { $0.filter }, id: \.self) { g in
-                            Text(String(format: "%@ · %.2f of %.1f hours", g.rawValue, entry.loggedHours(filter: g),
-                                        entry.hourGoals?[g.rawValue] ?? 0)).tag(g)
+                        ForEach(filters) { g in
+                            Text(hasGoals ? String(format: "%@ · %.2f of %.1f hours", g.rawValue, entry.loggedHours(filter: g),
+                                                   entry.hourGoals?[g.rawValue] ?? 0)
+                                 : String(format: "%@ · %.2f hours", g.rawValue, entry.loggedHours(filter: g))).tag(g)
                         }
                     }
                 } label: {
@@ -414,11 +418,16 @@ struct PlanEntryRow: View {
             } else {
                 Text(f.rawValue).font(.label).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             }
-            ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
-                .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
-                .frame(minWidth: 24)
-            Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
-                .lineLimit(1).fixedSize()
+            if hasGoals {
+                ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
+                    .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
+                    .frame(minWidth: 24)
+                Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
+                    .lineLimit(1).fixedSize()
+            } else {
+                Text("\(logged, specifier: "%.2f") hours logged").font(.value).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 0)
+            }
         }
         Stepper(value: Binding(get: { entry.hours(on: night, filter: f) },
                                set: { model.logHours($0, plan: plan.id, entry: entry.id, filter: f) }),
@@ -556,10 +565,10 @@ struct FilterGoalsSheet: View {
                             model.settings.filtersInWheel.contains(f) || entry.hourGoals?[f.rawValue] != nil
                                 || entry.loggedHours(filter: f) > 0
                         }) { f in
-                            let goal = entry.hourGoals?[f.rawValue]
+                            let goal = entry.goals.first { $0.filter == f }?.hours
                             let isOnlyGoal = goal != nil && entry.goals.count == 1
                             Toggle(isOn: Binding(get: { goal != nil }, set: { on in
-                                let hours = on ? model.suggestedGoal(entry, filter: f, rigID: plan.rigID) : nil
+                                let hours = on ? entry.hourGoals?[f.rawValue] ?? model.suggestedGoal(entry, filter: f, rigID: plan.rigID) : nil
                                 change { $0.setGoal(hours, for: f) }
                             })) {
                                 VStack(alignment: .leading) {
