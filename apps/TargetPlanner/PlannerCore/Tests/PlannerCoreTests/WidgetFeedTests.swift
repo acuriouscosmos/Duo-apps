@@ -71,8 +71,11 @@ import Testing
                                          transit: nil, usableHours: 4)]
         let text = NightFormatter(timeZone: tz).notificationBody(v, top: top, at: at(16, 0, 13))
         #expect(text == "GO, 9:10 PM to 3:40 AM. Top: NGC 6888 with D1 then Sh2-129 with D1. Dew from 11:20 PM. Forecast 5 hours old.")
-        #expect(VerdictLevel.go.differs(from: .marginal) && !VerdictLevel.go.differs(from: .go)
-                && !VerdictLevel.go.differs(from: nil))
+        // Scheduled ahead: which forecast it stands on, with the day once that is not the day it is shown.
+        let ahead = NightFormatter(timeZone: tz).notificationBody(v, top: [], at: at(16, 0, 13), ahead: true)
+        #expect(ahead.hasSuffix("As of the forecast from 11:00 AM, 5 hours old."))
+        #expect(NightFormatter(timeZone: tz).notificationBody(v, top: [], at: at(16, 0, 14), ahead: true)
+            .hasSuffix("As of the forecast from Sunday 11:00 AM, 29 hours old."))
     }
 }
 

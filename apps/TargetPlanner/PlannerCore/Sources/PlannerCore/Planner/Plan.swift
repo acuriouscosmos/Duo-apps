@@ -388,7 +388,7 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable {
 }
 
 /// A plan entry's timing on one night.
-public struct EntryTiming: Sendable, Equatable {
+public struct EntryTiming: Codable, Sendable, Equatable {
     public var entryID: UUID
     public var start: Date?
     public var end: Date?
@@ -413,7 +413,7 @@ public struct EntryTiming: Sendable, Equatable {
 
 /// When a target is above the horizon profile in the dark window (audit F8). `clears` is nil when it is already
 /// up at the start of the dark window, `leaves` nil when it is still up at the end.
-public struct HorizonWindow: Sendable, Equatable {
+public struct HorizonWindow: Codable, Sendable, Equatable {
     public var clears: Date?
     public var leaves: Date?
 

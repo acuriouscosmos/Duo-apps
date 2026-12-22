@@ -168,6 +168,8 @@ public enum DropReason: String, Sendable, Equatable, Codable {
     case othersFirst
     /// A standby on a night whose hours the plan's other targets can use.
     case standby
+    /// It could be shot by the newest forecast, but tonight's pick stands: changing it gains too little (`TonightPick`).
+    case pickStands
 
     public var label: String {
         switch self {
@@ -177,6 +179,7 @@ public enum DropReason: String, Sendable, Equatable, Codable {
         case .moon: "Too much Moon for its filter"
         case .othersFirst: "The other targets have the night"
         case .standby: "Standby, not needed"
+        case .pickStands: "Tonight's pick stands"
         }
     }
 
@@ -189,6 +192,7 @@ public enum DropReason: String, Sendable, Equatable, Codable {
         case .moon: "too much Moon for its filter"
         case .othersFirst: "the other targets have the night"
         case .standby: "standby, not needed"
+        case .pickStands: "that night's pick stands"
         }
     }
 }

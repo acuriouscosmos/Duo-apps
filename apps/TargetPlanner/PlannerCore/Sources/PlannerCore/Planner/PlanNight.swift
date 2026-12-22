@@ -16,6 +16,8 @@ public struct EntryBias: Sendable, Equatable {
     /// Extra weight of a moonlight target whose season may end before its hours are reached (`SeasonPressure`). Read by
     /// plans that choose their order; 1 for a target missing here.
     public var urgency: [String: Double] = [:]
+    /// The entries' order stands, although the plan chooses its own: tonight's pick timed again (`TonightPick`).
+    var keepsOrder = false
 
     public init(filters: [String: ImagingFilter] = [:], qualities: [String: Double] = [:], ceilings: [String: Double] = [:]) {
         self.filters = filters
@@ -124,7 +126,7 @@ extension Plan {
         let sharing = Planner.givingWay(order.map { weighted[$0] }, filters: shooting.map { bias.filters[$0.targetID] },
                                         config: config)
         for (ti, t) in zip(order, sharing) { weighted[ti] = t }
-        guard choosesOrder, let chosen = Planner.build(tracks: sharing, config: config).first else {
+        guard choosesOrder, !bias.keepsOrder, let chosen = Planner.build(tracks: sharing, config: config).first else {
             // The listed order; also a night too short for the hour-long blocks of a chosen one.
             return Planner.retime(order: order, tracks: weighted, config: config)
         }
@@ -206,16 +208,23 @@ public struct PlanNight: Sendable {
     public let filters: [String: ImagingFilter]
     public let timings: [EntryTiming]
 
+    init(tracks: [PlanTrack], filters: [String: ImagingFilter], timings: [EntryTiming]) {
+        self.tracks = tracks
+        self.filters = filters
+        self.timings = timings
+    }
+
     /// `targets`: by id; an entry whose target is missing has no track. `bias`: qualities and ceilings, for a plan
-    /// that chooses its order (its filters are worked out here). `from`: "From now", as in `Plan.timings`.
+    /// that chooses its order (its filters are worked out here). `from`: "From now", as in `Plan.timings`. `fixed`: the
+    /// filter of each entry by target id, for a pick timed again.
     public init(plan: Plan, targets: [String: Target], context c: NightContext, options: PlanNightOptions,
-                bias: EntryBias = EntryBias(), from: Int = 0) {
+                bias: EntryBias = EntryBias(), from: Int = 0, fixed: [String: ImagingFilter] = [:]) {
         var tracks: [PlanTrack] = [], filters: [String: ImagingFilter] = [:]
         // A standby last: its filter is the one that does most with the hours the others leave.
         var used: [Bool] = []
         for e in plan.mainEntries + plan.entries.filter({ plan.isStandby($0) }) {
             guard let t = targets[e.targetID], filters[e.targetID] == nil else { continue }
-            let open = e.openFilters
+            let open = fixed[e.targetID].map { [$0] } ?? e.openFilters
             let made = NightTracks.planTracks(for: open.map { _ in t }, filters: open, in: c,
                                               narrowbandMoonlight: options.narrowbandMoonlight,
                                               clearCloud: options.clearCloud, moonRules: options.moonRules)

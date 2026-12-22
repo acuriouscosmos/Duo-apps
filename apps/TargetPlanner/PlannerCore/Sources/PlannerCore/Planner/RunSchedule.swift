@@ -111,9 +111,11 @@ public struct RunSchedule: Sendable {
     /// `tracks`: each target on the season sky, by id, all from the same sky and over the same nights; their first
     /// night is the run's first. `qualities`: as `EntryBias.qualities`. `weather`: from the same first night, with the
     /// `targets` by id its forecast nights are timed for; nil takes every night as clear.
-    /// `pressure`: from the same sky.
+    /// `pressure`: from the same sky. `tonight`: the published pick the first night shows, when that night has a forecast
+    /// (`TonightPick.applies`).
     public init(plan: Plan, tracks: [String: SkyTrack], options: PlanNightOptions, qualities: [String: Double] = [:],
-                weather: RunWeather? = nil, targets: [String: Target] = [:], pressure: SeasonPressure = .none) {
+                weather: RunWeather? = nil, targets: [String: Target] = [:], pressure: SeasonPressure = .none,
+                tonight: TonightPick? = nil) {
         guard let stage = Stage(plan: plan, tracks: tracks, options: options, qualities: qualities, targets: targets, pressure: pressure) else {
             nights = []
             projects = []
@@ -123,7 +125,7 @@ public struct RunSchedule: Sendable {
         var out: [Night] = []
         for k in 0..<stage.count {
             let ahead = weather.flatMap { k < $0.nights.count ? $0.nights[k] : nil }
-            out.append(stage.shoot(night: k, ahead: ahead, state: &state))
+            out.append(stage.shoot(night: k, ahead: ahead, pick: k == 0 ? tonight : nil, state: &state))
         }
         nights = out
         projects = stage.entries.indices.map { i in
@@ -200,7 +202,7 @@ public struct RunSchedule: Sendable {
 
         /// Lays out night `k` and counts its hours. `ahead`: what the weather says of it. `clear`: the season grid's steps
         /// with a clear sky, on a night without a forecast of its own; nil takes the whole night as clear.
-        func shoot(night k: Int, ahead: RunWeather.Night?, clear: [Bool]? = nil, state: inout State) -> Night {
+        func shoot(night k: Int, ahead: RunWeather.Night?, clear: [Bool]? = nil, pick: TonightPick? = nil, state: inout State) -> Night {
             let config = options.config, n = sky.nights[k], working = state.plan
             var bias = state.bias
             bias.urgency = pressure.urgency(working, night: k)
@@ -210,7 +212,12 @@ public struct RunSchedule: Sendable {
             var dusk = n.hoursAfterNoon(halfStep: 0)
             let kind: Weather
             if case .forecast(let c) = ahead {
-                let night = PlanNight(plan: working, targets: targets, context: c, options: options, bias: bias)
+                var night = PlanNight(plan: working, targets: targets, context: c, options: options, bias: bias, fixed: pick?.fixedFilters(working) ?? [:])
+                if let pick {
+                    night = PlanNight(tracks: night.tracks, filters: night.filters, timings: working.entries.map { e in
+                        pick.timings.first { $0.entryID == e.id } ?? EntryTiming(entryID: e.id, dropped: .notUp)
+                    })
+                }
                 bias.filters = night.filters
                 made = night.tracks
                 if let first = c.steps.first {
