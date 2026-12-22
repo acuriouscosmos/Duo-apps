@@ -1,0 +1,4 @@
+{
+ "NGC7822": {"field_arcmin": 150, "why": "the catalog's 20' is only the bright rim; the complex with Cederblad 214 is about 2 degrees"},
+ "NGC6960": {"ra": 312.75, "dec": 30.9, "why": "the size is the whole Veil's, the position the western arc's; centred on the whole"}
+}

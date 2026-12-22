@@ -1,0 +1,123 @@
+name: Target images
+
+# Real-sky pictures of every target for TargetPlanner (plan: claude.ai/artifact/HE6kwL1Dvf55SGaV6z4oE9;
+# tools/skymap/target_images.py). Separate from sky-data.yml and sky-tiles.yml, so neither rebuilds because of it.
+#   build   - photos from CDS hips2fits (four connections, about 2 hours the first time, cached so a second run only
+#             fetches what is missing), order-6 survey tiles for the small nebulae, line colours from the published
+#             v2 tile packs; commits out/TARGETIMAGES.md and the contact sheets to the branch and keeps the release
+#             files as an artifact. Also runs on a push of the script to a non-main branch. Publishes nothing.
+#   publish - creates the public release from a build run's artifact (from_run). Only after Jake has seen the sheets.
+# The survey hosts are not reachable from Claude's sandbox; GitHub's runners reach them.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['.github/workflows/target-images.yml', 'tools/skymap/target_images.py',
+            'tools/skymap/target_images_overrides.json']
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: build or publish
+        default: build
+      from_run:
+        description: For publish, the build run whose files to release
+        default: ''
+      tag:
+        description: Release tag
+        default: targetimages-v1
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash     # -eo pipefail
+
+concurrency:
+  group: target-images-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || 'targetimages-v1' }}
+  PACKS_TAG: skytiles-nsns-dr0.2-v2
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  build:
+    if: github.event_name == 'push' || inputs.stage == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet numpy scipy astropy healpy imagecodecs pillow
+      - name: Photos and survey tiles from earlier runs
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /tmp/photos
+            /tmp/order6
+          key: target-images-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: target-images-v1-
+      - name: Photos
+        run: python tools/skymap/target_images.py photos --photos /tmp/photos --budget-minutes 240
+      - name: Order-6 tiles for the small nebulae
+        run: |
+          python tools/skymap/target_images.py order6 --photos /tmp/photos --order6 /tmp/order6 2>&1 | grep -v ' hips WARNING'
+          rm -rf /tmp/order6/raw
+      - name: Keep them for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            /tmp/photos
+            /tmp/order6
+          key: target-images-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Published tile packs
+        run: gh release download "$PACKS_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.sqlite' --dir /tmp/packs
+      - name: Pictures
+        run: |
+          python tools/skymap/target_images.py render --photos /tmp/photos --packs /tmp/packs --order6 /tmp/order6 \
+            --out /tmp/release --tag "$TAG"
+          cat tools/skymap/out/TARGETIMAGES.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: target-images
+          path: /tmp/release
+          retention-days: 30
+      - name: Commit the report and sheets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/skymap/out/TARGETIMAGES.md tools/skymap/out/sheets/targets-*.jpg
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "TargetPlanner target pictures: sizes and contact sheets [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 10)); done
+
+  publish:
+    if: inputs.stage == 'publish'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: target-images
+          path: /tmp/release
+          run-id: ${{ inputs.from_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Release
+        run: |
+          [[ "$(jq -r .tag /tmp/release/manifest.json)" == "$TAG" ]]
+          {
+            echo "Pictures of deep-sky targets for the TargetPlanner app (personal, non-commercial)."
+            echo
+            echo "Photos: Digitized Sky Survey 2, STScI/NASA, coloured by CDS, cut out with CDS hips2fits. Line colours:"
+            echo "Northern Sky Narrowband Survey DR0.2 by Stefan Ziegenbalg. Shared under CC BY-NC-SA 4.0; see"
+            echo "LICENSE-IMAGES.txt for credit and what was changed."
+            echo
+            head -1 tools/skymap/out/TARGETIMAGES.md
+          } > /tmp/notes.md
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Target pictures ($TAG)" --notes-file /tmp/notes.md

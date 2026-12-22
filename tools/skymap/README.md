@@ -29,3 +29,9 @@ Run in the cloud sandbox (`pip install numpy astropy astropy-healpix`; sources o
 Workflow stages (`gh api -X POST repos/<owner>/Duo-apps/actions/workflows/sky-tiles.yml/dispatches -f ref=<branch>
 -f inputs[stage]=build`): `probe` (also on a push of the probe's own files to a non-main branch), `build` (shards +
 base as artifacts, PACKS.md committed), `publish` with `from_run=<build run id>` (creates the release).
+
+Target pictures (`.github/workflows/target-images.yml`, plan https://claude.ai/artifact/HE6kwL1Dvf55SGaV6z4oE9):
+- `target_images.py` — a thumbnail and a page picture for every catalog target north of -35 degrees: DSS2 colour, or
+  line colours from the v2 packs where a photo barely shows the target. Stages `photos`, `order6`, `render`.
+- `target_images_overrides.json` — corrections by hand: source, field_arcmin, ra, dec per target id.
+- `out/TARGETIMAGES.md`, `out/sheets/targets-*.jpg` — sizes, counts per source and contact sheets of the last build.
