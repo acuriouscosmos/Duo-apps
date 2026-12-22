@@ -254,4 +254,19 @@ import Testing
             #expect(log.plans.allSatisfy { p in p.mainEntries == p.entries }, "\(name)")
         }
     }
+
+    /// Hour goals on a standby (Jake, 2026-12-22): it stops at them, and they hold neither the plan nor its end.
+    @Test func standbyStopsAtItsGoal() throws {
+        var plan = Self.pair(standby: "NGC7000")
+        let i = 2, free = try Self.schedule(plan, weather: nil).projects[i].hours
+        #expect(free > 3)
+        plan.entries[i].startGoals(with: .d1) { _ in 3 }
+        let run = try Self.schedule(plan, weather: nil)
+        #expect(abs(run.projects[i].hours - 3) < 0.01 && run.projects[i].goalReached != nil)
+        #expect(run.projects[0].hours == (try Self.schedule(Self.pair(), weather: nil)).projects[0].hours)
+        plan.keepUntilGoals = true
+        for k in 0..<2 { plan.entries[k].startGoals(with: plan.entries[k].filter) { _ in 1 } }
+        for k in 0..<2 { plan.entries[k].logs = [HourLog(night: Self.noon, hours: 1, filter: plan.entries[k].filter)] }
+        #expect(plan.isOver(at: Self.noon, timeZone: Site.home.timeZone))
+    }
 }
