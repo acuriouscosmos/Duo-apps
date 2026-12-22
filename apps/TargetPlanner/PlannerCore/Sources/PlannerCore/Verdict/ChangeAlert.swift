@@ -1,80 +1,61 @@
 import Foundation
 
-/// What a change alert compares between forecast updates for one night and rig (audit F12, package 8). Stored by
-/// the app after each publish; the next publish before dusk compares against it.
+/// The verdict a change alert compares between forecast updates for one night and rig (audit F12; since the weather-aware
+/// runs, Phase C, only GO against NO-GO). Stored by the app after each publish.
 public struct VerdictSnapshot: Codable, Sendable, Equatable {
     public var level: VerdictLevel?
-    /// The best window (clear window) of the verdict.
-    public var window: TimeWindow?
-    public var rain: RainLevel?
-    /// "rain", "snow"… (the NWS's word), for the alert's wording.
-    public var rainKind: String?
+    /// The last GO or NO-GO: a night that drops to MARGINAL on its way to NO-GO still turned from GO.
+    public var call: VerdictLevel?
+    /// When the forecasts it was made from were fetched: with the same ones, a changed verdict is a changed setting.
+    public var forecast: Date?
+    public var service: Date?
 
-    public init(level: VerdictLevel?, window: TimeWindow?, rain: RainLevel?, rainKind: String? = nil) {
+    /// `old`: the snapshot this one replaces.
+    public init(level: VerdictLevel?, after old: VerdictSnapshot? = nil, forecast: Date? = nil, service: Date? = nil) {
         self.level = level
-        self.window = window
-        self.rain = rain
-        self.rainKind = rainKind
-    }
-
-    public init(_ v: NightVerdict) {
-        self.init(level: v.level, window: v.bestWindow, rain: v.rain?.level, rainKind: v.rain?.kind)
+        call = level == .go || level == .noGo ? level : old?.call ?? old?.level.flatMap { $0 == .marginal ? nil : $0 }
+        self.forecast = forecast
+        self.service = service
     }
 }
 
-/// One reason to alert before dusk.
-public enum VerdictChange: Sendable, Equatable {
-    /// A whole-level move (GO, MARGINAL, NO-GO), as before package 8.
-    case level(from: VerdictLevel, to: VerdictLevel)
-    /// The best window's start or end moved by `ChangeAlert.windowShift` or more.
-    case window(from: TimeWindow, to: TimeWindow)
-    /// Rain (or snow) became likely; it wasn't before.
-    case rainLikely(kind: String?)
+/// One reason to alert before dusk. Jake, 2026-12-22: only when tonight's pick changes, or GO becomes NO-GO or the reverse.
+public enum TonightChange: Sendable, Equatable {
+    case verdict(from: VerdictLevel, to: VerdictLevel)
+    /// Tonight's pick in words, before and now; nil for nothing to shoot.
+    case pick(from: String?, to: String?)
 }
 
 public enum ChangeAlert {
-    /// Two hours (audit F12).
-    public static let windowShift: TimeInterval = 2 * 3600
-
-    /// Changes worth an alert, most important first. Nothing on the first look at a night (no old snapshot).
-    public static func changes(from old: VerdictSnapshot?, to new: VerdictSnapshot) -> [VerdictChange] {
-        guard let old else { return [] }
-        var out: [VerdictChange] = []
-        if let was = old.level, let now = new.level, now.differs(from: was) { out.append(.level(from: was, to: now)) }
-        if let a = old.window, let b = new.window,
-           abs(b.start.timeIntervalSince(a.start)) >= windowShift - 1 || abs(b.end.timeIntervalSince(a.end)) >= windowShift - 1 {
-            out.append(.window(from: a, to: b))
-        }
-        if new.rain == .likely, old.rain != .likely { out.append(.rainLikely(kind: new.rainKind)) }
+    /// Changes worth an alert, the verdict first. Nothing on the first look at a night (no old snapshot) or when only a
+    /// setting changed; `replaced` is the pick a forecast changed (`TonightPick.Published.replaced`), so it is nil then too.
+    /// Each change is stored as it is found, so it is told once.
+    public static func changes(from old: VerdictSnapshot?, to new: VerdictSnapshot, replaced: TonightPick? = nil,
+                               pick: TonightPick? = nil) -> [TonightChange] {
+        var out: [TonightChange] = []
+        if let old, old.forecast != new.forecast || old.service != new.service,
+           let was = old.call, let now = new.call, was != now { out.append(.verdict(from: was, to: now)) }
+        if let replaced, let pick, replaced.words != pick.words { out.append(.pick(from: replaced.words, to: pick.words)) }
         return out
     }
 
-    /// Notification title for the changes (nil for none): the level when it moved, else the first other change.
-    public static func title(_ changes: [VerdictChange], rigName: String) -> String? {
-        guard let first = changes.first else { return nil }
-        switch first {
-        case .level(_, let to): return "Tonight on \(rigName) is now \(to.rawValue)"
-        case .window: return "Tonight's clear window moved"
-        case .rainLikely(let kind): return "\(word(kind)) now likely tonight"
+    /// Notification title for the changes (nil for none).
+    public static func title(_ changes: [TonightChange], rigName: String) -> String? {
+        switch changes.first {
+        case .verdict(_, let to): "Tonight on \(rigName) is now \(to.rawValue)"
+        case .pick: "Tonight's pick changed"
+        case nil: nil
         }
     }
 
-    /// One sentence per change, in order: "Was MARGINAL.", "Best window now 1:00 AM to 4:00 AM (was 9:00 PM to
-    /// midnight).", "Rain now likely."
-    public static func lines(_ changes: [VerdictChange], window: (TimeWindow) -> String) -> [String] {
+    /// One sentence per change, in order: "Was GO.", "Now IC 443 with D2 (was LDN 1622 with UV/IR cut)."
+    public static func lines(_ changes: [TonightChange]) -> [String] {
         changes.map { c in
             switch c {
-            case .level(let from, _): "Was \(from.rawValue)."
-            case .window(let from, let to): "Best window now \(window(to)) (was \(window(from)))."
-            case .rainLikely(let kind): "\(word(kind)) now likely."
+            case .verdict(let from, _): "Was \(from.rawValue)."
+            case .pick(let from, let to): "Now \(to ?? "nothing to shoot") (was \(from ?? "nothing to shoot"))."
             }
         }
-    }
-
-    /// "Rain", "Snow", "Thunderstorms"; "Rain or snow" when the NWS names nothing.
-    static func word(_ kind: String?) -> String {
-        guard let k = kind, !k.isEmpty else { return "Rain or snow" }
-        return k.prefix(1).uppercased() + k.dropFirst()
     }
 }
 

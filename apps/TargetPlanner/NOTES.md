@@ -1244,3 +1244,24 @@ weather. Only for hour goals Jake sets; no recommended hours anywhere.
   `AppModel+Finish.swift`, last answer kept per plan). A target without a goal has no line; the clear hours to expect stand there
   instead. "Clear nights you shoot" (a quarter, half, three quarters, all) is in Settings, Plans and logging.
 - Simulator: `-samplePlan ranges` (the winter run with 12-hour goals), `-settingsPage plans`.
+
+## 2026-12-22: Weather-aware runs, Phase C (steady picks and alerts)
+PR 45 (Phase B) merged. Tonight's plan no longer follows every forecast, and the app speaks up only when tonight changes (Jake's card
+answer).
+- **`TonightPick`** (PlannerCore): what was last published for tonight (targets in order, each one's filter, the hours), kept in
+  UserDefaults `tonight.pick`. `TonightPick.publish` is the only way tonight is laid out. The same targets, order and filters get
+  fresh hours. Another choice replaces the pick only for 60 usable minutes more (the framework's figure, not tested), or when the
+  old one has nothing left to shoot. A change by hand (plan, rig, site, Moon rules, darkness limit, thresholds the planner reads: the
+  `edits` text) starts afresh with no alert, and so do newly logged hours and the night's first forecast. From the start of its first
+  window the pick is locked, hours and all; one first made after that start still follows forecasts for 15 minutes.
+- An entry the pick leaves out while it holds is dropped with `DropReason.pickStands`. "From now" and a launch before the catalog is
+  read go around the pick and leave it as it is. "Choose tonight again" in the plan's More menu forgets it. The look ahead uses it for
+  its first night (`RunSchedule(tonight:)`) when `applies` holds.
+- **`ChangeAlert`**: a changed pick, or GO to NO-GO and back, before dusk, once each. `VerdictSnapshot.call` is the last GO or
+  NO-GO, so GO, MARGINAL, NO-GO is one alert and GO, MARGINAL, GO is none. A verdict that moved without a new download (a changed
+  threshold) is no alert. The alerts of audit F12 for a moved window, likely rain and a step to MARGINAL are gone.
+- **Daily messages** end "As of the forecast from 11:00 AM, 5 hours old." The second and third nights' messages now name that
+  night's plan too (`feed.nextNights`).
+- **`RefreshForecastIntent`** ("Refresh tonight's forecast"): a trial for a Shortcuts automation, not mentioned in the app and with no
+  App Shortcut. It counts as a manual refresh in `RefreshPolicy` (same daily limits), does what the background refresh does and
+  returns tonight in words, or why no download was made. `AppModel.shared` exists for it.

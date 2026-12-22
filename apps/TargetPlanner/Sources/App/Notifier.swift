@@ -88,13 +88,12 @@ nonisolated enum Notifier {
         UserDefaults.standard.set(level.rawValue, forKey: levelKey(night: night, rigID: rigID, timeZone: timeZone))
     }
 
-    /// Level, best window and rain of the last publish for a night (audit F12). Falls back to the level alone that
-    /// builds before package 8 stored.
+    /// The last publish's verdict for a night. Falls back to the level alone that builds before package 8 stored.
     static func storedSnapshot(night: Date, rigID: String, timeZone: TimeZone) -> VerdictSnapshot? {
         let key = levelKey(night: night, rigID: rigID, timeZone: timeZone) + ".snapshot"
         if let data = UserDefaults.standard.data(forKey: key),
            let s = try? JSONDecoder().decode(VerdictSnapshot.self, from: data) { return s }
-        return storedLevel(night: night, rigID: rigID, timeZone: timeZone).map { VerdictSnapshot(level: $0, window: nil, rain: nil) }
+        return storedLevel(night: night, rigID: rigID, timeZone: timeZone).map { VerdictSnapshot(level: $0) }
     }
 
     /// Drops the entries for nights over a week old (code audit C17: two small entries per night and rig were
@@ -103,6 +102,19 @@ nonisolated enum Notifier {
         let stale = VerdictRecords.staleKeys(UserDefaults.standard.dictionaryRepresentation().keys, today: today,
                                              timeZone: timeZone)
         for key in stale { UserDefaults.standard.removeObject(forKey: key) }
+    }
+
+    // MARK: Tonight's pick
+
+    private static let pickKey = "tonight.pick"
+
+    /// The last published pick, whichever night it was for (`TonightPick.publish` looks at that).
+    static func storedPick() -> TonightPick? {
+        UserDefaults.standard.data(forKey: pickKey).flatMap { try? JSONDecoder().decode(TonightPick.self, from: $0) }
+    }
+
+    static func storePick(_ pick: TonightPick?) {
+        UserDefaults.standard.set(pick.flatMap { try? JSONEncoder().encode($0) }, forKey: pickKey)
     }
 
     static func storeSnapshot(_ s: VerdictSnapshot, night: Date, rigID: String, timeZone: TimeZone) {

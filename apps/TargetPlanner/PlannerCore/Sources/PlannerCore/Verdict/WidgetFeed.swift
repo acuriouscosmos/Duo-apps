@@ -230,6 +230,12 @@ public struct NightFormatter: Sendable {
     /// "9:10 PM to 3:40 AM"
     public func window(_ w: TimeWindow) -> String { "\(time(w.start)) to \(time(w.end))" }
 
+    /// "1:05 PM" on the same date, else "Tuesday 1:05 PM"
+    func moment(_ date: Date, at now: Date) -> String {
+        func day(_ d: Date) -> String { DateLabels.string(d, format: "yyyy-MM-dd", timeZone: timeZone, posix: true) }
+        return day(date) == day(now) ? time(date) : "\(DateLabels.string(date, format: "EEEE", timeZone: timeZone, posix: true)) \(time(date))"
+    }
+
     /// "5 hours old", "40 minutes old"
     public static func age(from fetched: Date, to now: Date) -> String {
         let minutes = max(0, Int(now.timeIntervalSince(fetched) / 60))
@@ -239,9 +245,10 @@ public struct NightFormatter: Sendable {
     }
 
     /// Spec example: "GO, 9:10 PM to 3:40 AM. Plan: NGC 6888 then Sh2-129. Dew from 11:20 PM."
-    /// Before plans exist (Phase 4) it names the top targets instead.
+    /// Before plans exist (Phase 4) it names the top targets instead. `ahead`: scheduled before it is shown, so it says
+    /// which forecast it stands on, and how old that is by then.
     public func notificationBody(_ v: NightVerdict, top: [WidgetFeed.FeedTarget], at fireDate: Date,
-                                 plan: [WidgetFeed.FeedBlock] = []) -> String {
+                                 plan: [WidgetFeed.FeedBlock] = [], ahead: Bool = false) -> String {
         var parts: [String] = []
         let level = v.level?.rawValue ?? "No forecast"
         if let w = v.bestWindow { parts.append("\(level), \(window(w)).") } else { parts.append("\(level).") }
@@ -260,14 +267,12 @@ public struct NightFormatter: Sendable {
         if let a = v.agreement, !a.agree { parts.append(VerdictText.agreement(a) + ".") }
         if let dew = v.dew.first { parts.append("Dew from \(time(dew.from)).") }
         if let wind = v.wind { parts.append(VerdictText.wind(wind, time: time) + ".") }
-        if let fetched = v.forecastFetchedAt { parts.append("Forecast \(Self.age(from: fetched, to: fireDate)).") }
+        if let fetched = v.forecastFetchedAt {
+            parts.append(ahead ? "As of the forecast from \(moment(fetched, at: fireDate)), \(Self.age(from: fetched, to: fireDate))."
+                         : "Forecast \(Self.age(from: fetched, to: fireDate)).")
+        }
         return parts.joined(separator: " ")
     }
-}
-
-extension VerdictLevel {
-    /// A whole-class move (GO ↔ MARGINAL ↔ NO-GO) worth a change alert.
-    public func differs(from other: VerdictLevel?) -> Bool { other != nil && other != self }
 }
 
 extension WidgetFeed {

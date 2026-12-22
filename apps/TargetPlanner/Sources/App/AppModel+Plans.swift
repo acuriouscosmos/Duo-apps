@@ -105,12 +105,13 @@ extension AppModel {
         let options = PlanNightOptions(settings: settings), qualities = standingQualities(targets, rigID: plan.rigID)
         let site = settings.site, limit = settings.darknessLimit, first = nightDay(0), sources = weatherSources()
         let pressure = await seasonPressure(plan)
+        let pick = tonightPick.flatMap { $0.applies(to: plan, night: first, options: options, site: site, limit: limit) ? $0 : nil }
         return await Task.detached(priority: .userInitiated) {
             let tracks = Dictionary(targets.map { ($0.id, SkyTrack(target: $0, sky: sky, nights: nights)) }, uniquingKeysWith: { a, _ in a })
             let weather = RunWeather(site: site, limit: limit, firstNight: first, forecast: sources.forecast, precipitation: sources.service)
             return LookAhead(sky: sky, run: RunSchedule(plan: plan, tracks: tracks, options: options, qualities: qualities, weather: weather,
                                                         targets: Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }),
-                                                        pressure: pressure))
+                                                        pressure: pressure, tonight: pick))
         }.value
     }
 

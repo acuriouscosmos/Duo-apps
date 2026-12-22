@@ -112,37 +112,6 @@ import Testing
         #expect(v.fog?.until == nil)       // all night
     }
 
-    // MARK: F12 change alerts
-
-    @Test func changeAlerts() {
-        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
-        func w(_ a: Double, _ b: Double) -> TimeWindow { TimeWindow(start: t0.addingTimeInterval(a * 3600), end: t0.addingTimeInterval(b * 3600)) }
-        let old = VerdictSnapshot(level: .go, window: w(0, 4), rain: nil)
-        // First look at a night: nothing to compare.
-        #expect(ChangeAlert.changes(from: nil, to: old).isEmpty)
-        // The same night an hour later: no alert.
-        #expect(ChangeAlert.changes(from: old, to: VerdictSnapshot(level: .go, window: w(1, 5), rain: .possible)).isEmpty)
-        // Window moved two hours: an alert even though the level held.
-        let moved = ChangeAlert.changes(from: old, to: VerdictSnapshot(level: .go, window: w(2, 6), rain: nil))
-        #expect(moved == [.window(from: w(0, 4), to: w(2, 6))])
-        #expect(ChangeAlert.title(moved, rigName: "FRA400") == "Tonight's clear window moved")
-        // The end alone moving two hours counts too.
-        #expect(ChangeAlert.changes(from: old, to: VerdictSnapshot(level: .go, window: w(0, 2), rain: nil)).count == 1)
-        // Rain became likely.
-        let wet = ChangeAlert.changes(from: old, to: VerdictSnapshot(level: .go, window: w(0, 4), rain: .likely, rainKind: "snow"))
-        #expect(wet == [.rainLikely(kind: "snow")])
-        #expect(ChangeAlert.title(wet, rigName: "FRA400") == "Snow now likely tonight")
-        // Still likely on the next update: no repeat.
-        let wetOld = VerdictSnapshot(level: .go, window: w(0, 4), rain: .likely)
-        #expect(ChangeAlert.changes(from: wetOld, to: wetOld).isEmpty)
-        // Level change leads; every change gets a line.
-        let all = ChangeAlert.changes(from: old, to: VerdictSnapshot(level: .marginal, window: w(3, 5), rain: .likely))
-        #expect(all.count == 3)
-        #expect(ChangeAlert.title(all, rigName: "FRA400") == "Tonight on FRA400 is now MARGINAL")
-        let lines = ChangeAlert.lines(all) { _ in "W" }
-        #expect(lines == ["Was GO.", "Best window now W (was W).", "Rain or snow now likely."])
-    }
-
     // MARK: F16 moonlight by line
 
     @Test func moonlightIsBluer() {

@@ -28,10 +28,8 @@ settle 240 -logbookScene nights
 # Several filters per kind scenes (run-setup, run-targets, run-page, plan-filters, run-ahead; PR 43) are in git history.
 # Weather-aware runs Phase A scenes (run-targets, run-page, run-standby, run-calendar, run-ahead, plan-standby, plan-goals,
 # plan-goal-hours; PR 44) are in git history.
-# Weather-aware runs Phase B (2026-12-22): the likely finish with hour goals and without (no weather, so it comes first), the
-# run builder's page, and the setting.
-run-page 45 -startTab plan -runScene run -runWeather none
-run-open 45 -logbookScene run -lookAhead 1 -runWeather none
-plan-settings 25 -startTab settings -settingsPage plans
-# Last: it makes its own plan the active one.
-run-finish 45 -logbookScene run -lookAhead 1 -runWeather none -samplePlan ranges
+# Weather-aware runs Phase B scenes (run-page, run-open, plan-settings, run-finish; PR 45) are in git history.
+# Weather-aware runs Phase C (2026-12-22): the Plan tab's Tonight section and the look ahead, both from the kept pick. The
+# simulator has no forecast, so the lines about a pick that stands are not seen here.
+plan-tonight 45 -logbookScene plan
+run-ahead 45 -logbookScene run -lookAhead 1 -runWeather sample
