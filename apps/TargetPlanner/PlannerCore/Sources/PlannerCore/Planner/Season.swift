@@ -11,14 +11,27 @@ public struct SeasonSky: Sendable {
     public struct Night: Sendable {
         /// Local noon of the date whose evening starts the night.
         public let noon: Date
+        /// When the first dark step starts; nil on a night without one. Steps follow each other without gaps.
+        public let darkStart: Date?
         /// Local sidereal time (degrees) at the middle of each dark step.
         let lst: [Double]
         /// The Moon is up (apparent topocentric altitude above 0°) at each dark step; empty when not computed.
-        let moonUp: [Bool]
+        public let moonUp: [Bool]
+        /// The Moon's apparent place of date (degrees, geocentric as in `NightContext`) at each dark step; empty when
+        /// not computed.
+        let moonRA: [Float]
+        let moonDec: [Float]
         /// Lit fraction at the middle of the dark window (local midnight when there is none).
         public let moonIllumination: Double
 
         public var darkHours: Double { Double(lst.count) * SeasonSky.stepMinutes / 60 }
+        /// Dark hours with the Moon below the horizon (0 when the Moon was not computed).
+        public var moonDownHours: Double { SeasonSky.hours(moonUp.map { !$0 }) }
+
+        /// The clock time at the start of dark step `i` (the end of the window for `i` = the number of steps).
+        public func time(step i: Int) -> Date? {
+            darkStart?.addingTimeInterval(Double(i) * SeasonSky.stepMinutes * 60)
+        }
     }
 
     public let site: Site
@@ -28,12 +41,15 @@ public struct SeasonSky: Sendable {
     let midTime: AstroTime
     let sinLat: Double
     let cosLat: Double
+    /// Below this true altitude nothing clears the profile: refraction never adds a full degree above the horizon.
+    let horizonFloor: Double
 
     /// `firstNight`: any time on the local date whose evening starts the first night. `moon`: also work out when
     /// the Moon is up (the season strip needs it; the list's "season ending" tag does not).
     public init(site: Site, limit: DarknessLimit, firstNight: Date, nights count: Int = 365, moon: Bool = true) {
         self.site = site
         self.limit = limit
+        horizonFloor = site.horizon.minimum - 1
         let obs = site.observer
         sinLat = AstroMath.sind(obs.latitude)
         cosLat = AstroMath.cosd(obs.latitude)
@@ -50,7 +66,7 @@ public struct SeasonSky: Sendable {
         for k in 0..<max(count, 0) {
             guard let day = cal.date(byAdding: .day, value: k, to: firstDay),
                   let noon = cal.date(bySettingHour: 12, minute: 0, second: 0, of: day) else { continue }
-            var lst: [Double] = [], up: [Bool] = []
+            var lst: [Double] = [], up: [Bool] = [], moonRA: [Float] = [], moonDec: [Float] = []
             var darkMid: Date?
             for i in 0..<perNight {
                 let t = noon.addingTimeInterval((Double(i) + 0.5) * step)
@@ -67,12 +83,15 @@ public struct SeasonSky: Sendable {
                     let geo = HorizonMath.horizontal(m.equatorial, lst: l, latitude: obs.latitude).alt
                     let topo = HorizonMath.moonTopocentricAltitude(geocentric: geo, distanceKm: m.distanceKm)
                     up.append(topo + HorizonMath.refraction(trueAltitude: topo) > 0)
+                    moonRA.append(Float(m.equatorial.ra))
+                    moonDec.append(Float(m.equatorial.dec))
                 }
             }
             // Middle of the dark window: first dark step plus half its length (steps are contiguous at night).
             let mid = darkMid.map { $0.addingTimeInterval(Double(lst.count) * step / 2) } ?? noon.addingTimeInterval(43_200)
             let illum = moon ? Moon.illumination(AstroTime(mid)).fraction : 0
-            out.append(Night(noon: noon, lst: lst, moonUp: up, moonIllumination: illum))
+            out.append(Night(noon: noon, darkStart: darkMid?.addingTimeInterval(-step / 2), lst: lst, moonUp: up,
+                             moonRA: moonRA, moonDec: moonDec, moonIllumination: illum))
         }
         nights = out
         let span = (out.first?.noon ?? firstDay, out.last?.noon ?? firstDay)
@@ -84,20 +103,22 @@ public struct SeasonSky: Sendable {
         Precession.fromJ2000(Equatorial(ra: ra, dec: dec), to: midTime)
     }
 
+    /// Whether a place of date is above the horizon profile at a local sidereal time (degrees).
+    func isUp(_ p: Equatorial, sd: Double, cd: Double, lst: Double) -> Bool {
+        let h = lst - p.ra
+        let ch = AstroMath.cosd(h)
+        let trueAlt = AstroMath.asind(sinLat * sd + cosLat * cd * ch)
+        guard trueAlt > horizonFloor else { return false }
+        let alt = trueAlt + HorizonMath.refraction(trueAltitude: trueAlt)
+        let az = AstroMath.norm360(AstroMath.atan2d(AstroMath.sind(h) * cd, ch * sinLat * cd - sd * cosLat) + 180)
+        return alt > site.horizon.altitude(atAzimuth: az)
+    }
+
     /// Dark hours above the horizon profile on night `k`, and how many of them have the Moon down.
     func hours(_ p: Equatorial, sd: Double, cd: Double, night k: Int) -> (up: Double, moonless: Double) {
         let n = nights[k]
-        let horizon = site.horizon
-        let floor = horizon.minimum - 1     // refraction never adds a full degree above the horizon
         var up = 0, moonless = 0
-        for (i, l) in n.lst.enumerated() {
-            let h = l - p.ra
-            let ch = AstroMath.cosd(h)
-            let trueAlt = AstroMath.asind(sinLat * sd + cosLat * cd * ch)
-            guard trueAlt > floor else { continue }
-            let alt = trueAlt + HorizonMath.refraction(trueAltitude: trueAlt)
-            let az = AstroMath.norm360(AstroMath.atan2d(AstroMath.sind(h) * cd, ch * sinLat * cd - sd * cosLat) + 180)
-            guard alt > horizon.altitude(atAzimuth: az) else { continue }
+        for (i, l) in n.lst.enumerated() where isUp(p, sd: sd, cd: cd, lst: l) {
             up += 1
             if i < n.moonUp.count, !n.moonUp[i] { moonless += 1 }
         }

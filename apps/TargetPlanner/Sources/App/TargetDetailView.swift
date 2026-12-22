@@ -107,6 +107,8 @@ struct TargetDetailView: View {
 
             SeasonSection(target: t)
 
+            SkyHoursSection(target: t, preferred: row.filter)
+
             // Mosaics on for this rig: every target can be planned as one; otherwise only targets wider than the frame.
             if row.mosaic || row.mosaicSpec != nil || t.majArcmin / 60 > model.rig.fovLongDeg
                 || model.settings.mosaicRigIDs.contains(model.rig.id) {

@@ -8,7 +8,7 @@ struct RootView: View {
     @State private var tab = AppTab.tonight
     /// -logbookScene watch | mytargets (CI screenshots): which of the two is shown in a sheet.
     @State var projectScene: String?
-    /// Launch argument -seasonScene <target id>: shows that target's season section alone (CI screenshots).
+    /// Launch argument -seasonScene <target id>: shows that target's next 30 nights and season alone (CI screenshots).
     @State private var seasonScene = UserDefaults.standard.string(forKey: "seasonScene")
     /// Audit packages 7 and 8 screenshot scenes: -mosaicScene <target id> (mosaic editor on the active rig),
     /// -rigScene <rig id> (rig editor), -verdictScene 1 (the verdict card on a sample night with every package 8 line).
@@ -63,7 +63,7 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { seasonScene != nil }, set: { if !$0 { seasonScene = nil } })) {
             NavigationStack {
                 if model.catalog != nil, let id = seasonScene, let t = model.target(id) {
-                    List { SeasonSection(target: t) }.appBackground().navigationTitle(t.displayName)
+                    List { SkyHoursSection(target: t, preferred: model.row(for: id)?.filter); SeasonSection(target: t) }.appBackground().navigationTitle(t.displayName)
                 } else {
                     ProgressView("Loading the catalog…")
                 }

@@ -1064,3 +1064,26 @@ crowded toward the ecliptic (2.3% of his field). Jake chose "Fill the gaps from 
   check only, never merge) writes `Fixtures/sky/dust-gap-fill.json` (128 px patch of AKARI order 4 pixel 1530).
 - Tests: `DustGapFillTests` (11). Linux Swift 6.1: one gapped 512 px tile in 91 ms (release, x86).
 - Scenes: `elnath-akari` (13°), `elnath-akari-4` (4° at 81.0 +29.7), `cas-akari`, `taurus-akari`.
+
+## 2026-12-22 — Run planner Phase A: Moon rules and sky hours (framework https://claude.ai/artifact/4bMvofg4Zqgm11AkJcS7xd)
+Jake asked for a Moon-aware planner of observing runs (2026-12-20) and answered the framework's four cards on
+2026-12-21: rule numbers as drafted, every plan obeys the rules, up to four targets a run, all three phases. One PR
+per phase: A the rules and the hours the sky allows, B plans obey the rules, C the builder.
+- **Rule** (`Planner/MoonRule.swift`): two numbers per filter, the lit fraction the Moon must stay under while it is up
+  (0 = Moon down only, 1 = any phase) and the least distance from it. D1, D2 any phase and 30°; UV/IR cut and L-Quad
+  under 35% and 60°; IR pass Moon down only. `PlannerSettings.moonRules` (`MoonRules`, saved by filter name; a missing
+  filter has its standard rule). Limits, not a sky model. Moon up = apparent topocentric altitude over 0°.
+- **Sky hours** (`Planner/SkyHours.swift`): `SkyTrack` = one target on `SeasonSky`'s 10-minute grid (up, degrees from the
+  Moon), worked out once; `SkyHours(track:rule:)` = one pass per filter. `SeasonSky.Night` now keeps the Moon's place
+  and `darkStart`. The night's one lit fraction is used for all its steps; separations are geocentric, as in
+  `NightContext`.
+- **Against the prototype** (30 nights from 2026-12-22, home; `MoonRuleTests.matchesThePrototype`): 340 dark hours, 177
+  Moon-down, LDN 1622 UV/IR cut 107 (99 Moon-down only, 114 at 50% and 45°), IC 443 D2 214 (196 at 45°, 226 at 20°),
+  Sh2-240 D2 213: all within 1.5 hours.
+- **App**: Settings, Rigs and filters, Moon rules (`MoonRulesPage`); target page "Next 30 nights" under Season
+  (`SkyHoursSection`): one row per filter in the wheel, a calendar (`NightCalendar`, one column per night, dusk at the
+  top; shared with Phases B and C) and the picked night's times or the reason it has none (`SkyLimit`).
+- Wording rule: "at most", "the sky allows". Never hours a target needs.
+- **Linux scratch**: Docker Hub refused manifests now and then (pull limit on the shared address); retrying worked. Swift
+  6.1.3, stand-ins for Security and CryptoKit, SkyDataTests cut: 460 pass.
+- `-seasonScene <id>` now shows the next 30 nights above the season; `-startTab settings -settingsPage moon`.

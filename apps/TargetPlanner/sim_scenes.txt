@@ -21,9 +21,8 @@
 # plan-details, bars-settings, framing-*, map-layers) are in git history.
 settle 240 -logbookScene nights
 # Background scenes (bg-appearance, bg-twilight-*, bg-graphite-*, bg-black-targets; PR 37) are in git history.
-# AKARI dust gaps filled from Planck (Jake, 2026-12-21): Elnath at 13° as in his screenshot, then 4° across the
-# widest strips; Cassiopeia and Taurus in AKARI should look as before. The first map scene downloads the base pack.
-elnath-akari 90 -skymapScene elnath-akari
-elnath-akari-4 60 -skymapScene elnath-akari-4
-cas-akari 60 -skymapScene cas-akari
-taurus-akari 60 -skymapScene taurus-akari
+# AKARI dust gap scenes (elnath-akari, elnath-akari-4, cas-akari, taurus-akari; PR 38) are in git history.
+# Run planner Phase A (2026-12-22): a target's next 30 nights by Moon rule, and the Moon rules page.
+sky-hours-ldn1622 45 -seasonScene LDN1622
+sky-hours-ic443 30 -seasonScene IC443
+moon-rules 25 -startTab settings -settingsPage moon
