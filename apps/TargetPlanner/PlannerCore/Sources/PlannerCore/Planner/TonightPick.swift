@@ -26,6 +26,8 @@ public struct TonightPick: Codable, Sendable, Equatable {
     public let timings: [EntryTiming]
     /// When this pick was first published.
     public let since: Date
+    /// Made with a forecast. The first forecast of a night replaces a pick made without one, and says nothing about it.
+    let hasForecast: Bool
     /// What it was made from apart from the forecast (`TonightPick.edits`), and the hours logged then.
     let edits: String
     let logged: String
@@ -69,9 +71,11 @@ public struct TonightPick: Codable, Sendable, Equatable {
         let fresh = PlanNight(plan: plan, targets: targets, context: c, options: options, bias: bias)
         let edits = edits(plan, options: options, site: c.site, limit: c.limit), logged = logged(plan)
         func pick(_ n: PlanNight, since: Date) -> TonightPick {
-            TonightPick(night: night, planID: plan.id, items: items(plan, n.timings), timings: n.timings, since: since, edits: edits, logged: logged)
+            TonightPick(night: night, planID: plan.id, items: items(plan, n.timings), timings: n.timings, since: since, hasForecast: c.hasForecast,
+                        edits: edits, logged: logged)
         }
-        guard let old = stored, abs(old.night.timeIntervalSince(night)) < 3600, old.planID == plan.id, old.edits == edits else {
+        guard let old = stored, abs(old.night.timeIntervalSince(night)) < 3600, old.planID == plan.id, old.edits == edits,
+              old.hasForecast == c.hasForecast else {
             return Published(night: fresh, pick: pick(fresh, since: now), replaced: nil)
         }
         let fixed = old.fixedFilters(plan)

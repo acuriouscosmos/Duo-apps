@@ -102,6 +102,16 @@ import Testing
         #expect(!old.applies(to: Self.plan, night: Self.noon.addingTimeInterval(86_400), options: options, site: .home, limit: .astronomical))
     }
 
+    /// The app opened with yesterday's download: the stars alone made a pick, and the day's first forecast is no change.
+    @Test func theFirstForecastIsNoChange() throws {
+        let targets = Dictionary(uniqueKeysWithValues: try Self.plan.entries.map { ($0.targetID, try PlanMoonTests.target($0.targetID)) })
+        let old = TonightPick.publish(plan: Self.plan, targets: targets, context: NightContext(site: .home, day: Self.noon, limit: .astronomical, forecast: nil),
+                                      night: Self.noon, options: WeatherRunTests.options, bias: EntryBias(), stored: nil, now: Self.noon).pick
+        #expect(Self.names(old) == ["IC1848"])
+        let first = try Self.publish(Self.plan, old, at: 1) { _ in 100 }
+        #expect(first.replaced == nil && first.pick.items.isEmpty)
+    }
+
     @Test func thePickIsKeptAsWritten() throws {
         let old = try Self.morning()
         #expect(try JSONDecoder().decode(TonightPick.self, from: JSONEncoder().encode(old)) == old)

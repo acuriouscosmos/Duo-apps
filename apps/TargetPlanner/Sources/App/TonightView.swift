@@ -158,7 +158,7 @@ struct TonightView: View {
 
     private static func droppedWords(_ d: DropReason) -> String {
         switch d {
-        case .notUp, .othersFirst: "Not tonight"
+        case .notUp, .othersFirst, .pickStands: "Not tonight"
         case .goalMet: "Hours reached"
         case .moon: "Too much Moon"
         case .tooShort: "Dropped"

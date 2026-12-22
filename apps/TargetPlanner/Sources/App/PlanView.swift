@@ -105,6 +105,7 @@ struct PlanView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Look ahead", systemImage: "moon.stars") { lookingAhead = plan }
+                    Button("Choose tonight again", systemImage: "arrow.trianglehead.2.clockwise") { model.chooseTonightAgain() }
                     Toggle("Choose the order each night", isOn: Binding(
                         get: { plan.choosesOrder }, set: { on in model.updatePlan(plan.id) { $0.orderEachNight = on } }))
                     Button("Rename", systemImage: "pencil") {
@@ -210,9 +211,17 @@ struct PlanView: View {
         model.updatePlan(old) { $0.status = .finished }
     }
 
+    /// Why tonight does not follow the newest forecast; nil when it does (weather-aware runs, Phase C).
+    private func pickWords(_ plan: Plan) -> String? {
+        guard let pick = model.tonightPick, pick.planID == plan.id else { return nil }
+        if pick.isLocked(at: .now) { return "Set since \(model.time(pick.start)). A new forecast no longer moves it." }
+        return pick.timings.contains { $0.dropped == .pickStands } ? "Another choice would gain under an hour, so the pick stands." : nil
+    }
+
     private func timelineSection(_ plan: Plan) -> some View {
         Section("Tonight") {
             PlanTimeline(plan: plan)
+            if !model.fromNow, let words = pickWords(plan) { Text(words).noteText() }
             FromNowToggle()
             FromNowNote()
         }

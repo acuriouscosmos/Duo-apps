@@ -94,6 +94,17 @@ final class AppModel {
         func tomorrowTiming(_ entryID: UUID) -> EntryTiming? { tomorrow.first { $0.entryID == entryID } }
     }
 
+    /// The pick `tonightPlan` was made from, kept from one publish to the next (weather-aware runs, Phase C); nil without an
+    /// active plan.
+    private(set) var tonightPick: TonightPick? = Notifier.storedPick()
+
+    /// Forgets tonight's pick, so the next publish chooses freely; also once its first window has started.
+    func chooseTonightAgain() {
+        tonightPick = nil
+        Notifier.storePick(nil)
+        Task { await publishTonight() }
+    }
+
     /// "From now" (audit F1): tonight's ranking and the plan count only what is left of the night. Not saved: it
     /// starts off each launch. While on, the list re-ranks every 10 minutes.
     var fromNow = false {
@@ -231,7 +242,6 @@ final class AppModel {
     /// The last feed written for the widgets: tonight's verdict per rig, cloud, Moon and top targets.
     private(set) var feed: WidgetFeed?
     /// Set by a successful forecast refresh; the next publish compares verdicts for a change alert.
-    @ObservationIgnored private var checkForChange = false
 
     static let refreshTaskID = "TargetPlanner.refresh"
 
@@ -295,6 +305,9 @@ final class AppModel {
     static let precipURL = URL.applicationSupportDirectory.appending(path: "Forecast/nws.json")
     /// Minutes between National Weather Service fetches (it updates about hourly; the service is free).
     static let precipMaxAgeMinutes = 60.0
+
+    /// The app's one model: the Shortcuts action (`RefreshForecastIntent`) runs without a window and needs the same one.
+    static let shared = AppModel()
 
     init() {
         let loadedSettings = PlannerSettings.loadSafely(from: Self.settingsURL, keepIn: Self.backupsURL)
@@ -491,10 +504,12 @@ final class AppModel {
         let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
         // Candidates for the following nights' top targets: the best 300 of the list on screen.
         let activePool = Array(rows.lazy.filter { $0.hidden == nil }.prefix(300).map(\.target))
-        let previous = feed
+        let previous = feed, storedPick = tonightPick
         let now = Date.now
         let fromNow = fromNow
-        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?)], MoonNight, MoonLineEffect, NightSkyRecord) in
+        // Before the catalog is read the plan's targets are unknown: that is no reason to change the pick.
+        let knowsTargets = catalog != nil
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?)], MoonNight, MoonLineEffect, NightSkyRecord, TonightPick.Published?) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast,
                                  precipitation: precipitation)
             let fromStep = fromNow ? c.stepIndex(atOrAfter: now) : 0
@@ -517,12 +532,22 @@ final class AppModel {
                 }
                 return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
             }
+            var published: TonightPick.Published?
             func planned(_ plan: Plan, in c: NightContext, from: Int = 0) -> PlanNight {
                 PlanNight(plan: plan, targets: planTargetsByID, context: c, options: planOptions, bias: bias, from: from)
             }
             var tonight: TonightPlan?
             if let plan {
-                let night = planned(plan, in: c, from: fromStep)
+                let night: PlanNight
+                if fromStep > 0 || !knowsTargets {
+                    // "From now" is an ask to lay out what is left; the pick kept for the night is not touched.
+                    night = planned(plan, in: c, from: fromStep)
+                } else {
+                    let made = TonightPick.publish(plan: plan, targets: planTargetsByID, context: c, night: day, options: planOptions,
+                                                   bias: bias, stored: storedPick, now: now)
+                    published = made
+                    night = made.night
+                }
                 tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: night.tracks, timings: night.timings,
                                       from: fromStep > 0 ? now : nil)
             }
@@ -573,7 +598,7 @@ final class AppModel {
             for r in rigs { if let level = r.verdict.level { levels[r.rigID] = level } }
             let sky = NightSkyRecord(night: day, context: c, fetchedAt: fetched, verdicts: levels, blocks: blocks)
             return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
-                    tonight, following, MoonNight(context: c), c.moonLineEffect(scale: moonlight), sky)
+                    tonight, following, MoonNight(context: c), c.moonLineEffect(scale: moonlight), sky, published)
         }.value
         guard publishRuns.isCurrent(generation) else { return }
         var made = result.0
@@ -581,6 +606,11 @@ final class AppModel {
         moonNight = result.3
         moonLines = result.4
         keepNightSky(result.5)
+        // Kept before anything can fail or return early, so that a change is told once at most.
+        if result.6 != nil || plan == nil {
+            tonightPick = result.6?.pick
+            Notifier.storePick(tonightPick)
+        }
         if let plan, let tonight = result.1 {
             made.planName = plan.name
             made.plan = feedBlocks(plan, timings: tonight.timings)
@@ -594,8 +624,6 @@ final class AppModel {
             return f
         }
 
-        let changed = checkForChange
-        checkForChange = false
         let oldSnapshot = Notifier.storedSnapshot(night: day, rigID: settings.activeRigID, timeZone: timeZone)
         feed = made
         if let store = SharedFeedStore.sharedKeychain() {
@@ -607,13 +635,13 @@ final class AppModel {
                                  level: (plan.flatMap { made.rig($0.rigID) } ?? made.rig(settings.activeRigID))?.verdict.level,
                                  night: day)
         guard let v = made.rig(settings.activeRigID)?.verdict, v.level != nil else { return }
-        let snapshot = VerdictSnapshot(v)
+        let snapshot = VerdictSnapshot(level: v.level, after: oldSnapshot, forecast: fetched, service: precipitation?.fetchedAt)
         Notifier.storeSnapshot(snapshot, night: day, rigID: settings.activeRigID, timeZone: timeZone)
         let dusk = made.darkStart ?? made.sunset ?? .distantPast
-        // Audit F12: a whole-level move, the clear window moving two hours or more, or rain becoming likely.
-        let changes = ChangeAlert.changes(from: oldSnapshot, to: snapshot)
-        if changed, settings.notificationsOn, now < dusk, let title = ChangeAlert.title(changes, rigName: settings.activeRig.id) {
-            let lines = ChangeAlert.lines(changes, window: formatter.window).joined(separator: " ")
+        // Jake, 2026-12-22: only when tonight's pick changes, or GO becomes NO-GO or the reverse.
+        let changes = ChangeAlert.changes(from: oldSnapshot, to: snapshot, replaced: result.6?.replaced, pick: result.6?.pick)
+        if settings.notificationsOn, now < dusk, let title = ChangeAlert.title(changes, rigName: settings.activeRig.id) {
+            let lines = ChangeAlert.lines(changes).joined(separator: " ")
             await Notifier.post(id: "change-\(Int(now.timeIntervalSince1970))", title: title,
                                 body: lines + " " + formatter.notificationBody(v, top: made.rig(nil)?.top ?? [], at: now,
                                                                               plan: made.plan ?? []))
@@ -637,7 +665,7 @@ final class AppModel {
     }
 
     /// The verdict notification at the chosen time for each of the next three nights the forecast reaches,
-    /// worded from the current forecast (its age is stated as of the delivery time). Each publish replaces them.
+    /// worded from the current forecast, which each one names with its age at delivery. Each publish replaces them.
     private func scheduleDailyNotifications() async {
         await Notifier.cancelDaily()
         guard settings.notificationsOn, let forecast = forecastEntry?.forecast else { return }
@@ -656,9 +684,10 @@ final class AppModel {
                                          precipitation: precipitation)
                 let sameNight = Notifier.sameLocalDate(fire, tonight, timeZone: tz)
                 let top = sameNight ? (feed?.rig(settings.activeRigID)?.top ?? []) : []
-                let plan = sameNight ? (feed?.plan ?? []) : []
+                let plan = sameNight ? (feed?.plan ?? [])
+                    : feed?.nextNights?.first { f in f.sunset.map { Notifier.sameLocalDate(fire, $0, timeZone: tz) } ?? false }?.plan ?? []
                 let title = (sameNight ? "Tonight" : Notifier.weekday(fire, timeZone: tz)) + " on \(settings.activeRig.id)"
-                out.append((i, fire, title, fmt.notificationBody(v, top: top, at: fire, plan: plan)))
+                out.append((i, fire, title, fmt.notificationBody(v, top: top, at: fire, plan: plan, ahead: true)))
             }
             return out
         }.value
@@ -795,6 +824,25 @@ final class AppModel {
         try? BGTaskScheduler.shared.submit(request)
     }
 
+    /// The Shortcuts action: a refresh he set up himself, so it has the manual limits. Returns once the widgets, the next
+    /// notifications and any alert stand, with tonight in words.
+    func shortcutRefresh() async -> String {
+        recomputeAstronomy()
+        await catalogTask?.value
+        await refreshPrecipitation(force: false)
+        let decision = await service.decision(for: .manual, site: site)
+        let fetched = await refresh(.manual, quietWhenRefused: true)
+        let outcome = decision.isAllowed ? lastMessage : decision.explanation + "."
+        if !fetched {
+            if let built = tracksDay, built != nightDay(nightOffset) { rebuildTracks(debounce: false) } else { rescore() }
+        }
+        await trackTask?.value
+        await scoreTask?.value
+        guard let v = feed?.rig(settings.activeRigID)?.verdict, v.level != nil else { return outcome ?? "No forecast" }
+        let tonight = "Tonight: " + formatter.notificationBody(v, top: feed?.rig(nil)?.top ?? [], at: .now, plan: feed?.plan ?? [])
+        return fetched ? tonight : [outcome, tonight].compactMap { $0 }.joined(separator: " ")
+    }
+
     func manualRefresh() async {
         let rain = await refreshPrecipitation(force: true)
         let fetched = await refresh(.manual, quietWhenRefused: false)
@@ -811,7 +859,6 @@ final class AppModel {
         do {
             entry = try await service.refresh(trigger, site: site)
             lastMessage = "Forecast updated."
-            checkForChange = true
             fetched = true
             rebuildTracks(debounce: false)
         } catch {
