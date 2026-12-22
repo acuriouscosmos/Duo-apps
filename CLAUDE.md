@@ -9,7 +9,7 @@ where the phone can reach it: this file (canonical) and the claude.ai project do
 
 ## Layout
 - `apps/<Name>/project.yml` — XcodeGen spec (the .xcodeproj is generated in CI, never committed)
-- `apps/<Name>/Sources`, `Resources` (asset catalog incl. 1024 px AppIcon — required for upload)
+- `apps/<Name>/Sources`, `Resources` (asset catalog incl. 1024 px AppIcon, or an `AppIcon.icon` folder as in TargetPlanner — an icon is required for upload)
 - `apps/<Name>/ExportOptions.plist` — app-store-connect + upload
 - `scripts/asc_prepare.py` — registers bundle ID(s), checks the App Store Connect app record exists.
   Optional `apps/<Name>/asc.json`: `bundleIdSuffixes` (e.g. `.Widgets` for an extension) and
@@ -116,6 +116,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   new run plus a standby (`PlanEntry.standby`; merged, PR 44); B a likely finish range from past weather (`RunFinish`,
   `TypicalWeather`, record built by `tools/weather/build_clear_hours.py`, `SeasonPressure`; merged, PR 45); C steady picks and
   alerts (`TonightPick`, `ChangeAlert`, the unadvertised Shortcuts action `RefreshForecastIntent`; merged, PR 46).
+  Layered app icon (`Resources/AppIcon.icon`, written by hand) and widgets that read in tinted and clear modes (Jake, 2026-12-22; audit
+  C5 and G1; NOTES 2026-12-22) on `claude/project-thread-0usnrh`. The audit's two-pane unfolded layout (C2) is not wanted.
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
@@ -149,6 +151,7 @@ A new app folder needs its own app record in App Store Connect (can't be created
   - A screen draws no background of its own: every `List`, `Form` and message-only screen ends with
     `.appBackground()` (`Sources/App/AppBackground.swift`; the style is chosen in Settings, Appearance). The sky
     map's sheets keep `Theme.mapSheet`.
+  - Widgets: a colour that means something needs an opacity for the one-colour Home Screen (`WidgetState.oneColor`).
   - Charts use `Theme.Series`, `nightAxes(values:timeZone:)` (site time, stated explicitly) and `ChartKey` swatches
     from `Sources/App/ChartStyle.swift`; no sentence under a chart explaining its colours.
   - At most five tabs: with the bars on the side the phone's tab bar has five places (a sixth tab becomes a More

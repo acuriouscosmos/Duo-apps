@@ -1266,3 +1266,24 @@ answer).
 - **`RefreshForecastIntent`** ("Refresh tonight's forecast"): a trial for a Shortcuts automation, not mentioned in the app and with no
   App Shortcut. It counts as a manual refresh in `RefreshPolicy` (same daily limits), does what the background refresh does and
   returns tonight in words, or why no download was made. `AppModel.shared` exists for it.
+
+## 2026-12-22: Layered app icon, widgets in tinted and clear modes (aesthetics audit C5 and G1)
+- **Icon**: `Resources/AppIcon.icon` (an Icon Composer folder written by hand: `icon.json`, `Assets/reticle.svg`, `stars.svg`, `glow.png`)
+  replaces the flat `AppIcon.appiconset` (in git history). Two groups: the amber reticle in glass over the sky (stars from the old
+  icon, the nebula glow). The background is a gradient in `fill-specializations`, darker for the dark style; the `tinted` appearance
+  (used for both tinted and clear) has a white reticle and fainter stars. The first group and the first layer in the file are on top.
+  XcodeGen takes a `.icon` folder as a resource; `ASSETCATALOG_COMPILER_APPICON_NAME` must equal its name.
+- **Seeing it without a phone**: on the Mac runner, `$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool
+  AppIcon.icon --export-image --output-file x.png --platform iOS --rendition Default --width 512 --height 512 --scale 1`; the other
+  renditions are Dark, TintedLight, TintedDark, ClearLight and ClearDark.
+- **Widgets**: on a tinted or clear Home Screen (`widgetRenderingMode == .accented`) iOS removes the background and draws everything
+  white, keeping only opacity. `WidgetState.oneColor` turns each colour's meaning into opacity: usable hours are the brightest cloud
+  bars, plan blocks and their circles step down together, the now marker stands above the blocks. The verdict, plan names
+  and hours per filter are full strength and `widgetAccentable`; Moon, warnings and forecast age step back. On the iPhone the accent group is
+  white too, so the opacity does the work, not the modifier. Full colour and the Lock Screen are unchanged.
+- A new colour in a widget needs its `oneColor` answer.
+- Seen on the Mac runner (run 320, a throwaway harness kept as `icon-widgets/preview-harness.patch` in the project files): the icon in
+  all six styles and on the simulator's Home Screen; the small, medium and large widget in full colour and as a white mask over a dark and a
+  light ground, which stands in for the system's own drawing. Not seen: real tinted or clear widgets, which need the phone.
+- Open, older than this change and not touched: at an assumed 338 x 354 points the large widget with three plan entries is taller than its
+  space (top and bottom are cut), and the medium one cuts the end time in "Now NGC 6888 with D1 until 11:...".
