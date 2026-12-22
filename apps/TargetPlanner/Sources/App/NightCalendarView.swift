@@ -58,7 +58,7 @@ struct NightCalendar: View {
                             height: y(r.upperBound) - y(r.lowerBound)))
             }
             for (k, n) in nights.enumerated() {
-                if let dark = n.dark { ctx.fill(column(k, dark, inset: 0.5), with: .color(Theme.Series.cloud.opacity(0.15))) }
+                if let dark = n.dark { ctx.fill(column(k, dark, inset: 0.5), with: .color(Theme.Series.darkHours)) }
                 for r in n.moonUp { ctx.fill(column(k, r, inset: 0.5), with: .color(Theme.Series.moonUp)) }
                 for b in n.blocks { ctx.fill(column(k, b.hours, inset: 0.5), with: .color(b.color)) }
             }

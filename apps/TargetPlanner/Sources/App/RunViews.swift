@@ -76,6 +76,17 @@ struct LookAheadView: View {
     }
 }
 
+/// The plan's look ahead as a row: always on the Plan tab, and on Tonight when the Moon leaves a target out.
+struct LookAheadRow: View {
+    let plan: Plan
+    @State private var isShown = false
+
+    var body: some View {
+        Button("Look ahead by the Moon", systemImage: "moon.stars") { isShown = true }
+            .fullScreenCover(isPresented: $isShown) { LookAheadView(plan: plan) }
+    }
+}
+
 /// The run's calendar: a colour per target, the picked night under it.
 struct RunCalendar: View {
     @Environment(AppModel.self) private var model
@@ -93,7 +104,7 @@ struct RunCalendar: View {
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             NightCalendar(nights: nights, selected: $selected)
             ChartKey(items: run.projects.enumerated().map { ChartKeyItem(.bar(Theme.runColor($0)), $1.name) }
-                     + [ChartKeyItem(.bar(Theme.Series.moonUp), "Moon up"), ChartKeyItem(.bar(Theme.Series.cloud.opacity(0.3)), "Dark")])
+                     + [ChartKeyItem(.bar(Theme.Series.moonUp), "Moon up"), ChartKeyItem(.bar(Theme.Series.darkHours), "Dark")])
             if run.nights.indices.contains(selected) {
                 CalendarNightPicker(nights: nights,
                                     detail: String(format: "Moon %.0f%% lit", run.nights[selected].moonIllumination * 100),

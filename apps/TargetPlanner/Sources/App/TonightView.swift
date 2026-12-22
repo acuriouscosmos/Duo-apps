@@ -146,6 +146,10 @@ struct TonightView: View {
                     }
                     .font(.callout)
                 }
+                // The way from "Too much Moon" to the nights that suit the target.
+                if plan.entries.contains(where: { model.tonightPlan?.planID == plan.id && model.tonightPlan?.timing($0.id)?.dropped == .moon }) {
+                    LookAheadRow(plan: plan)
+                }
             } header: {
                 Text("Plan: \(plan.name)")
             }

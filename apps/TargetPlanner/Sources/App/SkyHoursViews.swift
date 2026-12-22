@@ -74,7 +74,7 @@ struct SkyHoursSection: View {
             ChartKey(items: [ChartKeyItem(.bar(Theme.Series.night), "Allowed"),
                              ChartKeyItem(.bar(Theme.Series.night.opacity(0.4)), "Up, too much Moon"),
                              ChartKeyItem(.bar(Theme.Series.moonUp), "Moon up"),
-                             ChartKeyItem(.bar(Theme.Series.cloud.opacity(0.3)), "Dark")])
+                             ChartKeyItem(.bar(Theme.Series.darkHours), "Dark")])
             if hours.nights.indices.contains(night) {
                 CalendarNightPicker(nights: nights,
                                     detail: String(format: "Moon %.0f%% lit", track.sky.nights[night].moonIllumination * 100),

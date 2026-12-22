@@ -1138,3 +1138,7 @@ active plan: kept for the span, `orderEachNight` on.
 - **Goals**: an entry takes the hour goals last set for its target and rig when they include the run's filter. The app
   proposes none.
 - Scenes: `-runScene setup | targets | run` opens that page with dark nebulae, sulfur rich and remnants ticked.
+- **After Jake's first look at Phase B** (2026-12-22): "Look ahead by the Moon" is also a row on the Plan tab, and on Tonight under a
+  plan whose target the Moon leaves out (`LookAheadRow`); it stood only in the More menu. The calendar's "Moon up" and
+  "Dark" are opaque colours (`Theme.Series.moonUp`, `darkHours`), so the key matches the bars: before, both swatches
+  came out the same grey.

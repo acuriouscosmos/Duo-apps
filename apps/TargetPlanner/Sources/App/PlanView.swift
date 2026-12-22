@@ -193,6 +193,7 @@ struct PlanView: View {
                 Stepper("Keep for \(plan.nights) nights", value: Binding(
                     get: { plan.nights }, set: { n in model.updatePlan(plan.id) { $0.nights = n } }), in: 1...Plan.maxNights)
             }
+            LookAheadRow(plan: plan)
             CopyPlanButton(plan: plan)
         } header: {
             Text(plan.name)

@@ -13,7 +13,10 @@ extension Theme {
         /// The Moon, always dashed.
         static let moon = Color(white: 0.72)
         /// Dark time with the Moon up, in the calendar of coming nights.
-        static let moonUp = Color(white: 0.72).opacity(0.28)
+        /// Opaque, like `darkHours`, so the key's swatch is exactly the colour of the bars.
+        static let moonUp = Color(white: 0.42)
+        /// Dark time in the same calendar.
+        static let darkHours = Color(white: 0.23)
         /// Dark time: the wash behind the dark window, and the season's dark hours with the target up.
         static let night = Color.indigo
         static let nightWash = Color.indigo.opacity(0.18)
