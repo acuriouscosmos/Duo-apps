@@ -7,7 +7,7 @@ import Testing
 @Suite struct ForecastNightTests {
     static let t = Thresholds()
     static let night = VerdictTests.night
-    static let iso = ISO8601DateFormatter()
+    static var iso: ISO8601DateFormatter { ISO8601DateFormatter() }
 
     /// Monday 21 December, 1 PM at home (18:00 UTC), and Tuesday 4 AM (09:00 UTC).
     static let afternoon = iso.date(from: "2026-12-21T18:00:00Z")!
