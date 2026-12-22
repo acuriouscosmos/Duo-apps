@@ -699,7 +699,7 @@ final class AppModel {
         recomputeAstronomy()
         // Screenshot scenes (-skymapScene) skip the permission prompt, which would cover the map.
         let scenes = ["skymapScene", "seasonScene", "mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
-                      "dustScene", "logbookScene", "startTab"]
+                      "dustScene", "logbookScene", "startTab", "runScene"]
         if settings.notificationsOn, scenes.allSatisfy({ UserDefaults.standard.string(forKey: $0) == nil }) {
             await Notifier.requestAuthorization()
         }

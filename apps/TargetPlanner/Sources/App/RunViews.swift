@@ -76,6 +76,17 @@ struct LookAheadView: View {
     }
 }
 
+/// The plan's look ahead as a row: always on the Plan tab, and on Tonight when the Moon leaves a target out.
+struct LookAheadRow: View {
+    let plan: Plan
+    @State private var isShown = false
+
+    var body: some View {
+        Button("Look ahead by the Moon", systemImage: "moon.stars") { isShown = true }
+            .fullScreenCover(isPresented: $isShown) { LookAheadView(plan: plan) }
+    }
+}
+
 /// The run's calendar: a colour per target, the picked night under it.
 struct RunCalendar: View {
     @Environment(AppModel.self) private var model
@@ -93,7 +104,7 @@ struct RunCalendar: View {
         VStack(alignment: .leading, spacing: Theme.Space.small) {
             NightCalendar(nights: nights, selected: $selected)
             ChartKey(items: run.projects.enumerated().map { ChartKeyItem(.bar(Theme.runColor($0)), $1.name) }
-                     + [ChartKeyItem(.bar(Theme.Series.moonUp), "Moon up"), ChartKeyItem(.bar(Theme.Series.cloud.opacity(0.3)), "Dark")])
+                     + [ChartKeyItem(.bar(Theme.Series.moonUp), "Moon up"), ChartKeyItem(.bar(Theme.Series.darkHours), "Dark")])
             if run.nights.indices.contains(selected) {
                 CalendarNightPicker(nights: nights,
                                     detail: String(format: "Moon %.0f%% lit", run.nights[selected].moonIllumination * 100),
@@ -195,11 +206,14 @@ struct RunProjectsSection: View {
     """
 }
 
-/// Every night in turn; tapping one picks it in the calendar.
+/// Every night in turn; tapping one picks it in the calendar. In the run builder a night with nothing names the best
+/// other target for it (`filler`), with a button while the run has room (`add`).
 struct RunNightsSection: View {
     @Environment(AppModel.self) private var model
     let ahead: AppModel.LookAhead
     @Binding var selected: Int
+    var filler: ((Int) -> RunCandidate?)?
+    var add: ((RunCandidate) -> Void)?
 
     var body: some View {
         Section("Night by night") {
@@ -217,7 +231,23 @@ struct RunNightsSection: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(k == selected ? .isSelected : [])
+                if let filler, n.blocks.isEmpty, n.wanting > 0 { fillerRow(filler(k), night: k) }
             }
+        }
+    }
+
+    @ViewBuilder private func fillerRow(_ c: RunCandidate?, night k: Int) -> some View {
+        if let c {
+            HStack(spacing: Theme.Space.small) {
+                Text("\(c.target.displayName) with \(c.filter.rawValue) could use \(c.hours.nights[k].hours, specifier: "%.1f") hours")
+                    .noteText()
+                Spacer(minLength: Theme.Space.small)
+                if let add {
+                    Button("Add") { add(c) }.buttonStyle(.borderless).accessibilityLabel("Add \(c.target.displayName) to the run")
+                }
+            }
+        } else {
+            Text("No other target of the ticked kinds can use this night.").noteText()
         }
     }
 }

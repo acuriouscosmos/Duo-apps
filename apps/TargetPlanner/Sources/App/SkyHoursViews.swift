@@ -74,7 +74,7 @@ struct SkyHoursSection: View {
             ChartKey(items: [ChartKeyItem(.bar(Theme.Series.night), "Allowed"),
                              ChartKeyItem(.bar(Theme.Series.night.opacity(0.4)), "Up, too much Moon"),
                              ChartKeyItem(.bar(Theme.Series.moonUp), "Moon up"),
-                             ChartKeyItem(.bar(Theme.Series.cloud.opacity(0.3)), "Dark")])
+                             ChartKeyItem(.bar(Theme.Series.darkHours), "Dark")])
             if hours.nights.indices.contains(night) {
                 CalendarNightPicker(nights: nights,
                                     detail: String(format: "Moon %.0f%% lit", track.sky.nights[night].moonIllumination * 100),
@@ -118,7 +118,7 @@ struct MoonRulesPage: View {
                     ValueStepper(title: "Moon up", text: Self.phaseText(rule), value: $model.settings.moonRules[f].maxLitPercent,
                                  range: 0...100, step: 5)
                     if !rule.moonDownOnly {
-                        ValueStepper(title: "Distance", text: String(format: "%.0f degrees or more", rule.minSeparation),
+                        ValueStepper(title: "Least distance", text: String(format: "%.0f degrees", rule.minSeparation),
                                      value: $model.settings.moonRules[f].minSeparation, range: 0...120, step: 5)
                     }
                 } header: {

@@ -14,6 +14,8 @@ struct PlanView: View {
     @State private var planToRename: UUID?
     @State private var newName = ""
     @State private var lookingAhead: Plan?
+    /// Launch argument -runScene (CI screenshots) starts with the run planner open.
+    @State private var showRun = UserDefaults.standard.string(forKey: "runScene") != nil
 
     var body: some View {
         GeometryReader { proxy in
@@ -59,6 +61,7 @@ struct PlanView: View {
         }
         .sheet(isPresented: $showBuilder, onDismiss: finishReplacedPlan) { PlanBuilderSheet() }
         .sheet(isPresented: $showHandBuilt) { HandPlanSheet() }
+        .fullScreenCover(isPresented: $showRun) { RunPlannerView(rigID: model.rig.id) }
         .fullScreenCover(item: $lookingAhead) { LookAheadView(plan: $0) }
         // Launch argument -lookAhead 1 (CI screenshots): opens it once the sample run is there.
         .onChange(of: model.userLog.activePlan?.id, initial: true) {
@@ -89,6 +92,7 @@ struct PlanView: View {
             Menu {
                 Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
                 Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
+                Button("Plan a run by the Moon", systemImage: "moon.stars") { showRun = true }
             } label: {
                 Label("New plan", systemImage: "plus")
             }
@@ -119,7 +123,7 @@ struct PlanView: View {
         SettingsToolbarItem(model: model)
     }
 
-    /// The system's empty state (aesthetics audit D2): a symbol, one sentence, then the two ways to start as
+    /// The system's empty state (aesthetics audit D2): a symbol, one sentence, then the ways to start as
     /// ordinary rows (buttons inside the empty state's own actions area were squeezed to one letter a line in a
     /// list row on the outer display).
     private var emptyState: some View {
@@ -131,6 +135,7 @@ struct PlanView: View {
             }
             Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
             Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
+            Button("Plan a run by the Moon", systemImage: "moon.stars") { showRun = true }
         }
     }
 
@@ -188,6 +193,7 @@ struct PlanView: View {
                 Stepper("Keep for \(plan.nights) nights", value: Binding(
                     get: { plan.nights }, set: { n in model.updatePlan(plan.id) { $0.nights = n } }), in: 1...Plan.maxNights)
             }
+            LookAheadRow(plan: plan)
             CopyPlanButton(plan: plan)
         } header: {
             Text(plan.name)
