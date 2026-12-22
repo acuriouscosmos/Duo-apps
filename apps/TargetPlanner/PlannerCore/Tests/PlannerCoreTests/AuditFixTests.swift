@@ -124,16 +124,6 @@ import Testing
         #expect(plansShare.cleanByFilter[.uvIRCut] == allMoon.cleanByFilter[.uvIRCut])
     }
 
-    // B12: an entry's filter follows the Moon of the night it is shot.
-    @Test func entryFilterFollowsItsNightsMoon() {
-        var e = PlanEntry(targetID: "NGC7000", targetName: "NGC 7000", filter: .d1)
-        e.setGoal(10, for: .d1)
-        e.setGoal(10, for: .uvIRCut)
-        e.setHours(6, on: Date(timeIntervalSince1970: 0), filter: .d1)
-        #expect(e.filterTonight(moonIllumination: 0.05) == .uvIRCut)     // most left to do
-        #expect(e.filterTonight(moonIllumination: 0.9) == .d1)           // bright Moon: narrowband first
-    }
-
     // B14: only the newest run's result is kept.
     @Test func onlyTheNewestRunCounts() {
         var runs = RunGeneration()

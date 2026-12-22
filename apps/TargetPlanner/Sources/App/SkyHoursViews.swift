@@ -130,7 +130,7 @@ struct MoonRulesPage: View {
             Section {
                 Button("Back to the starting rules") { model.settings.moonRules = MoonRules() }
                     .disabled(model.settings.moonRules.isStandard)
-                InfoRow(text: "A filter may shoot whenever the Moon is below your horizon. With the Moon up, it may shoot only while the Moon is less lit than the first number and the target is at least the second number of degrees from it. At 0% the Moon must be down; at 100% any phase will do.\n\nThe numbers are your limits, not a sky brightness model. The target page's next 30 nights use them now.")
+                InfoRow(text: "A filter may shoot whenever the Moon is below your horizon. With the Moon up, it may shoot only while the Moon is less lit than the first number and the target is at least the second number of degrees from it. At 0% the Moon must be down; at 100% any phase will do.\n\nThe numbers are your limits, not a sky brightness model. Every plan keeps each filter inside its rule, and so do the target page's next 30 nights. The list of targets is ranked without them.")
             }
         }
         .appBackground()

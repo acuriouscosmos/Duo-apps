@@ -56,14 +56,55 @@ extension AppModel {
     /// The ranked filter for a target, else the first filter in the wheel that passes its light.
     func defaultFilter(for t: Target) -> ImagingFilter { row(for: t.id)?.filter ?? planFilters(for: t)[0] }
 
-    /// Tonight's Moon (night 0) whatever night is on screen (audit B12).
-    var tonightMoonIllumination: Double {
-        tonightMoon ?? (nightOffset == 0 ? tracks?.context.moonIllumination : nil) ?? moonIllumination ?? 0
+    /// The filter an entry shoots tonight, by the Moon rules and the hours still wanted, from the last publish
+    /// (`PlanNight`); the one furthest from its goal for an entry of a plan that isn't timed for tonight.
+    func filterTonight(_ e: PlanEntry) -> ImagingFilter {
+        if let f = tonightPlan?.timing(e.id)?.filter, e.goals.isEmpty ? f == e.filter : e.goals.contains(where: { $0.filter == f }) { return f }
+        return e.leadingFilter
     }
 
-    /// The filter an entry shoots tonight (its goal furthest from done; narrowband first under a bright Moon),
-    /// with tonight's Moon (audit B12: it used the Moon of the night on screen).
-    func filterTonight(_ e: PlanEntry) -> ImagingFilter { e.filterTonight(moonIllumination: tonightMoonIllumination) }
+    /// What a plan that chooses its order weighs its entries by; empty for the others. The hours the span still holds
+    /// come from the season sky (built once a day, about 0.15 s).
+    func planBias(_ plan: Plan?) async -> EntryBias {
+        guard let plan, plan.choosesOrder else { return EntryBias() }
+        let targets = plan.entries.compactMap { e in target(e.targetID).map { (e, $0) } }
+        var bias = EntryBias(qualities: standingQualities(targets.map(\.1), rigID: plan.rigID))
+        let count = plan.nightsAhead(from: nightDay(0), timeZone: timeZone)
+        let open = targets.filter { $0.0.goals.isEmpty }
+        guard count > 0, !open.isEmpty else { return bias }
+        let sky = await seasonSky(), rules = settings.moonRules
+        bias.ceilings = await Task.detached(priority: .userInitiated) {
+            Dictionary(open.map { e, t in
+                (t.id, plan.hoursGiven(e) + SkyHours(track: SkyTrack(target: t, sky: sky, nights: count), rule: rules[e.filter]).total)
+            }, uniquingKeysWith: { a, _ in a })
+        }.value
+        return bias
+    }
+
+    /// Rank on a standard night (`PlanWeight.standingQuality`) by target id.
+    func standingQualities(_ targets: [Target], rigID: String) -> [String: Double] {
+        let rig = rigNamed(rigID)
+        return Dictionary(targets.map { t in
+            (t.id, PlanWeight.standingQuality(t, rig: rig, flag: settings.flags[t.id], site: settings.site,
+                                              estimatePenalty: settings.estimatePenalty, options: estimateOptions))
+        }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// The plan laid out over its coming nights by the Moon alone, every night taken as clear, starting tonight.
+    func lookAhead(_ plan: Plan, nights: Int) async -> LookAhead {
+        let sky = await seasonSky()
+        let targets = plan.entries.compactMap { target($0.targetID) }
+        let options = PlanNightOptions(settings: settings), qualities = standingQualities(targets, rigID: plan.rigID)
+        return await Task.detached(priority: .userInitiated) {
+            let tracks = Dictionary(targets.map { ($0.id, SkyTrack(target: $0, sky: sky, nights: nights)) }, uniquingKeysWith: { a, _ in a })
+            return LookAhead(sky: sky, run: RunSchedule(plan: plan, tracks: tracks, options: options, qualities: qualities))
+        }.value
+    }
+
+    nonisolated struct LookAhead: Sendable {
+        let sky: SeasonSky
+        let run: RunSchedule
+    }
 
     // MARK: Building
 
@@ -87,6 +128,7 @@ extension AppModel {
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = forecastEntry?.forecast
         let precipitation = precip?.forecast
         let config = plannerConfig, moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
+        let moonRules = settings.moonRules
         let rig = rig, flags = settings.flags, window = settings.minimumWindowMinutes
         let penalty = settings.estimatePenalty, options = estimateOptions
         let cut = site.observer.latitude - 90 + site.horizon.minimum - 1
@@ -120,7 +162,7 @@ extension AppModel {
             let best = list.compactMap { q[$0.0.id] }.max() ?? 0
             let first = from.map { c.stepIndex(atOrAfter: $0) } ?? 0
             let tracks = NightTracks.planTracks(for: list.map(\.0), filters: list.map(\.1), in: c,
-                                                narrowbandMoonlight: moonlight, clearCloud: clearCloud)
+                                                narrowbandMoonlight: moonlight, clearCloud: clearCloud, moonRules: moonRules)
                 .map { track in
                     // A pinned target without a row counts as the best (Jake asked for it).
                     let rank = PlanWeight.rank(quality: q[track.targetID] ?? best, best: best)
@@ -130,7 +172,18 @@ extension AppModel {
             let steps = Array(c.steps[min(first, c.steps.count)...])
             let step = NightContext.stepMinutes * 60
             let final = list
-            return Planner.build(tracks: tracks, config: config).map { o in
+            return Planner.build(tracks: tracks, config: config).map { built in
+                // Timed as the saved plan will be: Moon-down time goes first to the filters that need it.
+                let sharing = Planner.givingWay(built.order.map { tracks[$0] }, filters: built.order.map { final[$0].1 }, config: config)
+                guard sharing != built.order.map({ tracks[$0] }),
+                      var o = Planner.time(order: Array(sharing.indices), tracks: sharing, minimumBlock: config.minimumBlockSteps, config: config)
+                else { return built }
+                o.blocks = Planner.trimmed(o, tracks: sharing).blocks
+                for i in o.blocks.indices { o.blocks[i].track = built.order[o.blocks[i].track] }
+                o.order = built.order
+                o.value = built.value
+                return o
+            }.map { o in
                 PlanChoice(entries: o.order.map { (target: final[$0].0, filter: final[$0].1) },
                            blocks: o.blocks.map { (start: steps[$0.start], end: steps[$0.end - 1].addingTimeInterval(step)) },
                            value: o.value)
@@ -157,23 +210,23 @@ extension AppModel {
 
     /// Panels a mosaic entry shoots on a night (audit F13): the one or two with the fewest hours with the filter
     /// it shoots that night, as many as the block holds at the minimum per panel. Panel indices, shooting order.
-    func panelsTonight(_ e: PlanEntry, plan: Plan, timing: EntryTiming?, moon: Double? = nil) -> [MosaicPanel] {
+    func panelsTonight(_ e: PlanEntry, plan: Plan, timing: EntryTiming?) -> [MosaicPanel] {
         guard let spec = e.mosaic, let t = target(e.targetID) else { return [] }
         let center = spec.centre(for: t)
         let rig = rigNamed(plan.rigID)
         let panels = Mosaic.panels(spec.shot(by: rig), rig: rig, center: center)
-        let filter: ImagingFilter? = e.goals.isEmpty ? nil : e.filterTonight(moonIllumination: moon ?? tonightMoonIllumination)
+        let filter: ImagingFilter? = e.goals.isEmpty ? nil : timing?.filter ?? filterTonight(e)
         return Mosaic.panelsTonight(panels, center: center, hours: e.panelHours(filter: filter),
                                     blockHours: timing?.hours ?? 0, minimumHours: settings.minimumPanelHours)
     }
 
     /// "panel 3" or "panels 2 and 5" (shooting-order numbers, as on the plan page); nil for a single target.
-    func panelNumbersText(_ e: PlanEntry, plan: Plan, timing: EntryTiming?, moon: Double? = nil) -> String? {
+    func panelNumbersText(_ e: PlanEntry, plan: Plan, timing: EntryTiming?) -> String? {
         guard let spec = e.mosaic, let t = target(e.targetID) else { return nil }
         let center = spec.centre(for: t)
         let rig = rigNamed(plan.rigID)
         let numbers = Mosaic.shootingNumbers(Mosaic.panels(spec.shot(by: rig), rig: rig, center: center), center: center)
-        let chosen = panelsTonight(e, plan: plan, timing: timing, moon: moon).compactMap { numbers[$0.index] }
+        let chosen = panelsTonight(e, plan: plan, timing: timing).compactMap { numbers[$0.index] }
         switch chosen.count {
         case 0: return nil
         case 1: return "panel \(chosen[0])"
@@ -181,10 +234,11 @@ extension AppModel {
         }
     }
 
-    /// A plan as ASIAIR import text (J2000): its entries in order, mosaics as their panels.
+    /// A plan as ASIAIR import text (J2000): its entries in tonight's order, mosaics as their panels.
     func asiairText(_ plan: Plan) -> String {
         let rig = rigNamed(plan.rigID)
-        return ASIAIRPlan.text(plan.entries.flatMap { e in
+        let timings = tonightPlan?.planID == plan.id ? tonightPlan?.timings ?? [] : []
+        return ASIAIRPlan.text(plan.shootingOrder(timings).flatMap { e in
             target(e.targetID).map { ASIAIRPlan.rows(name: e.targetName, target: $0, mosaic: e.mosaic?.shot(by: rig),
                                                      centre: e.centre, rig: rig) } ?? []
         })
@@ -193,18 +247,15 @@ extension AppModel {
     /// Tonight's timings for a hand-built order (spec: "the app fills in optimal hand-off times").
     func previewTimings(_ entries: [PlanEntry]) async -> [EntryTiming] {
         let plan = Plan(name: "", rigID: rig.id, entries: entries, firstNight: nightDay(0))
-        let targets = entries.compactMap { target($0.targetID) }
-        let filters: [ImagingFilter?] = entries.compactMap { e in target(e.targetID).map { _ in filterTonight(e) } }
-        let moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
+        let targets = Dictionary(entries.compactMap { target($0.targetID) }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let options = PlanNightOptions(settings: settings)
         let site = settings.site, limit = settings.darknessLimit, day = nightDay(0), forecast = forecastEntry?.forecast
         let precipitation = precip?.forecast
-        let config = plannerConfig
         let from: Date? = fromNow ? Date.now : nil
         return await Task.detached(priority: .userInitiated) {
             let c = NightContext(site: site, day: day, limit: limit, forecast: forecast, precipitation: precipitation)
-            return plan.timings(tracks: NightTracks.planTracks(for: targets, filters: filters, in: c, narrowbandMoonlight: moonlight,
-                                                                   clearCloud: clearCloud),
-                                steps: c.steps, config: config, from: from.map { c.stepIndex(atOrAfter: $0) } ?? 0)
+            return PlanNight(plan: plan, targets: targets, context: c, options: options,
+                             from: from.map { c.stepIndex(atOrAfter: $0) } ?? 0).timings
         }.value
     }
 
@@ -212,11 +263,11 @@ extension AppModel {
 
     /// Saves a plan and makes it the active one.
     /// Kept until hours are reached (the default): each entry starts with a goal for its filter from the model.
-    func savePlan(name: String, entries: [PlanEntry], nights: Int, untilGoals: Bool = true) {
+    func savePlan(name: String, entries: [PlanEntry], nights: Int, untilGoals: Bool = true, orderEachNight: Bool? = nil) {
         let rigID = rig.id
         let plan = Plan(name: name.isEmpty ? defaultPlanName() : name, rigID: rigID,
                         entries: untilGoals ? entries.map { withGoals($0, rigID: rigID) } : entries,
-                        firstNight: nightDay(0), nights: nights, keepUntilGoals: untilGoals)
+                        firstNight: nightDay(0), nights: nights, keepUntilGoals: untilGoals, orderEachNight: orderEachNight)
         userLog.plans.append(plan)
         userLog.activate(plan.id)
     }

@@ -65,8 +65,6 @@ final class AppModel {
     }
     /// The active plan re-timed for tonight.
     private(set) var tonightPlan: TonightPlan?
-    /// Tonight's Moon (night 0), from the last publish: plan filters for tonight use it whatever night is on screen.
-    private(set) var tonightMoon: Double?
     /// Publishes in flight: only the newest one's results are kept (audit B14).
     @ObservationIgnored private var publishRuns = RunGeneration()
     @ObservationIgnored private var publishTask: Task<Void, Never>?
@@ -481,12 +479,11 @@ final class AppModel {
         let options = estimateOptions
         let plan = userLog.activePlan
         let planTargets = plan?.entries.compactMap { catalogIndex[$0.targetID] } ?? []
-        // Each night's filters use that night's Moon, not the Moon of the night on screen (audit B12).
-        let planEntries = plan?.entries.filter { catalogIndex[$0.targetID] != nil } ?? []
-        let filters: @Sendable (Double) -> [ImagingFilter?] = { moon in
-            planEntries.map { $0.filterTonight(moonIllumination: moon) }
-        }
-        let moonlight = settings.narrowbandMoonlight, clearCloud = settings.thresholds.goodCloud
+        // Each night's filters come from that night's Moon and the Moon rules (`PlanNight`).
+        let planTargetsByID = Dictionary(planTargets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let planOptions = PlanNightOptions(settings: settings)
+        let bias = await planBias(plan)
+        let moonlight = settings.narrowbandMoonlight
         let tonightTracks = nightOffset == 0 ? tracks : nil
         let activeTop = nightOffset == 0 ? topTargets(3).map(WidgetFeed.FeedTarget.init) : nil
         // Candidates for the following nights' top targets: the best 300 of the list on screen.
@@ -494,11 +491,10 @@ final class AppModel {
         let previous = feed
         let now = Date.now
         let fromNow = fromNow
-        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?, Double)], Double, MoonNight, MoonLineEffect, NightSkyRecord) in
+        let result = await Task.detached(priority: .utility) { () -> (WidgetFeed, TonightPlan?, [(WidgetFeed, [EntryTiming]?)], MoonNight, MoonLineEffect, NightSkyRecord) in
             let c = NightContext(site: settings.site, day: day, limit: settings.darknessLimit, forecast: forecast,
                                  precipitation: precipitation)
             let fromStep = fromNow ? c.stepIndex(atOrAfter: now) : 0
-            let planFilters = filters(c.moonIllumination)
             var candidates = activePool
             var seen = Set(candidates.map(\.id))
             let rigs = settings.rigs.map { rig in
@@ -518,19 +514,19 @@ final class AppModel {
                 }
                 return WidgetFeed.RigFeed(rigID: rig.id, rigName: rig.name, verdict: v, top: top)
             }
-            let config = settings.plannerConfig
+            func planned(_ plan: Plan, in c: NightContext, from: Int = 0) -> PlanNight {
+                PlanNight(plan: plan, targets: planTargetsByID, context: c, options: planOptions, bias: bias, from: from)
+            }
             var tonight: TonightPlan?
             if let plan {
-                let tracks = NightTracks.planTracks(for: planTargets, filters: planFilters, in: c, narrowbandMoonlight: moonlight,
-                                                    clearCloud: clearCloud)
-                let timings = plan.timings(tracks: tracks, steps: c.steps, config: config, from: fromStep)
-                tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: tracks, timings: timings,
+                let night = planned(plan, in: c, from: fromStep)
+                tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: night.tracks, timings: night.timings,
                                       from: fromStep > 0 ? now : nil)
             }
             // The following nights the forecast reaches, so the widget moves on after sunrise by itself.
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = settings.site.timeZone
-            var following: [(WidgetFeed, [EntryTiming]?, Double)] = []
+            var following: [(WidgetFeed, [EntryTiming]?)] = []
             for k in 1...2 {
                 guard let nextDay = cal.date(byAdding: .day, value: k, to: day) else { break }
                 let nc = NightContext(site: settings.site, day: nextDay, limit: settings.darknessLimit, forecast: forecast,
@@ -548,11 +544,7 @@ final class AppModel {
                 let cloudFrom = max(now, (nc.times.sunset ?? nextDay).addingTimeInterval(-6 * 3600))
                 let feed = WidgetFeed.make(context: nc, forecast: forecast, now: now, activeRigID: settings.activeRigID,
                                            rigs: nrigs, cloudFrom: cloudFrom)
-                let timings = plan.map { $0.timings(tracks: NightTracks.planTracks(for: planTargets, filters: filters(nc.moonIllumination), in: nc,
-                                                                               narrowbandMoonlight: moonlight,
-                                                                               clearCloud: clearCloud),
-                                                    steps: nc.steps, config: config) }
-                following.append((feed, timings, nc.moonIllumination))
+                following.append((feed, plan.map { planned($0, in: nc).timings }))
             }
             // Tomorrow's timings for the plan page (audit F8): the first following night, or astronomy only.
             if let plan, tonight != nil {
@@ -561,10 +553,7 @@ final class AppModel {
                 } else if let nextDay = cal.date(byAdding: .day, value: 1, to: day) {
                     let nc = NightContext(site: settings.site, day: nextDay, limit: settings.darknessLimit, forecast: forecast,
                                           precipitation: precipitation)
-                    tonight?.tomorrow = plan.timings(tracks: NightTracks.planTracks(for: planTargets, filters: filters(nc.moonIllumination),
-                                                                                    in: nc, narrowbandMoonlight: moonlight,
-                                                                                    clearCloud: clearCloud),
-                                                     steps: nc.steps, config: config)
+                    tonight?.tomorrow = planned(plan, in: nc).timings
                 }
             }
             // Feature audit FS5: the forecast, verdicts and plan blocks as they stand tonight, for the conditions kept
@@ -581,24 +570,23 @@ final class AppModel {
             for r in rigs { if let level = r.verdict.level { levels[r.rigID] = level } }
             let sky = NightSkyRecord(night: day, context: c, fetchedAt: fetched, verdicts: levels, blocks: blocks)
             return (WidgetFeed.make(context: c, forecast: forecast, now: now, activeRigID: settings.activeRigID, rigs: rigs),
-                    tonight, following, c.moonIllumination, MoonNight(context: c), c.moonLineEffect(scale: moonlight), sky)
+                    tonight, following, MoonNight(context: c), c.moonLineEffect(scale: moonlight), sky)
         }.value
         guard publishRuns.isCurrent(generation) else { return }
         var made = result.0
         tonightPlan = result.1
-        tonightMoon = result.3
-        moonNight = result.4
-        moonLines = result.5
-        keepNightSky(result.6)
+        moonNight = result.3
+        moonLines = result.4
+        keepNightSky(result.5)
         if let plan, let tonight = result.1 {
             made.planName = plan.name
-            made.plan = feedBlocks(plan, timings: tonight.timings, moon: result.3)
+            made.plan = feedBlocks(plan, timings: tonight.timings)
         }
-        made.nextNights = result.2.map { feed, timings, moon in
+        made.nextNights = result.2.map { feed, timings in
             var f = feed
             if let plan, let timings {
                 f.planName = plan.name
-                f.plan = feedBlocks(plan, timings: timings, moon: moon)
+                f.plan = feedBlocks(plan, timings: timings)
             }
             return f
         }
@@ -630,14 +618,14 @@ final class AppModel {
         await scheduleDailyNotifications()
     }
 
-    /// The plan's entries as widget blocks for one night's timings.
-    private func feedBlocks(_ plan: Plan, timings: [EntryTiming], moon: Double) -> [WidgetFeed.FeedBlock] {
-        plan.entries.map { e in
+    /// The plan's entries as widget blocks for one night's timings, in the order they are shot.
+    private func feedBlocks(_ plan: Plan, timings: [EntryTiming]) -> [WidgetFeed.FeedBlock] {
+        plan.shootingOrder(timings).map { e in
             let t = timings.first { $0.entryID == e.id }
             let p = progress(e, rigID: plan.rigID)
             // Audit F13: a mosaic block names tonight's one or two panels.
-            let panels = t?.start != nil ? panelNumbersText(e, plan: plan, timing: t, moon: moon) : nil
-            return WidgetFeed.FeedBlock(name: e.displayName + (panels.map { ", \($0)" } ?? ""), filter: e.filterTonight(moonIllumination: moon).rawValue, start: t?.start,
+            let panels = t?.start != nil ? panelNumbersText(e, plan: plan, timing: t) : nil
+            return WidgetFeed.FeedBlock(name: e.displayName + (panels.map { ", \($0)" } ?? ""), filter: (t?.filter ?? e.leadingFilter).rawValue, start: t?.start,
                                         end: t?.end, loggedHours: p.logged, goalHours: p.goal, dropped: t?.dropped?.label,
                                         filterHours: e.hoursByFilter.map {
                                             WidgetFeed.FilterHours(filter: $0.filter.rawValue, logged: $0.logged, goal: $0.goal)

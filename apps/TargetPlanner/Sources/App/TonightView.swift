@@ -139,7 +139,7 @@ struct TonightView: View {
                         if t?.past == true, let s = t?.start, let end = t?.end {
                             Text("Done \(model.time(s)) to \(model.time(end))").monospacedDigit().foregroundStyle(.secondary)
                         } else if let d = t?.dropped {
-                            Text(d == .notUp ? "Not tonight" : d == .goalMet ? "Hours reached" : "Dropped").foregroundStyle(.secondary)
+                            Text(Self.droppedWords(d)).foregroundStyle(.secondary)
                         } else if let s = t?.start, let end = t?.end {
                             Text("\(model.time(s)) to \(model.time(end))").monospacedDigit()
                         }
@@ -149,6 +149,15 @@ struct TonightView: View {
             } header: {
                 Text("Plan: \(plan.name)")
             }
+        }
+    }
+
+    private static func droppedWords(_ d: DropReason) -> String {
+        switch d {
+        case .notUp, .othersFirst: "Not tonight"
+        case .goalMet: "Hours reached"
+        case .moon: "Too much Moon"
+        case .tooShort: "Dropped"
         }
     }
 

@@ -130,14 +130,24 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
         goals.reduce((0, 0)) { acc, g in (acc.0 + min(loggedHours(filter: g.filter), g.hours), acc.1 + g.hours) }
     }
 
-    /// The filter to shoot tonight: the goal furthest from done (by share remaining); with a Moon over half lit,
-    /// a narrowband filter that still needs hours goes first. Without goals, the entry's filter.
-    public func filterTonight(moonIllumination: Double) -> ImagingFilter {
-        let open = goals.filter { remaining($0.filter) > 1e-9 }
-        guard !open.isEmpty else { return goals.first?.filter ?? filter }
-        let pool = moonIllumination > 0.5 && open.contains { $0.filter.isNarrowband }
-            ? open.filter { $0.filter.isNarrowband } : open
-        return pool.max { remaining($0.filter) / $0.hours < remaining($1.filter) / $1.hours }!.filter
+    /// Filters that still want hours, in display order. Without goals the entry's own; with every goal met the first.
+    public var openFilters: [ImagingFilter] {
+        guard !goals.isEmpty else { return [filter] }
+        let open = goals.map { $0.filter }.filter { remaining($0) > 1e-9 }
+        return open.isEmpty ? [goals[0].filter] : open
+    }
+
+    /// Share of one filter's goal still to go (1 without a goal for it).
+    public func shareLeft(_ f: ImagingFilter) -> Double {
+        guard let goal = hourGoals?[f.rawValue], goal > 0 else { return 1 }
+        return remaining(f) / goal
+    }
+
+    /// The filter furthest from its goal, whatever the Moon does. The filter of one night comes from
+    /// `PlanNight`, which knows the Moon rules; this stands in while no night has been worked out.
+    public var leadingFilter: ImagingFilter {
+        let open = openFilters
+        return open.max { shareLeft($0) < shareLeft($1) } ?? filter
     }
 
     /// Hours per filter for display: each goal with its hours captured; without goals, every filter logged
@@ -268,11 +278,21 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable {
     /// nil in plans saved before this: kept for `nights`.
     public var keepUntilGoals: Bool?
 
+    /// The order is chosen fresh each night, among the entries the Moon rules allow, instead of the listed one (run
+    /// planner, Phase B: the best order flips with the Moon). nil in plans saved before this: the listed order.
+    public var orderEachNight: Bool?
+
     public var untilGoals: Bool { keepUntilGoals ?? false }
+    public var choosesOrder: Bool { orderEachNight ?? false }
+
+    /// "Keep for" offers up to this many nights: a 60-night run is saved whole.
+    public static let maxNights = 60
 
     public init(id: UUID = UUID(), name: String, rigID: String, entries: [PlanEntry], created: Date = .now,
-                firstNight: Date, nights: Int = 5, status: PlanStatus = .active, keepUntilGoals: Bool? = nil) {
+                firstNight: Date, nights: Int = 5, status: PlanStatus = .active, keepUntilGoals: Bool? = nil,
+                orderEachNight: Bool? = nil) {
         self.keepUntilGoals = keepUntilGoals
+        self.orderEachNight = orderEachNight
         self.id = id
         self.name = name
         self.rigID = rigID
@@ -296,8 +316,12 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable {
         untilGoals ? entries.allSatisfy(\.goalsMet) : nightNumber(of: night, timeZone: timeZone) > nights
     }
 
-    /// Entries still shot: all of them, except those whose goals are met in a plan kept until goals.
-    public func isShooting(_ e: PlanEntry) -> Bool { !(untilGoals && e.goalsMet) }
+    /// An entry stops once its hour goals are met: in a plan kept until goals, and in one that chooses its order (a
+    /// run hands the time on).
+    public var stopsAtGoals: Bool { untilGoals || choosesOrder }
+
+    /// Entries still shot: all of them, except those whose goals are met in a plan that stops at goals.
+    public func isShooting(_ e: PlanEntry) -> Bool { !(stopsAtGoals && e.goalsMet) }
 }
 
 /// A plan entry's timing on one night.
@@ -306,6 +330,9 @@ public struct EntryTiming: Sendable, Equatable {
     public var start: Date?
     public var end: Date?
     public var dropped: DropReason?
+    /// The filter this night's block uses, by the Moon rules and the hours still wanted (`PlanNight`); nil when timed
+    /// from tracks alone.
+    public var filter: ImagingFilter? = nil
     public var meanAltitude: Double?
     public var moonSeparation: Double?
     /// "From now" (audit F1): the block ended before now; shown greyed with its whole-night times.
@@ -347,9 +374,11 @@ extension Plan {
     /// Re-times this plan on one night: same order, new hand-offs, short entries dropped for the night.
     /// `from` ("From now", audit F1): entries whose whole-night block ended by that step are kept as they were and
     /// marked `past`; the rest are re-timed over the steps from `from` on, so their blocks start at or after it.
-    public func timings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig, from: Int = 0) -> [EntryTiming] {
+    /// `bias`: each entry's filter this night, and what a plan that chooses its order weighs its entries by.
+    public func timings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig, from: Int = 0,
+                        bias: EntryBias = EntryBias()) -> [EntryTiming] {
         let index = Dictionary(tracks.enumerated().map { ($1.targetID, $0) }, uniquingKeysWith: { a, _ in a })
-        var whole = wholeNightTimings(tracks: tracks, steps: steps, config: config)
+        var whole = wholeNightTimings(tracks: tracks, steps: steps, config: config, bias: bias)
         for i in whole.indices {
             if let ti = index[entries[i].targetID] { whole[i].horizon = tracks[ti].horizonWindow(steps: steps) }
         }
@@ -361,7 +390,7 @@ extension Plan {
             var remaining = self
             remaining.entries = entries.filter { !past.contains($0.id) }
             let sliced = remaining.wholeNightTimings(tracks: tracks.map { $0.sliced(from: from) },
-                                                     steps: Array(steps[from...]), config: config)
+                                                     steps: Array(steps[from...]), config: config, bias: bias)
             for t in sliced { rest[t.entryID] = t }
         }
         return whole.map { w in
@@ -373,27 +402,23 @@ extension Plan {
                 t = r
             } else {
                 // The dark window is over.
-                t = w.dropped == .goalMet ? w : EntryTiming(entryID: w.entryID, dropped: .notUp)
+                t = w.dropped == .goalMet ? w : EntryTiming(entryID: w.entryID, dropped: .notUp, filter: w.filter)
             }
             t.horizon = w.horizon
             return t
         }
     }
 
-    func wholeNightTimings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig) -> [EntryTiming] {
+    func wholeNightTimings(tracks: [PlanTrack], steps: [Date], config: PlannerConfig,
+                           bias: EntryBias = EntryBias()) -> [EntryTiming] {
         let index = Dictionary(tracks.enumerated().map { ($1.targetID, $0) }, uniquingKeysWith: { a, _ in a })
-        let order = entries.filter(isShooting).compactMap { index[$0.targetID] }
-        // Audit F13: an entry with more of its hours still to go gets more of the night.
-        var weightedTracks = tracks
-        for e in entries where isShooting(e) {
-            if let ti = index[e.targetID] { weightedTracks[ti] = tracks[ti].weighted(PlanWeight.hoursLeft(share: e.shareLeft)) }
-        }
-        let result = Planner.retime(order: order, tracks: weightedTracks, config: config)
+        let result = arrange(tracks: tracks, config: config, bias: bias)
         let stepSeconds = NightContext.stepMinutes * 60
         return entries.map { entry in
-            guard isShooting(entry) else { return EntryTiming(entryID: entry.id, dropped: .goalMet) }
+            let filter = bias.filters[entry.targetID]
+            guard isShooting(entry) else { return EntryTiming(entryID: entry.id, dropped: .goalMet, filter: filter) }
             guard let ti = index[entry.targetID] else {
-                return EntryTiming(entryID: entry.id, dropped: .notUp)
+                return EntryTiming(entryID: entry.id, dropped: .notUp, filter: filter)
             }
             if let block = result.option?.blocks.first(where: { $0.track == ti }), !steps.isEmpty {
                 let t = tracks[ti]
@@ -401,7 +426,7 @@ extension Plan {
                 let alt = range.map { t.altitude[$0] }.reduce(0, +) / Double(max(range.count, 1))
                 let seps = range.compactMap { t.moonSeparation[$0] }
                 var timing = EntryTiming(entryID: entry.id, start: steps[block.start],
-                                         end: steps[block.end - 1].addingTimeInterval(stepSeconds), dropped: nil,
+                                         end: steps[block.end - 1].addingTimeInterval(stepSeconds), dropped: nil, filter: filter,
                                          meanAltitude: alt,
                                          moonSeparation: seps.isEmpty ? nil : seps.reduce(0, +) / Double(seps.count))
                 timing.startAltitude = t.altitude[block.start]
@@ -412,7 +437,7 @@ extension Plan {
                 return timing
             }
             let reason = result.dropped.first { $0.track == ti }?.reason ?? .tooShort
-            return EntryTiming(entryID: entry.id, dropped: reason)
+            return EntryTiming(entryID: entry.id, dropped: reason, filter: filter)
         }
     }
 }

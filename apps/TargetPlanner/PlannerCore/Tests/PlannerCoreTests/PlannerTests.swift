@@ -278,18 +278,17 @@ import Testing
         #expect(e.goalProgress.logged == 10)
     }
 
-    @Test func filterTonightFollowsTheGoalsAndTheMoon() {
+    @Test func leadingFilterFollowsTheGoals() {
         var e = PlanEntry(targetID: "IC1805", targetName: "IC 1805", filter: .d2)
-        #expect(e.filterTonight(moonIllumination: 0) == .d2)             // no goals: the entry's filter
+        #expect(e.leadingFilter == .d2 && e.openFilters == [.d2])        // no goals: the entry's filter
         e.setGoal(10, for: .d1)
         e.setGoal(4, for: .lQuad)
         e.setHours(6, on: Self.night, filter: .d1)                       // D1 40% left, L-Quad 100% left
-        #expect(e.filterTonight(moonIllumination: 0.2) == .lQuad)
-        #expect(e.filterTonight(moonIllumination: 0.8) == .d1)           // bright Moon: narrowband first
+        #expect(e.leadingFilter == .lQuad)
         e.setHours(4, on: Self.night.addingTimeInterval(86_400), filter: .d1)
-        #expect(e.filterTonight(moonIllumination: 0.8) == .lQuad)        // only broadband left
+        #expect(e.openFilters == [.lQuad])
         e.setHours(4, on: Self.night, filter: .lQuad)
-        #expect(e.goalsMet && e.filterTonight(moonIllumination: 0) == .d1)
+        #expect(e.goalsMet && e.leadingFilter == .d1)
     }
 
     @Test func keptUntilHoursDropsFinishedEntries() throws {

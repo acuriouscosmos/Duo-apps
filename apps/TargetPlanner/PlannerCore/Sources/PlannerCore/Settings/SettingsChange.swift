@@ -69,8 +69,8 @@ public enum SettingsChange: Int, Comparable, Sendable, CaseIterable {
         field("setupMinutes", .publish) { $0.setupMinutes },
         field("flipMinutes", .publish) { $0.flipMinutes },
         field("minimumPanelHours", .publish) { $0.minimumPanelHours },
-        // Read by the target page's sky hours, which work themselves out from the settings.
-        field("moonRules", .saveOnly) { $0.moonRules },
+        // Plans keep each filter inside its rule; the ranking has no Moon rule.
+        field("moonRules", .publish) { $0.moonRules },
         // Read when the project watch is refreshed, which the app does for this switch by itself.
         field("seasonAlertOn", .saveOnly) { $0.seasonAlertOn },
     ]

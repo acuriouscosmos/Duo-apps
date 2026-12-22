@@ -22,7 +22,8 @@
 settle 240 -logbookScene nights
 # Background scenes (bg-appearance, bg-twilight-*, bg-graphite-*, bg-black-targets; PR 37) are in git history.
 # AKARI dust gap scenes (elnath-akari, elnath-akari-4, cas-akari, taurus-akari; PR 38) are in git history.
-# Run planner Phase A (2026-12-22): a target's next 30 nights by Moon rule, and the Moon rules page.
-sky-hours-ldn1622 45 -seasonScene LDN1622
-sky-hours-ic443 30 -seasonScene IC443
-moon-rules 25 -startTab settings -settingsPage moon
+# Run planner Phase A scenes (sky-hours-ldn1622, sky-hours-ic443, moon-rules; PR 39) are in git history.
+# Run planner Phase B (2026-12-22): a sample run on the Plan tab, its look ahead, and a listed-order plan's look ahead.
+run-plan 40 -logbookScene run
+run-ahead 40 -logbookScene run -lookAhead 1
+plan-ahead 40 -logbookScene plan -lookAhead 1

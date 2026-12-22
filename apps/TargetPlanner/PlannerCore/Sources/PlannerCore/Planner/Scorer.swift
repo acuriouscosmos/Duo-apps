@@ -510,25 +510,29 @@ extension NightTracks {
     /// D1 feels the Moon more than a hydrogen-alpha one); other filters (or none) count all of it.
     /// `clearCloud`: plans use only steps the verdict calls clear (cloud at or below this %, transparency below
     /// cloud level), so a plan never starts before "Clear from …" (Jake, 2026-12-17). Steps past the forecast stay usable.
+    /// `moonRules`: steps a filter's rule forbids are worth nothing and are not usable (run planner, Phase B; every
+    /// plan obeys the rules, Jake 2026-12-21). nil = no rule, for a night's conditions rather than a plan.
     public static func planTracks(for targets: [Target], filters: [ImagingFilter?] = [], in c: NightContext,
                                   narrowbandMoonlight: Double = Scorer.narrowbandMoonlight,
-                                  clearCloud: Double? = nil) -> [PlanTrack] {
+                                  clearCloud: Double? = nil, moonRules: MoonRules? = nil) -> [PlanTrack] {
         let prep = StepPrep(c)
         return targets.enumerated().map { i, t in
             let filter = i < filters.count ? filters[i] : nil
             let scale = filter?.isNarrowband == true
                 ? min(max(narrowbandMoonlight, 0), 1) * SNRModel.moonFactor(filter!, signal: t.signal(options: EstimateOptions())) : 1
-            return prep.planTrack(for: t, moonScale: scale, clearCloud: clearCloud)
+            return prep.planTrack(for: t, moonScale: scale, clearCloud: clearCloud,
+                                  rule: filter.flatMap { f in moonRules.map { $0[f] } })
         }
     }
 }
 
 extension StepPrep {
-    func planTrack(for target: Target, moonScale: Double = 1, clearCloud: Double? = nil) -> PlanTrack {
+    func planTrack(for target: Target, moonScale: Double = 1, clearCloud: Double? = nil, rule: MoonRule? = nil) -> PlanTrack {
         let c = context
         let p = apparentPlace(target)
         let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
         var value: [Double] = [], usable: [Double] = [], alts: [Double] = [], seps: [Double?] = [], ups: [Double] = []
+        var anyMoon: [Double] = []
         for i in c.steps.indices {
             let hz = horizontal(sd: sd, cd: cd, ra: p.ra, step: i)
             let alt = hz.alt + HorizonMath.refraction(trueAltitude: hz.alt)
@@ -539,7 +543,10 @@ extension StepPrep {
             let wAlt = alt > 0 ? Scorer.altitudeWeight(altitude: alt, limit: c.site.horizon.altitude(atAzimuth: hz.az)) : 0
             ups.append(wAlt)
             let notClear = clearCloud.map { limit in (c.cloudCover[i].map { $0 > limit } ?? false) } ?? false
-            let w = notClear ? 0 : wAlt * c.cloudWeight[i]
+            let clear = notClear ? 0 : wAlt * c.cloudWeight[i]
+            anyMoon.append(clear)
+            let allowed = rule?.allows(moonUp: sep != nil, lit: c.moonIllumination, separation: sep ?? 180) ?? true
+            let w = allowed ? clear : 0
             usable.append(w)
             guard w > 0 else { value.append(0); continue }
             let x = HorizonMath.airmass(apparentAltitude: alt)
@@ -556,6 +563,6 @@ extension StepPrep {
             if s > 0, s < c.steps.count { transitStep = s }
         }
         return PlanTrack(targetID: target.id, value: value, usable: usable, altitude: alts, moonSeparation: seps,
-                         transitStep: transitStep, up: ups)
+                         transitStep: transitStep, up: ups, usableAnyMoon: anyMoon)
     }
 }

@@ -54,7 +54,7 @@ struct PlanBuilderSheet: View {
                             if untilHours {
                                 Text("Each target starts at 10 hours for its filter. Change the filters and hours on the Plan tab.").font(.caption).foregroundStyle(.secondary)
                             } else {
-                                Stepper("Keep for \(nights) nights", value: $nights, in: 1...30)
+                                Stepper("Keep for \(nights) nights", value: $nights, in: 1...Plan.maxNights)
                             }
                         }
                     }
@@ -143,7 +143,7 @@ struct HandPlanSheet: View {
                         if untilHours {
                             Text("Each target starts at 10 hours for its filter. Change the filters and hours on the Plan tab.").font(.caption).foregroundStyle(.secondary)
                         } else {
-                            Stepper("Keep for \(nights) nights", value: $nights, in: 1...30)
+                            Stepper("Keep for \(nights) nights", value: $nights, in: 1...Plan.maxNights)
                         }
                     }
                 }

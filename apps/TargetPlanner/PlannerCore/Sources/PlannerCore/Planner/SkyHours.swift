@@ -16,11 +16,14 @@ public struct SkyTrack: Sendable {
 
     public let sky: SeasonSky
     public let nights: [Night]
+    /// Place of date for the sky's span.
+    let place: Equatorial
 
     /// `count`: the first nights of `sky` to cover (all of them when it holds fewer).
     public init(ra: Double, dec: Double, sky: SeasonSky, nights count: Int) {
         self.sky = sky
         let p = sky.place(ra: ra, dec: dec)
+        place = p
         let sd = AstroMath.sind(p.dec), cd = AstroMath.cosd(p.dec)
         nights = sky.nights.prefix(max(count, 0)).map { n in
             let up = n.lst.map { sky.isUp(p, sd: sd, cd: cd, lst: $0) }
