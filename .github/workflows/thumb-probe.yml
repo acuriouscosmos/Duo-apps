@@ -1,0 +1,30 @@
+name: Thumbnail probe
+
+# CHECK ONLY, never merged: sample survey cutouts for the real-sky thumbnails plan (aesthetics audit E3). Asks CDS's
+# cutout service for a sample of catalog targets, and commits the images and measurements to this branch.
+on:
+  push:
+    branches: [claude/project-thread-c59l3k]
+    paths: ['tools/skymap/thumb_probe/fetch.py', '.github/workflows/thumb-probe.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet numpy healpy
+      - run: python tools/skymap/thumb_probe/fetch.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/skymap/thumb_probe
+          git commit -m "Thumbnail probe: sample cutouts (check only) [skip ci]"
+          git push
