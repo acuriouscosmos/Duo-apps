@@ -40,6 +40,14 @@ public struct PlanTrack: Sendable, Equatable {
                          usableAnyMoon: Array(usableAnyMoon[f...]))
     }
 
+    /// The first `n` steps.
+    func prefix(_ n: Int) -> PlanTrack {
+        PlanTrack(targetID: targetID, value: Array(value.prefix(n)), usable: Array(usable.prefix(n)),
+                  altitude: Array(altitude.prefix(n)), moonSeparation: Array(moonSeparation.prefix(n)),
+                  transitStep: transitStep.flatMap { $0 < n ? $0 : nil }, up: Array(up.prefix(n)),
+                  usableAnyMoon: Array(usableAnyMoon.prefix(n)))
+    }
+
     public var usableMinutes: Double { usable.reduce(0, +) * NightContext.stepMinutes }
 
     /// Too little time tonight because of the Moon rule: there would be enough without it.
@@ -60,6 +68,14 @@ public struct PlanTrack: Sendable, Equatable {
     func halved(on dark: [Bool]) -> PlanTrack {
         guard dark.contains(true) else { return self }
         return replacing(value: value.indices.map { $0 < dark.count && dark[$0] ? value[$0] * PlanWeight.yielding : value[$0] })
+    }
+
+    /// The same track with nothing usable on the steps in `taken` (a standby beside a plan's other targets).
+    func without(_ taken: [Bool]) -> PlanTrack {
+        guard taken.contains(true) else { return self }
+        func cut(_ v: [Double]) -> [Double] { v.indices.map { $0 < taken.count && taken[$0] ? 0 : v[$0] } }
+        return PlanTrack(targetID: targetID, value: cut(value), usable: cut(usable), altitude: altitude, moonSeparation: moonSeparation,
+                         transitStep: transitStep, up: up, usableAnyMoon: usableAnyMoon)
     }
 
     private func replacing(value: [Double]) -> PlanTrack {
@@ -150,6 +166,8 @@ public enum DropReason: String, Sendable, Equatable, Codable {
     case moon
     /// A plan that chooses its order each night gave the night to its other targets.
     case othersFirst
+    /// A standby on a night whose hours the plan's other targets can use.
+    case standby
 
     public var label: String {
         switch self {
@@ -158,6 +176,7 @@ public enum DropReason: String, Sendable, Equatable, Codable {
         case .goalMet: "Hours reached"
         case .moon: "Too much Moon for its filter"
         case .othersFirst: "The other targets have the night"
+        case .standby: "Standby, not needed"
         }
     }
 
@@ -169,6 +188,7 @@ public enum DropReason: String, Sendable, Equatable, Codable {
         case .goalMet: "hours reached"
         case .moon: "too much Moon for its filter"
         case .othersFirst: "the other targets have the night"
+        case .standby: "standby, not needed"
         }
     }
 }
@@ -281,6 +301,31 @@ public enum Planner {
             return t
         }
         return o
+    }
+
+    /// Steps at least one of these targets can use, leaving out targets with too little time to be shot at all.
+    static func usedSteps(_ tracks: [PlanTrack], config: PlannerConfig) -> [Bool] {
+        let able = tracks.filter { $0.usableMinutes >= config.keepMinimumMinutes }
+        return (0..<(tracks.first?.usable.count ?? 0)).map { i in able.contains { $0.usable[i] > 0 } }
+    }
+
+    /// The best block for one target inside the free steps, setup included; nil when no free stretch holds one.
+    static func fill(_ track: PlanTrack, free: [Bool], config: PlannerConfig) -> PlanBlock? {
+        var best: PlanBlock?
+        var i = 0
+        while i < free.count {
+            guard free[i] else { i += 1; continue }
+            var end = i
+            while end < free.count, free[end] { end += 1 }
+            let part = track.sliced(from: i).prefix(end - i)
+            if var b = retime(order: [0], tracks: [part], config: config).option?.blocks.first, b.value > (best?.value ?? 0) {
+                b.start += i
+                b.end += i
+                best = b
+            }
+            i = end
+        }
+        return best
     }
 
     /// Usable minutes inside a block after the setup steps.

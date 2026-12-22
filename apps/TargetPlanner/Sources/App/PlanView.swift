@@ -95,7 +95,7 @@ struct PlanView: View {
             Menu {
                 Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
                 Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
-                Button("Plan a run by the Moon", systemImage: "moon.stars") { showRun = true }
+                Button("Plan a run", systemImage: "moon.stars") { showRun = true }
             } label: {
                 Label("New plan", systemImage: "plus")
             }
@@ -104,7 +104,7 @@ struct PlanView: View {
         if let plan = model.userLog.activePlan {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Button("Look ahead by the Moon", systemImage: "moon.stars") { lookingAhead = plan }
+                    Button("Look ahead", systemImage: "moon.stars") { lookingAhead = plan }
                     Toggle("Choose the order each night", isOn: Binding(
                         get: { plan.choosesOrder }, set: { on in model.updatePlan(plan.id) { $0.orderEachNight = on } }))
                     Button("Rename", systemImage: "pencil") {
@@ -138,16 +138,17 @@ struct PlanView: View {
             }
             Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
             Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
-            Button("Plan a run by the Moon", systemImage: "moon.stars") { showRun = true }
+            Button("Plan a run", systemImage: "moon.stars") { showRun = true }
         }
     }
 
     private func header(_ plan: Plan) -> some View {
         let night = plan.nightNumber(of: model.nightDay(0), timeZone: model.timeZone)
-        let done = plan.untilGoals ? plan.entries.allSatisfy(\.goalsMet) : plan.entries.allSatisfy { e in
+        // A standby has no part in what the plan still wants.
+        let done = plan.untilGoals ? plan.mainEntries.allSatisfy(\.goalsMet) : plan.mainEntries.allSatisfy { e in
             model.goalHours(e, rigID: plan.rigID).map { model.userLog.loggedHours(for: e.targetID) >= $0 } ?? false
         }
-        let totals = plan.entries.reduce((logged: 0.0, goal: 0.0)) { acc, e in
+        let totals = plan.mainEntries.reduce((logged: 0.0, goal: 0.0)) { acc, e in
             let p = e.goalProgress
             return (acc.logged + p.logged, acc.goal + p.goal)
         }
@@ -315,6 +316,7 @@ struct PlanEntryRow: View {
     let entry: PlanEntry
     @State private var copied = false
     @State private var showLog = false
+    /// Launch argument -planGoals 1 (CI screenshots) opens the first entry's goals.
     @State private var showGoals = false
     /// Launch argument -planDetails 1 (CI screenshots) starts with Details open.
     @State private var showDetails = UserDefaults.standard.bool(forKey: "planDetails")
@@ -337,11 +339,16 @@ struct PlanEntryRow: View {
                         .background(PlanTimeline.color(for: index), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
                         .accessibilityLabel("Entry \(index + 1)")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.displayName).font(.rowTitle).lineLimit(1)
+                        HStack(spacing: Theme.Space.small) {
+                            Text(entry.displayName).font(.rowTitle).lineLimit(1)
+                            if plan.isStandby(entry) { StateChip(text: "Standby").fixedSize() }
+                        }
                         Text(windowText(timing, filter: filter))
                             .font(.value).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                     }
                 }
+                // Only what the night says is dimmed: logging and goals work on any night.
+                .opacity(dropped == nil && timing?.past != true ? 1 : 0.55)
             }
             if entry.mosaic == nil, hasGoals || entry.plannedFilters.count > 1 {
                 filterRows(chosenFilter.flatMap { entry.plannedFilters.contains($0) ? $0 : nil } ?? filter, hasGoals: hasGoals)
@@ -365,11 +372,16 @@ struct PlanEntryRow: View {
                 }
                 .frame(minHeight: Self.stepperRow)
             }
-            // Words before bare symbols: on the outer display the titles fit once their symbols are dropped.
+            // Always with their words (Jake, 2026-12-22, could not find Goals): on the outer display the titles fit once
+            // their symbols are dropped, and with larger text they take two lines.
             ViewThatFits(in: .horizontal) {
-                actions(hasGoals: hasGoals).labelStyle(.titleAndIcon)
-                actions(hasGoals: hasGoals).labelStyle(.titleOnly)
-                actions(hasGoals: hasGoals).labelStyle(.iconOnly)
+                HStack(spacing: Theme.Space.large) { records; Spacer(minLength: 0); editing }.labelStyle(.titleAndIcon)
+                HStack(spacing: Theme.Space.large) { records; Spacer(minLength: 0); editing }.labelStyle(.titleOnly)
+                VStack(alignment: .leading, spacing: Theme.Space.small) {
+                    HStack(spacing: Theme.Space.large) { records }
+                    HStack(spacing: Theme.Space.large) { editing }
+                }
+                .labelStyle(.titleOnly)
             }
             .font(.label)
             .buttonStyle(.borderless)
@@ -378,12 +390,24 @@ struct PlanEntryRow: View {
                     FilterGoalsList(entry: entry)
                 }
                 details(timing)
+                if plan.entries.count > 1 {
+                    let standby = plan.isStandby(entry)
+                    Button(standby ? "Make it a main target" : "Make it the standby", systemImage: standby ? "star" : "hourglass") {
+                        model.setStandby(!standby, entry: entry.id, plan: plan.id)
+                    }
+                    .font(.label).buttonStyle(.borderless)
+                    if !standby {
+                        Text("A standby is shot only in hours the other targets can't use.").noteText()
+                    }
+                }
             }
         }
-        .opacity(dropped == nil && timing?.past != true ? 1 : 0.55)
         .padding(.vertical, Theme.Space.tight)
         .motion(value: showDetails)
         .sheet(isPresented: $showLog) { HourLogSheet(planID: plan.id, entryID: entry.id) }
+        #if targetEnvironment(simulator)
+        .task { if UserDefaults.standard.bool(forKey: "planGoals"), plan.entries.first?.id == entry.id { showGoals = true } }
+        #endif
         .sheet(isPresented: $showGoals) { FilterGoalsSheet(planID: plan.id, entryID: entry.id) }
     }
 
@@ -422,8 +446,12 @@ struct PlanEntryRow: View {
                 ProgressView(value: min(logged, wanted), total: max(wanted, 0.01))
                     .tint(logged >= wanted - 1e-9 ? Theme.good : Theme.accent)
                     .frame(minWidth: 24)
-                Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
-                    .lineLimit(1).fixedSize()
+                Button { showGoals = true } label: {
+                    Text("\(logged, specifier: "%.2f") of \(wanted, specifier: "%.1f") hours").font(.value)
+                        .lineLimit(1).fixedSize()
+                }
+                .buttonStyle(.borderless)
+                .accessibilityHint("Changes the hour goals")
             } else {
                 Text("\(logged, specifier: "%.2f") hours logged").font(.value).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
@@ -440,6 +468,7 @@ struct PlanEntryRow: View {
 
     /// "D1 · 9:40 PM to 1:15 AM · 3.5 hours", or why there is no block tonight.
     private func windowText(_ timing: EntryTiming?, filter: ImagingFilter) -> String {
+        if timing?.dropped == .standby { return "\(filter.rawValue) · not needed tonight" }
         if let dropped = timing?.dropped { return "\(filter.rawValue) · dropped tonight: \(dropped.label)" }
         if let t = timing, let s = t.start, let e = t.end {
             return "\(filter.rawValue) · " + (t.past ? "done earlier, " : "") + "\(model.time(s)) to \(model.time(e)) · \(Scorer.formatHours(t.hours))"
@@ -447,10 +476,10 @@ struct PlanEntryRow: View {
         return "\(filter.rawValue) · working out tonight's times…"
     }
 
-    /// Copy coordinates (the target page's "Copy both" text), the hours log (audit F9), the goals editor, Details.
-    private func actions(hasGoals: Bool) -> some View {
+    /// Copy coordinates (the target page's "Copy both" text) and the hours log (audit F9).
+    @ViewBuilder private var records: some View {
         let nights = entry.logsByNight.count
-        return HStack(spacing: Theme.Space.large) {
+        Group {
             if let t = model.target(entry.targetID) {
                 Button {
                     let p = CoordinateFormat.position(of: t, jnow: false)
@@ -469,11 +498,15 @@ struct PlanEntryRow: View {
                 Label(nights == 0 ? "Hours log" : "Hours log, \(nights)", systemImage: "list.bullet.rectangle")
             }
             .accessibilityLabel("Hours log: \(nights) \(nights == 1 ? "night" : "nights")")
-            if hasGoals {
-                Button { showGoals = true } label: { Label("Goals", systemImage: "slider.horizontal.3") }
-                    .accessibilityLabel("Filters and hours")
-            }
-            Spacer(minLength: 0)
+        }
+    }
+
+    /// The goals editor and Details.
+    private var editing: some View {
+        Group {
+            // On every entry, goals or not (Jake, 2026-12-22): a plan kept for a number of nights starts without any.
+            Button { showGoals = true } label: { Label("Goals", systemImage: "slider.horizontal.3") }
+                .accessibilityLabel("Hour goals")
             Button { showDetails.toggle() } label: {
                 Label(showDetails ? "Less" : "Details", systemImage: showDetails ? "chevron.up" : "chevron.down")
             }
@@ -568,8 +601,13 @@ struct FilterGoalsSheet: View {
                             let goal = entry.goals.first { $0.filter == f }?.hours
                             let isOnlyGoal = goal != nil && entry.goals.count == 1
                             Toggle(isOn: Binding(get: { goal != nil }, set: { on in
-                                let hours = on ? entry.hourGoals?[f.rawValue] ?? model.suggestedGoal(entry, filter: f, rigID: plan.rigID) : nil
-                                change { $0.setGoal(hours, for: f) }
+                                change { e in
+                                    if on {
+                                        e.startGoals(with: f) { model.suggestedGoal(entry, filter: $0, rigID: plan.rigID) }
+                                    } else {
+                                        e.setGoal(nil, for: f)
+                                    }
+                                }
                             })) {
                                 VStack(alignment: .leading) {
                                     Text(f.rawValue)
@@ -588,16 +626,33 @@ struct FilterGoalsSheet: View {
                     } header: {
                         Text(entry.displayName)
                     } footer: {
-                        Text(entry.mosaic == nil ? "New filters start at 10 hours; set what you want."
-                             : "Hours are totals over all panels. New filters start at 10 hours; set what you want.")
+                        Text(footer(entry))
+                    }
+                    // A plan kept until its hours are reached needs a goal.
+                    if !entry.goals.isEmpty, !plan.untilGoals {
+                        Section {
+                            Button("Remove hour goals", systemImage: "xmark.circle") { change { $0.clearGoals() } }
+                        } footer: {
+                            Text("Logged hours and the filters stay.")
+                        }
                     }
                 }
             }
             .appBackground()
-            .navigationTitle("Filters and hours")
+            .navigationTitle("Hour goals")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+    }
+
+    private func footer(_ entry: PlanEntry) -> String {
+        if entry.goals.isEmpty {
+            return entry.plannedFilters.count > 1
+                ? "No hour goals yet. Switch a filter on to set them; \(entry.plannedFilters.words) each get one."
+                : "No hour goals yet. Switch a filter on to set one."
+        }
+        let start = "Only filters with a goal are shot. A new one starts at 10 hours or what you last set."
+        return entry.mosaic == nil ? start : "Hours are totals over all panels. " + start
     }
 
     private func change(_ edit: (inout PlanEntry) -> Void) {

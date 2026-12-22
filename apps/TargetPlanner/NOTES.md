@@ -1173,3 +1173,42 @@ Jake: "select supernova remnant and get both d1 and d2 or do a dark nebula with 
   page and the look ahead still list each filter with its own ceiling.
 - **App**: the filter menu on the setup page ticks several and stays open; on a narrow row it goes under the kind's name.
   A saved entry with several filters and no goals gets the filter menu and logging row an entry with goals has.
+
+## 2026-12-22: Weather-aware runs, Phase A
+Jake: "this needs to be weather aware … I obviously won't be able to observe all of these nights in a row". Framework
+https://claude.ai/artifact/TEPrfCTzYs69jtQocWF3cT (three phases; tests of the forecasts and of two against three targets are
+in it). His answers: two targets and a standby per new run, a likely finish range past the forecast (Phase B), alerts only when
+tonight changes (Phase C).
+- **`NightOutlook`** (`Forecast/NightOutlook.swift`): the National Weather Service's mean sky cover over a night's dark hours, as
+  Likely (30% or less), Open (31 to 70%), Unlikely (over 70%). None when any dark hour is missing from the file. Checked on
+  three years of archived forecasts against airports: five nights ahead 91, 57 and 16% of them were usable.
+- **`RunWeather`**: at most six nights from the plan's first. A night is a `forecast` when Astrospheric covers all its dark
+  hours, else an `outlook`, and the weather ends at the first night neither covers. The nights after it count as clear.
+- **`RunSchedule`**: a forecast night goes through `PlanNight` with its cloud and rain, so its times are the Plan tab's. A
+  Likely or Open night is laid out as if clear and shown without times. An Unlikely one has no blocks and adds no hours; what
+  it would shoot is in `ifClear`. `emptyNights` counts only nights the sky itself leaves empty, not cloudy ones.
+- **Standby** (`PlanEntry.standby`, optional): `PlanNight` times the other entries as if it were not there, then gives it the free
+  steps (its filter is picked on those). Otherwise dropped as `.standby`, "not needed". It counts neither for a plan being over
+  nor in the header's hours. A plan whose only entry is a standby treats it as a main one.
+- **Two targets**: `Plan.maxRunEntries` limits the builder and `RunCandidates.suggestion`; `maxEntries` stays 4 for plans made by hand,
+  and saved plans are never trimmed. The suggestion pairs the best dark-sky target with the best one that takes moonlight
+  (`MoonRule.takesMoonlight`: the rule allows a Moon three quarters lit), by hours added times rank; with one sort only,
+  two of that sort and `pairNote` says why that is weaker.
+- `RunCandidates.standbys` ranks targets by the hours the chosen ones leave free (at least an hour every five nights). It is empty when one
+  of the chosen can use every dark hour (Sh2-174, circumpolar). It replaces the "fill the empty night" button (`filler`, removed).
+- **App**: "Next 6 nights" above the calendar, which starts after them; the look ahead and the run page are laid out again when a
+  forecast arrives (`AppModel.weatherKey`). A plan entry's Details make it the standby or a main target.
+- Simulator: `-runWeather sample | none`, `-runKinds dark,remnant`.
+- Swift on Linux: Docker Hub was rate limited; the same `library/swift` image is on `mirror.gcr.io` without a sign-in.
+- **Known difference, left as it is**: on forecast nights a block ends where the target is within 5 degrees of the horizon limit
+  (`Planner.shownUsable`, the Plan tab's rule since 2026-12-16); label and calendar nights count down to the limit itself. Sh2-174
+  on a fully clear night: 8.3 hours by the forecast, 11.3 by the calendar. Settle it before Phase B replays hours.
+- Simulator scenes of build 304.1 looked right (outer display only). Not seen there: the calendar after six weather nights, an
+  Unlikely night's "If it clears", the inner display.
+- **Goals on every plan entry** (Jake, 2026-12-22: "Where do I adjust hour goals in a plan? Was this accidentally removed?"). The button
+  had always been shown only on entries that already had goals, and a run is saved for a number of nights, without any. It now
+  stands on every entry. The first goal gives each of the entry's filters one (`PlanEntry.startGoals`), since an entry with goals is
+  shot only with the filters that have one; "Remove hour goals" (`clearGoals`) keeps the filters. A new goal starts at the one
+  last set for the target, else 10 hours. Jake also missed it in his running plan, which has goals: nothing in the code can clear an
+  entry's goals but the editor (`goalsSurviveRuns`), but the whole card was dimmed on a night the entry is dropped, and the row could
+  fall back to bare symbols. Now only the top lines dim, the row keeps its words, and the hours themselves open the goals.

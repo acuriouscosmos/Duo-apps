@@ -84,6 +84,10 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
     /// plans still load.
     public var filterNames: [String]?
 
+    /// A run's standby (weather-aware runs, Jake, 2026-12-22): shot only in hours no other entry can use. Read through
+    /// `Plan.isStandby`. Optional and nil unless set, so older plans load unchanged.
+    public var standby: Bool?
+
     /// `filterNames` in display order; nil when none was chosen.
     public var chosenFilters: [ImagingFilter]? {
         get {
@@ -144,6 +148,22 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
         } else if let chosen = chosenFilters, chosen.count > 1 {
             chosenFilters = chosen.filter { $0 != f }
         }
+    }
+
+    /// The first hour goal of an entry without any. Its other filters get one too: an entry with goals is shot only with the
+    /// filters that have one, so a goal for D1 alone would quietly stop its D2. `hours` gives each filter its start.
+    public mutating func startGoals(with f: ImagingFilter, hours: (ImagingFilter) -> Double) {
+        guard goals.isEmpty else { return setGoal(hourGoals?[f.rawValue] ?? hours(f), for: f) }
+        for g in plannedFilters.filter({ $0 != f }) + [f] { setGoal(hourGoals?[g.rawValue] ?? hours(g), for: g) }
+    }
+
+    /// No hour goals: the filters that had one are the entry's chosen filters from then on.
+    public mutating func clearGoals() {
+        guard !goals.isEmpty else { return }
+        let shot = plannedFilters
+        hourGoals = nil
+        chosenFilters = shot
+        if !shot.contains(filter) { filter = shot[0] }
     }
 
     /// Hours logged with one filter (logs without a filter count as the entry's filter).
@@ -296,7 +316,11 @@ public enum PlanStatus: String, Codable, Sendable, CaseIterable {
 
 /// An ordered list of 1 to 4 targets kept for several nights (spec, Keeping a plan).
 public struct Plan: Codable, Sendable, Equatable, Identifiable {
+    /// A plan made by hand, and any saved plan.
     public static let maxEntries = 4
+    /// A new run holds this many, plus a standby (Jake, 2026-12-22). In 17 years of local weather two targets got 69 hours
+    /// each in a middle 60-night run and three got 55. Saved plans keep every target they have.
+    public static let maxRunEntries = 2
 
     public var id: UUID
     public var name: String
@@ -346,8 +370,14 @@ public struct Plan: Codable, Sendable, Equatable, Identifiable {
 
     /// Kept until goals: over when every entry has reached its hours. Otherwise: past its nights.
     public func isOver(at night: Date, timeZone: TimeZone) -> Bool {
-        untilGoals ? entries.allSatisfy(\.goalsMet) : nightNumber(of: night, timeZone: timeZone) > nights
+        untilGoals ? mainEntries.allSatisfy(\.goalsMet) : nightNumber(of: night, timeZone: timeZone) > nights
     }
+
+    /// The entry only fills hours the others can't use. In a plan with nothing but standbys they are its targets.
+    public func isStandby(_ e: PlanEntry) -> Bool { e.standby == true && entries.contains { $0.standby != true } }
+
+    /// The entries the plan is about: all but a standby.
+    public var mainEntries: [PlanEntry] { entries.filter { !isStandby($0) } }
 
     /// An entry stops once its hour goals are met: in a plan kept until goals, and in one that chooses its order (a
     /// run hands the time on).

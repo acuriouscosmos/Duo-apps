@@ -70,11 +70,41 @@ extension Planner {
 }
 
 extension Plan {
-    /// The night's blocks: the listed order re-timed, or the best order when the plan chooses it each night.
+    /// The night's blocks. The plan's targets are arranged as if there were no standby; a standby then fills hours none
+    /// of them can use, so it never takes time from them, not even for its setup.
     func arrange(tracks: [PlanTrack], config: PlannerConfig, bias: EntryBias)
         -> (option: PlanOption?, dropped: [(track: Int, reason: DropReason)]) {
         let index = Dictionary(tracks.enumerated().map { ($1.targetID, $0) }, uniquingKeysWith: { a, _ in a })
         let shooting = entries.filter { isShooting($0) && index[$0.targetID] != nil }
+        let main = shooting.filter { !isStandby($0) }
+        var result = arrange(main, tracks: tracks, index: index, config: config, bias: bias)
+        let standbys = shooting.filter { isStandby($0) }
+        guard !standbys.isEmpty, let steps = tracks.first?.usable.count else { return result }
+        let used = Planner.usedSteps(main.map { tracks[index[$0.targetID]!] }, config: config)
+        var free = used.isEmpty ? Array(repeating: true, count: steps) : used.map { !$0 }
+        var blocks = result.option?.blocks ?? []
+        for b in blocks { for i in b.start..<b.end { free[i] = false } }
+        for e in standbys {
+            let ti = index[e.targetID]!
+            if let b = Planner.fill(tracks[ti], free: free, config: config) {
+                blocks.append(PlanBlock(track: ti, start: b.start, end: b.end, value: b.value))
+                for i in b.start..<b.end { free[i] = false }
+            } else if tracks[ti].usableMinutes >= config.keepMinimumMinutes {
+                result.dropped.append((ti, .standby))
+            } else {
+                result.dropped.append((ti, tracks[ti].isRuledOutByMoon(minimumMinutes: config.keepMinimumMinutes) ? .moon : .notUp))
+            }
+        }
+        if !blocks.isEmpty {
+            blocks.sort { $0.start < $1.start }
+            result.option = PlanOption(order: blocks.map(\.track), blocks: blocks, value: blocks.reduce(0) { $0 + $1.value })
+        }
+        return result
+    }
+
+    /// These entries' blocks: the listed order re-timed, or the best order when the plan chooses it each night.
+    private func arrange(_ shooting: [PlanEntry], tracks: [PlanTrack], index: [String: Int], config: PlannerConfig, bias: EntryBias)
+        -> (option: PlanOption?, dropped: [(track: Int, reason: DropReason)]) {
         let order = shooting.map { index[$0.targetID]! }
         let best = shooting.compactMap { bias.qualities[$0.targetID] }.max() ?? 0
         var weighted = tracks
@@ -103,15 +133,21 @@ extension Plan {
         return (option, dropped)
     }
 
-    /// The entries as a night shoots them: the listed order, or by start time in a plan that chooses its order (entries
-    /// without a block last).
+    /// The entries as a night shoots them: the listed order, or by start time in a plan that chooses its order or has a
+    /// standby, which goes wherever there is room (entries without a block last).
     public func shootingOrder(_ timings: [EntryTiming]) -> [PlanEntry] {
-        guard choosesOrder else { return entries }
+        guard choosesOrder || entries.contains(where: { isStandby($0) }) else { return entries }
         let starts = Dictionary(timings.map { ($0.entryID, $0.start ?? .distantFuture) }, uniquingKeysWith: { a, _ in a })
         return entries.enumerated().sorted {
             let a = starts[$0.element.id] ?? .distantFuture, b = starts[$1.element.id] ?? .distantFuture
             return a == b ? $0.offset < $1.offset : a < b
         }.map(\.element)
+    }
+
+    /// The tracks of entries still shot.
+    func shot(_ tracks: [PlanTrack]) -> [PlanTrack] {
+        let on = Set(entries.filter(isShooting).map(\.targetID))
+        return tracks.filter { on.contains($0.targetID) }
     }
 
     /// Share of an entry's hours still to go. In a plan that chooses its order an entry without goals wants everything
@@ -170,16 +206,21 @@ public struct PlanNight: Sendable {
     public init(plan: Plan, targets: [String: Target], context c: NightContext, options: PlanNightOptions,
                 bias: EntryBias = EntryBias(), from: Int = 0) {
         var tracks: [PlanTrack] = [], filters: [String: ImagingFilter] = [:]
-        for e in plan.entries {
+        // A standby last: its filter is the one that does most with the hours the others leave.
+        var used: [Bool] = []
+        for e in plan.mainEntries + plan.entries.filter({ plan.isStandby($0) }) {
             guard let t = targets[e.targetID], filters[e.targetID] == nil else { continue }
             let open = e.openFilters
             let made = NightTracks.planTracks(for: open.map { _ in t }, filters: open, in: c,
                                               narrowbandMoonlight: options.narrowbandMoonlight,
                                               clearCloud: options.clearCloud, moonRules: options.moonRules)
             let filter = open.count == 1 ? open[0]
-                : FilterChoice.pick(zip(open, made).map { ($0, plan.share(e, filter: $0), $1.usable) }) ?? e.leadingFilter
+                : FilterChoice.pick(zip(open, made).map { f, t in
+                    (f, plan.share(e, filter: f), plan.isStandby(e) ? t.without(used).usable : t.usable)
+                }) ?? e.leadingFilter
             filters[e.targetID] = filter
             tracks.append(made[open.firstIndex(of: filter)!])
+            if !plan.isStandby(e) { used = Planner.usedSteps(plan.shot(tracks), config: options.config) }
         }
         self.tracks = tracks
         self.filters = filters

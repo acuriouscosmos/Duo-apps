@@ -28,9 +28,12 @@ extension AppModel {
         return (userLog.loggedHours(for: e.targetID), nil)
     }
 
-    /// Starting hour goal for a new filter (all panels for a mosaic); the user sets the real one.
+    /// Starting hour goal for a new filter (all panels for a mosaic): the one last set for this target, rig and framing, which
+    /// a fresh number would overwrite in its record, else 10; the user sets the real one.
     static let defaultGoalHours = 10.0
-    func suggestedGoal(_ e: PlanEntry, filter: ImagingFilter, rigID: String) -> Double { Self.defaultGoalHours }
+    func suggestedGoal(_ e: PlanEntry, filter: ImagingFilter, rigID: String) -> Double {
+        userLog.rememberedGoals(for: e.targetID, rigID: rigID, mosaic: e.mosaic)?[filter.rawValue] ?? Self.defaultGoalHours
+    }
 
     /// The entry with hour goals when it has none yet: the goals last set for this target with this rig and
     /// framing (feature audit FS1: goals carry from one plan to the next), else a starting goal for its own filter.
@@ -93,16 +96,51 @@ extension AppModel {
         }, uniquingKeysWith: { a, _ in a })
     }
 
-    /// The plan laid out over its coming nights by the Moon alone, every night taken as clear, starting tonight.
+    /// The plan laid out over its coming nights, starting tonight: six by the weather as far as it reaches, the rest by
+    /// the Moon alone and taken as clear.
     func lookAhead(_ plan: Plan, nights: Int) async -> LookAhead {
         let sky = await seasonSky()
         let targets = plan.entries.compactMap { target($0.targetID) }
         let options = PlanNightOptions(settings: settings), qualities = standingQualities(targets, rigID: plan.rigID)
+        let site = settings.site, limit = settings.darknessLimit, first = nightDay(0), sources = weatherSources()
         return await Task.detached(priority: .userInitiated) {
             let tracks = Dictionary(targets.map { ($0.id, SkyTrack(target: $0, sky: sky, nights: nights)) }, uniquingKeysWith: { a, _ in a })
-            return LookAhead(sky: sky, run: RunSchedule(plan: plan, tracks: tracks, options: options, qualities: qualities))
+            let weather = RunWeather(site: site, limit: limit, firstNight: first, forecast: sources.forecast, precipitation: sources.service)
+            return LookAhead(sky: sky, run: RunSchedule(plan: plan, tracks: tracks, options: options, qualities: qualities, weather: weather,
+                                                        targets: Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })))
         }.value
     }
+
+    /// The Astrospheric forecast and the National Weather Service's hours for this site, where there are any.
+    private func weatherSources() -> (forecast: Forecast?, service: PrecipForecast?) {
+        #if targetEnvironment(simulator)
+        // Launch argument -runWeather sample | none (CI screenshots; the simulator has no Astrospheric key).
+        switch UserDefaults.standard.string(forKey: "runWeather") {
+        case "sample": return Self.sampleWeather(from: nightDay(0))
+        case "none": return (nil, nil)
+        default: break
+        }
+        #endif
+        let here = precip.map { abs($0.latitude - site.latitude) < 1e-4 && abs($0.longitude - site.longitude) < 1e-4 } ?? false
+        return (forecastEntry?.forecast, here ? precip?.forecast : nil)
+    }
+
+    /// Changes when a new forecast of either kind arrives: the look ahead lays the nights out again.
+    var weatherKey: String {
+        "\(forecastEntry?.fetchedAt.timeIntervalSince1970 ?? 0) \(precip?.forecast?.fetchedAt.timeIntervalSince1970 ?? 0)"
+    }
+
+    #if targetEnvironment(simulator)
+    /// Tonight clear until 1 AM, tomorrow cloudy, the third night clear; then a Likely, an Open and an Unlikely night.
+    private static func sampleWeather(from noon: Date) -> (Forecast?, PrecipForecast?) {
+        let cloud = (0..<82).map { h -> Double? in h < 13 ? 5 : h < 48 ? 90 : 8 }
+        let cover: [Double] = [30, 85, 15, 22, 48, 86, 60, 60]
+        return (Forecast(utcStart: noon, series: [ForecastField.cloudCover.rawValue: cloud]),
+                PrecipForecast(fetchedAt: noon, hours: (0..<cover.count * 24).map {
+                    .init(start: noon.addingTimeInterval(Double($0) * 3600), chance: 0, amountMM: nil, kind: nil, skyCover: cover[$0 / 24])
+                }))
+    }
+    #endif
 
     nonisolated struct LookAhead: Sendable {
         let sky: SeasonSky
@@ -328,7 +366,7 @@ extension AppModel {
               e.loggedHours > 0 else { return "" }
         let carried = String(format: " It carries on from the %.2f hours already logged.", e.loggedHours)
         return plan.untilGoals && e.goalsMet
-            ? carried + " Those reach its hour goals, so raise them under Filters and hours to schedule it." : carried
+            ? carried + " Those reach its hour goals, so raise them under Goals to schedule it." : carried
     }
 
     /// The stepper on the Plan tab: sets the hours for the night that logging goes to, in one slot of the target's
@@ -359,8 +397,15 @@ extension AppModel {
     /// Switches a plan between "kept until hours are reached" and "kept for a number of nights".
     func setKeepUntilGoals(_ on: Bool, plan id: UUID) {
         guard let plan = userLog.plans.first(where: { $0.id == id }) else { return }
-        let entries = on ? plan.entries.map { withGoals($0, rigID: plan.rigID) } : plan.entries
+        let entries = on ? plan.entries.map { plan.isStandby($0) ? $0 : withGoals($0, rigID: plan.rigID) } : plan.entries
         updatePlan(id) { $0.keepUntilGoals = on; $0.entries = entries }
+    }
+
+    /// Makes an entry the plan's standby, the only one, or one of its targets again.
+    func setStandby(_ on: Bool, entry id: UUID, plan planID: UUID) {
+        updatePlan(planID) { p in
+            for i in p.entries.indices { p.entries[i].standby = on && p.entries[i].id == id ? true : nil }
+        }
     }
 
     /// Target search across the whole catalog (hand-built plans).

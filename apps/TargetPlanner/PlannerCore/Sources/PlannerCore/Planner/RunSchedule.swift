@@ -1,8 +1,10 @@
 import Foundation
 
-/// A plan laid out over its coming nights by the Moon alone (run planner): no forecast, every night taken as clear.
-/// Works on the season sky's 10-minute grid with the same choices as tonight's plan (`Plan.arrange`), carrying the
-/// hours given forward, so an entry that has been served gives way and one that reaches its goals stops.
+/// A plan laid out over its coming nights, the hours given carried forward, so an entry that has been served gives way
+/// and one that reaches its goals stops. With `RunWeather` the first nights follow the weather: a night the forecast
+/// covers is `PlanNight` itself (the Plan tab's times), a night with only a label has its targets and no times, and an
+/// Unlikely one gives no hours. Every other night is taken as clear, by the Moon alone, on the season sky's 10-minute
+/// grid with the same choices (`Plan.arrange`).
 /// (`RunGeneration` is something else: a counter of background jobs.)
 public struct RunSchedule: Sendable {
     public struct Block: Sendable, Equatable, Identifiable {
@@ -19,25 +21,50 @@ public struct RunSchedule: Sendable {
         public var id: UUID { entryID }
     }
 
+    /// What a night's blocks stand on.
+    public enum Weather: Sendable, Equatable {
+        /// The forecast, hour by hour: the clear dark hours in it.
+        case forecast(clearHours: Double)
+        /// A label only: the blocks say which targets, their times mean nothing yet.
+        case outlook(NightOutlook)
+        /// None: the night is taken as clear.
+        case none
+    }
+
     public struct Night: Sendable, Equatable {
         /// Local noon of the date whose evening starts the night.
         public let night: Date
+        public let weather: Weather
         public let darkHours: Double
         public let moonIllumination: Double
         public let blocks: [Block]
         /// Why each entry still shot has no allowed time that night; entries with some are left out.
         public let limits: [UUID: SkyLimit]
-        /// Entries still wanting hours on this night.
+        /// Entries still wanting hours on this night, a standby aside.
         public let wanting: Int
+        /// What an Unlikely night would be shot with if it cleared; its `blocks` are empty. Empty on every other night.
+        public let ifClear: [Block]
 
         public var hours: Double { blocks.reduce(0) { $0 + $1.hours } }
+
+        /// The night's label is Unlikely.
+        public var isUnlikely: Bool { if case .outlook(let o) = weather { o.label == .unlikely } else { false } }
+
+        /// Nothing to shoot although a target still wants hours, and the weather is not the reason.
+        public var isEmptyBySky: Bool {
+            guard blocks.isEmpty, ifClear.isEmpty, wanting > 0 else { return false }
+            return weather == .none || limits.count == wanting
+        }
 
         /// Why nothing is shot; nil when something is.
         public var emptyReason: String? {
             guard blocks.isEmpty else { return nil }
             if darkHours <= 0 { return "No dark hours" }
             if wanting == 0 { return "Every target has reached its hours" }
-            guard limits.count == wanting else { return "Too little allowed time for any target" }
+            guard limits.count == wanting else {
+                if case .forecast = weather { return "Too little clear sky for any target" }
+                return isUnlikely ? "Unlikely to be clear" : "Too little allowed time for any target"
+            }
             let near = limits.values.count { if case .moonTooNear = $0 { true } else { false } }
             let notUp = limits.values.count { $0 == .notUp }
             if near == wanting { return wanting == 1 ? "Too near the Moon" : "Every target is too near the Moon" }
@@ -59,6 +86,7 @@ public struct RunSchedule: Sendable {
         public let id: UUID
         public let targetID: String
         public let name: String
+        public let isStandby: Bool
         /// One per filter the entry shoots, in display order.
         public let totals: [Total]
         /// Nights with a block.
@@ -75,12 +103,16 @@ public struct RunSchedule: Sendable {
 
     public var darkHours: Double { nights.reduce(0) { $0 + $1.darkHours } }
     public var hours: Double { nights.reduce(0) { $0 + $1.hours } }
-    /// Indices of the nights with nothing to shoot although a target still wants hours.
-    public var emptyNights: [Int] { nights.indices.filter { nights[$0].blocks.isEmpty && nights[$0].wanting > 0 } }
+    /// Indices of the nights with nothing to shoot although a target still wants hours (lost to the sky, not to clouds).
+    public var emptyNights: [Int] { nights.indices.filter { nights[$0].isEmptyBySky } }
+    /// The first nights, the ones the weather speaks for.
+    public var weatherNights: Int { nights.prefix { $0.weather != .none }.count }
 
     /// `tracks`: each target on the season sky, by id, all from the same sky and over the same nights; their first
-    /// night is the run's first. `qualities`: as `EntryBias.qualities`.
-    public init(plan: Plan, tracks: [String: SkyTrack], options: PlanNightOptions, qualities: [String: Double] = [:]) {
+    /// night is the run's first. `qualities`: as `EntryBias.qualities`. `weather`: from the same first night, with the
+    /// `targets` by id its forecast nights are timed for; nil takes every night as clear.
+    public init(plan: Plan, tracks: [String: SkyTrack], options: PlanNightOptions, qualities: [String: Double] = [:],
+                weather: RunWeather? = nil, targets: [String: Target] = [:]) {
         let config = options.config
         let entries = plan.entries.filter { tracks[$0.targetID] != nil }
         guard let any = tracks.values.first else {
@@ -117,58 +149,93 @@ public struct RunSchedule: Sendable {
         var out: [Night] = []
         for k in 0..<count {
             let n = sky.nights[k]
-            bias.filters = [:]
             var made: [PlanTrack] = [], limits: [UUID: SkyLimit] = [:], wanting = 0
-            for (i, e) in working.entries.enumerated() {
-                let open = e.openFilters
-                let options5 = lanes[i].filter { open.contains($0.filter) }
-                    .map { (filter: $0.filter, share: working.share(e, filter: $0.filter), usable: Self.halfSteps($0.allowed[k])) }
-                let filter = FilterChoice.pick(options5) ?? e.leadingFilter
-                bias.filters[e.targetID] = filter
-                let usable = options5.first { $0.filter == filter }?.usable ?? []
-                let track = tracks[e.targetID]!
-                made.append(PlanTrack(targetID: e.targetID, value: usable, usable: usable,
-                                      transitStep: track.transitStep(night: k).map { $0 * 2 },
-                                      usableAnyMoon: Self.halfSteps(track.nights[k].up)))
-                if working.isShooting(e) {
-                    wanting += 1
-                    if !usable.contains(where: { $0 > 0 }) { limits[e.id] = track.limit(options.moonRules[filter], night: k) }
+            var ranges: [(track: Int, steps: Range<Int>)] = []
+            /// When step 0 starts, in hours after the night's noon.
+            var dusk = n.hoursAfterNoon(halfStep: 0)
+            let kind: Weather
+            let ahead = weather.flatMap { k < $0.nights.count ? $0.nights[k] : nil }
+            if case .forecast(let c) = ahead {
+                let night = PlanNight(plan: working, targets: targets, context: c, options: options, bias: bias)
+                bias.filters = night.filters
+                made = night.tracks
+                if let first = c.steps.first {
+                    dusk = first.timeIntervalSince(n.noon) / 3600
+                    func step(_ d: Date) -> Int { Int((d.timeIntervalSince(first) / 60 / NightContext.stepMinutes).rounded()) }
+                    for (e, t) in zip(working.entries, night.timings) {
+                        guard let start = t.start, let end = t.end, let ti = made.firstIndex(where: { $0.targetID == e.targetID })
+                        else { continue }
+                        ranges.append((ti, step(start)..<step(end)))
+                    }
+                    ranges.sort { $0.steps.lowerBound < $1.steps.lowerBound }
                 }
+                kind = .forecast(clearHours: c.clearHours(clearCloud: options.clearCloud))
+            } else {
+                bias.filters = [:]
+                if case .outlook(let o) = ahead { kind = .outlook(o) } else { kind = .none }
+                var used: [Bool] = []
+                for e in working.mainEntries + working.entries.filter({ working.isStandby($0) }) {
+                    let i = entries.firstIndex { $0.id == e.id }!, open = e.openFilters, standby = working.isStandby(e)
+                    let track = tracks[e.targetID]!, up = Self.halfSteps(track.nights[k].up)
+                    let transit = track.transitStep(night: k).map { $0 * 2 }
+                    let lanes = lanes[i].filter { open.contains($0.filter) }.map { l in
+                        let usable = Self.halfSteps(l.allowed[k])
+                        return (filter: l.filter, track: PlanTrack(targetID: e.targetID, value: usable, usable: usable,
+                                                                   transitStep: transit, usableAnyMoon: up))
+                    }
+                    let filter = FilterChoice.pick(lanes.map { l in
+                        (l.filter, working.share(e, filter: l.filter), standby ? l.track.without(used).usable : l.track.usable)
+                    }) ?? e.leadingFilter
+                    bias.filters[e.targetID] = filter
+                    made.append(lanes.first { $0.filter == filter }?.track
+                                ?? PlanTrack(targetID: e.targetID, value: up.map { _ in 0 }, usable: up.map { _ in 0 }, usableAnyMoon: up))
+                    if !standby { used = Planner.usedSteps(working.shot(made), config: config) }
+                }
+                if n.darkHours > 0 {
+                    ranges = (working.arrange(tracks: made, config: config, bias: bias).option?.blocks ?? []).map { ($0.track, $0.start..<$0.end) }
+                }
+            }
+            for (i, e) in working.entries.enumerated() where working.isShooting(e) && !working.isStandby(e) {
+                wanting += 1
+                let rule = options.moonRules[bias.filters[e.targetID] ?? e.leadingFilter]
+                // By the Moon and the horizon alone: a cloudy night has no entry here.
+                if let limit = tracks[entries[i].targetID]!.limit(rule, night: k) { limits[e.id] = limit }
             }
             var blocks: [Block] = []
-            if n.darkHours > 0, wanting > 0 {
-                for b in working.arrange(tracks: made, config: config, bias: bias).option?.blocks ?? [] {
-                    let e = working.entries[b.track], t = made[b.track]
-                    let filter = bias.filters[e.targetID]!
-                    var steps = t.usable[b.start..<b.end].count { $0 > 0 } - config.switchSteps
-                    if config.meridianFlip, let tau = t.transitStep, b.start < tau, tau < b.end { steps -= config.flipSteps }
-                    guard steps > 0 else { continue }
-                    var hours = Double(steps) * NightContext.stepMinutes / 60, end = b.end
-                    // The night a goal is reached, the block stops there.
-                    if working.stopsAtGoals, e.hourGoals?[filter.rawValue] != nil, hours > e.remaining(filter) {
-                        let extra = hours - e.remaining(filter)
-                        hours = e.remaining(filter)
-                        end -= min(Int(extra * 60 / NightContext.stepMinutes), b.end - b.start - 1)
-                    }
-                    let from = n.hoursAfterNoon(halfStep: b.start), to = n.hoursAfterNoon(halfStep: end)
-                    blocks.append(Block(entryID: e.id, targetID: e.targetID, filter: filter,
-                                        start: n.noon.addingTimeInterval(from * 3600), end: n.noon.addingTimeInterval(to * 3600),
-                                        span: from..<to, hours: hours))
+            for (ti, r) in ranges {
+                let t = made[ti]
+                guard let e = working.entries.first(where: { $0.targetID == t.targetID }), let filter = bias.filters[e.targetID] else { continue }
+                var steps = t.usable[r].count { $0 > 0 } - config.switchSteps
+                if config.meridianFlip, let tau = t.transitStep, r.lowerBound < tau, tau < r.upperBound { steps -= config.flipSteps }
+                guard steps > 0 else { continue }
+                var hours = Double(steps) * NightContext.stepMinutes / 60, end = r.upperBound
+                // The night a goal is reached, the block stops there.
+                if working.stopsAtGoals, e.hourGoals?[filter.rawValue] != nil, hours > e.remaining(filter) {
+                    let extra = hours - e.remaining(filter)
+                    hours = e.remaining(filter)
+                    end -= min(Int(extra * 60 / NightContext.stepMinutes), r.count - 1)
                 }
+                let from = dusk + Double(r.lowerBound) * NightContext.stepMinutes / 60, to = dusk + Double(end) * NightContext.stepMinutes / 60
+                blocks.append(Block(entryID: e.id, targetID: e.targetID, filter: filter,
+                                    start: n.noon.addingTimeInterval(from * 3600), end: n.noon.addingTimeInterval(to * 3600),
+                                    span: from..<to, hours: hours))
             }
+            // An Unlikely night is planned for in name only: later nights find its hours still wanted.
+            var ifClear: [Block] = []
+            if case .outlook(let o) = kind, o.label == .unlikely { swap(&blocks, &ifClear) }
             for b in blocks {
                 let i = working.entries.firstIndex { $0.id == b.entryID }!
                 given[i][b.filter, default: 0] += b.hours
                 working.entries[i].logs.append(HourLog(night: n.noon, hours: b.hours, filter: b.filter))
                 if reached[i] == nil, working.entries[i].goalsMet { reached[i] = n.noon }
             }
-            out.append(Night(night: n.noon, darkHours: n.darkHours, moonIllumination: n.moonIllumination, blocks: blocks,
-                             limits: limits, wanting: wanting))
+            out.append(Night(night: n.noon, weather: kind, darkHours: n.darkHours, moonIllumination: n.moonIllumination, blocks: blocks,
+                             limits: limits, wanting: wanting, ifClear: ifClear))
         }
         nights = out
         projects = entries.indices.map { i in
             let e = entries[i]
-            return Project(id: e.id, targetID: e.targetID, name: e.displayName,
+            return Project(id: e.id, targetID: e.targetID, name: e.displayName, isStandby: plan.isStandby(e),
                            totals: lanes[i].map { Total(filter: $0.filter, hours: given[i][$0.filter] ?? 0, ceiling: $0.ceiling) },
                            nights: out.count { n in n.blocks.contains { $0.entryID == e.id } },
                            goalReached: reached[i], hasGoals: !e.goals.isEmpty)
