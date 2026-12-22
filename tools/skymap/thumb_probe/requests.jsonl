@@ -1,0 +1,904 @@
+{"id": "M42", "kind": "cluster_neb", "ra": 83.818667, "dec": -5.389667, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "dss384", "bytes": 18690, "seconds": 2.56, "status": 200}
+{"id": "M42", "kind": "cluster_neb", "ra": 83.818667, "dec": -5.389667, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "dss192", "bytes": 7931, "seconds": 2.19, "status": 200}
+{"id": "M42", "kind": "cluster_neb", "ra": 83.818667, "dec": -5.389667, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "ps384", "bytes": 46411, "seconds": 1.74, "status": 200}
+{"id": "M42", "kind": "cluster_neb", "ra": 83.818667, "dec": -5.389667, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "header", "bytes": 51183, "seconds": 3.32, "status": 200}
+{"id": "M42", "kind": "cluster_neb", "ra": 83.818667, "dec": -5.389667, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 56641, "seconds": 1.25, "status": 200}
+{"id": "M42", "kind": "cluster_neb", "ra": 83.818667, "dec": -5.389667, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 50828, "seconds": 0.81, "status": 200}
+{"id": "M42", "kind": "cluster_neb", "ra": 83.818667, "dec": -5.389667, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 68734, "seconds": 0.93, "status": 200}
+{"id": "M42", "kind": "cluster_neb", "ra": 83.818667, "dec": -5.389667, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 67240, "seconds": 0.93, "status": 200}
+{"id": "NGC2239", "kind": "cluster_neb", "ra": 97.9815, "dec": 4.942944, "maj": 9.3, "group": "listed", "field": 13.02, "what": "dss384", "bytes": 28249, "seconds": 1.18, "status": 200}
+{"id": "NGC2239", "kind": "cluster_neb", "ra": 97.9815, "dec": 4.942944, "maj": 9.3, "group": "listed", "field": 13.02, "what": "dss192", "bytes": 11341, "seconds": 0.87, "status": 200}
+{"id": "NGC6357", "kind": "cluster_neb", "ra": 261.181542, "dec": -34.201333, "maj": 3.9, "group": "listed", "field": 5.46, "what": "dss384", "bytes": 20791, "seconds": 1.07, "status": 200}
+{"id": "NGC6357", "kind": "cluster_neb", "ra": 261.181542, "dec": -34.201333, "maj": 3.9, "group": "listed", "field": 5.46, "what": "dss192", "bytes": 9449, "seconds": 0.85, "status": 200}
+{"id": "IC1396", "kind": "cluster_neb", "ra": 324.740083, "dec": 57.489056, "maj": 170.0, "group": "showcase", "field": 237.99999999999997, "what": "dss384", "bytes": 15148, "seconds": 0.98, "status": 200}
+{"id": "IC1396", "kind": "cluster_neb", "ra": 324.740083, "dec": 57.489056, "maj": 170.0, "group": "showcase", "field": 237.99999999999997, "what": "dss192", "bytes": 6366, "seconds": 0.86, "status": 200}
+{"id": "IC1396", "kind": "cluster_neb", "ra": 324.740083, "dec": 57.489056, "maj": 170.0, "group": "showcase", "field": 237.99999999999997, "what": "ps384", "bytes": 55354, "seconds": 1.67, "status": 200}
+{"id": "IC1396", "kind": "cluster_neb", "ra": 324.740083, "dec": 57.489056, "maj": 170.0, "group": "showcase", "field": 237.99999999999997, "what": "header", "bytes": 41559, "seconds": 1.7, "status": 200}
+{"id": "IC1396", "kind": "cluster_neb", "ra": 324.740083, "dec": 57.489056, "maj": 170.0, "group": "showcase", "field": 237.99999999999997, "what": "tile", "order": 3, "bytes": 55803, "seconds": 0.78, "status": 200}
+{"id": "IC1396", "kind": "cluster_neb", "ra": 324.740083, "dec": 57.489056, "maj": 170.0, "group": "showcase", "field": 237.99999999999997, "what": "tile", "order": 3, "bytes": 45702, "seconds": 0.78, "status": 200}
+{"id": "IC1396", "kind": "cluster_neb", "ra": 324.740083, "dec": 57.489056, "maj": 170.0, "group": "showcase", "field": 237.99999999999997, "what": "tile", "order": 3, "bytes": 54604, "seconds": 0.92, "status": 200}
+{"id": "IC1396", "kind": "cluster_neb", "ra": 324.740083, "dec": 57.489056, "maj": 170.0, "group": "showcase", "field": 237.99999999999997, "what": "tile", "order": 3, "bytes": 43073, "seconds": 0.82, "status": 200}
+{"id": "IC1310", "kind": "cluster_neb", "ra": 302.504083, "dec": 34.968889, "maj": 15.0, "group": "listed", "field": 21.0, "what": "dss384", "bytes": 42301, "seconds": 1.51, "status": 200}
+{"id": "IC1310", "kind": "cluster_neb", "ra": 302.504083, "dec": 34.968889, "maj": 15.0, "group": "listed", "field": 21.0, "what": "dss192", "bytes": 12365, "seconds": 0.95, "status": 200}
+{"id": "NGC1977", "kind": "cluster_neb", "ra": 83.815833, "dec": -4.844333, "maj": 10.2, "group": "listed", "field": 14.279999999999998, "what": "dss384", "bytes": 24705, "seconds": 1.16, "status": 200}
+{"id": "NGC1977", "kind": "cluster_neb", "ra": 83.815833, "dec": -4.844333, "maj": 10.2, "group": "listed", "field": 14.279999999999998, "what": "dss192", "bytes": 9001, "seconds": 0.81, "status": 200}
+{"id": "NGC1980", "kind": "cluster_neb", "ra": 83.858292, "dec": -5.909889, "maj": 9.3, "group": "listed", "field": 13.02, "what": "dss384", "bytes": 27965, "seconds": 1.59, "status": 200}
+{"id": "NGC1980", "kind": "cluster_neb", "ra": 83.858292, "dec": -5.909889, "maj": 9.3, "group": "listed", "field": 13.02, "what": "dss192", "bytes": 9831, "seconds": 0.85, "status": 200}
+{"id": "NGC6823", "kind": "cluster_neb", "ra": 295.791208, "dec": 23.299944, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss384", "bytes": 29342, "seconds": 1.12, "status": 200}
+{"id": "NGC6823", "kind": "cluster_neb", "ra": 295.791208, "dec": 23.299944, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss192", "bytes": 8276, "seconds": 0.74, "status": 200}
+{"id": "NGC6530", "kind": "cluster_neb", "ra": 271.129292, "dec": -24.358056, "maj": 6.0, "group": "listed", "field": 8.399999999999999, "what": "dss384", "bytes": 18462, "seconds": 1.17, "status": 200}
+{"id": "NGC6530", "kind": "cluster_neb", "ra": 271.129292, "dec": -24.358056, "maj": 6.0, "group": "listed", "field": 8.399999999999999, "what": "dss192", "bytes": 6830, "seconds": 0.82, "status": 200}
+{"id": "IC5146", "kind": "cluster_neb", "ra": 328.369833, "dec": 47.266917, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 22518, "seconds": 1.11, "status": 200}
+{"id": "IC5146", "kind": "cluster_neb", "ra": 328.369833, "dec": 47.266917, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 9491, "seconds": 0.83, "status": 200}
+{"id": "NGC7538", "kind": "cluster_neb", "ra": 348.410958, "dec": 61.512389, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 23620, "seconds": 1.15, "status": 200}
+{"id": "NGC7538", "kind": "cluster_neb", "ra": 348.410958, "dec": 61.512389, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 10035, "seconds": 0.67, "status": 200}
+{"id": "IC1848", "kind": "cluster_neb", "ra": 42.794125, "dec": 60.402472, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss384", "bytes": 27325, "seconds": 0.9, "status": 200}
+{"id": "IC1848", "kind": "cluster_neb", "ra": 42.794125, "dec": 60.402472, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss192", "bytes": 8119, "seconds": 0.69, "status": 200}
+{"id": "NGC1624", "kind": "cluster_neb", "ra": 70.152083, "dec": 50.461667, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss384", "bytes": 23494, "seconds": 1.25, "status": 200}
+{"id": "NGC1624", "kind": "cluster_neb", "ra": 70.152083, "dec": 50.461667, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss192", "bytes": 10210, "seconds": 0.82, "status": 200}
+{"id": "IC446", "kind": "cluster_neb", "ra": 97.77575, "dec": 10.459278, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss384", "bytes": 14772, "seconds": 1.07, "status": 200}
+{"id": "IC446", "kind": "cluster_neb", "ra": 97.77575, "dec": 10.459278, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss192", "bytes": 7077, "seconds": 0.87, "status": 200}
+{"id": "NGC1579", "kind": "cluster_neb", "ra": 67.5575, "dec": 35.269444, "maj": 10.2, "group": "listed", "field": 14.279999999999998, "what": "dss384", "bytes": 15435, "seconds": 1.4, "status": 200}
+{"id": "NGC1579", "kind": "cluster_neb", "ra": 67.5575, "dec": 35.269444, "maj": 10.2, "group": "listed", "field": 14.279999999999998, "what": "dss192", "bytes": 6878, "seconds": 0.98, "status": 200}
+{"id": "NGC2264", "kind": "cluster_neb", "ra": 100.242708, "dec": 9.895472, "maj": 250.0, "group": "listed", "field": 350.0, "what": "dss384", "bytes": 10825, "seconds": 0.95, "status": 200}
+{"id": "NGC2264", "kind": "cluster_neb", "ra": 100.242708, "dec": 9.895472, "maj": 250.0, "group": "listed", "field": 350.0, "what": "dss192", "bytes": 5503, "seconds": 0.76, "status": 200}
+{"id": "NGC1981", "kind": "cluster_neb", "ra": 83.789958, "dec": -4.425056, "maj": 9.0, "group": "listed", "field": 12.6, "what": "dss384", "bytes": 24508, "seconds": 1.09, "status": 200}
+{"id": "NGC1981", "kind": "cluster_neb", "ra": 83.789958, "dec": -4.425056, "maj": 9.0, "group": "listed", "field": 12.6, "what": "dss192", "bytes": 9293, "seconds": 0.76, "status": 200}
+{"id": "NGC6997", "kind": "cluster_neb", "ra": 314.164375, "dec": 44.6315, "maj": 6.9, "group": "listed", "field": 9.66, "what": "dss384", "bytes": 32652, "seconds": 1.09, "status": 200}
+{"id": "NGC6997", "kind": "cluster_neb", "ra": 314.164375, "dec": 44.6315, "maj": 6.9, "group": "listed", "field": 9.66, "what": "dss192", "bytes": 13162, "seconds": 1.32, "status": 200}
+{"id": "NGC6847", "kind": "cluster_neb", "ra": 299.157583, "dec": 30.212917, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 50113, "seconds": 1.23, "status": 200}
+{"id": "NGC6847", "kind": "cluster_neb", "ra": 299.157583, "dec": 30.212917, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 16897, "seconds": 1.65, "status": 200}
+{"id": "NGC1931", "kind": "cluster_neb", "ra": 82.855625, "dec": 34.246556, "maj": 7.0, "group": "listed", "field": 9.799999999999999, "what": "dss384", "bytes": 24646, "seconds": 1.68, "status": 200}
+{"id": "NGC1931", "kind": "cluster_neb", "ra": 82.855625, "dec": 34.246556, "maj": 7.0, "group": "listed", "field": 9.799999999999999, "what": "dss192", "bytes": 11148, "seconds": 0.84, "status": 200}
+{"id": "IC1805", "kind": "cluster_neb", "ra": 38.172958, "dec": 61.456889, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "dss384", "bytes": 14054, "seconds": 1.16, "status": 200}
+{"id": "IC1805", "kind": "cluster_neb", "ra": 38.172958, "dec": 61.456889, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "dss192", "bytes": 6048, "seconds": 0.67, "status": 200}
+{"id": "IC1805", "kind": "cluster_neb", "ra": 38.172958, "dec": 61.456889, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "ps384", "bytes": 53090, "seconds": 1.51, "status": 200}
+{"id": "IC1805", "kind": "cluster_neb", "ra": 38.172958, "dec": 61.456889, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "header", "bytes": 61117, "seconds": 1.81, "status": 200}
+{"id": "IC1805", "kind": "cluster_neb", "ra": 38.172958, "dec": 61.456889, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 51612, "seconds": 0.78, "status": 200}
+{"id": "IC1805", "kind": "cluster_neb", "ra": 38.172958, "dec": 61.456889, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 50659, "seconds": 0.75, "status": 200}
+{"id": "IC1805", "kind": "cluster_neb", "ra": 38.172958, "dec": 61.456889, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 54834, "seconds": 0.75, "status": 200}
+{"id": "IC1805", "kind": "cluster_neb", "ra": 38.172958, "dec": 61.456889, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 42561, "seconds": 0.93, "status": 200}
+{"id": "NGC2175", "kind": "cluster_neb", "ra": 92.414792, "dec": 20.487583, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss384", "bytes": 23263, "seconds": 0.89, "status": 200}
+{"id": "NGC2175", "kind": "cluster_neb", "ra": 92.414792, "dec": 20.487583, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss192", "bytes": 7641, "seconds": 0.7, "status": 200}
+{"id": "NGC2467", "kind": "cluster_neb", "ra": 118.097625, "dec": -26.443333, "maj": 45.0, "group": "listed", "field": 62.99999999999999, "what": "dss384", "bytes": 47059, "seconds": 1.24, "status": 200}
+{"id": "NGC2467", "kind": "cluster_neb", "ra": 118.097625, "dec": -26.443333, "maj": 45.0, "group": "listed", "field": 62.99999999999999, "what": "dss192", "bytes": 11358, "seconds": 0.85, "status": 200}
+{"id": "NGC7380", "kind": "cluster_neb", "ra": 341.837542, "dec": 58.132417, "maj": 30.0, "group": "listed", "field": 42.0, "what": "dss384", "bytes": 33437, "seconds": 1.08, "status": 200}
+{"id": "NGC7380", "kind": "cluster_neb", "ra": 341.837542, "dec": 58.132417, "maj": 30.0, "group": "listed", "field": 42.0, "what": "dss192", "bytes": 8866, "seconds": 0.94, "status": 200}
+{"id": "LDN669", "kind": "dark", "ra": 285.579583, "dec": 12.823389, "maj": 76.597, "group": "listed", "field": 107.23579999999998, "what": "dss384", "bytes": 23433, "seconds": 1.02, "status": 200}
+{"id": "LDN669", "kind": "dark", "ra": 285.579583, "dec": 12.823389, "maj": 76.597, "group": "listed", "field": 107.23579999999998, "what": "dss192", "bytes": 6787, "seconds": 0.74, "status": 200}
+{"id": "LDN270", "kind": "dark", "ra": 267.232708, "dec": -18.348611, "maj": 45.416, "group": "listed", "field": 63.58239999999999, "what": "dss384", "bytes": 45042, "seconds": 1.26, "status": 200}
+{"id": "LDN270", "kind": "dark", "ra": 267.232708, "dec": -18.348611, "maj": 45.416, "group": "listed", "field": 63.58239999999999, "what": "dss192", "bytes": 10878, "seconds": 0.87, "status": 200}
+{"id": "LDN1796", "kind": "dark", "ra": 250.480917, "dec": -19.094694, "maj": 39.709, "group": "listed", "field": 55.592600000000004, "what": "dss384", "bytes": 19846, "seconds": 1.0, "status": 200}
+{"id": "LDN1796", "kind": "dark", "ra": 250.480917, "dec": -19.094694, "maj": 39.709, "group": "listed", "field": 55.592600000000004, "what": "dss192", "bytes": 5612, "seconds": 0.66, "status": 200}
+{"id": "LDN1659", "kind": "dark", "ra": 109.402292, "dec": -23.341306, "maj": 14.362, "group": "listed", "field": 20.1068, "what": "dss384", "bytes": 39780, "seconds": 1.05, "status": 200}
+{"id": "LDN1659", "kind": "dark", "ra": 109.402292, "dec": -23.341306, "maj": 14.362, "group": "listed", "field": 20.1068, "what": "dss192", "bytes": 13468, "seconds": 0.96, "status": 200}
+{"id": "LDN895", "kind": "dark", "ra": 303.927708, "dec": 42.6545, "maj": 160.785, "group": "listed", "field": 225.099, "what": "dss384", "bytes": 19566, "seconds": 1.0, "status": 200}
+{"id": "LDN895", "kind": "dark", "ra": 303.927708, "dec": 42.6545, "maj": 160.785, "group": "listed", "field": 225.099, "what": "dss192", "bytes": 7678, "seconds": 0.69, "status": 200}
+{"id": "LDN859", "kind": "dark", "ra": 307.851292, "dec": 32.3365, "maj": 8.292, "group": "listed", "field": 11.608799999999999, "what": "dss384", "bytes": 31356, "seconds": 1.0, "status": 200}
+{"id": "LDN859", "kind": "dark", "ra": 307.851292, "dec": 32.3365, "maj": 8.292, "group": "listed", "field": 11.608799999999999, "what": "dss192", "bytes": 11830, "seconds": 0.65, "status": 200}
+{"id": "LDN1238", "kind": "dark", "ra": 353.080917, "dec": 59.776194, "maj": 253.32, "group": "listed", "field": 354.64799999999997, "what": "dss384", "bytes": 11191, "seconds": 0.82, "status": 200}
+{"id": "LDN1238", "kind": "dark", "ra": 353.080917, "dec": 59.776194, "maj": 253.32, "group": "listed", "field": 354.64799999999997, "what": "dss192", "bytes": 5581, "seconds": 0.7, "status": 200}
+{"id": "LDN1237", "kind": "dark", "ra": 350.651208, "dec": 62.607806, "maj": 4.282, "group": "listed", "field": 5.9948, "what": "dss384", "bytes": 20367, "seconds": 1.03, "status": 200}
+{"id": "LDN1237", "kind": "dark", "ra": 350.651208, "dec": 62.607806, "maj": 4.282, "group": "listed", "field": 5.9948, "what": "dss192", "bytes": 9579, "seconds": 0.64, "status": 200}
+{"id": "LDN883", "kind": "dark", "ra": 304.951417, "dec": 39.658611, "maj": 3.708, "group": "listed", "field": 5.1912, "what": "dss384", "bytes": 16317, "seconds": 1.07, "status": 200}
+{"id": "LDN883", "kind": "dark", "ra": 304.951417, "dec": 39.658611, "maj": 3.708, "group": "listed", "field": 5.1912, "what": "dss192", "bytes": 7626, "seconds": 0.72, "status": 200}
+{"id": "LDN248", "kind": "dark", "ra": 279.023708, "dec": -25.7915, "maj": 15.439, "group": "listed", "field": 21.6146, "what": "dss384", "bytes": 45983, "seconds": 1.28, "status": 200}
+{"id": "LDN248", "kind": "dark", "ra": 279.023708, "dec": -25.7915, "maj": 15.439, "group": "listed", "field": 21.6146, "what": "dss192", "bytes": 12970, "seconds": 1.1, "status": 200}
+{"id": "LDN1113", "kind": "dark", "ra": 326.149708, "dec": 57.197306, "maj": 3.028, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 17168, "seconds": 1.2, "status": 200}
+{"id": "LDN1113", "kind": "dark", "ra": 326.149708, "dec": 57.197306, "maj": 3.028, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 8584, "seconds": 0.89, "status": 200}
+{"id": "LDN493", "kind": "dark", "ra": 273.156708, "dec": -3.319611, "maj": 19.269, "group": "listed", "field": 26.976599999999998, "what": "dss384", "bytes": 14482, "seconds": 1.29, "status": 200}
+{"id": "LDN493", "kind": "dark", "ra": 273.156708, "dec": -3.319611, "maj": 19.269, "group": "listed", "field": 26.976599999999998, "what": "dss192", "bytes": 5396, "seconds": 1.08, "status": 200}
+{"id": "LDN954", "kind": "dark", "ra": 315.4295, "dec": 47.197611, "maj": 45.416, "group": "listed", "field": 63.58239999999999, "what": "dss384", "bytes": 33960, "seconds": 1.29, "status": 200}
+{"id": "LDN954", "kind": "dark", "ra": 315.4295, "dec": 47.197611, "maj": 45.416, "group": "listed", "field": 63.58239999999999, "what": "dss192", "bytes": 8476, "seconds": 0.88, "status": 200}
+{"id": "LDN1638", "kind": "dark", "ra": 89.378417, "dec": -2.4955, "maj": 104.666, "group": "listed", "field": 146.5324, "what": "dss384", "bytes": 13994, "seconds": 1.4, "status": 200}
+{"id": "LDN1638", "kind": "dark", "ra": 89.378417, "dec": -2.4955, "maj": 104.666, "group": "listed", "field": 146.5324, "what": "dss192", "bytes": 5635, "seconds": 0.93, "status": 200}
+{"id": "LDN397", "kind": "dark", "ra": 270.686292, "dec": -9.331694, "maj": 36.016, "group": "listed", "field": 50.422399999999996, "what": "dss384", "bytes": 24526, "seconds": 1.26, "status": 200}
+{"id": "LDN397", "kind": "dark", "ra": 270.686292, "dec": -9.331694, "maj": 36.016, "group": "listed", "field": 50.422399999999996, "what": "dss192", "bytes": 6458, "seconds": 1.19, "status": 200}
+{"id": "LDN289", "kind": "dark", "ra": 270.2355, "dec": -18.834, "maj": 11.125, "group": "listed", "field": 15.575, "what": "dss384", "bytes": 19568, "seconds": 1.2, "status": 200}
+{"id": "LDN289", "kind": "dark", "ra": 270.2355, "dec": -18.834, "maj": 11.125, "group": "listed", "field": 15.575, "what": "dss192", "bytes": 8171, "seconds": 0.85, "status": 200}
+{"id": "LDN1588", "kind": "dark", "ra": 80.180792, "dec": 8.382389, "maj": 26.996, "group": "listed", "field": 37.794399999999996, "what": "dss384", "bytes": 17094, "seconds": 1.28, "status": 200}
+{"id": "LDN1588", "kind": "dark", "ra": 80.180792, "dec": 8.382389, "maj": 26.996, "group": "listed", "field": 37.794399999999996, "what": "dss192", "bytes": 6190, "seconds": 1.55, "status": 200}
+{"id": "LDN556", "kind": "dark", "ra": 284.787, "dec": -4.513806, "maj": 24.411, "group": "listed", "field": 34.175399999999996, "what": "dss384", "bytes": 58845, "seconds": 1.66, "status": 200}
+{"id": "LDN556", "kind": "dark", "ra": 284.787, "dec": -4.513806, "maj": 24.411, "group": "listed", "field": 34.175399999999996, "what": "dss192", "bytes": 14691, "seconds": 1.11, "status": 200}
+{"id": "LDN1285", "kind": "dark", "ra": 6.196292, "dec": 63.193611, "maj": 7.719, "group": "listed", "field": 10.8066, "what": "dss384", "bytes": 27121, "seconds": 1.27, "status": 200}
+{"id": "LDN1285", "kind": "dark", "ra": 6.196292, "dec": 63.193611, "maj": 7.719, "group": "listed", "field": 10.8066, "what": "dss192", "bytes": 11405, "seconds": 0.96, "status": 200}
+{"id": "LDN1418", "kind": "dark", "ra": 68.4775, "dec": 52.604306, "maj": 109.167, "group": "listed", "field": 152.8338, "what": "dss384", "bytes": 14644, "seconds": 1.2, "status": 200}
+{"id": "LDN1418", "kind": "dark", "ra": 68.4775, "dec": 52.604306, "maj": 109.167, "group": "listed", "field": 152.8338, "what": "dss192", "bytes": 5320, "seconds": 0.75, "status": 200}
+{"id": "LDN1557", "kind": "dark", "ra": 91.551208, "dec": 29.994389, "maj": 69.044, "group": "listed", "field": 96.66159999999999, "what": "dss384", "bytes": 14723, "seconds": 1.17, "status": 200}
+{"id": "LDN1557", "kind": "dark", "ra": 91.551208, "dec": 29.994389, "maj": 69.044, "group": "listed", "field": 96.66159999999999, "what": "dss192", "bytes": 5364, "seconds": 0.76, "status": 200}
+{"id": "LDN272", "kind": "dark", "ra": 274.503583, "dec": -22.146611, "maj": 17.912, "group": "listed", "field": 25.0768, "what": "dss384", "bytes": 56138, "seconds": 1.42, "status": 200}
+{"id": "LDN272", "kind": "dark", "ra": 274.503583, "dec": -22.146611, "maj": 17.912, "group": "listed", "field": 25.0768, "what": "dss192", "bytes": 15611, "seconds": 0.92, "status": 200}
+{"id": "LDN1641", "kind": "dark", "ra": 84.356583, "dec": -6.971194, "maj": 169.527, "group": "listed", "field": 237.33779999999996, "what": "dss384", "bytes": 13545, "seconds": 1.09, "status": 200}
+{"id": "LDN1641", "kind": "dark", "ra": 84.356583, "dec": -6.971194, "maj": 169.527, "group": "listed", "field": 237.33779999999996, "what": "dss192", "bytes": 6226, "seconds": 0.71, "status": 200}
+{"id": "LDN1321", "kind": "dark", "ra": 159.183, "dec": 84.241194, "maj": 89.818, "group": "listed", "field": 125.74519999999998, "what": "dss384", "bytes": 8936, "seconds": 0.83, "status": 200}
+{"id": "LDN1321", "kind": "dark", "ra": 159.183, "dec": 84.241194, "maj": 89.818, "group": "listed", "field": 125.74519999999998, "what": "dss192", "bytes": 4595, "seconds": 0.93, "status": 200}
+{"id": "LDN1653", "kind": "dark", "ra": 104.453083, "dec": -7.934694, "maj": 7.416, "group": "listed", "field": 10.3824, "what": "dss384", "bytes": 22973, "seconds": 1.45, "status": 200}
+{"id": "LDN1653", "kind": "dark", "ra": 104.453083, "dec": -7.934694, "maj": 7.416, "group": "listed", "field": 10.3824, "what": "dss192", "bytes": 9533, "seconds": 1.16, "status": 200}
+{"id": "LDN1107", "kind": "dark", "ra": 329.190292, "dec": 54.488611, "maj": 224.545, "group": "listed", "field": 314.36299999999994, "what": "dss384", "bytes": 16087, "seconds": 1.8, "status": 200}
+{"id": "LDN1107", "kind": "dark", "ra": 329.190292, "dec": 54.488611, "maj": 224.545, "group": "listed", "field": 314.36299999999994, "what": "dss192", "bytes": 5896, "seconds": 0.81, "status": 200}
+{"id": "LDN1103", "kind": "dark", "ra": 325.424583, "dec": 56.728694, "maj": 3.708, "group": "listed", "field": 5.1912, "what": "dss384", "bytes": 20869, "seconds": 1.08, "status": 200}
+{"id": "LDN1103", "kind": "dark", "ra": 325.424583, "dec": 56.728694, "maj": 3.708, "group": "listed", "field": 5.1912, "what": "dss192", "bytes": 9466, "seconds": 0.79, "status": 200}
+{"id": "LDN1770", "kind": "dark", "ra": 248.227083, "dec": -18.604889, "maj": 61.045, "group": "listed", "field": 85.463, "what": "dss384", "bytes": 11979, "seconds": 0.95, "status": 200}
+{"id": "LDN1770", "kind": "dark", "ra": 248.227083, "dec": -18.604889, "maj": 61.045, "group": "listed", "field": 85.463, "what": "dss192", "bytes": 4779, "seconds": 0.92, "status": 200}
+{"id": "LDN1586", "kind": "dark", "ra": 91.470292, "dec": 15.994611, "maj": 183.048, "group": "listed", "field": 256.2672, "what": "dss384", "bytes": 12554, "seconds": 1.24, "status": 200}
+{"id": "LDN1586", "kind": "dark", "ra": 91.470292, "dec": 15.994611, "maj": 183.048, "group": "listed", "field": 256.2672, "what": "dss192", "bytes": 5469, "seconds": 1.0, "status": 200}
+{"id": "LDN1773", "kind": "dark", "ra": 260.278792, "dec": -26.798889, "maj": 12.846, "group": "listed", "field": 17.984399999999997, "what": "dss384", "bytes": 32196, "seconds": 1.31, "status": 200}
+{"id": "LDN1773", "kind": "dark", "ra": 260.278792, "dec": -26.798889, "maj": 12.846, "group": "listed", "field": 17.984399999999997, "what": "dss192", "bytes": 10091, "seconds": 0.83, "status": 200}
+{"id": "Sh2-250", "kind": "emission", "ra": 70.047083, "dec": 7.363056, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 14270, "seconds": 1.42, "status": 200}
+{"id": "Sh2-250", "kind": "emission", "ra": 70.047083, "dec": 7.363056, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 6865, "seconds": 0.7, "status": 200}
+{"id": "LBN803", "kind": "emission", "ra": 84.85, "dec": 35.866667, "maj": 12.0, "group": "listed", "field": 16.799999999999997, "what": "dss384", "bytes": 18897, "seconds": 1.22, "status": 200}
+{"id": "LBN803", "kind": "emission", "ra": 84.85, "dec": 35.866667, "maj": 12.0, "group": "listed", "field": 16.799999999999997, "what": "dss192", "bytes": 8335, "seconds": 0.8, "status": 200}
+{"id": "Sh2-187", "kind": "emission", "ra": 20.782083, "dec": 61.856111, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 16045, "seconds": 1.26, "status": 200}
+{"id": "Sh2-187", "kind": "emission", "ra": 20.782083, "dec": 61.856111, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 7185, "seconds": 0.76, "status": 200}
+{"id": "LBN1081", "kind": "emission", "ra": 133.525, "dec": -28.183333, "maj": 80.0, "group": "listed", "field": 112.0, "what": "dss384", "bytes": 24266, "seconds": 0.99, "status": 200}
+{"id": "LBN1081", "kind": "emission", "ra": 133.525, "dec": -28.183333, "maj": 80.0, "group": "listed", "field": 112.0, "what": "dss192", "bytes": 6712, "seconds": 0.56, "status": 200}
+{"id": "NGC2174", "kind": "emission", "ra": 92.348417, "dec": 20.659583, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss384", "bytes": 23072, "seconds": 1.11, "status": 200}
+{"id": "NGC2174", "kind": "emission", "ra": 92.348417, "dec": 20.659583, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss192", "bytes": 7547, "seconds": 0.77, "status": 200}
+{"id": "Sh2-130", "kind": "emission", "ra": 310.747917, "dec": 63.228056, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 16861, "seconds": 1.17, "status": 200}
+{"id": "Sh2-130", "kind": "emission", "ra": 310.747917, "dec": 63.228056, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 8430, "seconds": 0.76, "status": 200}
+{"id": "IC434", "kind": "emission", "ra": 85.253667, "dec": -2.453778, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "dss384", "bytes": 16964, "seconds": 0.95, "status": 200}
+{"id": "IC434", "kind": "emission", "ra": 85.253667, "dec": -2.453778, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "dss192", "bytes": 7256, "seconds": 0.74, "status": 200}
+{"id": "IC434", "kind": "emission", "ra": 85.253667, "dec": -2.453778, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "ps384", "bytes": 45713, "seconds": 1.4, "status": 200}
+{"id": "IC434", "kind": "emission", "ra": 85.253667, "dec": -2.453778, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "header", "bytes": 46341, "seconds": 1.73, "status": 200}
+{"id": "IC434", "kind": "emission", "ra": 85.253667, "dec": -2.453778, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 50828, "seconds": 0.78, "status": 200}
+{"id": "IC434", "kind": "emission", "ra": 85.253667, "dec": -2.453778, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 67240, "seconds": 0.75, "status": 200}
+{"id": "IC434", "kind": "emission", "ra": 85.253667, "dec": -2.453778, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 51418, "seconds": 0.75, "status": 200}
+{"id": "LBN162", "kind": "emission", "ra": 301.725, "dec": 33.65, "maj": 180.0, "group": "listed", "field": 251.99999999999997, "what": "dss384", "bytes": 18837, "seconds": 1.32, "status": 200}
+{"id": "LBN162", "kind": "emission", "ra": 301.725, "dec": 33.65, "maj": 180.0, "group": "listed", "field": 251.99999999999997, "what": "dss192", "bytes": 6763, "seconds": 0.81, "status": 200}
+{"id": "Sh2-68", "kind": "emission", "ra": 276.297083, "dec": 0.855, "maj": 8.0, "group": "listed", "field": 11.2, "what": "dss384", "bytes": 29283, "seconds": 1.27, "status": 200}
+{"id": "Sh2-68", "kind": "emission", "ra": 276.297083, "dec": 0.855, "maj": 8.0, "group": "listed", "field": 11.2, "what": "dss192", "bytes": 10055, "seconds": 0.94, "status": 200}
+{"id": "IC417", "kind": "emission", "ra": 82.025, "dec": 34.423944, "maj": 13.0, "group": "listed", "field": 18.2, "what": "dss384", "bytes": 34598, "seconds": 1.21, "status": 200}
+{"id": "IC417", "kind": "emission", "ra": 82.025, "dec": 34.423944, "maj": 13.0, "group": "listed", "field": 18.2, "what": "dss192", "bytes": 13285, "seconds": 1.01, "status": 200}
+{"id": "LBN566", "kind": "emission", "ra": 355.6, "dec": 60.916667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 27647, "seconds": 1.56, "status": 200}
+{"id": "LBN566", "kind": "emission", "ra": 355.6, "dec": 60.916667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 10897, "seconds": 1.12, "status": 200}
+{"id": "LBN570", "kind": "emission", "ra": 7.4, "dec": 18.45, "maj": 80.0, "group": "listed", "field": 112.0, "what": "dss384", "bytes": 10288, "seconds": 1.18, "status": 200}
+{"id": "LBN570", "kind": "emission", "ra": 7.4, "dec": 18.45, "maj": 80.0, "group": "listed", "field": 112.0, "what": "dss192", "bytes": 5065, "seconds": 1.11, "status": 200}
+{"id": "NSNS-H197.6", "kind": "emission", "ra": 104.349583, "dec": 17.854167, "maj": 56.09, "group": "listed", "field": 78.526, "what": "dss384", "bytes": 28912, "seconds": 1.41, "status": 200}
+{"id": "NSNS-H197.6", "kind": "emission", "ra": 104.349583, "dec": 17.854167, "maj": 56.09, "group": "listed", "field": 78.526, "what": "dss192", "bytes": 7033, "seconds": 0.92, "status": 200}
+{"id": "LBN268", "kind": "emission", "ra": 306.2, "dec": 41.866667, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss384", "bytes": 13102, "seconds": 1.4, "status": 200}
+{"id": "LBN268", "kind": "emission", "ra": 306.2, "dec": 41.866667, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss192", "bytes": 6448, "seconds": 0.78, "status": 200}
+{"id": "LBN505", "kind": "emission", "ra": 334.65, "dec": 63.083333, "maj": 35.0, "group": "listed", "field": 49.0, "what": "dss384", "bytes": 20760, "seconds": 1.17, "status": 200}
+{"id": "LBN505", "kind": "emission", "ra": 334.65, "dec": 63.083333, "maj": 35.0, "group": "listed", "field": 49.0, "what": "dss192", "bytes": 6490, "seconds": 0.87, "status": 200}
+{"id": "IC1831", "kind": "emission", "ra": 40.985, "dec": 62.411639, "maj": 120.23, "group": "listed", "field": 168.322, "what": "dss384", "bytes": 13745, "seconds": 1.22, "status": 200}
+{"id": "IC1831", "kind": "emission", "ra": 40.985, "dec": 62.411639, "maj": 120.23, "group": "listed", "field": 168.322, "what": "dss192", "bytes": 5773, "seconds": 0.78, "status": 200}
+{"id": "LBN1032", "kind": "emission", "ra": 109.1, "dec": -9.5, "maj": 8.0, "group": "listed", "field": 11.2, "what": "dss384", "bytes": 34100, "seconds": 1.16, "status": 200}
+{"id": "LBN1032", "kind": "emission", "ra": 109.1, "dec": -9.5, "maj": 8.0, "group": "listed", "field": 11.2, "what": "dss192", "bytes": 12832, "seconds": 1.0, "status": 200}
+{"id": "LBN882", "kind": "emission", "ra": 80.175, "dec": 4.716667, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss384", "bytes": 18459, "seconds": 1.27, "status": 200}
+{"id": "LBN882", "kind": "emission", "ra": 80.175, "dec": 4.716667, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss192", "bytes": 5906, "seconds": 0.86, "status": 200}
+{"id": "LBN440", "kind": "emission", "ra": 341.075, "dec": 37.266667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 20198, "seconds": 1.13, "status": 200}
+{"id": "LBN440", "kind": "emission", "ra": 341.075, "dec": 37.266667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 8818, "seconds": 0.91, "status": 200}
+{"id": "NSNS-O058.9", "kind": "emission", "ra": 312.740833, "dec": 12.310278, "maj": 122.2, "group": "listed", "field": 171.07999999999998, "what": "dss384", "bytes": 10626, "seconds": 1.22, "status": 200}
+{"id": "NSNS-O058.9", "kind": "emission", "ra": 312.740833, "dec": 12.310278, "maj": 122.2, "group": "listed", "field": 171.07999999999998, "what": "dss192", "bytes": 4914, "seconds": 0.7, "status": 200}
+{"id": "LBN374", "kind": "emission", "ra": 324.0, "dec": 38.05, "maj": 110.0, "group": "listed", "field": 154.0, "what": "dss384", "bytes": 19090, "seconds": 1.27, "status": 200}
+{"id": "LBN374", "kind": "emission", "ra": 324.0, "dec": 38.05, "maj": 110.0, "group": "listed", "field": 154.0, "what": "dss192", "bytes": 5870, "seconds": 0.74, "status": 200}
+{"id": "Sh2-21", "kind": "emission", "ra": 267.912083, "dec": -28.895, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss384", "bytes": 40862, "seconds": 1.31, "status": 200}
+{"id": "Sh2-21", "kind": "emission", "ra": 267.912083, "dec": -28.895, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss192", "bytes": 16449, "seconds": 1.14, "status": 200}
+{"id": "Sh2-280", "kind": "emission", "ra": 98.58, "dec": 2.54, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss384", "bytes": 23749, "seconds": 1.02, "status": 200}
+{"id": "Sh2-280", "kind": "emission", "ra": 98.58, "dec": 2.54, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss192", "bytes": 7219, "seconds": 0.8, "status": 200}
+{"id": "LBN193", "kind": "emission", "ra": 302.45, "dec": 37.816667, "maj": 90.0, "group": "listed", "field": 125.99999999999999, "what": "dss384", "bytes": 30845, "seconds": 1.17, "status": 200}
+{"id": "LBN193", "kind": "emission", "ra": 302.45, "dec": 37.816667, "maj": 90.0, "group": "listed", "field": 125.99999999999999, "what": "dss192", "bytes": 8396, "seconds": 0.71, "status": 200}
+{"id": "LBN346", "kind": "emission", "ra": 320.75, "dec": 38.383333, "maj": 100.0, "group": "listed", "field": 140.0, "what": "dss384", "bytes": 23886, "seconds": 1.27, "status": 200}
+{"id": "LBN346", "kind": "emission", "ra": 320.75, "dec": 38.383333, "maj": 100.0, "group": "listed", "field": 140.0, "what": "dss192", "bytes": 6495, "seconds": 0.77, "status": 200}
+{"id": "LBN284", "kind": "emission", "ra": 315.25, "dec": 37.2, "maj": 25.0, "group": "listed", "field": 35.0, "what": "dss384", "bytes": 47828, "seconds": 1.39, "status": 200}
+{"id": "LBN284", "kind": "emission", "ra": 315.25, "dec": 37.2, "maj": 25.0, "group": "listed", "field": 35.0, "what": "dss192", "bytes": 12841, "seconds": 0.9, "status": 200}
+{"id": "LBN246", "kind": "emission", "ra": 312.75, "dec": 36.516667, "maj": 45.0, "group": "listed", "field": 62.99999999999999, "what": "dss384", "bytes": 40865, "seconds": 1.11, "status": 200}
+{"id": "LBN246", "kind": "emission", "ra": 312.75, "dec": 36.516667, "maj": 45.0, "group": "listed", "field": 62.99999999999999, "what": "dss192", "bytes": 9758, "seconds": 0.75, "status": 200}
+{"id": "LBN198", "kind": "emission", "ra": 307.225, "dec": 35.666667, "maj": 130.0, "group": "listed", "field": 182.0, "what": "dss384", "bytes": 12818, "seconds": 1.15, "status": 200}
+{"id": "LBN198", "kind": "emission", "ra": 307.225, "dec": 35.666667, "maj": 130.0, "group": "listed", "field": 182.0, "what": "dss192", "bytes": 5552, "seconds": 0.72, "status": 200}
+{"id": "LBN841", "kind": "emission", "ra": 95.25, "dec": 23.483333, "maj": 50.0, "group": "listed", "field": 70.0, "what": "dss384", "bytes": 23975, "seconds": 1.28, "status": 200}
+{"id": "LBN841", "kind": "emission", "ra": 95.25, "dec": 23.483333, "maj": 50.0, "group": "listed", "field": 70.0, "what": "dss192", "bytes": 7143, "seconds": 0.78, "status": 200}
+{"id": "LBN344", "kind": "emission", "ra": 306.15, "dec": 47.166667, "maj": 80.0, "group": "listed", "field": 112.0, "what": "dss384", "bytes": 21517, "seconds": 1.19, "status": 200}
+{"id": "LBN344", "kind": "emission", "ra": 306.15, "dec": 47.166667, "maj": 80.0, "group": "listed", "field": 112.0, "what": "dss192", "bytes": 6839, "seconds": 0.63, "status": 200}
+{"id": "NGC6643", "kind": "galaxy", "ra": 274.943375, "dec": 74.568361, "maj": 3.32, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 13253, "seconds": 1.01, "status": 200}
+{"id": "NGC6643", "kind": "galaxy", "ra": 274.943375, "dec": 74.568361, "maj": 3.32, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6725, "seconds": 0.72, "status": 200}
+{"id": "NGC4145", "kind": "galaxy", "ra": 182.506333, "dec": 39.883861, "maj": 4.62, "group": "listed", "field": 6.468, "what": "dss384", "bytes": 15520, "seconds": 1.07, "status": 200}
+{"id": "NGC4145", "kind": "galaxy", "ra": 182.506333, "dec": 39.883861, "maj": 4.62, "group": "listed", "field": 6.468, "what": "dss192", "bytes": 6920, "seconds": 1.1, "status": 200}
+{"id": "IC4468", "kind": "galaxy", "ra": 219.611417, "dec": -22.367611, "maj": 2.3, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 9094, "seconds": 0.82, "status": 200}
+{"id": "IC4468", "kind": "galaxy", "ra": 219.611417, "dec": -22.367611, "maj": 2.3, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 5725, "seconds": 0.72, "status": 200}
+{"id": "NGC1439", "kind": "galaxy", "ra": 56.208125, "dec": -21.920556, "maj": 2.96, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 13102, "seconds": 0.86, "status": 200}
+{"id": "NGC1439", "kind": "galaxy", "ra": 56.208125, "dec": -21.920556, "maj": 2.96, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6506, "seconds": 0.65, "status": 200}
+{"id": "NGC4183", "kind": "galaxy", "ra": 183.320333, "dec": 43.698583, "maj": 4.29, "group": "listed", "field": 6.005999999999999, "what": "dss384", "bytes": 15315, "seconds": 0.85, "status": 200}
+{"id": "NGC4183", "kind": "galaxy", "ra": 183.320333, "dec": 43.698583, "maj": 4.29, "group": "listed", "field": 6.005999999999999, "what": "dss192", "bytes": 6498, "seconds": 0.55, "status": 200}
+{"id": "NGC2916", "kind": "galaxy", "ra": 143.74, "dec": 21.705278, "maj": 2.4, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 13051, "seconds": 0.91, "status": 200}
+{"id": "NGC2916", "kind": "galaxy", "ra": 143.74, "dec": 21.705278, "maj": 2.4, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6338, "seconds": 0.81, "status": 200}
+{"id": "NGC3464", "kind": "galaxy", "ra": 163.666708, "dec": -21.066639, "maj": 2.37, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 14211, "seconds": 1.09, "status": 200}
+{"id": "NGC3464", "kind": "galaxy", "ra": 163.666708, "dec": -21.066639, "maj": 2.37, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6922, "seconds": 0.71, "status": 200}
+{"id": "M32", "kind": "galaxy", "ra": 10.674292, "dec": 40.865278, "maj": 7.74, "group": "listed", "field": 10.836, "what": "dss384", "bytes": 22311, "seconds": 0.9, "status": 200}
+{"id": "M32", "kind": "galaxy", "ra": 10.674292, "dec": 40.865278, "maj": 7.74, "group": "listed", "field": 10.836, "what": "dss192", "bytes": 8667, "seconds": 0.6, "status": 200}
+{"id": "NGC7318B", "kind": "galaxy", "ra": 338.993375, "dec": 33.965917, "maj": 2.37, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 16139, "seconds": 1.14, "status": 200}
+{"id": "NGC7318B", "kind": "galaxy", "ra": 338.993375, "dec": 33.965917, "maj": 2.37, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 8105, "seconds": 0.62, "status": 200}
+{"id": "NGC3285", "kind": "galaxy", "ra": 158.399333, "dec": -27.454444, "maj": 2.97, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 14173, "seconds": 0.79, "status": 200}
+{"id": "NGC3285", "kind": "galaxy", "ra": 158.399333, "dec": -27.454444, "maj": 2.97, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6936, "seconds": 0.59, "status": 200}
+{"id": "NGC958", "kind": "galaxy", "ra": 37.678458, "dec": -2.939, "maj": 2.51, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 14729, "seconds": 1.1, "status": 200}
+{"id": "NGC958", "kind": "galaxy", "ra": 37.678458, "dec": -2.939, "maj": 2.51, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6920, "seconds": 0.82, "status": 200}
+{"id": "NGC2403", "kind": "galaxy", "ra": 114.214167, "dec": 65.602556, "maj": 19.95, "group": "listed", "field": 27.929999999999996, "what": "dss384", "bytes": 18578, "seconds": 1.42, "status": 200}
+{"id": "NGC2403", "kind": "galaxy", "ra": 114.214167, "dec": 65.602556, "maj": 19.95, "group": "listed", "field": 27.929999999999996, "what": "dss192", "bytes": 7212, "seconds": 0.82, "status": 200}
+{"id": "NGC520 NED01", "kind": "galaxy", "ra": 21.143667, "dec": 3.794944, "maj": 4.09, "group": "listed", "field": 5.725999999999999, "what": "dss384", "bytes": 12813, "seconds": 1.5, "status": 200}
+{"id": "NGC520 NED01", "kind": "galaxy", "ra": 21.143667, "dec": 3.794944, "maj": 4.09, "group": "listed", "field": 5.725999999999999, "what": "dss192", "bytes": 6179, "seconds": 1.17, "status": 200}
+{"id": "NGC2832", "kind": "galaxy", "ra": 139.94525, "dec": 33.74975, "maj": 3.2, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 14725, "seconds": 1.74, "status": 200}
+{"id": "NGC2832", "kind": "galaxy", "ra": 139.94525, "dec": 33.74975, "maj": 3.2, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6861, "seconds": 0.99, "status": 200}
+{"id": "NGC5419", "kind": "galaxy", "ra": 210.911375, "dec": -33.97825, "maj": 3.98, "group": "listed", "field": 5.572, "what": "dss384", "bytes": 19086, "seconds": 1.2, "status": 200}
+{"id": "NGC5419", "kind": "galaxy", "ra": 210.911375, "dec": -33.97825, "maj": 3.98, "group": "listed", "field": 5.572, "what": "dss192", "bytes": 8410, "seconds": 0.76, "status": 200}
+{"id": "NGC908", "kind": "galaxy", "ra": 35.769042, "dec": -21.233861, "maj": 6.14, "group": "listed", "field": 8.595999999999998, "what": "dss384", "bytes": 13758, "seconds": 0.85, "status": 200}
+{"id": "NGC908", "kind": "galaxy", "ra": 35.769042, "dec": -21.233861, "maj": 6.14, "group": "listed", "field": 8.595999999999998, "what": "dss192", "bytes": 6355, "seconds": 0.57, "status": 200}
+{"id": "NGC4096", "kind": "galaxy", "ra": 181.504708, "dec": 47.478444, "maj": 5.65, "group": "listed", "field": 7.91, "what": "dss384", "bytes": 11851, "seconds": 0.93, "status": 200}
+{"id": "NGC4096", "kind": "galaxy", "ra": 181.504708, "dec": 47.478444, "maj": 5.65, "group": "listed", "field": 7.91, "what": "dss192", "bytes": 6065, "seconds": 0.86, "status": 200}
+{"id": "NGC4348", "kind": "galaxy", "ra": 185.974958, "dec": -3.442917, "maj": 2.67, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 16374, "seconds": 1.06, "status": 200}
+{"id": "NGC4348", "kind": "galaxy", "ra": 185.974958, "dec": -3.442917, "maj": 2.67, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 7501, "seconds": 0.79, "status": 200}
+{"id": "NGC4487", "kind": "galaxy", "ra": 187.768583, "dec": -8.053917, "maj": 3.46, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 13361, "seconds": 0.92, "status": 200}
+{"id": "NGC4487", "kind": "galaxy", "ra": 187.768583, "dec": -8.053917, "maj": 3.46, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6811, "seconds": 0.65, "status": 200}
+{"id": "NGC1406", "kind": "galaxy", "ra": 54.847083, "dec": -31.321417, "maj": 4.5, "group": "listed", "field": 6.3, "what": "dss384", "bytes": 14184, "seconds": 0.88, "status": 200}
+{"id": "NGC1406", "kind": "galaxy", "ra": 54.847083, "dec": -31.321417, "maj": 4.5, "group": "listed", "field": 6.3, "what": "dss192", "bytes": 6433, "seconds": 0.61, "status": 200}
+{"id": "NGC3245", "kind": "galaxy", "ra": 156.826625, "dec": 28.507444, "maj": 3.61, "group": "listed", "field": 5.053999999999999, "what": "dss384", "bytes": 12807, "seconds": 0.84, "status": 200}
+{"id": "NGC3245", "kind": "galaxy", "ra": 156.826625, "dec": 28.507444, "maj": 3.61, "group": "listed", "field": 5.053999999999999, "what": "dss192", "bytes": 5921, "seconds": 0.93, "status": 200}
+{"id": "IC3877", "kind": "galaxy", "ra": 193.702833, "dec": 19.178278, "maj": 3.07, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 13193, "seconds": 1.39, "status": 200}
+{"id": "IC3877", "kind": "galaxy", "ra": 193.702833, "dec": 19.178278, "maj": 3.07, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6237, "seconds": 1.04, "status": 200}
+{"id": "NGC615", "kind": "galaxy", "ra": 23.773667, "dec": -7.340306, "maj": 3.18, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 13334, "seconds": 1.25, "status": 200}
+{"id": "NGC615", "kind": "galaxy", "ra": 23.773667, "dec": -7.340306, "maj": 3.18, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6670, "seconds": 0.91, "status": 200}
+{"id": "NGC4312", "kind": "galaxy", "ra": 185.630667, "dec": 15.537917, "maj": 5.02, "group": "listed", "field": 7.027999999999999, "what": "dss384", "bytes": 14632, "seconds": 1.25, "status": 200}
+{"id": "NGC4312", "kind": "galaxy", "ra": 185.630667, "dec": 15.537917, "maj": 5.02, "group": "listed", "field": 7.027999999999999, "what": "dss192", "bytes": 6038, "seconds": 0.84, "status": 200}
+{"id": "NGC3301", "kind": "galaxy", "ra": 159.2335, "dec": 21.882139, "maj": 3.63, "group": "listed", "field": 5.082, "what": "dss384", "bytes": 11838, "seconds": 0.86, "status": 200}
+{"id": "NGC3301", "kind": "galaxy", "ra": 159.2335, "dec": 21.882139, "maj": 3.63, "group": "listed", "field": 5.082, "what": "dss192", "bytes": 5788, "seconds": 0.73, "status": 200}
+{"id": "NGC7585", "kind": "galaxy", "ra": 349.505583, "dec": -4.650306, "maj": 2.55, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 16362, "seconds": 1.24, "status": 200}
+{"id": "NGC7585", "kind": "galaxy", "ra": 349.505583, "dec": -4.650306, "maj": 2.55, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 7393, "seconds": 0.98, "status": 200}
+{"id": "NGC1097", "kind": "galaxy", "ra": 41.579375, "dec": -30.274889, "maj": 10.57, "group": "listed", "field": 14.798, "what": "dss384", "bytes": 17772, "seconds": 1.21, "status": 200}
+{"id": "NGC1097", "kind": "galaxy", "ra": 41.579375, "dec": -30.274889, "maj": 10.57, "group": "listed", "field": 14.798, "what": "dss192", "bytes": 7350, "seconds": 0.87, "status": 200}
+{"id": "NGC2293", "kind": "galaxy", "ra": 101.928792, "dec": -26.754361, "maj": 4.41, "group": "listed", "field": 6.1739999999999995, "what": "dss384", "bytes": 19935, "seconds": 1.15, "status": 200}
+{"id": "NGC2293", "kind": "galaxy", "ra": 101.928792, "dec": -26.754361, "maj": 4.41, "group": "listed", "field": 6.1739999999999995, "what": "dss192", "bytes": 9779, "seconds": 0.69, "status": 200}
+{"id": "NGC5756", "kind": "galaxy", "ra": 221.890542, "dec": -14.853583, "maj": 2.95, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 14186, "seconds": 1.04, "status": 200}
+{"id": "NGC5756", "kind": "galaxy", "ra": 221.890542, "dec": -14.853583, "maj": 2.95, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6950, "seconds": 0.73, "status": 200}
+{"id": "NGC547", "kind": "galaxy", "ra": 21.502625, "dec": -1.345167, "maj": 3.07, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 15259, "seconds": 1.04, "status": 200}
+{"id": "NGC547", "kind": "galaxy", "ra": 21.502625, "dec": -1.345167, "maj": 3.07, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6964, "seconds": 0.6, "status": 200}
+{"id": "NGC6528", "kind": "globular", "ra": 271.206708, "dec": -30.055778, "maj": 3.6, "group": "listed", "field": 5.04, "what": "dss384", "bytes": 35401, "seconds": 0.83, "status": 200}
+{"id": "NGC6528", "kind": "globular", "ra": 271.206708, "dec": -30.055778, "maj": 3.6, "group": "listed", "field": 5.04, "what": "dss192", "bytes": 15115, "seconds": 0.77, "status": 200}
+{"id": "NGC6569", "kind": "globular", "ra": 273.411125, "dec": -31.827667, "maj": 4.5, "group": "listed", "field": 6.3, "what": "dss384", "bytes": 34597, "seconds": 0.85, "status": 200}
+{"id": "NGC6569", "kind": "globular", "ra": 273.411125, "dec": -31.827667, "maj": 4.5, "group": "listed", "field": 6.3, "what": "dss192", "bytes": 13838, "seconds": 0.83, "status": 200}
+{"id": "NGC6144", "kind": "globular", "ra": 246.808917, "dec": -26.024722, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss384", "bytes": 33807, "seconds": 0.95, "status": 200}
+{"id": "NGC6144", "kind": "globular", "ra": 246.808917, "dec": -26.024722, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss192", "bytes": 13458, "seconds": 1.15, "status": 200}
+{"id": "MWSC3171", "kind": "globular", "ra": 296.31, "dec": -8.007222, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss384", "bytes": 29068, "seconds": 0.96, "status": 200}
+{"id": "MWSC3171", "kind": "globular", "ra": 296.31, "dec": -8.007222, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss192", "bytes": 12367, "seconds": 0.66, "status": 200}
+{"id": "NGC6316", "kind": "globular", "ra": 259.155875, "dec": -28.140028, "maj": 4.8, "group": "listed", "field": 6.72, "what": "dss384", "bytes": 39825, "seconds": 0.86, "status": 200}
+{"id": "NGC6316", "kind": "globular", "ra": 259.155875, "dec": -28.140028, "maj": 4.8, "group": "listed", "field": 6.72, "what": "dss192", "bytes": 15038, "seconds": 0.62, "status": 200}
+{"id": "NGC288", "kind": "globular", "ra": 13.197708, "dec": -26.589889, "maj": 9.6, "group": "listed", "field": 13.44, "what": "dss384", "bytes": 35734, "seconds": 0.8, "status": 200}
+{"id": "NGC288", "kind": "globular", "ra": 13.197708, "dec": -26.589889, "maj": 9.6, "group": "listed", "field": 13.44, "what": "dss192", "bytes": 12445, "seconds": 0.6, "status": 200}
+{"id": "M10", "kind": "globular", "ra": 254.287458, "dec": -4.099333, "maj": 9.3, "group": "listed", "field": 13.02, "what": "dss384", "bytes": 48633, "seconds": 1.07, "status": 200}
+{"id": "M10", "kind": "globular", "ra": 254.287458, "dec": -4.099333, "maj": 9.3, "group": "listed", "field": 13.02, "what": "dss192", "bytes": 16380, "seconds": 0.76, "status": 200}
+{"id": "M70", "kind": "globular", "ra": 280.802667, "dec": -32.291889, "maj": 6.6, "group": "listed", "field": 9.239999999999998, "what": "dss384", "bytes": 40377, "seconds": 0.93, "status": 200}
+{"id": "M70", "kind": "globular", "ra": 280.802667, "dec": -32.291889, "maj": 6.6, "group": "listed", "field": 9.239999999999998, "what": "dss192", "bytes": 16097, "seconds": 0.75, "status": 200}
+{"id": "M56", "kind": "globular", "ra": 289.147958, "dec": 30.1845, "maj": 5.8, "group": "listed", "field": 8.12, "what": "dss384", "bytes": 37588, "seconds": 1.12, "status": 200}
+{"id": "M56", "kind": "globular", "ra": 289.147958, "dec": 30.1845, "maj": 5.8, "group": "listed", "field": 8.12, "what": "dss192", "bytes": 15076, "seconds": 0.84, "status": 200}
+{"id": "NGC6760", "kind": "globular", "ra": 287.80025, "dec": 1.030472, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss384", "bytes": 44314, "seconds": 1.2, "status": 200}
+{"id": "NGC6760", "kind": "globular", "ra": 287.80025, "dec": 1.030472, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss192", "bytes": 17235, "seconds": 0.85, "status": 200}
+{"id": "NGC6934", "kind": "globular", "ra": 308.547875, "dec": 7.404111, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss384", "bytes": 29369, "seconds": 0.99, "status": 200}
+{"id": "NGC6934", "kind": "globular", "ra": 308.547875, "dec": 7.404111, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss192", "bytes": 12481, "seconds": 0.65, "status": 200}
+{"id": "M68", "kind": "globular", "ra": 189.866708, "dec": -26.743028, "maj": 6.6, "group": "listed", "field": 9.239999999999998, "what": "dss384", "bytes": 33991, "seconds": 1.1, "status": 200}
+{"id": "M68", "kind": "globular", "ra": 189.866708, "dec": -26.743028, "maj": 6.6, "group": "listed", "field": 9.239999999999998, "what": "dss192", "bytes": 13613, "seconds": 0.91, "status": 200}
+{"id": "M80", "kind": "globular", "ra": 244.260458, "dec": -22.975111, "maj": 5.7, "group": "listed", "field": 7.9799999999999995, "what": "dss384", "bytes": 33669, "seconds": 1.15, "status": 200}
+{"id": "M80", "kind": "globular", "ra": 244.260458, "dec": -22.975111, "maj": 5.7, "group": "listed", "field": 7.9799999999999995, "what": "dss192", "bytes": 13533, "seconds": 0.93, "status": 200}
+{"id": "M12", "kind": "globular", "ra": 251.8105, "dec": -1.947833, "maj": 11.1, "group": "listed", "field": 15.54, "what": "dss384", "bytes": 44330, "seconds": 1.31, "status": 200}
+{"id": "M12", "kind": "globular", "ra": 251.8105, "dec": -1.947833, "maj": 11.1, "group": "listed", "field": 15.54, "what": "dss192", "bytes": 14498, "seconds": 0.98, "status": 200}
+{"id": "NGC5053", "kind": "globular", "ra": 199.112458, "dec": 17.69775, "maj": 4.8, "group": "listed", "field": 6.72, "what": "dss384", "bytes": 26205, "seconds": 1.09, "status": 200}
+{"id": "NGC5053", "kind": "globular", "ra": 199.112458, "dec": 17.69775, "maj": 4.8, "group": "listed", "field": 6.72, "what": "dss192", "bytes": 11334, "seconds": 0.65, "status": 200}
+{"id": "M55", "kind": "globular", "ra": 294.9975, "dec": -30.962083, "maj": 12.0, "group": "listed", "field": 16.799999999999997, "what": "dss384", "bytes": 50654, "seconds": 1.19, "status": 200}
+{"id": "M55", "kind": "globular", "ra": 294.9975, "dec": -30.962083, "maj": 12.0, "group": "listed", "field": 16.799999999999997, "what": "dss192", "bytes": 15828, "seconds": 0.82, "status": 200}
+{"id": "M9", "kind": "globular", "ra": 259.799083, "dec": -18.51625, "maj": 6.9, "group": "listed", "field": 9.66, "what": "dss384", "bytes": 45180, "seconds": 1.14, "status": 200}
+{"id": "M9", "kind": "globular", "ra": 259.799083, "dec": -18.51625, "maj": 6.9, "group": "listed", "field": 9.66, "what": "dss192", "bytes": 17208, "seconds": 0.86, "status": 200}
+{"id": "NGC6304", "kind": "globular", "ra": 258.635458, "dec": -29.462278, "maj": 3.6, "group": "listed", "field": 5.04, "what": "dss384", "bytes": 34677, "seconds": 0.89, "status": 200}
+{"id": "NGC6304", "kind": "globular", "ra": 258.635458, "dec": -29.462278, "maj": 3.6, "group": "listed", "field": 5.04, "what": "dss192", "bytes": 14728, "seconds": 0.77, "status": 200}
+{"id": "M13", "kind": "globular", "ra": 250.423458, "dec": 36.461306, "maj": 16.5, "group": "showcase", "field": 23.099999999999998, "what": "dss384", "bytes": 34629, "seconds": 0.85, "status": 200}
+{"id": "M13", "kind": "globular", "ra": 250.423458, "dec": 36.461306, "maj": 16.5, "group": "showcase", "field": 23.099999999999998, "what": "dss192", "bytes": 10527, "seconds": 0.6, "status": 200}
+{"id": "M13", "kind": "globular", "ra": 250.423458, "dec": 36.461306, "maj": 16.5, "group": "showcase", "field": 23.099999999999998, "what": "ps384", "bytes": 52962, "seconds": 1.0, "status": 200}
+{"id": "M13", "kind": "globular", "ra": 250.423458, "dec": 36.461306, "maj": 16.5, "group": "showcase", "field": 23.099999999999998, "what": "header", "bytes": 94457, "seconds": 1.55, "status": 200}
+{"id": "M13", "kind": "globular", "ra": 250.423458, "dec": 36.461306, "maj": 16.5, "group": "showcase", "field": 23.099999999999998, "what": "tile", "order": 6, "bytes": 86056, "seconds": 0.78, "status": 200}
+{"id": "M13", "kind": "globular", "ra": 250.423458, "dec": 36.461306, "maj": 16.5, "group": "showcase", "field": 23.099999999999998, "what": "tile", "order": 6, "bytes": 69174, "seconds": 0.78, "status": 200}
+{"id": "NGC6712", "kind": "globular", "ra": 283.270375, "dec": -8.705472, "maj": 5.7, "group": "listed", "field": 7.9799999999999995, "what": "dss384", "bytes": 48556, "seconds": 1.06, "status": 200}
+{"id": "NGC6712", "kind": "globular", "ra": 283.270375, "dec": -8.705472, "maj": 5.7, "group": "listed", "field": 7.9799999999999995, "what": "dss192", "bytes": 18999, "seconds": 0.75, "status": 200}
+{"id": "NGC6717", "kind": "globular", "ra": 283.775167, "dec": -22.701611, "maj": 3.9, "group": "listed", "field": 5.46, "what": "dss384", "bytes": 32739, "seconds": 0.8, "status": 200}
+{"id": "NGC6717", "kind": "globular", "ra": 283.775167, "dec": -22.701611, "maj": 3.9, "group": "listed", "field": 5.46, "what": "dss192", "bytes": 13606, "seconds": 0.62, "status": 200}
+{"id": "NGC6540", "kind": "globular", "ra": 271.533125, "dec": -27.762806, "maj": 4.08, "group": "listed", "field": 5.712, "what": "dss384", "bytes": 43017, "seconds": 0.91, "status": 200}
+{"id": "NGC6540", "kind": "globular", "ra": 271.533125, "dec": -27.762806, "maj": 4.08, "group": "listed", "field": 5.712, "what": "dss192", "bytes": 16997, "seconds": 0.79, "status": 200}
+{"id": "NGC6558", "kind": "globular", "ra": 272.576583, "dec": -31.763472, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss384", "bytes": 44731, "seconds": 0.98, "status": 200}
+{"id": "NGC6558", "kind": "globular", "ra": 272.576583, "dec": -31.763472, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss192", "bytes": 16061, "seconds": 0.72, "status": 200}
+{"id": "MWSC3156", "kind": "globular", "ra": 295.435042, "dec": -33.999472, "maj": 3.9, "group": "listed", "field": 5.46, "what": "dss384", "bytes": 23631, "seconds": 1.02, "status": 200}
+{"id": "MWSC3156", "kind": "globular", "ra": 295.435042, "dec": -33.999472, "maj": 3.9, "group": "listed", "field": 5.46, "what": "dss192", "bytes": 10551, "seconds": 0.65, "status": 200}
+{"id": "M62", "kind": "globular", "ra": 255.3025, "dec": -30.112361, "maj": 7.8, "group": "listed", "field": 10.92, "what": "dss384", "bytes": 39378, "seconds": 0.99, "status": 200}
+{"id": "M62", "kind": "globular", "ra": 255.3025, "dec": -30.112361, "maj": 7.8, "group": "listed", "field": 10.92, "what": "dss192", "bytes": 13398, "seconds": 0.74, "status": 200}
+{"id": "M22", "kind": "globular", "ra": 279.100833, "dec": -23.903417, "maj": 12.6, "group": "listed", "field": 17.639999999999997, "what": "dss384", "bytes": 63080, "seconds": 1.1, "status": 200}
+{"id": "M22", "kind": "globular", "ra": 279.100833, "dec": -23.903417, "maj": 12.6, "group": "listed", "field": 17.639999999999997, "what": "dss192", "bytes": 19838, "seconds": 0.84, "status": 200}
+{"id": "NGC6355", "kind": "globular", "ra": 260.994375, "dec": -26.353417, "maj": 2.7, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 35506, "seconds": 0.89, "status": 200}
+{"id": "NGC6355", "kind": "globular", "ra": 260.994375, "dec": -26.353417, "maj": 2.7, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 15166, "seconds": 0.62, "status": 200}
+{"id": "M75", "kind": "globular", "ra": 301.520167, "dec": -21.922222, "maj": 3.6, "group": "listed", "field": 5.04, "what": "dss384", "bytes": 25984, "seconds": 0.9, "status": 200}
+{"id": "M75", "kind": "globular", "ra": 301.520167, "dec": -21.922222, "maj": 3.6, "group": "listed", "field": 5.04, "what": "dss192", "bytes": 11708, "seconds": 0.8, "status": 200}
+{"id": "M69", "kind": "globular", "ra": 277.846792, "dec": -32.347972, "maj": 5.7, "group": "listed", "field": 7.9799999999999995, "what": "dss384", "bytes": 42559, "seconds": 1.07, "status": 200}
+{"id": "M69", "kind": "globular", "ra": 277.846792, "dec": -32.347972, "maj": 5.7, "group": "listed", "field": 7.9799999999999995, "what": "dss192", "bytes": 16769, "seconds": 0.96, "status": 200}
+{"id": "M4", "kind": "globular", "ra": 245.8975, "dec": -26.525528, "maj": 28.2, "group": "listed", "field": 39.48, "what": "dss384", "bytes": 44003, "seconds": 1.53, "status": 200}
+{"id": "M4", "kind": "globular", "ra": 245.8975, "dec": -26.525528, "maj": 28.2, "group": "listed", "field": 39.48, "what": "dss192", "bytes": 11510, "seconds": 1.28, "status": 200}
+{"id": "NGC6737", "kind": "open_cluster", "ra": 285.572792, "dec": -18.546972, "maj": 6.6, "group": "listed", "field": 9.239999999999998, "what": "dss384", "bytes": 36818, "seconds": 1.94, "status": 200}
+{"id": "NGC6737", "kind": "open_cluster", "ra": 285.572792, "dec": -18.546972, "maj": 6.6, "group": "listed", "field": 9.239999999999998, "what": "dss192", "bytes": 14889, "seconds": 1.26, "status": 200}
+{"id": "NGC2351", "kind": "open_cluster", "ra": 108.383458, "dec": -10.491417, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 23630, "seconds": 1.48, "status": 200}
+{"id": "NGC2351", "kind": "open_cluster", "ra": 108.383458, "dec": -10.491417, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 11003, "seconds": 0.97, "status": 200}
+{"id": "NGC366", "kind": "open_cluster", "ra": 16.608292, "dec": 62.228917, "maj": 5.1, "group": "listed", "field": 7.139999999999999, "what": "dss384", "bytes": 20555, "seconds": 1.3, "status": 200}
+{"id": "NGC366", "kind": "open_cluster", "ra": 16.608292, "dec": 62.228917, "maj": 5.1, "group": "listed", "field": 7.139999999999999, "what": "dss192", "bytes": 9807, "seconds": 0.72, "status": 200}
+{"id": "M34", "kind": "open_cluster", "ra": 40.530833, "dec": 42.746139, "maj": 22.5, "group": "listed", "field": 31.499999999999996, "what": "dss384", "bytes": 32736, "seconds": 1.19, "status": 200}
+{"id": "M34", "kind": "open_cluster", "ra": 40.530833, "dec": 42.746139, "maj": 22.5, "group": "listed", "field": 31.499999999999996, "what": "dss192", "bytes": 11047, "seconds": 1.39, "status": 200}
+{"id": "NGC2459", "kind": "open_cluster", "ra": 118.007375, "dec": 9.557417, "maj": 2.7, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 13551, "seconds": 1.55, "status": 200}
+{"id": "NGC2459", "kind": "open_cluster", "ra": 118.007375, "dec": 9.557417, "maj": 2.7, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6916, "seconds": 1.1, "status": 200}
+{"id": "NGC2353", "kind": "open_cluster", "ra": 108.626292, "dec": -10.265861, "maj": 6.6, "group": "listed", "field": 9.239999999999998, "what": "dss384", "bytes": 37306, "seconds": 1.14, "status": 200}
+{"id": "NGC2353", "kind": "open_cluster", "ra": 108.626292, "dec": -10.265861, "maj": 6.6, "group": "listed", "field": 9.239999999999998, "what": "dss192", "bytes": 14904, "seconds": 0.83, "status": 200}
+{"id": "NGC2520", "kind": "open_cluster", "ra": 121.242417, "dec": -28.146667, "maj": 9.3, "group": "listed", "field": 13.02, "what": "dss384", "bytes": 41463, "seconds": 0.81, "status": 200}
+{"id": "NGC2520", "kind": "open_cluster", "ra": 121.242417, "dec": -28.146667, "maj": 9.3, "group": "listed", "field": 13.02, "what": "dss192", "bytes": 15468, "seconds": 0.76, "status": 200}
+{"id": "NGC2384", "kind": "open_cluster", "ra": 111.290958, "dec": -21.019861, "maj": 4.8, "group": "listed", "field": 6.72, "what": "dss384", "bytes": 29284, "seconds": 1.25, "status": 200}
+{"id": "NGC2384", "kind": "open_cluster", "ra": 111.290958, "dec": -21.019861, "maj": 4.8, "group": "listed", "field": 6.72, "what": "dss192", "bytes": 12746, "seconds": 1.43, "status": 200}
+{"id": "NGC6664", "kind": "open_cluster", "ra": 279.138958, "dec": -8.22075, "maj": 6.0, "group": "listed", "field": 8.399999999999999, "what": "dss384", "bytes": 40173, "seconds": 1.08, "status": 200}
+{"id": "NGC6664", "kind": "open_cluster", "ra": 279.138958, "dec": -8.22075, "maj": 6.0, "group": "listed", "field": 8.399999999999999, "what": "dss192", "bytes": 15320, "seconds": 1.41, "status": 200}
+{"id": "NGC2158", "kind": "open_cluster", "ra": 91.856708, "dec": 24.096167, "maj": 8.4, "group": "listed", "field": 11.76, "what": "dss384", "bytes": 39103, "seconds": 1.23, "status": 200}
+{"id": "NGC2158", "kind": "open_cluster", "ra": 91.856708, "dec": 24.096167, "maj": 8.4, "group": "listed", "field": 11.76, "what": "dss192", "bytes": 14168, "seconds": 1.01, "status": 200}
+{"id": "NGC6561", "kind": "open_cluster", "ra": 272.628583, "dec": -16.725667, "maj": 6.0, "group": "listed", "field": 8.399999999999999, "what": "dss384", "bytes": 39001, "seconds": 1.08, "status": 200}
+{"id": "NGC6561", "kind": "open_cluster", "ra": 272.628583, "dec": -16.725667, "maj": 6.0, "group": "listed", "field": 8.399999999999999, "what": "dss192", "bytes": 15638, "seconds": 0.81, "status": 200}
+{"id": "NGC2219", "kind": "open_cluster", "ra": 95.934667, "dec": -4.677278, "maj": 4.2, "group": "listed", "field": 5.88, "what": "dss384", "bytes": 22915, "seconds": 0.87, "status": 200}
+{"id": "NGC2219", "kind": "open_cluster", "ra": 95.934667, "dec": -4.677278, "maj": 4.2, "group": "listed", "field": 5.88, "what": "dss192", "bytes": 10402, "seconds": 1.11, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "dss384", "bytes": 48198, "seconds": 1.32, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "dss192", "bytes": 16710, "seconds": 1.05, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "ps384", "bytes": 52152, "seconds": 1.39, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "header", "bytes": 134505, "seconds": 1.39, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "tile", "order": 7, "bytes": 148212, "seconds": 0.94, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "tile", "order": 7, "bytes": 165338, "seconds": 1.27, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "tile", "order": 7, "bytes": 151033, "seconds": 1.21, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "tile", "order": 7, "bytes": 143230, "seconds": 1.21, "status": 200}
+{"id": "NGC869", "kind": "open_cluster", "ra": 34.744, "dec": 57.11725, "maj": 14.4, "group": "showcase", "field": 20.16, "what": "tile", "order": 7, "bytes": 146865, "seconds": 0.89, "status": 200}
+{"id": "NGC2143", "kind": "open_cluster", "ra": 90.7565, "dec": 5.831278, "maj": 6.9, "group": "listed", "field": 9.66, "what": "dss384", "bytes": 22451, "seconds": 0.78, "status": 200}
+{"id": "NGC2143", "kind": "open_cluster", "ra": 90.7565, "dec": 5.831278, "maj": 6.9, "group": "listed", "field": 9.66, "what": "dss192", "bytes": 10493, "seconds": 0.9, "status": 200}
+{"id": "NGC1545", "kind": "open_cluster", "ra": 65.234417, "dec": 50.255333, "maj": 4.2, "group": "listed", "field": 5.88, "what": "dss384", "bytes": 20645, "seconds": 1.21, "status": 200}
+{"id": "NGC1545", "kind": "open_cluster", "ra": 65.234417, "dec": 50.255333, "maj": 4.2, "group": "listed", "field": 5.88, "what": "dss192", "bytes": 9644, "seconds": 0.81, "status": 200}
+{"id": "NGC6469", "kind": "open_cluster", "ra": 268.300542, "dec": -22.275111, "maj": 9.0, "group": "listed", "field": 12.6, "what": "dss384", "bytes": 48829, "seconds": 1.21, "status": 200}
+{"id": "NGC6469", "kind": "open_cluster", "ra": 268.300542, "dec": -22.275111, "maj": 9.0, "group": "listed", "field": 12.6, "what": "dss192", "bytes": 16256, "seconds": 1.01, "status": 200}
+{"id": "NGC2225", "kind": "open_cluster", "ra": 96.643708, "dec": -9.63075, "maj": 3.6, "group": "listed", "field": 5.04, "what": "dss384", "bytes": 22285, "seconds": 1.23, "status": 200}
+{"id": "NGC2225", "kind": "open_cluster", "ra": 96.643708, "dec": -9.63075, "maj": 3.6, "group": "listed", "field": 5.04, "what": "dss192", "bytes": 10754, "seconds": 0.75, "status": 200}
+{"id": "NGC2243", "kind": "open_cluster", "ra": 97.393667, "dec": -31.281333, "maj": 5.1, "group": "listed", "field": 7.139999999999999, "what": "dss384", "bytes": 28760, "seconds": 1.03, "status": 200}
+{"id": "NGC2243", "kind": "open_cluster", "ra": 97.393667, "dec": -31.281333, "maj": 5.1, "group": "listed", "field": 7.139999999999999, "what": "dss192", "bytes": 12398, "seconds": 0.95, "status": 200}
+{"id": "NGC2141", "kind": "open_cluster", "ra": 90.729417, "dec": 10.446472, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss384", "bytes": 30542, "seconds": 1.34, "status": 200}
+{"id": "NGC2141", "kind": "open_cluster", "ra": 90.729417, "dec": 10.446472, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss192", "bytes": 13811, "seconds": 0.88, "status": 200}
+{"id": "NGC7788", "kind": "open_cluster", "ra": 359.189917, "dec": 61.399917, "maj": 2.4, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 25891, "seconds": 0.99, "status": 200}
+{"id": "NGC7788", "kind": "open_cluster", "ra": 359.189917, "dec": 61.399917, "maj": 2.4, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 12431, "seconds": 0.71, "status": 200}
+{"id": "IC1369", "kind": "open_cluster", "ra": 318.037667, "dec": 47.7685, "maj": 5.1, "group": "listed", "field": 7.139999999999999, "what": "dss384", "bytes": 32484, "seconds": 1.11, "status": 200}
+{"id": "IC1369", "kind": "open_cluster", "ra": 318.037667, "dec": 47.7685, "maj": 5.1, "group": "listed", "field": 7.139999999999999, "what": "dss192", "bytes": 14161, "seconds": 0.62, "status": 200}
+{"id": "NGC7708", "kind": "open_cluster", "ra": 353.756083, "dec": 72.833167, "maj": 5.1, "group": "listed", "field": 7.139999999999999, "what": "dss384", "bytes": 17487, "seconds": 0.85, "status": 200}
+{"id": "NGC7708", "kind": "open_cluster", "ra": 353.756083, "dec": 72.833167, "maj": 5.1, "group": "listed", "field": 7.139999999999999, "what": "dss192", "bytes": 9103, "seconds": 0.56, "status": 200}
+{"id": "NGC6704", "kind": "open_cluster", "ra": 282.690708, "dec": -5.205417, "maj": 3.3, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 37197, "seconds": 0.96, "status": 200}
+{"id": "NGC6704", "kind": "open_cluster", "ra": 282.690708, "dec": -5.205417, "maj": 3.3, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 16223, "seconds": 0.87, "status": 200}
+{"id": "NGC7063", "kind": "open_cluster", "ra": 321.090417, "dec": 36.4875, "maj": 6.3, "group": "listed", "field": 8.819999999999999, "what": "dss384", "bytes": 26725, "seconds": 0.98, "status": 200}
+{"id": "NGC7063", "kind": "open_cluster", "ra": 321.090417, "dec": 36.4875, "maj": 6.3, "group": "listed", "field": 8.819999999999999, "what": "dss192", "bytes": 11991, "seconds": 0.7, "status": 200}
+{"id": "NGC2129", "kind": "open_cluster", "ra": 90.27725, "dec": 23.322167, "maj": 3.9, "group": "listed", "field": 5.46, "what": "dss384", "bytes": 19917, "seconds": 0.83, "status": 200}
+{"id": "NGC2129", "kind": "open_cluster", "ra": 90.27725, "dec": 23.322167, "maj": 3.9, "group": "listed", "field": 5.46, "what": "dss192", "bytes": 9256, "seconds": 0.58, "status": 200}
+{"id": "NGC744", "kind": "open_cluster", "ra": 29.624667, "dec": 55.474611, "maj": 11.7, "group": "listed", "field": 16.38, "what": "dss384", "bytes": 34281, "seconds": 0.84, "status": 200}
+{"id": "NGC744", "kind": "open_cluster", "ra": 29.624667, "dec": 55.474611, "maj": 11.7, "group": "listed", "field": 16.38, "what": "dss192", "bytes": 12880, "seconds": 0.6, "status": 200}
+{"id": "NGC2587", "kind": "open_cluster", "ra": 125.850333, "dec": -29.508722, "maj": 6.0, "group": "listed", "field": 8.399999999999999, "what": "dss384", "bytes": 30093, "seconds": 0.85, "status": 200}
+{"id": "NGC2587", "kind": "open_cluster", "ra": 125.850333, "dec": -29.508722, "maj": 6.0, "group": "listed", "field": 8.399999999999999, "what": "dss192", "bytes": 13216, "seconds": 0.62, "status": 200}
+{"id": "NGC2270", "kind": "open_cluster", "ra": 100.990667, "dec": 3.4785, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss384", "bytes": 20552, "seconds": 0.79, "status": 200}
+{"id": "NGC2270", "kind": "open_cluster", "ra": 100.990667, "dec": 3.4785, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss192", "bytes": 9300, "seconds": 0.58, "status": 200}
+{"id": "NGC6743", "kind": "open_cluster", "ra": 285.336125, "dec": 29.277472, "maj": 6.9, "group": "listed", "field": 9.66, "what": "dss384", "bytes": 29192, "seconds": 0.82, "status": 200}
+{"id": "NGC6743", "kind": "open_cluster", "ra": 285.336125, "dec": 29.277472, "maj": 6.9, "group": "listed", "field": 9.66, "what": "dss192", "bytes": 13023, "seconds": 0.63, "status": 200}
+{"id": "NGC2627", "kind": "open_cluster", "ra": 129.31225, "dec": -29.950417, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss384", "bytes": 30038, "seconds": 0.89, "status": 200}
+{"id": "NGC2627", "kind": "open_cluster", "ra": 129.31225, "dec": -29.950417, "maj": 5.4, "group": "listed", "field": 7.56, "what": "dss192", "bytes": 13848, "seconds": 0.62, "status": 200}
+{"id": "Abell34", "kind": "pn", "ra": 146.39625, "dec": -13.170528, "maj": 4.833, "group": "listed", "field": 6.7661999999999995, "what": "dss384", "bytes": 15413, "seconds": 0.6, "status": 200}
+{"id": "Abell34", "kind": "pn", "ra": 146.39625, "dec": -13.170528, "maj": 4.833, "group": "listed", "field": 6.7661999999999995, "what": "dss192", "bytes": 6982, "seconds": 0.54, "status": 200}
+{"id": "HFG1", "kind": "pn", "ra": 45.744167, "dec": 64.836389, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 25269, "seconds": 0.76, "status": 200}
+{"id": "HFG1", "kind": "pn", "ra": 45.744167, "dec": 64.836389, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 9423, "seconds": 0.89, "status": 200}
+{"id": "M27", "kind": "pn", "ra": 299.901583, "dec": 22.721028, "maj": 6.7, "group": "showcase", "field": 9.379999999999999, "what": "dss384", "bytes": 29526, "seconds": 0.88, "status": 200}
+{"id": "M27", "kind": "pn", "ra": 299.901583, "dec": 22.721028, "maj": 6.7, "group": "showcase", "field": 9.379999999999999, "what": "dss192", "bytes": 12562, "seconds": 0.62, "status": 200}
+{"id": "M27", "kind": "pn", "ra": 299.901583, "dec": 22.721028, "maj": 6.7, "group": "showcase", "field": 9.379999999999999, "what": "ps384", "bytes": 46280, "seconds": 0.9, "status": 200}
+{"id": "M27", "kind": "pn", "ra": 299.901583, "dec": 22.721028, "maj": 6.7, "group": "showcase", "field": 9.379999999999999, "what": "header", "bytes": 94133, "seconds": 1.2, "status": 200}
+{"id": "M27", "kind": "pn", "ra": 299.901583, "dec": 22.721028, "maj": 6.7, "group": "showcase", "field": 9.379999999999999, "what": "tile", "order": 8, "bytes": 148441, "seconds": 1.51, "status": 200}
+{"id": "M27", "kind": "pn", "ra": 299.901583, "dec": 22.721028, "maj": 6.7, "group": "showcase", "field": 9.379999999999999, "what": "tile", "order": 8, "bytes": 138281, "seconds": 1.33, "status": 200}
+{"id": "M27", "kind": "pn", "ra": 299.901583, "dec": 22.721028, "maj": 6.7, "group": "showcase", "field": 9.379999999999999, "what": "tile", "order": 8, "bytes": 145268, "seconds": 1.0, "status": 200}
+{"id": "M27", "kind": "pn", "ra": 299.901583, "dec": 22.721028, "maj": 6.7, "group": "showcase", "field": 9.379999999999999, "what": "tile", "order": 8, "bytes": 134579, "seconds": 0.93, "status": 200}
+{"id": "JnEr1", "kind": "pn", "ra": 119.465, "dec": 53.421389, "maj": 6.7, "group": "listed", "field": 9.379999999999999, "what": "dss384", "bytes": 17112, "seconds": 0.89, "status": 200}
+{"id": "JnEr1", "kind": "pn", "ra": 119.465, "dec": 53.421389, "maj": 6.7, "group": "listed", "field": 9.379999999999999, "what": "dss192", "bytes": 7381, "seconds": 0.56, "status": 200}
+{"id": "Abell24", "kind": "pn", "ra": 117.9105, "dec": 3.007472, "maj": 5.917, "group": "listed", "field": 8.2838, "what": "dss384", "bytes": 17427, "seconds": 0.82, "status": 200}
+{"id": "Abell24", "kind": "pn", "ra": 117.9105, "dec": 3.007472, "maj": 5.917, "group": "listed", "field": 8.2838, "what": "dss192", "bytes": 8393, "seconds": 0.56, "status": 200}
+{"id": "Abell66", "kind": "pn", "ra": 299.382542, "dec": -21.610222, "maj": 4.45, "group": "listed", "field": 6.2299999999999995, "what": "dss384", "bytes": 17599, "seconds": 0.79, "status": 200}
+{"id": "Abell66", "kind": "pn", "ra": 299.382542, "dec": -21.610222, "maj": 4.45, "group": "listed", "field": 6.2299999999999995, "what": "dss192", "bytes": 7783, "seconds": 0.66, "status": 200}
+{"id": "Abell13", "kind": "pn", "ra": 91.19475, "dec": 3.940806, "maj": 2.55, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 15899, "seconds": 0.81, "status": 200}
+{"id": "Abell13", "kind": "pn", "ra": 91.19475, "dec": 3.940806, "maj": 2.55, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 7920, "seconds": 0.53, "status": 200}
+{"id": "Abell62", "kind": "pn", "ra": 293.326333, "dec": 10.616972, "maj": 2.683, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 32045, "seconds": 0.74, "status": 200}
+{"id": "Abell62", "kind": "pn", "ra": 293.326333, "dec": 10.616972, "maj": 2.683, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 14615, "seconds": 0.79, "status": 200}
+{"id": "Abell45", "kind": "pn", "ra": 277.572625, "dec": -11.614972, "maj": 4.75, "group": "listed", "field": 6.6499999999999995, "what": "dss384", "bytes": 22165, "seconds": 0.84, "status": 200}
+{"id": "Abell45", "kind": "pn", "ra": 277.572625, "dec": -11.614972, "maj": 4.75, "group": "listed", "field": 6.6499999999999995, "what": "dss192", "bytes": 9896, "seconds": 0.6, "status": 200}
+{"id": "NGC246", "kind": "pn", "ra": 11.764, "dec": -11.871944, "maj": 4.08, "group": "listed", "field": 5.712, "what": "dss384", "bytes": 16071, "seconds": 0.6, "status": 200}
+{"id": "NGC246", "kind": "pn", "ra": 11.764, "dec": -11.871944, "maj": 4.08, "group": "listed", "field": 5.712, "what": "dss192", "bytes": 7406, "seconds": 0.56, "status": 200}
+{"id": "NGC6813", "kind": "pn", "ra": 295.0935, "dec": 27.309556, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 29189, "seconds": 0.83, "status": 200}
+{"id": "NGC6813", "kind": "pn", "ra": 295.0935, "dec": 27.309556, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 13507, "seconds": 0.97, "status": 200}
+{"id": "NGC7293", "kind": "pn", "ra": 337.410708, "dec": -20.837333, "maj": 16.33, "group": "showcase", "field": 22.861999999999995, "what": "dss384", "bytes": 18136, "seconds": 1.22, "status": 200}
+{"id": "NGC7293", "kind": "pn", "ra": 337.410708, "dec": -20.837333, "maj": 16.33, "group": "showcase", "field": 22.861999999999995, "what": "dss192", "bytes": 7295, "seconds": 0.8, "status": 200}
+{"id": "NGC7293", "kind": "pn", "ra": 337.410708, "dec": -20.837333, "maj": 16.33, "group": "showcase", "field": 22.861999999999995, "what": "ps384", "bytes": 27308, "seconds": 0.95, "status": 200}
+{"id": "NGC7293", "kind": "pn", "ra": 337.410708, "dec": -20.837333, "maj": 16.33, "group": "showcase", "field": 22.861999999999995, "what": "header", "bytes": 60429, "seconds": 1.48, "status": 200}
+{"id": "NGC7293", "kind": "pn", "ra": 337.410708, "dec": -20.837333, "maj": 16.33, "group": "showcase", "field": 22.861999999999995, "what": "tile", "order": 6, "bytes": 73282, "seconds": 0.75, "status": 200}
+{"id": "NGC7293", "kind": "pn", "ra": 337.410708, "dec": -20.837333, "maj": 16.33, "group": "showcase", "field": 22.861999999999995, "what": "tile", "order": 6, "bytes": 76166, "seconds": 0.79, "status": 200}
+{"id": "NGC7293", "kind": "pn", "ra": 337.410708, "dec": -20.837333, "maj": 16.33, "group": "showcase", "field": 22.861999999999995, "what": "tile", "order": 6, "bytes": 68979, "seconds": 0.78, "status": 200}
+{"id": "NGC7293", "kind": "pn", "ra": 337.410708, "dec": -20.837333, "maj": 16.33, "group": "showcase", "field": 22.861999999999995, "what": "tile", "order": 6, "bytes": 68373, "seconds": 0.78, "status": 200}
+{"id": "Abell61", "kind": "pn", "ra": 289.792333, "dec": 46.243417, "maj": 3.333, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 17975, "seconds": 1.08, "status": 200}
+{"id": "Abell61", "kind": "pn", "ra": 289.792333, "dec": 46.243417, "maj": 3.333, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 8843, "seconds": 0.92, "status": 200}
+{"id": "Abell36", "kind": "pn", "ra": 205.171833, "dec": -19.882417, "maj": 6.167, "group": "listed", "field": 8.633799999999999, "what": "dss384", "bytes": 15827, "seconds": 1.39, "status": 200}
+{"id": "Abell36", "kind": "pn", "ra": 205.171833, "dec": -19.882417, "maj": 6.167, "group": "listed", "field": 8.633799999999999, "what": "dss192", "bytes": 6816, "seconds": 0.96, "status": 200}
+{"id": "M97", "kind": "pn", "ra": 168.698792, "dec": 55.019028, "maj": 3.58, "group": "listed", "field": 5.012, "what": "dss384", "bytes": 15055, "seconds": 1.39, "status": 200}
+{"id": "M97", "kind": "pn", "ra": 168.698792, "dec": 55.019028, "maj": 3.58, "group": "listed", "field": 5.012, "what": "dss192", "bytes": 7054, "seconds": 0.98, "status": 200}
+{"id": "Abell25", "kind": "pn", "ra": 121.6885, "dec": -2.878556, "maj": 2.75, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 15326, "seconds": 1.25, "status": 200}
+{"id": "Abell25", "kind": "pn", "ra": 121.6885, "dec": -2.878556, "maj": 2.75, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 7657, "seconds": 0.94, "status": 200}
+{"id": "Abell29", "kind": "pn", "ra": 130.059292, "dec": -20.894806, "maj": 6.667, "group": "listed", "field": 9.333799999999998, "what": "dss384", "bytes": 21778, "seconds": 1.2, "status": 200}
+{"id": "Abell29", "kind": "pn", "ra": 130.059292, "dec": -20.894806, "maj": 6.667, "group": "listed", "field": 9.333799999999998, "what": "dss192", "bytes": 10067, "seconds": 0.69, "status": 200}
+{"id": "Abell74", "kind": "pn", "ra": 319.218125, "dec": 24.147583, "maj": 13.833, "group": "listed", "field": 19.3662, "what": "dss384", "bytes": 27334, "seconds": 0.88, "status": 200}
+{"id": "Abell74", "kind": "pn", "ra": 319.218125, "dec": 24.147583, "maj": 13.833, "group": "listed", "field": 19.3662, "what": "dss192", "bytes": 10030, "seconds": 0.61, "status": 200}
+{"id": "Abell7", "kind": "pn", "ra": 75.783458, "dec": -15.603611, "maj": 12.667, "group": "listed", "field": 17.7338, "what": "dss384", "bytes": 19651, "seconds": 0.78, "status": 200}
+{"id": "Abell7", "kind": "pn", "ra": 75.783458, "dec": -15.603611, "maj": 12.667, "group": "listed", "field": 17.7338, "what": "dss192", "bytes": 7643, "seconds": 0.67, "status": 200}
+{"id": "Abell28", "kind": "pn", "ra": 130.394125, "dec": 58.231722, "maj": 4.5, "group": "listed", "field": 6.3, "what": "dss384", "bytes": 13454, "seconds": 0.83, "status": 200}
+{"id": "Abell28", "kind": "pn", "ra": 130.394125, "dec": 58.231722, "maj": 4.5, "group": "listed", "field": 6.3, "what": "dss192", "bytes": 5887, "seconds": 0.89, "status": 200}
+{"id": "NGC1360", "kind": "pn", "ra": 53.311042, "dec": -25.871722, "maj": 6.42, "group": "listed", "field": 8.988, "what": "dss384", "bytes": 16229, "seconds": 1.41, "status": 200}
+{"id": "NGC1360", "kind": "pn", "ra": 53.311042, "dec": -25.871722, "maj": 6.42, "group": "listed", "field": 8.988, "what": "dss192", "bytes": 6859, "seconds": 0.98, "status": 200}
+{"id": "Abell56", "kind": "pn", "ra": 288.277625, "dec": 2.880306, "maj": 3.017, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 32161, "seconds": 1.17, "status": 200}
+{"id": "Abell56", "kind": "pn", "ra": 288.277625, "dec": 2.880306, "maj": 3.017, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 14245, "seconds": 0.96, "status": 200}
+{"id": "Abell33", "kind": "pn", "ra": 144.787583, "dec": -2.809056, "maj": 4.5, "group": "listed", "field": 6.3, "what": "dss384", "bytes": 15910, "seconds": 1.22, "status": 200}
+{"id": "Abell33", "kind": "pn", "ra": 144.787583, "dec": -2.809056, "maj": 4.5, "group": "listed", "field": 6.3, "what": "dss192", "bytes": 7255, "seconds": 0.81, "status": 200}
+{"id": "Abell39", "kind": "pn", "ra": 246.88925, "dec": 27.909639, "maj": 2.9, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 14791, "seconds": 1.36, "status": 200}
+{"id": "Abell39", "kind": "pn", "ra": 246.88925, "dec": 27.909639, "maj": 2.9, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 6739, "seconds": 0.71, "status": 200}
+{"id": "Abell6", "kind": "pn", "ra": 44.720625, "dec": 64.499528, "maj": 3.1, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 17203, "seconds": 1.34, "status": 200}
+{"id": "Abell6", "kind": "pn", "ra": 44.720625, "dec": 64.499528, "maj": 3.1, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 8407, "seconds": 1.06, "status": 200}
+{"id": "LBN73", "kind": "reflection", "ra": 278.2, "dec": -11.766667, "maj": 20.0, "group": "listed", "field": 28.0, "what": "dss384", "bytes": 52292, "seconds": 1.52, "status": 200}
+{"id": "LBN73", "kind": "reflection", "ra": 278.2, "dec": -11.766667, "maj": 20.0, "group": "listed", "field": 28.0, "what": "dss192", "bytes": 14134, "seconds": 1.22, "status": 200}
+{"id": "LBN698", "kind": "reflection", "ra": 99.3, "dec": 66.95, "maj": 105.0, "group": "listed", "field": 147.0, "what": "dss384", "bytes": 13517, "seconds": 1.29, "status": 200}
+{"id": "LBN698", "kind": "reflection", "ra": 99.3, "dec": 66.95, "maj": 105.0, "group": "listed", "field": 147.0, "what": "dss192", "bytes": 5097, "seconds": 0.93, "status": 200}
+{"id": "LBN83", "kind": "reflection", "ra": 296.45, "dec": -14.883333, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 28725, "seconds": 1.39, "status": 200}
+{"id": "LBN83", "kind": "reflection", "ra": 296.45, "dec": -14.883333, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 10272, "seconds": 0.84, "status": 200}
+{"id": "LBN761", "kind": "reflection", "ra": 54.775, "dec": 29.166667, "maj": 140.0, "group": "listed", "field": 196.0, "what": "dss384", "bytes": 9090, "seconds": 1.09, "status": 200}
+{"id": "LBN761", "kind": "reflection", "ra": 54.775, "dec": 29.166667, "maj": 140.0, "group": "listed", "field": 196.0, "what": "dss192", "bytes": 4835, "seconds": 1.03, "status": 200}
+{"id": "LBN1093", "kind": "reflection", "ra": 239.0, "dec": -25.983333, "maj": 90.0, "group": "listed", "field": 125.99999999999999, "what": "dss384", "bytes": 16155, "seconds": 1.13, "status": 200}
+{"id": "LBN1093", "kind": "reflection", "ra": 239.0, "dec": -25.983333, "maj": 90.0, "group": "listed", "field": 125.99999999999999, "what": "dss192", "bytes": 5891, "seconds": 0.68, "status": 200}
+{"id": "LBN753", "kind": "reflection", "ra": 43.95, "dec": 18.2, "maj": 100.0, "group": "listed", "field": 140.0, "what": "dss384", "bytes": 9573, "seconds": 1.06, "status": 200}
+{"id": "LBN753", "kind": "reflection", "ra": 43.95, "dec": 18.2, "maj": 100.0, "group": "listed", "field": 140.0, "what": "dss192", "bytes": 4971, "seconds": 0.91, "status": 200}
+{"id": "LBN413", "kind": "reflection", "ra": 252.675, "dec": 60.75, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss384", "bytes": 14464, "seconds": 1.14, "status": 200}
+{"id": "LBN413", "kind": "reflection", "ra": 252.675, "dec": 60.75, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss192", "bytes": 5356, "seconds": 0.74, "status": 200}
+{"id": "LBN688", "kind": "reflection", "ra": 31.2, "dec": 20.233333, "maj": 60.0, "group": "listed", "field": 84.0, "what": "dss384", "bytes": 9183, "seconds": 1.09, "status": 200}
+{"id": "LBN688", "kind": "reflection", "ra": 31.2, "dec": 20.233333, "maj": 60.0, "group": "listed", "field": 84.0, "what": "dss192", "bytes": 4760, "seconds": 0.79, "status": 200}
+{"id": "LBN406", "kind": "reflection", "ra": 251.425, "dec": 60.25, "maj": 120.0, "group": "listed", "field": 168.0, "what": "dss384", "bytes": 8386, "seconds": 0.89, "status": 200}
+{"id": "LBN406", "kind": "reflection", "ra": 251.425, "dec": 60.25, "maj": 120.0, "group": "listed", "field": 168.0, "what": "dss192", "bytes": 4645, "seconds": 0.83, "status": 200}
+{"id": "vdB1", "kind": "reflection", "ra": 2.691667, "dec": 58.769722, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss384", "bytes": 21059, "seconds": 1.1, "status": 200}
+{"id": "vdB1", "kind": "reflection", "ra": 2.691667, "dec": 58.769722, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss192", "bytes": 9213, "seconds": 0.76, "status": 200}
+{"id": "IC431", "kind": "reflection", "ra": 85.058458, "dec": -1.462806, "maj": 8.0, "group": "listed", "field": 11.2, "what": "dss384", "bytes": 20021, "seconds": 1.06, "status": 200}
+{"id": "IC431", "kind": "reflection", "ra": 85.058458, "dec": -1.462806, "maj": 8.0, "group": "listed", "field": 11.2, "what": "dss192", "bytes": 7831, "seconds": 0.82, "status": 200}
+{"id": "LBN714", "kind": "reflection", "ra": 56.35, "dec": 43.483333, "maj": 60.0, "group": "listed", "field": 84.0, "what": "dss384", "bytes": 15957, "seconds": 1.23, "status": 200}
+{"id": "LBN714", "kind": "reflection", "ra": 56.35, "dec": 43.483333, "maj": 60.0, "group": "listed", "field": 84.0, "what": "dss192", "bytes": 5446, "seconds": 0.82, "status": 200}
+{"id": "LBN281", "kind": "reflection", "ra": 306.425, "dec": 42.483333, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 14714, "seconds": 1.23, "status": 200}
+{"id": "LBN281", "kind": "reflection", "ra": 306.425, "dec": 42.483333, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 7576, "seconds": 1.11, "status": 200}
+{"id": "IC349", "kind": "reflection", "ra": 56.583792, "dec": 23.939806, "maj": 25.7, "group": "listed", "field": 35.98, "what": "dss384", "bytes": 21265, "seconds": 1.16, "status": 200}
+{"id": "IC349", "kind": "reflection", "ra": 56.583792, "dec": 23.939806, "maj": 25.7, "group": "listed", "field": 35.98, "what": "dss192", "bytes": 8216, "seconds": 0.85, "status": 200}
+{"id": "LBN1062", "kind": "reflection", "ra": 114.025, "dec": -25.283333, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 35745, "seconds": 1.42, "status": 200}
+{"id": "LBN1062", "kind": "reflection", "ra": 114.025, "dec": -25.283333, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 13223, "seconds": 0.98, "status": 200}
+{"id": "LBN560", "kind": "reflection", "ra": 359.375, "dec": 49.783333, "maj": 140.0, "group": "listed", "field": 196.0, "what": "dss384", "bytes": 11539, "seconds": 1.08, "status": 200}
+{"id": "LBN560", "kind": "reflection", "ra": 359.375, "dec": 49.783333, "maj": 140.0, "group": "listed", "field": 196.0, "what": "dss192", "bytes": 5126, "seconds": 0.96, "status": 200}
+{"id": "LBN480", "kind": "reflection", "ra": 350.6, "dec": 35.266667, "maj": 90.0, "group": "listed", "field": 125.99999999999999, "what": "dss384", "bytes": 12140, "seconds": 1.06, "status": 200}
+{"id": "LBN480", "kind": "reflection", "ra": 350.6, "dec": 35.266667, "maj": 90.0, "group": "listed", "field": 125.99999999999999, "what": "dss192", "bytes": 5075, "seconds": 0.77, "status": 200}
+{"id": "LBN736", "kind": "reflection", "ra": 60.85, "dec": 40.633333, "maj": 210.0, "group": "listed", "field": 294.0, "what": "dss384", "bytes": 10599, "seconds": 0.83, "status": 200}
+{"id": "LBN736", "kind": "reflection", "ra": 60.85, "dec": 40.633333, "maj": 210.0, "group": "listed", "field": 294.0, "what": "dss192", "bytes": 5083, "seconds": 0.68, "status": 200}
+{"id": "IC2177", "kind": "reflection", "ra": 106.153792, "dec": -10.471056, "maj": 21.0, "group": "listed", "field": 29.4, "what": "dss384", "bytes": 26223, "seconds": 0.95, "status": 200}
+{"id": "IC2177", "kind": "reflection", "ra": 106.153792, "dec": -10.471056, "maj": 21.0, "group": "listed", "field": 29.4, "what": "dss192", "bytes": 8908, "seconds": 0.7, "status": 200}
+{"id": "LBN917", "kind": "reflection", "ra": 71.875, "dec": -5.916667, "maj": 70.0, "group": "listed", "field": 98.0, "what": "dss384", "bytes": 12819, "seconds": 1.05, "status": 200}
+{"id": "LBN917", "kind": "reflection", "ra": 71.875, "dec": -5.916667, "maj": 70.0, "group": "listed", "field": 98.0, "what": "dss192", "bytes": 5517, "seconds": 0.7, "status": 200}
+{"id": "LBN611", "kind": "reflection", "ra": 12.225, "dec": 57.266667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 33652, "seconds": 1.13, "status": 200}
+{"id": "LBN611", "kind": "reflection", "ra": 12.225, "dec": 57.266667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 12806, "seconds": 0.72, "status": 200}
+{"id": "LBN608", "kind": "reflection", "ra": 12.2, "dec": 51.266667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 23590, "seconds": 1.14, "status": 200}
+{"id": "LBN608", "kind": "reflection", "ra": 12.2, "dec": 51.266667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 9828, "seconds": 0.7, "status": 200}
+{"id": "LBN691", "kind": "reflection", "ra": 144.25, "dec": 65.783333, "maj": 180.0, "group": "listed", "field": 251.99999999999997, "what": "dss384", "bytes": 8599, "seconds": 0.82, "status": 200}
+{"id": "LBN691", "kind": "reflection", "ra": 144.25, "dec": 65.783333, "maj": 180.0, "group": "listed", "field": 251.99999999999997, "what": "dss192", "bytes": 4762, "seconds": 0.7, "status": 200}
+{"id": "LBN728", "kind": "reflection", "ra": 126.775, "dec": 60.333333, "maj": 25.0, "group": "listed", "field": 35.0, "what": "dss384", "bytes": 13903, "seconds": 0.92, "status": 200}
+{"id": "LBN728", "kind": "reflection", "ra": 126.775, "dec": 60.333333, "maj": 25.0, "group": "listed", "field": 35.0, "what": "dss192", "bytes": 5835, "seconds": 0.92, "status": 200}
+{"id": "vdB133", "kind": "reflection", "ra": 307.75, "dec": 36.933889, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 22471, "seconds": 0.94, "status": 200}
+{"id": "vdB133", "kind": "reflection", "ra": 307.75, "dec": 36.933889, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 8968, "seconds": 0.61, "status": 200}
+{"id": "LBN545", "kind": "reflection", "ra": 318.6, "dec": 77.05, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss384", "bytes": 13459, "seconds": 0.8, "status": 200}
+{"id": "LBN545", "kind": "reflection", "ra": 318.6, "dec": 77.05, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss192", "bytes": 6905, "seconds": 0.69, "status": 200}
+{"id": "LBN442", "kind": "reflection", "ra": 339.55, "dec": 41.1, "maj": 110.0, "group": "listed", "field": 154.0, "what": "dss384", "bytes": 18440, "seconds": 1.04, "status": 200}
+{"id": "LBN442", "kind": "reflection", "ra": 339.55, "dec": 41.1, "maj": 110.0, "group": "listed", "field": 154.0, "what": "dss192", "bytes": 6164, "seconds": 0.76, "status": 200}
+{"id": "LBN88", "kind": "reflection", "ra": 259.6, "dec": 6.116667, "maj": 12.0, "group": "listed", "field": 16.799999999999997, "what": "dss384", "bytes": 22524, "seconds": 1.1, "status": 200}
+{"id": "LBN88", "kind": "reflection", "ra": 259.6, "dec": 6.116667, "maj": 12.0, "group": "listed", "field": 16.799999999999997, "what": "dss192", "bytes": 8473, "seconds": 0.76, "status": 200}
+{"id": "LBN538", "kind": "reflection", "ra": 335.05, "dec": 71.0, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 20152, "seconds": 1.23, "status": 200}
+{"id": "LBN538", "kind": "reflection", "ra": 335.05, "dec": 71.0, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 8372, "seconds": 0.89, "status": 200}
+{"id": "LBN607", "kind": "reflection", "ra": 11.725, "dec": 57.933333, "maj": 60.0, "group": "listed", "field": 84.0, "what": "dss384", "bytes": 20746, "seconds": 1.33, "status": 200}
+{"id": "LBN607", "kind": "reflection", "ra": 11.725, "dec": 57.933333, "maj": 60.0, "group": "listed", "field": 84.0, "what": "dss192", "bytes": 6161, "seconds": 0.87, "status": 200}
+{"id": "G46.8-0.3", "kind": "snr", "ra": 289.541667, "dec": 12.15, "maj": 15.0, "group": "listed", "field": 21.0, "what": "dss384", "bytes": 24149, "seconds": 1.03, "status": 200}
+{"id": "G46.8-0.3", "kind": "snr", "ra": 289.541667, "dec": 12.15, "maj": 15.0, "group": "listed", "field": 21.0, "what": "dss192", "bytes": 7577, "seconds": 0.7, "status": 200}
+{"id": "G15.4+0.1", "kind": "snr", "ra": 274.508333, "dec": -15.45, "maj": 15.0, "group": "listed", "field": 21.0, "what": "dss384", "bytes": 45163, "seconds": 1.31, "status": 200}
+{"id": "G15.4+0.1", "kind": "snr", "ra": 274.508333, "dec": -15.45, "maj": 15.0, "group": "listed", "field": 21.0, "what": "dss192", "bytes": 13215, "seconds": 0.96, "status": 200}
+{"id": "G11.1-0.7", "kind": "snr", "ra": 273.191667, "dec": -19.633333, "maj": 11.0, "group": "listed", "field": 15.399999999999999, "what": "dss384", "bytes": 45093, "seconds": 1.24, "status": 200}
+{"id": "G11.1-0.7", "kind": "snr", "ra": 273.191667, "dec": -19.633333, "maj": 11.0, "group": "listed", "field": 15.399999999999999, "what": "dss192", "bytes": 15368, "seconds": 0.81, "status": 200}
+{"id": "G15.5-0.1", "kind": "snr", "ra": 274.854167, "dec": -15.533333, "maj": 9.0, "group": "listed", "field": 12.6, "what": "dss384", "bytes": 46730, "seconds": 1.14, "status": 200}
+{"id": "G15.5-0.1", "kind": "snr", "ra": 274.854167, "dec": -15.533333, "maj": 9.0, "group": "listed", "field": 12.6, "what": "dss192", "bytes": 16071, "seconds": 0.89, "status": 200}
+{"id": "G17.8-2.6", "kind": "snr", "ra": 278.208333, "dec": -14.65, "maj": 24.0, "group": "listed", "field": 33.599999999999994, "what": "dss384", "bytes": 72662, "seconds": 1.08, "status": 200}
+{"id": "G17.8-2.6", "kind": "snr", "ra": 278.208333, "dec": -14.65, "maj": 24.0, "group": "listed", "field": 33.599999999999994, "what": "dss192", "bytes": 19202, "seconds": 0.73, "status": 200}
+{"id": "G53.4+0.0", "kind": "snr", "ra": 292.4875, "dec": 18.166667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 22862, "seconds": 0.78, "status": 200}
+{"id": "G53.4+0.0", "kind": "snr", "ra": 292.4875, "dec": 18.166667, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 9180, "seconds": 0.59, "status": 200}
+{"id": "G4.8+6.2", "kind": "snr", "ra": 263.354167, "dec": -21.566667, "maj": 18.0, "group": "listed", "field": 25.2, "what": "dss384", "bytes": 45860, "seconds": 1.02, "status": 200}
+{"id": "G4.8+6.2", "kind": "snr", "ra": 263.354167, "dec": -21.566667, "maj": 18.0, "group": "listed", "field": 25.2, "what": "dss192", "bytes": 12418, "seconds": 0.62, "status": 200}
+{"id": "G24.7-0.6", "kind": "snr", "ra": 279.679167, "dec": -7.533333, "maj": 15.0, "group": "listed", "field": 21.0, "what": "dss384", "bytes": 41866, "seconds": 1.19, "status": 200}
+{"id": "G24.7-0.6", "kind": "snr", "ra": 279.679167, "dec": -7.533333, "maj": 15.0, "group": "listed", "field": 21.0, "what": "dss192", "bytes": 11634, "seconds": 0.83, "status": 200}
+{"id": "G203.1+6.6", "kind": "snr", "ra": 104.25, "dec": 11.666667, "maj": 150.0, "group": "listed", "field": 210.0, "what": "dss384", "bytes": 12639, "seconds": 0.97, "status": 200}
+{"id": "G203.1+6.6", "kind": "snr", "ra": 104.25, "dec": 11.666667, "maj": 150.0, "group": "listed", "field": 210.0, "what": "dss192", "bytes": 5136, "seconds": 0.69, "status": 200}
+{"id": "G42.8+0.6", "kind": "snr", "ra": 286.833333, "dec": 9.083333, "maj": 24.0, "group": "listed", "field": 33.599999999999994, "what": "dss384", "bytes": 22420, "seconds": 1.17, "status": 200}
+{"id": "G42.8+0.6", "kind": "snr", "ra": 286.833333, "dec": 9.083333, "maj": 24.0, "group": "listed", "field": 33.599999999999994, "what": "dss192", "bytes": 7044, "seconds": 1.06, "status": 200}
+{"id": "G85.4+0.7", "kind": "snr", "ra": 312.666667, "dec": 45.366667, "maj": 24.0, "group": "listed", "field": 33.599999999999994, "what": "dss384", "bytes": 39071, "seconds": 1.21, "status": 200}
+{"id": "G85.4+0.7", "kind": "snr", "ra": 312.666667, "dec": 45.366667, "maj": 24.0, "group": "listed", "field": 33.599999999999994, "what": "dss192", "bytes": 10414, "seconds": 0.96, "status": 200}
+{"id": "G43.3-0.2", "kind": "snr", "ra": 287.783333, "dec": 9.1, "maj": 4.0, "group": "listed", "field": 5.6, "what": "dss384", "bytes": 12769, "seconds": 0.91, "status": 200}
+{"id": "G43.3-0.2", "kind": "snr", "ra": 287.783333, "dec": 9.1, "maj": 4.0, "group": "listed", "field": 5.6, "what": "dss192", "bytes": 6348, "seconds": 0.7, "status": 200}
+{"id": "G6.1+0.5", "kind": "snr", "ra": 269.370833, "dec": -23.416667, "maj": 18.0, "group": "listed", "field": 25.2, "what": "dss384", "bytes": 38277, "seconds": 1.02, "status": 200}
+{"id": "G6.1+0.5", "kind": "snr", "ra": 269.370833, "dec": -23.416667, "maj": 18.0, "group": "listed", "field": 25.2, "what": "dss192", "bytes": 10832, "seconds": 0.73, "status": 200}
+{"id": "G54.4-0.3", "kind": "snr", "ra": 293.333333, "dec": 18.933333, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss384", "bytes": 28302, "seconds": 0.95, "status": 200}
+{"id": "G54.4-0.3", "kind": "snr", "ra": 293.333333, "dec": 18.933333, "maj": 40.0, "group": "listed", "field": 56.0, "what": "dss192", "bytes": 7409, "seconds": 0.7, "status": 200}
+{"id": "G130.7+3.1", "kind": "snr", "ra": 31.420833, "dec": 64.816667, "maj": 9.0, "group": "listed", "field": 12.6, "what": "dss384", "bytes": 29738, "seconds": 0.83, "status": 200}
+{"id": "G130.7+3.1", "kind": "snr", "ra": 31.420833, "dec": 64.816667, "maj": 9.0, "group": "listed", "field": 12.6, "what": "dss192", "bytes": 10989, "seconds": 0.61, "status": 200}
+{"id": "G106.3+2.7", "kind": "snr", "ra": 336.875, "dec": 60.833333, "maj": 60.0, "group": "listed", "field": 84.0, "what": "dss384", "bytes": 14006, "seconds": 1.08, "status": 200}
+{"id": "G106.3+2.7", "kind": "snr", "ra": 336.875, "dec": 60.833333, "maj": 60.0, "group": "listed", "field": 84.0, "what": "dss192", "bytes": 5158, "seconds": 0.7, "status": 200}
+{"id": "G30.7+1.0", "kind": "snr", "ra": 281.0, "dec": -1.533333, "maj": 24.0, "group": "listed", "field": 33.599999999999994, "what": "dss384", "bytes": 47593, "seconds": 1.16, "status": 200}
+{"id": "G30.7+1.0", "kind": "snr", "ra": 281.0, "dec": -1.533333, "maj": 24.0, "group": "listed", "field": 33.599999999999994, "what": "dss192", "bytes": 12045, "seconds": 0.64, "status": 200}
+{"id": "G23.3-0.3", "kind": "snr", "ra": 278.6875, "dec": -8.8, "maj": 27.0, "group": "listed", "field": 37.8, "what": "dss384", "bytes": 43800, "seconds": 1.14, "status": 200}
+{"id": "G23.3-0.3", "kind": "snr", "ra": 278.6875, "dec": -8.8, "maj": 27.0, "group": "listed", "field": 37.8, "what": "dss192", "bytes": 10865, "seconds": 0.71, "status": 200}
+{"id": "G358.0+3.8", "kind": "snr", "ra": 261.5, "dec": -28.6, "maj": 38.0, "group": "listed", "field": 53.199999999999996, "what": "dss384", "bytes": 36929, "seconds": 0.96, "status": 200}
+{"id": "G358.0+3.8", "kind": "snr", "ra": 261.5, "dec": -28.6, "maj": 38.0, "group": "listed", "field": 53.199999999999996, "what": "dss192", "bytes": 9801, "seconds": 0.6, "status": 200}
+{"id": "G29.7-0.3", "kind": "snr", "ra": 281.604167, "dec": -2.983333, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 19799, "seconds": 1.02, "status": 200}
+{"id": "G29.7-0.3", "kind": "snr", "ra": 281.604167, "dec": -2.983333, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 10000, "seconds": 0.75, "status": 200}
+{"id": "G116.6-26.1", "kind": "snr", "ra": 5.75, "dec": 36.5, "maj": 235.0, "group": "listed", "field": 329.0, "what": "dss384", "bytes": 10217, "seconds": 0.99, "status": 200}
+{"id": "G116.6-26.1", "kind": "snr", "ra": 5.75, "dec": 36.5, "maj": 235.0, "group": "listed", "field": 329.0, "what": "dss192", "bytes": 5015, "seconds": 0.76, "status": 200}
+{"id": "G69.7+1.0", "kind": "snr", "ra": 300.666667, "dec": 32.716667, "maj": 16.0, "group": "listed", "field": 22.4, "what": "dss384", "bytes": 37685, "seconds": 1.15, "status": 200}
+{"id": "G69.7+1.0", "kind": "snr", "ra": 300.666667, "dec": 32.716667, "maj": 16.0, "group": "listed", "field": 22.4, "what": "dss192", "bytes": 11215, "seconds": 0.85, "status": 200}
+{"id": "G116.5+1.1", "kind": "snr", "ra": 358.416667, "dec": 63.25, "maj": 80.0, "group": "listed", "field": 112.0, "what": "dss384", "bytes": 23310, "seconds": 1.04, "status": 200}
+{"id": "G116.5+1.1", "kind": "snr", "ra": 358.416667, "dec": 63.25, "maj": 80.0, "group": "listed", "field": 112.0, "what": "dss192", "bytes": 6486, "seconds": 0.85, "status": 200}
+{"id": "G11.0-0.0", "kind": "snr", "ra": 272.516667, "dec": -19.416667, "maj": 11.0, "group": "listed", "field": 15.399999999999999, "what": "dss384", "bytes": 41588, "seconds": 0.99, "status": 200}
+{"id": "G11.0-0.0", "kind": "snr", "ra": 272.516667, "dec": -19.416667, "maj": 11.0, "group": "listed", "field": 15.399999999999999, "what": "dss192", "bytes": 14401, "seconds": 0.87, "status": 200}
+{"id": "Sh2-221", "kind": "snr", "ra": 75.415833, "dec": 46.348889, "maj": 140.0, "group": "listed", "field": 196.0, "what": "dss384", "bytes": 11552, "seconds": 0.81, "status": 200}
+{"id": "Sh2-221", "kind": "snr", "ra": 75.415833, "dec": 46.348889, "maj": 140.0, "group": "listed", "field": 196.0, "what": "dss192", "bytes": 4866, "seconds": 0.69, "status": 200}
+{"id": "G4.5+6.8", "kind": "snr", "ra": 262.675, "dec": -21.483333, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss384", "bytes": 28967, "seconds": 0.91, "status": 200}
+{"id": "G4.5+6.8", "kind": "snr", "ra": 262.675, "dec": -21.483333, "maj": 3.0, "group": "listed", "field": 5.0, "what": "dss192", "bytes": 13024, "seconds": 0.6, "status": 200}
+{"id": "G1.0-0.1", "kind": "snr", "ra": 267.125, "dec": -28.15, "maj": 8.0, "group": "listed", "field": 11.2, "what": "dss384", "bytes": 30757, "seconds": 0.91, "status": 200}
+{"id": "G1.0-0.1", "kind": "snr", "ra": 267.125, "dec": -28.15, "maj": 8.0, "group": "listed", "field": 11.2, "what": "dss192", "bytes": 11618, "seconds": 0.69, "status": 200}
+{"id": "G359.2-1.1", "kind": "snr", "ra": 267.058333, "dec": -30.2, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss384", "bytes": 32774, "seconds": 0.96, "status": 200}
+{"id": "G359.2-1.1", "kind": "snr", "ra": 267.058333, "dec": -30.2, "maj": 5.0, "group": "listed", "field": 7.0, "what": "dss192", "bytes": 13998, "seconds": 0.9, "status": 200}
+{"id": "G29.3+0.1", "kind": "snr", "ra": 281.15, "dec": -3.1, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss384", "bytes": 42613, "seconds": 1.04, "status": 200}
+{"id": "G29.3+0.1", "kind": "snr", "ra": 281.15, "dec": -3.1, "maj": 10.0, "group": "listed", "field": 14.0, "what": "dss192", "bytes": 14015, "seconds": 0.78, "status": 200}
+{"id": "G22.7-0.2", "kind": "snr", "ra": 278.3125, "dec": -9.216667, "maj": 26.0, "group": "listed", "field": 36.4, "what": "dss384", "bytes": 44313, "seconds": 1.41, "status": 200}
+{"id": "G22.7-0.2", "kind": "snr", "ra": 278.3125, "dec": -9.216667, "maj": 26.0, "group": "listed", "field": 36.4, "what": "dss192", "bytes": 11107, "seconds": 0.77, "status": 200}
+{"id": "IC3540", "kind": "galaxy", "ra": 188.863458, "dec": 12.75025, "maj": 0.88, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12204, "seconds": 0.91, "status": 200}
+{"id": "IC3540", "kind": "galaxy", "ra": 188.863458, "dec": 12.75025, "maj": 0.88, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5821, "seconds": 0.8, "status": 200}
+{"id": "NGC682", "kind": "galaxy", "ra": 27.269167, "dec": -14.974833, "maj": 0.74, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12662, "seconds": 0.76, "status": 200}
+{"id": "NGC682", "kind": "galaxy", "ra": 27.269167, "dec": -14.974833, "maj": 0.74, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6110, "seconds": 0.69, "status": 200}
+{"id": "NGC5832", "kind": "galaxy", "ra": 224.440458, "dec": 71.682333, "maj": 1.86, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13044, "seconds": 1.05, "status": 200}
+{"id": "NGC5832", "kind": "galaxy", "ra": 224.440458, "dec": 71.682333, "maj": 1.86, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6288, "seconds": 0.62, "status": 200}
+{"id": "NGC2908", "kind": "galaxy", "ra": 145.881042, "dec": 79.70125, "maj": 0.74, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13021, "seconds": 0.75, "status": 200}
+{"id": "NGC2908", "kind": "galaxy", "ra": 145.881042, "dec": 79.70125, "maj": 0.74, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6230, "seconds": 0.7, "status": 200}
+{"id": "IC1836", "kind": "galaxy", "ra": 40.84775, "dec": 3.105389, "maj": 0.63, "group": "small", "field": 5.0, "what": "dss384", "bytes": 14814, "seconds": 0.97, "status": 200}
+{"id": "IC1836", "kind": "galaxy", "ra": 40.84775, "dec": 3.105389, "maj": 0.63, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6861, "seconds": 0.76, "status": 200}
+{"id": "NGC2511", "kind": "galaxy", "ra": 120.562542, "dec": 9.394417, "maj": 1.04, "group": "small", "field": 5.0, "what": "dss384", "bytes": 15870, "seconds": 0.98, "status": 200}
+{"id": "NGC2511", "kind": "galaxy", "ra": 120.562542, "dec": 9.394417, "maj": 1.04, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7489, "seconds": 0.73, "status": 200}
+{"id": "NGC7624", "kind": "galaxy", "ra": 350.094208, "dec": 27.315694, "maj": 1.3, "group": "small", "field": 5.0, "what": "dss384", "bytes": 8694, "seconds": 0.84, "status": 200}
+{"id": "NGC7624", "kind": "galaxy", "ra": 350.094208, "dec": 27.315694, "maj": 1.3, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5405, "seconds": 0.66, "status": 200}
+{"id": "NGC7154", "kind": "galaxy", "ra": 328.837667, "dec": -34.814139, "maj": 2.26, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13613, "seconds": 0.9, "status": 200}
+{"id": "NGC7154", "kind": "galaxy", "ra": 328.837667, "dec": -34.814139, "maj": 2.26, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6536, "seconds": 0.66, "status": 200}
+{"id": "IC4017", "kind": "galaxy", "ra": 195.066333, "dec": 22.555694, "maj": 0.39, "group": "small", "field": 5.0, "what": "dss384", "bytes": 11664, "seconds": 0.71, "status": 200}
+{"id": "IC4017", "kind": "galaxy", "ra": 195.066333, "dec": 22.555694, "maj": 0.39, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5473, "seconds": 0.65, "status": 200}
+{"id": "IC5226", "kind": "galaxy", "ra": 338.125875, "dec": -25.661972, "maj": 1.98, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12323, "seconds": 1.17, "status": 200}
+{"id": "IC5226", "kind": "galaxy", "ra": 338.125875, "dec": -25.661972, "maj": 1.98, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6360, "seconds": 0.79, "status": 200}
+{"id": "NGC1729", "kind": "galaxy", "ra": 75.065375, "dec": -3.3525, "maj": 1.81, "group": "small", "field": 5.0, "what": "dss384", "bytes": 16273, "seconds": 1.05, "status": 200}
+{"id": "NGC1729", "kind": "galaxy", "ra": 75.065375, "dec": -3.3525, "maj": 1.81, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7611, "seconds": 0.69, "status": 200}
+{"id": "NGC2742A", "kind": "galaxy", "ra": 137.491958, "dec": 62.247361, "maj": 1.57, "group": "small", "field": 5.0, "what": "dss384", "bytes": 9507, "seconds": 0.93, "status": 200}
+{"id": "NGC2742A", "kind": "galaxy", "ra": 137.491958, "dec": 62.247361, "maj": 1.57, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5241, "seconds": 0.83, "status": 200}
+{"id": "IC130", "kind": "galaxy", "ra": 22.86975, "dec": -15.591611, "maj": 0.75, "group": "small", "field": 5.0, "what": "dss384", "bytes": 9458, "seconds": 1.64, "status": 200}
+{"id": "IC130", "kind": "galaxy", "ra": 22.86975, "dec": -15.591611, "maj": 0.75, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5247, "seconds": 0.8, "status": 200}
+{"id": "NGC4838", "kind": "galaxy", "ra": 194.484, "dec": -13.060083, "maj": 1.79, "group": "small", "field": 5.0, "what": "dss384", "bytes": 14610, "seconds": 1.4, "status": 200}
+{"id": "NGC4838", "kind": "galaxy", "ra": 194.484, "dec": -13.060083, "maj": 1.79, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6937, "seconds": 1.07, "status": 200}
+{"id": "NGC350", "kind": "galaxy", "ra": 15.486292, "dec": -6.795722, "maj": 0.79, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13841, "seconds": 1.42, "status": 200}
+{"id": "NGC350", "kind": "galaxy", "ra": 15.486292, "dec": -6.795722, "maj": 0.79, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6718, "seconds": 1.05, "status": 200}
+{"id": "IC1433", "kind": "galaxy", "ra": 333.0425, "dec": -12.765278, "maj": 1.0, "group": "small", "field": 5.0, "what": "dss384", "bytes": 11141, "seconds": 1.43, "status": 200}
+{"id": "IC1433", "kind": "galaxy", "ra": 333.0425, "dec": -12.765278, "maj": 1.0, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5831, "seconds": 0.95, "status": 200}
+{"id": "NGC485", "kind": "galaxy", "ra": 20.365, "dec": 7.018083, "maj": 1.64, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13603, "seconds": 1.2, "status": 200}
+{"id": "NGC485", "kind": "galaxy", "ra": 20.365, "dec": 7.018083, "maj": 1.64, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6413, "seconds": 0.87, "status": 200}
+{"id": "IC3453", "kind": "galaxy", "ra": 187.90725, "dec": 14.859806, "maj": 0.95, "group": "small", "field": 5.0, "what": "dss384", "bytes": 11618, "seconds": 1.11, "status": 200}
+{"id": "IC3453", "kind": "galaxy", "ra": 187.90725, "dec": 14.859806, "maj": 0.95, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5680, "seconds": 0.94, "status": 200}
+{"id": "NGC6609", "kind": "galaxy", "ra": 273.139875, "dec": 61.331917, "maj": 0.83, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13725, "seconds": 1.31, "status": 200}
+{"id": "NGC6609", "kind": "galaxy", "ra": 273.139875, "dec": 61.331917, "maj": 0.83, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6822, "seconds": 0.82, "status": 200}
+{"id": "NGC938", "kind": "galaxy", "ra": 37.139625, "dec": 20.283694, "maj": 1.55, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13226, "seconds": 1.16, "status": 200}
+{"id": "NGC938", "kind": "galaxy", "ra": 37.139625, "dec": 20.283694, "maj": 1.55, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6301, "seconds": 0.82, "status": 200}
+{"id": "NGC3910", "kind": "galaxy", "ra": 177.497125, "dec": 21.333639, "maj": 1.43, "group": "small", "field": 5.0, "what": "dss384", "bytes": 14173, "seconds": 1.22, "status": 200}
+{"id": "NGC3910", "kind": "galaxy", "ra": 177.497125, "dec": 21.333639, "maj": 1.43, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6537, "seconds": 0.73, "status": 200}
+{"id": "NGC2373", "kind": "galaxy", "ra": 111.653958, "dec": 33.823694, "maj": 0.59, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12118, "seconds": 1.08, "status": 200}
+{"id": "NGC2373", "kind": "galaxy", "ra": 111.653958, "dec": 33.823694, "maj": 0.59, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6253, "seconds": 0.74, "status": 200}
+{"id": "NGC1544", "kind": "galaxy", "ra": 75.650625, "dec": 86.222333, "maj": 1.13, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12141, "seconds": 1.01, "status": 200}
+{"id": "NGC1544", "kind": "galaxy", "ra": 75.650625, "dec": 86.222333, "maj": 1.13, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6251, "seconds": 1.02, "status": 200}
+{"id": "IC772", "kind": "galaxy", "ra": 183.816208, "dec": 23.958167, "maj": 0.78, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13406, "seconds": 1.31, "status": 200}
+{"id": "IC772", "kind": "galaxy", "ra": 183.816208, "dec": 23.958167, "maj": 0.78, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6412, "seconds": 0.78, "status": 200}
+{"id": "NGC3710", "kind": "galaxy", "ra": 172.778917, "dec": 22.768056, "maj": 1.22, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12351, "seconds": 1.18, "status": 200}
+{"id": "NGC3710", "kind": "galaxy", "ra": 172.778917, "dec": 22.768056, "maj": 1.22, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6021, "seconds": 0.74, "status": 200}
+{"id": "IC42", "kind": "galaxy", "ra": 10.274333, "dec": -15.428083, "maj": 0.76, "group": "small", "field": 5.0, "what": "dss384", "bytes": 14751, "seconds": 1.14, "status": 200}
+{"id": "IC42", "kind": "galaxy", "ra": 10.274333, "dec": -15.428083, "maj": 0.76, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6782, "seconds": 0.83, "status": 200}
+{"id": "IC2760", "kind": "galaxy", "ra": 170.553333, "dec": 12.665417, "maj": 0.45, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12218, "seconds": 0.98, "status": 200}
+{"id": "IC2760", "kind": "galaxy", "ra": 170.553333, "dec": 12.665417, "maj": 0.45, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6131, "seconds": 0.77, "status": 200}
+{"id": "NGC6636", "kind": "galaxy", "ra": 275.514583, "dec": 66.620222, "maj": 2.2, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13456, "seconds": 1.18, "status": 200}
+{"id": "NGC6636", "kind": "galaxy", "ra": 275.514583, "dec": 66.620222, "maj": 2.2, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6688, "seconds": 1.41, "status": 200}
+{"id": "NGC695", "kind": "galaxy", "ra": 27.809333, "dec": 22.582361, "maj": 0.48, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12080, "seconds": 1.1, "status": 200}
+{"id": "NGC695", "kind": "galaxy", "ra": 27.809333, "dec": 22.582361, "maj": 0.48, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5860, "seconds": 1.18, "status": 200}
+{"id": "NGC5628", "kind": "galaxy", "ra": 217.107458, "dec": 17.924361, "maj": 0.97, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13126, "seconds": 1.18, "status": 200}
+{"id": "NGC5628", "kind": "galaxy", "ra": 217.107458, "dec": 17.924361, "maj": 0.97, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6252, "seconds": 0.71, "status": 200}
+{"id": "NGC6563", "kind": "pn", "ra": 273.010417, "dec": -33.868333, "maj": 0.79, "group": "small", "field": 5.0, "what": "dss384", "bytes": 36785, "seconds": 1.32, "status": 200}
+{"id": "NGC6563", "kind": "pn", "ra": 273.010417, "dec": -33.868333, "maj": 0.79, "group": "small", "field": 5.0, "what": "dss192", "bytes": 15671, "seconds": 0.89, "status": 200}
+{"id": "IC3047", "kind": "galaxy", "ra": 183.310958, "dec": 12.997667, "maj": 0.58, "group": "small", "field": 5.0, "what": "dss384", "bytes": 11897, "seconds": 0.87, "status": 200}
+{"id": "IC3047", "kind": "galaxy", "ra": 183.310958, "dec": 12.997667, "maj": 0.58, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5668, "seconds": 0.85, "status": 200}
+{"id": "IC3501", "kind": "galaxy", "ra": 188.465083, "dec": 13.322444, "maj": 0.93, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12321, "seconds": 0.76, "status": 200}
+{"id": "IC3501", "kind": "galaxy", "ra": 188.465083, "dec": 13.322444, "maj": 0.93, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5985, "seconds": 0.71, "status": 200}
+{"id": "IC270", "kind": "galaxy", "ra": 43.934125, "dec": -14.207889, "maj": 1.8, "group": "small", "field": 5.0, "what": "dss384", "bytes": 14829, "seconds": 1.11, "status": 200}
+{"id": "IC270", "kind": "galaxy", "ra": 43.934125, "dec": -14.207889, "maj": 1.8, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7193, "seconds": 0.74, "status": 200}
+{"id": "NGC1678", "kind": "galaxy", "ra": 72.897667, "dec": -2.623139, "maj": 1.28, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12063, "seconds": 0.79, "status": 200}
+{"id": "NGC1678", "kind": "galaxy", "ra": 72.897667, "dec": -2.623139, "maj": 1.28, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6511, "seconds": 0.64, "status": 200}
+{"id": "NGC6186", "kind": "galaxy", "ra": 248.606167, "dec": 21.540889, "maj": 1.57, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13005, "seconds": 1.1, "status": 200}
+{"id": "NGC6186", "kind": "galaxy", "ra": 248.606167, "dec": 21.540889, "maj": 1.57, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6564, "seconds": 0.74, "status": 200}
+{"id": "NGC6062", "kind": "galaxy", "ra": 241.595083, "dec": 19.777972, "maj": 1.19, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12919, "seconds": 1.17, "status": 200}
+{"id": "NGC6062", "kind": "galaxy", "ra": 241.595083, "dec": 19.777972, "maj": 1.19, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6344, "seconds": 0.72, "status": 200}
+{"id": "NGC7252", "kind": "galaxy", "ra": 335.186458, "dec": -24.678278, "maj": 1.85, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13725, "seconds": 1.12, "status": 200}
+{"id": "NGC7252", "kind": "galaxy", "ra": 335.186458, "dec": -24.678278, "maj": 1.85, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6715, "seconds": 0.76, "status": 200}
+{"id": "IC841", "kind": "galaxy", "ra": 194.94725, "dec": 21.813222, "maj": 0.96, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12069, "seconds": 0.95, "status": 200}
+{"id": "IC841", "kind": "galaxy", "ra": 194.94725, "dec": 21.813222, "maj": 0.96, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5817, "seconds": 0.75, "status": 200}
+{"id": "IC1119", "kind": "galaxy", "ra": 231.4345, "dec": -3.656306, "maj": 1.0, "group": "small", "field": 5.0, "what": "dss384", "bytes": 15233, "seconds": 1.44, "status": 200}
+{"id": "IC1119", "kind": "galaxy", "ra": 231.4345, "dec": -3.656306, "maj": 1.0, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7037, "seconds": 0.99, "status": 200}
+{"id": "IC553", "kind": "galaxy", "ra": 145.188042, "dec": -5.435361, "maj": 1.07, "group": "small", "field": 5.0, "what": "dss384", "bytes": 15260, "seconds": 1.39, "status": 200}
+{"id": "IC553", "kind": "galaxy", "ra": 145.188042, "dec": -5.435361, "maj": 1.07, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7167, "seconds": 0.93, "status": 200}
+{"id": "IC4000", "kind": "galaxy", "ra": 194.902583, "dec": 39.58775, "maj": 0.36, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13177, "seconds": 1.37, "status": 200}
+{"id": "IC4000", "kind": "galaxy", "ra": 194.902583, "dec": 39.58775, "maj": 0.36, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6319, "seconds": 0.81, "status": 200}
+{"id": "NGC160", "kind": "galaxy", "ra": 9.016917, "dec": 23.957889, "maj": 1.98, "group": "small", "field": 5.0, "what": "dss384", "bytes": 10811, "seconds": 1.1, "status": 200}
+{"id": "NGC160", "kind": "galaxy", "ra": 9.016917, "dec": 23.957889, "maj": 1.98, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5853, "seconds": 1.01, "status": 200}
+{"id": "NGC3362", "kind": "galaxy", "ra": 161.2155, "dec": 6.596722, "maj": 1.32, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13721, "seconds": 1.02, "status": 200}
+{"id": "NGC3362", "kind": "galaxy", "ra": 161.2155, "dec": 6.596722, "maj": 1.32, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6471, "seconds": 0.65, "status": 200}
+{"id": "IC2057", "kind": "galaxy", "ra": 65.483708, "dec": 4.048639, "maj": 0.63, "group": "small", "field": 5.0, "what": "dss384", "bytes": 11570, "seconds": 0.89, "status": 200}
+{"id": "IC2057", "kind": "galaxy", "ra": 65.483708, "dec": 4.048639, "maj": 0.63, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5588, "seconds": 0.74, "status": 200}
+{"id": "NGC3922", "kind": "galaxy", "ra": 177.805958, "dec": 50.156889, "maj": 1.91, "group": "small", "field": 5.0, "what": "dss384", "bytes": 11749, "seconds": 1.0, "status": 200}
+{"id": "NGC3922", "kind": "galaxy", "ra": 177.805958, "dec": 50.156889, "maj": 1.91, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5814, "seconds": 0.81, "status": 200}
+{"id": "NGC6500", "kind": "galaxy", "ra": 268.999083, "dec": 18.33825, "maj": 2.08, "group": "small", "field": 5.0, "what": "dss384", "bytes": 16430, "seconds": 1.05, "status": 200}
+{"id": "NGC6500", "kind": "galaxy", "ra": 268.999083, "dec": 18.33825, "maj": 2.08, "group": "small", "field": 5.0, "what": "dss192", "bytes": 8269, "seconds": 0.65, "status": 200}
+{"id": "NGC7337", "kind": "galaxy", "ra": 339.360917, "dec": 34.374306, "maj": 1.02, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13827, "seconds": 0.94, "status": 200}
+{"id": "NGC7337", "kind": "galaxy", "ra": 339.360917, "dec": 34.374306, "maj": 1.02, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7120, "seconds": 0.76, "status": 200}
+{"id": "IC2197", "kind": "galaxy", "ra": 113.605458, "dec": 31.422, "maj": 0.5, "group": "small", "field": 5.0, "what": "dss384", "bytes": 14440, "seconds": 0.93, "status": 200}
+{"id": "IC2197", "kind": "galaxy", "ra": 113.605458, "dec": 31.422, "maj": 0.5, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6973, "seconds": 0.72, "status": 200}
+{"id": "IC486", "kind": "galaxy", "ra": 120.087417, "dec": 26.613528, "maj": 0.87, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13063, "seconds": 0.82, "status": 200}
+{"id": "IC486", "kind": "galaxy", "ra": 120.087417, "dec": 26.613528, "maj": 0.87, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6388, "seconds": 0.57, "status": 200}
+{"id": "IC649 NED02", "kind": "galaxy", "ra": 162.7175, "dec": 1.161667, "maj": 0.32, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12571, "seconds": 0.99, "status": 200}
+{"id": "IC649 NED02", "kind": "galaxy", "ra": 162.7175, "dec": 1.161667, "maj": 0.32, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6070, "seconds": 0.9, "status": 200}
+{"id": "NGC5611", "kind": "galaxy", "ra": 216.019917, "dec": 33.047389, "maj": 1.36, "group": "small", "field": 5.0, "what": "dss384", "bytes": 13974, "seconds": 1.08, "status": 200}
+{"id": "NGC5611", "kind": "galaxy", "ra": 216.019917, "dec": 33.047389, "maj": 1.36, "group": "small", "field": 5.0, "what": "dss192", "bytes": 6101, "seconds": 0.79, "status": 200}
+{"id": "IC3899", "kind": "galaxy", "ra": 193.919417, "dec": 20.636444, "maj": 0.43, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12367, "seconds": 0.75, "status": 200}
+{"id": "IC3899", "kind": "galaxy", "ra": 193.919417, "dec": 20.636444, "maj": 0.43, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5807, "seconds": 0.81, "status": 200}
+{"id": "NGC3016", "kind": "galaxy", "ra": 147.461083, "dec": 12.695222, "maj": 1.12, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12146, "seconds": 0.95, "status": 200}
+{"id": "NGC3016", "kind": "galaxy", "ra": 147.461083, "dec": 12.695222, "maj": 1.12, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5865, "seconds": 0.79, "status": 200}
+{"id": "IC2655", "kind": "galaxy", "ra": 168.7715, "dec": 12.164389, "maj": 0.36, "group": "small", "field": 5.0, "what": "dss384", "bytes": 9702, "seconds": 1.04, "status": 200}
+{"id": "IC2655", "kind": "galaxy", "ra": 168.7715, "dec": 12.164389, "maj": 0.36, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5202, "seconds": 0.83, "status": 200}
+{"id": "NGC4983", "kind": "galaxy", "ra": 197.113708, "dec": 28.3205, "maj": 1.04, "group": "small", "field": 5.0, "what": "dss384", "bytes": 12159, "seconds": 1.05, "status": 200}
+{"id": "NGC4983", "kind": "galaxy", "ra": 197.113708, "dec": 28.3205, "maj": 1.04, "group": "small", "field": 5.0, "what": "dss192", "bytes": 5919, "seconds": 1.22, "status": 200}
+{"id": "NGC539", "kind": "galaxy", "ra": 21.340542, "dec": -18.163861, "maj": 1.32, "group": "small", "field": 5.0, "what": "dss384", "bytes": 15635, "seconds": 1.47, "status": 200}
+{"id": "NGC539", "kind": "galaxy", "ra": 21.340542, "dec": -18.163861, "maj": 1.32, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7088, "seconds": 1.21, "status": 200}
+{"id": "NGC317B", "kind": "galaxy", "ra": 14.418542, "dec": 43.79225, "maj": 0.97, "group": "small", "field": 5.0, "what": "dss384", "bytes": 14368, "seconds": 1.0, "status": 200}
+{"id": "NGC317B", "kind": "galaxy", "ra": 14.418542, "dec": 43.79225, "maj": 0.97, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7031, "seconds": 0.71, "status": 200}
+{"id": "NGC7003", "kind": "galaxy", "ra": 315.17675, "dec": 17.804889, "maj": 0.99, "group": "small", "field": 5.0, "what": "dss384", "bytes": 14479, "seconds": 1.02, "status": 200}
+{"id": "NGC7003", "kind": "galaxy", "ra": 315.17675, "dec": 17.804889, "maj": 0.99, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7739, "seconds": 0.72, "status": 200}
+{"id": "NGC6621", "kind": "galaxy", "ra": 273.230458, "dec": 68.363444, "maj": 2.15, "group": "small", "field": 5.0, "what": "dss384", "bytes": 15125, "seconds": 1.19, "status": 200}
+{"id": "NGC6621", "kind": "galaxy", "ra": 273.230458, "dec": 68.363444, "maj": 2.15, "group": "small", "field": 5.0, "what": "dss192", "bytes": 7119, "seconds": 0.68, "status": 200}
+{"id": "NGC2237", "kind": "emission", "ra": 97.727542, "dec": 5.049167, "maj": 80.0, "group": "showcase", "field": 112.0, "what": "dss384", "bytes": 20379, "seconds": 1.38, "status": 200}
+{"id": "NGC2237", "kind": "emission", "ra": 97.727542, "dec": 5.049167, "maj": 80.0, "group": "showcase", "field": 112.0, "what": "dss192", "bytes": 7737, "seconds": 0.84, "status": 200}
+{"id": "NGC2237", "kind": "emission", "ra": 97.727542, "dec": 5.049167, "maj": 80.0, "group": "showcase", "field": 112.0, "what": "ps384", "bytes": 60060, "seconds": 1.57, "status": 200}
+{"id": "NGC2237", "kind": "emission", "ra": 97.727542, "dec": 5.049167, "maj": 80.0, "group": "showcase", "field": 112.0, "what": "header", "bytes": 90737, "seconds": 1.74, "status": 200}
+{"id": "NGC2237", "kind": "emission", "ra": 97.727542, "dec": 5.049167, "maj": 80.0, "group": "showcase", "field": 112.0, "what": "tile", "order": 4, "bytes": 70019, "seconds": 0.75, "status": 200}
+{"id": "NGC2237", "kind": "emission", "ra": 97.727542, "dec": 5.049167, "maj": 80.0, "group": "showcase", "field": 112.0, "what": "tile", "order": 4, "bytes": 68211, "seconds": 0.74, "status": 200}
+{"id": "NGC2237", "kind": "emission", "ra": 97.727542, "dec": 5.049167, "maj": 80.0, "group": "showcase", "field": 112.0, "what": "tile", "order": 4, "bytes": 74077, "seconds": 0.79, "status": 200}
+{"id": "NGC1499", "kind": "emission", "ra": 60.810083, "dec": 36.367472, "maj": 160.0, "group": "showcase", "field": 224.0, "what": "dss384", "bytes": 10125, "seconds": 0.82, "status": 200}
+{"id": "NGC1499", "kind": "emission", "ra": 60.810083, "dec": 36.367472, "maj": 160.0, "group": "showcase", "field": 224.0, "what": "dss192", "bytes": 5281, "seconds": 0.62, "status": 200}
+{"id": "NGC1499", "kind": "emission", "ra": 60.810083, "dec": 36.367472, "maj": 160.0, "group": "showcase", "field": 224.0, "what": "ps384", "bytes": 46775, "seconds": 1.19, "status": 200}
+{"id": "NGC1499", "kind": "emission", "ra": 60.810083, "dec": 36.367472, "maj": 160.0, "group": "showcase", "field": 224.0, "what": "header", "bytes": 36438, "seconds": 1.32, "status": 200}
+{"id": "NGC1499", "kind": "emission", "ra": 60.810083, "dec": 36.367472, "maj": 160.0, "group": "showcase", "field": 224.0, "what": "tile", "order": 3, "bytes": 36542, "seconds": 0.6, "status": 200}
+{"id": "NGC1499", "kind": "emission", "ra": 60.810083, "dec": 36.367472, "maj": 160.0, "group": "showcase", "field": 224.0, "what": "tile", "order": 3, "bytes": 35713, "seconds": 0.63, "status": 200}
+{"id": "NGC1499", "kind": "emission", "ra": 60.810083, "dec": 36.367472, "maj": 160.0, "group": "showcase", "field": 224.0, "what": "tile", "order": 3, "bytes": 40347, "seconds": 0.75, "status": 200}
+{"id": "NGC1499", "kind": "emission", "ra": 60.810083, "dec": 36.367472, "maj": 160.0, "group": "showcase", "field": 224.0, "what": "tile", "order": 3, "bytes": 43254, "seconds": 0.75, "status": 200}
+{"id": "NGC7000", "kind": "emission", "ra": 314.821417, "dec": 44.528778, "maj": 120.0, "group": "showcase", "field": 168.0, "what": "dss384", "bytes": 20583, "seconds": 1.3, "status": 200}
+{"id": "NGC7000", "kind": "emission", "ra": 314.821417, "dec": 44.528778, "maj": 120.0, "group": "showcase", "field": 168.0, "what": "dss192", "bytes": 8196, "seconds": 0.9, "status": 200}
+{"id": "NGC7000", "kind": "emission", "ra": 314.821417, "dec": 44.528778, "maj": 120.0, "group": "showcase", "field": 168.0, "what": "ps384", "bytes": 52859, "seconds": 1.31, "status": 200}
+{"id": "NGC7000", "kind": "emission", "ra": 314.821417, "dec": 44.528778, "maj": 120.0, "group": "showcase", "field": 168.0, "what": "header", "bytes": 80924, "seconds": 1.63, "status": 200}
+{"id": "NGC7000", "kind": "emission", "ra": 314.821417, "dec": 44.528778, "maj": 120.0, "group": "showcase", "field": 168.0, "what": "tile", "order": 3, "bytes": 63759, "seconds": 0.75, "status": 200}
+{"id": "NGC7000", "kind": "emission", "ra": 314.821417, "dec": 44.528778, "maj": 120.0, "group": "showcase", "field": 168.0, "what": "tile", "order": 3, "bytes": 69923, "seconds": 0.78, "status": 200}
+{"id": "NGC7000", "kind": "emission", "ra": 314.821417, "dec": 44.528778, "maj": 120.0, "group": "showcase", "field": 168.0, "what": "tile", "order": 3, "bytes": 67653, "seconds": 0.78, "status": 200}
+{"id": "NGC6960", "kind": "snr", "ra": 311.492417, "dec": 30.595139, "maj": 210.0, "group": "showcase", "field": 294.0, "what": "dss384", "bytes": 18210, "seconds": 1.0, "status": 200}
+{"id": "NGC6960", "kind": "snr", "ra": 311.492417, "dec": 30.595139, "maj": 210.0, "group": "showcase", "field": 294.0, "what": "dss192", "bytes": 6700, "seconds": 0.65, "status": 200}
+{"id": "NGC6960", "kind": "snr", "ra": 311.492417, "dec": 30.595139, "maj": 210.0, "group": "showcase", "field": 294.0, "what": "ps384", "bytes": 58949, "seconds": 0.96, "status": 200}
+{"id": "NGC6960", "kind": "snr", "ra": 311.492417, "dec": 30.595139, "maj": 210.0, "group": "showcase", "field": 294.0, "what": "header", "bytes": 51866, "seconds": 1.29, "status": 200}
+{"id": "NGC6960", "kind": "snr", "ra": 311.492417, "dec": 30.595139, "maj": 210.0, "group": "showcase", "field": 294.0, "what": "tile", "order": 3, "bytes": 49839, "seconds": 0.78, "status": 200}
+{"id": "NGC6960", "kind": "snr", "ra": 311.492417, "dec": 30.595139, "maj": 210.0, "group": "showcase", "field": 294.0, "what": "tile", "order": 3, "bytes": 48477, "seconds": 0.78, "status": 200}
+{"id": "NGC6960", "kind": "snr", "ra": 311.492417, "dec": 30.595139, "maj": 210.0, "group": "showcase", "field": 294.0, "what": "tile", "order": 3, "bytes": 65035, "seconds": 0.78, "status": 200}
+{"id": "NGC6960", "kind": "snr", "ra": 311.492417, "dec": 30.595139, "maj": 210.0, "group": "showcase", "field": 294.0, "what": "tile", "order": 3, "bytes": 68463, "seconds": 0.78, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "dss384", "bytes": 23797, "seconds": 1.25, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "dss192", "bytes": 8714, "seconds": 0.96, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "ps384", "bytes": 45194, "seconds": 1.39, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "header", "bytes": 74937, "seconds": 2.06, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "tile", "order": 6, "bytes": 86420, "seconds": 0.74, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "tile", "order": 6, "bytes": 99888, "seconds": 0.9, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "tile", "order": 6, "bytes": 98354, "seconds": 0.93, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "tile", "order": 6, "bytes": 94621, "seconds": 0.78, "status": 200}
+{"id": "NGC7822", "kind": "emission", "ra": 0.897292, "dec": 67.161639, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "tile", "order": 6, "bytes": 92537, "seconds": 0.8, "status": 200}
+{"id": "IC443", "kind": "snr", "ra": 94.155875, "dec": 22.531667, "maj": 50.0, "group": "showcase", "field": 70.0, "what": "dss384", "bytes": 26561, "seconds": 1.39, "status": 200}
+{"id": "IC443", "kind": "snr", "ra": 94.155875, "dec": 22.531667, "maj": 50.0, "group": "showcase", "field": 70.0, "what": "dss192", "bytes": 8045, "seconds": 0.92, "status": 200}
+{"id": "IC443", "kind": "snr", "ra": 94.155875, "dec": 22.531667, "maj": 50.0, "group": "showcase", "field": 70.0, "what": "ps384", "bytes": 64386, "seconds": 1.45, "status": 200}
+{"id": "IC443", "kind": "snr", "ra": 94.155875, "dec": 22.531667, "maj": 50.0, "group": "showcase", "field": 70.0, "what": "header", "bytes": 86078, "seconds": 1.68, "status": 200}
+{"id": "IC443", "kind": "snr", "ra": 94.155875, "dec": 22.531667, "maj": 50.0, "group": "showcase", "field": 70.0, "what": "tile", "order": 5, "bytes": 90745, "seconds": 0.78, "status": 200}
+{"id": "IC443", "kind": "snr", "ra": 94.155875, "dec": 22.531667, "maj": 50.0, "group": "showcase", "field": 70.0, "what": "tile", "order": 5, "bytes": 86384, "seconds": 0.78, "status": 200}
+{"id": "IC443", "kind": "snr", "ra": 94.155875, "dec": 22.531667, "maj": 50.0, "group": "showcase", "field": 70.0, "what": "tile", "order": 5, "bytes": 101726, "seconds": 0.9, "status": 200}
+{"id": "IC443", "kind": "snr", "ra": 94.155875, "dec": 22.531667, "maj": 50.0, "group": "showcase", "field": 70.0, "what": "tile", "order": 5, "bytes": 89584, "seconds": 0.75, "status": 200}
+{"id": "Sh2-240", "kind": "snr", "ra": 85.250833, "dec": 28.103889, "maj": 200.0, "group": "showcase", "field": 280.0, "what": "dss384", "bytes": 12693, "seconds": 0.87, "status": 200}
+{"id": "Sh2-240", "kind": "snr", "ra": 85.250833, "dec": 28.103889, "maj": 200.0, "group": "showcase", "field": 280.0, "what": "dss192", "bytes": 5523, "seconds": 0.74, "status": 200}
+{"id": "Sh2-240", "kind": "snr", "ra": 85.250833, "dec": 28.103889, "maj": 200.0, "group": "showcase", "field": 280.0, "what": "ps384", "bytes": 53269, "seconds": 1.23, "status": 200}
+{"id": "Sh2-240", "kind": "snr", "ra": 85.250833, "dec": 28.103889, "maj": 200.0, "group": "showcase", "field": 280.0, "what": "header", "bytes": 36103, "seconds": 1.73, "status": 200}
+{"id": "Sh2-240", "kind": "snr", "ra": 85.250833, "dec": 28.103889, "maj": 200.0, "group": "showcase", "field": 280.0, "what": "tile", "order": 3, "bytes": 43507, "seconds": 0.77, "status": 200}
+{"id": "Sh2-240", "kind": "snr", "ra": 85.250833, "dec": 28.103889, "maj": 200.0, "group": "showcase", "field": 280.0, "what": "tile", "order": 3, "bytes": 36416, "seconds": 0.64, "status": 200}
+{"id": "Sh2-240", "kind": "snr", "ra": 85.250833, "dec": 28.103889, "maj": 200.0, "group": "showcase", "field": 280.0, "what": "tile", "order": 3, "bytes": 49390, "seconds": 0.78, "status": 200}
+{"id": "Sh2-240", "kind": "snr", "ra": 85.250833, "dec": 28.103889, "maj": 200.0, "group": "showcase", "field": 280.0, "what": "tile", "order": 3, "bytes": 51992, "seconds": 0.78, "status": 200}
+{"id": "NGC6888", "kind": "emission", "ra": 303.027292, "dec": 38.354944, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "dss384", "bytes": 48324, "seconds": 1.47, "status": 200}
+{"id": "NGC6888", "kind": "emission", "ra": 303.027292, "dec": 38.354944, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "dss192", "bytes": 13611, "seconds": 0.85, "status": 200}
+{"id": "NGC6888", "kind": "emission", "ra": 303.027292, "dec": 38.354944, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "ps384", "bytes": 69694, "seconds": 1.17, "status": 200}
+{"id": "NGC6888", "kind": "emission", "ra": 303.027292, "dec": 38.354944, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "header", "bytes": 184236, "seconds": 2.25, "status": 200}
+{"id": "NGC6888", "kind": "emission", "ra": 303.027292, "dec": 38.354944, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "tile", "order": 6, "bytes": 172541, "seconds": 0.91, "status": 200}
+{"id": "NGC6888", "kind": "emission", "ra": 303.027292, "dec": 38.354944, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "tile", "order": 6, "bytes": 183505, "seconds": 0.89, "status": 200}
+{"id": "NGC6888", "kind": "emission", "ra": 303.027292, "dec": 38.354944, "maj": 20.0, "group": "showcase", "field": 28.0, "what": "tile", "order": 6, "bytes": 174622, "seconds": 0.94, "status": 200}
+{"id": "Sh2-129", "kind": "emission", "ra": 317.937083, "dec": 59.961111, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "dss384", "bytes": 11722, "seconds": 1.28, "status": 200}
+{"id": "Sh2-129", "kind": "emission", "ra": 317.937083, "dec": 59.961111, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "dss192", "bytes": 5433, "seconds": 0.79, "status": 200}
+{"id": "Sh2-129", "kind": "emission", "ra": 317.937083, "dec": 59.961111, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "ps384", "bytes": 51303, "seconds": 1.63, "status": 200}
+{"id": "Sh2-129", "kind": "emission", "ra": 317.937083, "dec": 59.961111, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "header", "bytes": 51720, "seconds": 2.2, "status": 200}
+{"id": "Sh2-129", "kind": "emission", "ra": 317.937083, "dec": 59.961111, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 55803, "seconds": 0.78, "status": 200}
+{"id": "Sh2-129", "kind": "emission", "ra": 317.937083, "dec": 59.961111, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 45702, "seconds": 0.8, "status": 200}
+{"id": "Sh2-129", "kind": "emission", "ra": 317.937083, "dec": 59.961111, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 54604, "seconds": 0.75, "status": 200}
+{"id": "Sh2-129", "kind": "emission", "ra": 317.937083, "dec": 59.961111, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 43073, "seconds": 0.78, "status": 200}
+{"id": "NGC281", "kind": "emission", "ra": 13.247292, "dec": 56.621889, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "dss384", "bytes": 32519, "seconds": 1.71, "status": 200}
+{"id": "NGC281", "kind": "emission", "ra": 13.247292, "dec": 56.621889, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "dss192", "bytes": 8816, "seconds": 0.94, "status": 200}
+{"id": "NGC281", "kind": "emission", "ra": 13.247292, "dec": 56.621889, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "ps384", "bytes": 65798, "seconds": 1.94, "status": 200}
+{"id": "NGC281", "kind": "emission", "ra": 13.247292, "dec": 56.621889, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "header", "bytes": 154866, "seconds": 1.99, "status": 200}
+{"id": "NGC281", "kind": "emission", "ra": 13.247292, "dec": 56.621889, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "tile", "order": 5, "bytes": 111039, "seconds": 0.89, "status": 200}
+{"id": "NGC281", "kind": "emission", "ra": 13.247292, "dec": 56.621889, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "tile", "order": 5, "bytes": 114352, "seconds": 0.93, "status": 200}
+{"id": "NGC281", "kind": "emission", "ra": 13.247292, "dec": 56.621889, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "tile", "order": 5, "bytes": 119804, "seconds": 0.93, "status": 200}
+{"id": "M31", "kind": "galaxy", "ra": 10.684792, "dec": 41.269056, "maj": 177.83, "group": "showcase", "field": 248.962, "what": "dss384", "bytes": 11406, "seconds": 1.16, "status": 200}
+{"id": "M31", "kind": "galaxy", "ra": 10.684792, "dec": 41.269056, "maj": 177.83, "group": "showcase", "field": 248.962, "what": "dss192", "bytes": 5410, "seconds": 1.15, "status": 200}
+{"id": "M31", "kind": "galaxy", "ra": 10.684792, "dec": 41.269056, "maj": 177.83, "group": "showcase", "field": 248.962, "what": "ps384", "bytes": 45553, "seconds": 1.81, "status": 200}
+{"id": "M31", "kind": "galaxy", "ra": 10.684792, "dec": 41.269056, "maj": 177.83, "group": "showcase", "field": 248.962, "what": "header", "bytes": 29589, "seconds": 2.13, "status": 200}
+{"id": "M31", "kind": "galaxy", "ra": 10.684792, "dec": 41.269056, "maj": 177.83, "group": "showcase", "field": 248.962, "what": "tile", "order": 3, "bytes": 39402, "seconds": 0.79, "status": 200}
+{"id": "M31", "kind": "galaxy", "ra": 10.684792, "dec": 41.269056, "maj": 177.83, "group": "showcase", "field": 248.962, "what": "tile", "order": 3, "bytes": 40765, "seconds": 0.78, "status": 200}
+{"id": "M31", "kind": "galaxy", "ra": 10.684792, "dec": 41.269056, "maj": 177.83, "group": "showcase", "field": 248.962, "what": "tile", "order": 3, "bytes": 43550, "seconds": 0.75, "status": 200}
+{"id": "M31", "kind": "galaxy", "ra": 10.684792, "dec": 41.269056, "maj": 177.83, "group": "showcase", "field": 248.962, "what": "tile", "order": 3, "bytes": 49497, "seconds": 0.78, "status": 200}
+{"id": "M33", "kind": "galaxy", "ra": 23.462042, "dec": 30.660222, "maj": 62.09, "group": "showcase", "field": 86.926, "what": "dss384", "bytes": 11581, "seconds": 1.25, "status": 200}
+{"id": "M33", "kind": "galaxy", "ra": 23.462042, "dec": 30.660222, "maj": 62.09, "group": "showcase", "field": 86.926, "what": "dss192", "bytes": 5459, "seconds": 0.97, "status": 200}
+{"id": "M33", "kind": "galaxy", "ra": 23.462042, "dec": 30.660222, "maj": 62.09, "group": "showcase", "field": 86.926, "what": "ps384", "bytes": 40222, "seconds": 1.47, "status": 200}
+{"id": "M33", "kind": "galaxy", "ra": 23.462042, "dec": 30.660222, "maj": 62.09, "group": "showcase", "field": 86.926, "what": "header", "bytes": 44352, "seconds": 1.79, "status": 200}
+{"id": "M33", "kind": "galaxy", "ra": 23.462042, "dec": 30.660222, "maj": 62.09, "group": "showcase", "field": 86.926, "what": "tile", "order": 4, "bytes": 34523, "seconds": 0.61, "status": 200}
+{"id": "M33", "kind": "galaxy", "ra": 23.462042, "dec": 30.660222, "maj": 62.09, "group": "showcase", "field": 86.926, "what": "tile", "order": 4, "bytes": 39605, "seconds": 0.75, "status": 200}
+{"id": "M33", "kind": "galaxy", "ra": 23.462042, "dec": 30.660222, "maj": 62.09, "group": "showcase", "field": 86.926, "what": "tile", "order": 4, "bytes": 42524, "seconds": 0.78, "status": 200}
+{"id": "M33", "kind": "galaxy", "ra": 23.462042, "dec": 30.660222, "maj": 62.09, "group": "showcase", "field": 86.926, "what": "tile", "order": 4, "bytes": 43007, "seconds": 0.75, "status": 200}
+{"id": "M51", "kind": "galaxy", "ra": 202.469625, "dec": 47.195167, "maj": 13.71, "group": "showcase", "field": 19.194, "what": "dss384", "bytes": 14696, "seconds": 1.19, "status": 200}
+{"id": "M51", "kind": "galaxy", "ra": 202.469625, "dec": 47.195167, "maj": 13.71, "group": "showcase", "field": 19.194, "what": "dss192", "bytes": 6800, "seconds": 0.83, "status": 200}
+{"id": "M51", "kind": "galaxy", "ra": 202.469625, "dec": 47.195167, "maj": 13.71, "group": "showcase", "field": 19.194, "what": "ps384", "bytes": 21010, "seconds": 1.13, "status": 200}
+{"id": "M51", "kind": "galaxy", "ra": 202.469625, "dec": 47.195167, "maj": 13.71, "group": "showcase", "field": 19.194, "what": "header", "bytes": 37678, "seconds": 1.48, "status": 200}
+{"id": "M51", "kind": "galaxy", "ra": 202.469625, "dec": 47.195167, "maj": 13.71, "group": "showcase", "field": 19.194, "what": "tile", "order": 7, "bytes": 54102, "seconds": 0.78, "status": 200}
+{"id": "M51", "kind": "galaxy", "ra": 202.469625, "dec": 47.195167, "maj": 13.71, "group": "showcase", "field": 19.194, "what": "tile", "order": 7, "bytes": 55941, "seconds": 0.75, "status": 200}
+{"id": "M51", "kind": "galaxy", "ra": 202.469625, "dec": 47.195167, "maj": 13.71, "group": "showcase", "field": 19.194, "what": "tile", "order": 7, "bytes": 58796, "seconds": 0.75, "status": 200}
+{"id": "M81", "kind": "galaxy", "ra": 148.888208, "dec": 69.065306, "maj": 21.63, "group": "showcase", "field": 30.281999999999996, "what": "dss384", "bytes": 14966, "seconds": 0.91, "status": 200}
+{"id": "M81", "kind": "galaxy", "ra": 148.888208, "dec": 69.065306, "maj": 21.63, "group": "showcase", "field": 30.281999999999996, "what": "dss192", "bytes": 6279, "seconds": 0.69, "status": 200}
+{"id": "M81", "kind": "galaxy", "ra": 148.888208, "dec": 69.065306, "maj": 21.63, "group": "showcase", "field": 30.281999999999996, "what": "ps384", "bytes": 29392, "seconds": 0.92, "status": 200}
+{"id": "M81", "kind": "galaxy", "ra": 148.888208, "dec": 69.065306, "maj": 21.63, "group": "showcase", "field": 30.281999999999996, "what": "header", "bytes": 41046, "seconds": 1.25, "status": 200}
+{"id": "M81", "kind": "galaxy", "ra": 148.888208, "dec": 69.065306, "maj": 21.63, "group": "showcase", "field": 30.281999999999996, "what": "tile", "order": 6, "bytes": 56604, "seconds": 0.78, "status": 200}
+{"id": "M81", "kind": "galaxy", "ra": 148.888208, "dec": 69.065306, "maj": 21.63, "group": "showcase", "field": 30.281999999999996, "what": "tile", "order": 6, "bytes": 60677, "seconds": 0.75, "status": 200}
+{"id": "M81", "kind": "galaxy", "ra": 148.888208, "dec": 69.065306, "maj": 21.63, "group": "showcase", "field": 30.281999999999996, "what": "tile", "order": 6, "bytes": 56074, "seconds": 0.75, "status": 200}
+{"id": "M81", "kind": "galaxy", "ra": 148.888208, "dec": 69.065306, "maj": 21.63, "group": "showcase", "field": 30.281999999999996, "what": "tile", "order": 6, "bytes": 58598, "seconds": 0.78, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "dss384", "bytes": 15876, "seconds": 0.83, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "dss192", "bytes": 6643, "seconds": 0.6, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "ps384", "bytes": 30287, "seconds": 0.95, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "header", "bytes": 40201, "seconds": 1.28, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "tile", "order": 6, "bytes": 50135, "seconds": 0.79, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "tile", "order": 6, "bytes": 53299, "seconds": 0.78, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "tile", "order": 6, "bytes": 58922, "seconds": 0.75, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "tile", "order": 6, "bytes": 61806, "seconds": 0.78, "status": 200}
+{"id": "M101", "kind": "galaxy", "ra": 210.80225, "dec": 54.348944, "maj": 23.99, "group": "showcase", "field": 33.586, "what": "tile", "order": 6, "bytes": 55671, "seconds": 0.75, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "dss384", "bytes": 24889, "seconds": 1.13, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "dss192", "bytes": 10613, "seconds": 0.83, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "ps384", "bytes": 28155, "seconds": 1.28, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "header", "bytes": 66510, "seconds": 1.86, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "tile", "order": 7, "bytes": 100661, "seconds": 0.93, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "tile", "order": 7, "bytes": 102094, "seconds": 0.89, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "tile", "order": 7, "bytes": 100346, "seconds": 0.89, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "tile", "order": 7, "bytes": 100488, "seconds": 0.93, "status": 200}
+{"id": "NGC891", "kind": "galaxy", "ra": 35.639208, "dec": 42.349139, "maj": 13.03, "group": "showcase", "field": 18.241999999999997, "what": "tile", "order": 7, "bytes": 102127, "seconds": 0.9, "status": 200}
+{"id": "NGC4565", "kind": "galaxy", "ra": 189.086583, "dec": 25.987667, "maj": 16.75, "group": "showcase", "field": 23.45, "what": "dss384", "bytes": 11603, "seconds": 0.82, "status": 200}
+{"id": "NGC4565", "kind": "galaxy", "ra": 189.086583, "dec": 25.987667, "maj": 16.75, "group": "showcase", "field": 23.45, "what": "dss192", "bytes": 5401, "seconds": 0.77, "status": 200}
+{"id": "NGC4565", "kind": "galaxy", "ra": 189.086583, "dec": 25.987667, "maj": 16.75, "group": "showcase", "field": 23.45, "what": "ps384", "bytes": 26579, "seconds": 1.04, "status": 200}
+{"id": "NGC4565", "kind": "galaxy", "ra": 189.086583, "dec": 25.987667, "maj": 16.75, "group": "showcase", "field": 23.45, "what": "header", "bytes": 35457, "seconds": 1.49, "status": 200}
+{"id": "NGC4565", "kind": "galaxy", "ra": 189.086583, "dec": 25.987667, "maj": 16.75, "group": "showcase", "field": 23.45, "what": "tile", "order": 6, "bytes": 49346, "seconds": 0.78, "status": 200}
+{"id": "NGC4565", "kind": "galaxy", "ra": 189.086583, "dec": 25.987667, "maj": 16.75, "group": "showcase", "field": 23.45, "what": "tile", "order": 6, "bytes": 48267, "seconds": 0.75, "status": 200}
+{"id": "M45", "kind": "open_cluster", "ra": 56.869167, "dec": 24.105278, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "dss384", "bytes": 13281, "seconds": 0.73, "status": 200}
+{"id": "M45", "kind": "open_cluster", "ra": 56.869167, "dec": 24.105278, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "dss192", "bytes": 6263, "seconds": 0.61, "status": 200}
+{"id": "M45", "kind": "open_cluster", "ra": 56.869167, "dec": 24.105278, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "ps384", "bytes": 41219, "seconds": 0.96, "status": 200}
+{"id": "M45", "kind": "open_cluster", "ra": 56.869167, "dec": 24.105278, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "header", "bytes": 40104, "seconds": 1.36, "status": 200}
+{"id": "M45", "kind": "open_cluster", "ra": 56.869167, "dec": 24.105278, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 32776, "seconds": 0.6, "status": 200}
+{"id": "M45", "kind": "open_cluster", "ra": 56.869167, "dec": 24.105278, "maj": 150.0, "group": "showcase", "field": 210.0, "what": "tile", "order": 3, "bytes": 43360, "seconds": 0.75, "status": 200}
+{"id": "NGC7023", "kind": "emission", "ra": 315.398417, "dec": 68.169556, "maj": 10.0, "group": "showcase", "field": 14.0, "what": "dss384", "bytes": 17134, "seconds": 1.07, "status": 200}
+{"id": "NGC7023", "kind": "emission", "ra": 315.398417, "dec": 68.169556, "maj": 10.0, "group": "showcase", "field": 14.0, "what": "dss192", "bytes": 7581, "seconds": 0.85, "status": 200}
+{"id": "NGC7023", "kind": "emission", "ra": 315.398417, "dec": 68.169556, "maj": 10.0, "group": "showcase", "field": 14.0, "what": "ps384", "bytes": 22017, "seconds": 1.36, "status": 200}
+{"id": "NGC7023", "kind": "emission", "ra": 315.398417, "dec": 68.169556, "maj": 10.0, "group": "showcase", "field": 14.0, "what": "header", "bytes": 50412, "seconds": 1.43, "status": 200}
+{"id": "NGC7023", "kind": "emission", "ra": 315.398417, "dec": 68.169556, "maj": 10.0, "group": "showcase", "field": 14.0, "what": "tile", "order": 7, "bytes": 67098, "seconds": 0.78, "status": 200}
+{"id": "NGC7023", "kind": "emission", "ra": 315.398417, "dec": 68.169556, "maj": 10.0, "group": "showcase", "field": 14.0, "what": "tile", "order": 7, "bytes": 94476, "seconds": 0.78, "status": 200}
+{"id": "NGC7023", "kind": "emission", "ra": 315.398417, "dec": 68.169556, "maj": 10.0, "group": "showcase", "field": 14.0, "what": "tile", "order": 7, "bytes": 81540, "seconds": 0.78, "status": 200}
+{"id": "NGC7023", "kind": "emission", "ra": 315.398417, "dec": 68.169556, "maj": 10.0, "group": "showcase", "field": 14.0, "what": "tile", "order": 7, "bytes": 98180, "seconds": 0.89, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "dss384", "bytes": 11890, "seconds": 0.8, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "dss192", "bytes": 5564, "seconds": 0.77, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "ps384", "bytes": 42130, "seconds": 1.17, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "header", "bytes": 34417, "seconds": 1.29, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "tile", "order": 3, "bytes": 43276, "seconds": 0.78, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "tile", "order": 3, "bytes": 47966, "seconds": 0.75, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "tile", "order": 3, "bytes": 38200, "seconds": 0.6, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "tile", "order": 3, "bytes": 53638, "seconds": 0.78, "status": 200}
+{"id": "NGC1909", "kind": "reflection", "ra": 76.231, "dec": -7.265639, "maj": 180.0, "group": "showcase", "field": 251.99999999999997, "what": "tile", "order": 3, "bytes": 39217, "seconds": 0.76, "status": 200}
+{"id": "LDN1622", "kind": "dark", "ra": 88.650292, "dec": 2.008111, "maj": 23.648, "group": "showcase", "field": 33.1072, "what": "dss384", "bytes": 14462, "seconds": 1.16, "status": 200}
+{"id": "LDN1622", "kind": "dark", "ra": 88.650292, "dec": 2.008111, "maj": 23.648, "group": "showcase", "field": 33.1072, "what": "dss192", "bytes": 5845, "seconds": 0.75, "status": 200}
+{"id": "LDN1622", "kind": "dark", "ra": 88.650292, "dec": 2.008111, "maj": 23.648, "group": "showcase", "field": 33.1072, "what": "ps384", "bytes": 32047, "seconds": 1.18, "status": 200}
+{"id": "LDN1622", "kind": "dark", "ra": 88.650292, "dec": 2.008111, "maj": 23.648, "group": "showcase", "field": 33.1072, "what": "header", "bytes": 48777, "seconds": 1.83, "status": 200}
+{"id": "LDN1622", "kind": "dark", "ra": 88.650292, "dec": 2.008111, "maj": 23.648, "group": "showcase", "field": 33.1072, "what": "tile", "order": 6, "bytes": 73250, "seconds": 0.78, "status": 200}
+{"id": "LDN1622", "kind": "dark", "ra": 88.650292, "dec": 2.008111, "maj": 23.648, "group": "showcase", "field": 33.1072, "what": "tile", "order": 6, "bytes": 82176, "seconds": 0.77, "status": 200}
+{"id": "LDN1622", "kind": "dark", "ra": 88.650292, "dec": 2.008111, "maj": 23.648, "group": "showcase", "field": 33.1072, "what": "tile", "order": 6, "bytes": 83520, "seconds": 0.8, "status": 200}
+{"id": "LDN1622", "kind": "dark", "ra": 88.650292, "dec": 2.008111, "maj": 23.648, "group": "showcase", "field": 33.1072, "what": "tile", "order": 6, "bytes": 68558, "seconds": 0.75, "status": 200}
+{"id": "LDN1251", "kind": "dark", "ra": 339.012708, "dec": 75.259694, "maj": 29.897, "group": "showcase", "field": 41.855799999999995, "what": "dss384", "bytes": 14781, "seconds": 1.01, "status": 200}
+{"id": "LDN1251", "kind": "dark", "ra": 339.012708, "dec": 75.259694, "maj": 29.897, "group": "showcase", "field": 41.855799999999995, "what": "dss192", "bytes": 5637, "seconds": 0.57, "status": 200}
+{"id": "LDN1251", "kind": "dark", "ra": 339.012708, "dec": 75.259694, "maj": 29.897, "group": "showcase", "field": 41.855799999999995, "what": "ps384", "bytes": 41494, "seconds": 0.98, "status": 200}
+{"id": "LDN1251", "kind": "dark", "ra": 339.012708, "dec": 75.259694, "maj": 29.897, "group": "showcase", "field": 41.855799999999995, "what": "header", "bytes": 68633, "seconds": 1.31, "status": 200}
+{"id": "LDN1251", "kind": "dark", "ra": 339.012708, "dec": 75.259694, "maj": 29.897, "group": "showcase", "field": 41.855799999999995, "what": "tile", "order": 5, "bytes": 70470, "seconds": 0.75, "status": 200}
+{"id": "LDN1251", "kind": "dark", "ra": 339.012708, "dec": 75.259694, "maj": 29.897, "group": "showcase", "field": 41.855799999999995, "what": "tile", "order": 5, "bytes": 66921, "seconds": 0.78, "status": 200}
+{"id": "B33", "kind": "dark", "ra": 85.245833, "dec": -2.458333, "maj": 6.0, "group": "showcase", "field": 8.399999999999999, "what": "dss384", "bytes": 22406, "seconds": 0.78, "status": 200}
+{"id": "B33", "kind": "dark", "ra": 85.245833, "dec": -2.458333, "maj": 6.0, "group": "showcase", "field": 8.399999999999999, "what": "dss192", "bytes": 8896, "seconds": 0.61, "status": 200}
+{"id": "B33", "kind": "dark", "ra": 85.245833, "dec": -2.458333, "maj": 6.0, "group": "showcase", "field": 8.399999999999999, "what": "ps384", "bytes": 21538, "seconds": 0.91, "status": 200}
+{"id": "B33", "kind": "dark", "ra": 85.245833, "dec": -2.458333, "maj": 6.0, "group": "showcase", "field": 8.399999999999999, "what": "header", "bytes": 67033, "seconds": 1.26, "status": 200}
+{"id": "B33", "kind": "dark", "ra": 85.245833, "dec": -2.458333, "maj": 6.0, "group": "showcase", "field": 8.399999999999999, "what": "tile", "order": 8, "bytes": 98588, "seconds": 0.9, "status": 200}
+{"id": "B33", "kind": "dark", "ra": 85.245833, "dec": -2.458333, "maj": 6.0, "group": "showcase", "field": 8.399999999999999, "what": "tile", "order": 8, "bytes": 92752, "seconds": 0.75, "status": 200}
+{"id": "B33", "kind": "dark", "ra": 85.245833, "dec": -2.458333, "maj": 6.0, "group": "showcase", "field": 8.399999999999999, "what": "tile", "order": 8, "bytes": 77070, "seconds": 0.78, "status": 200}
+{"id": "B33", "kind": "dark", "ra": 85.245833, "dec": -2.458333, "maj": 6.0, "group": "showcase", "field": 8.399999999999999, "what": "tile", "order": 8, "bytes": 88468, "seconds": 0.78, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "dss384", "bytes": 17933, "seconds": 0.9, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "dss192", "bytes": 8980, "seconds": 0.6, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "ps384", "bytes": 29693, "seconds": 0.78, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "header", "bytes": 49427, "seconds": 1.25, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 70192, "seconds": 0.79, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 71399, "seconds": 0.78, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 71223, "seconds": 0.78, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 75953, "seconds": 0.75, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 73564, "seconds": 0.76, "status": 200}
+{"id": "M57", "kind": "pn", "ra": 283.395875, "dec": 33.028583, "maj": 1.27, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 76531, "seconds": 0.74, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "dss384", "bytes": 14073, "seconds": 0.89, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "dss192", "bytes": 7207, "seconds": 0.55, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "ps384", "bytes": 26890, "seconds": 0.89, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "header", "bytes": 36400, "seconds": 1.27, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 53380, "seconds": 0.78, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 54278, "seconds": 0.78, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 56512, "seconds": 0.78, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 55226, "seconds": 0.78, "status": 200}
+{"id": "NGC6543", "kind": "pn", "ra": 269.639125, "dec": 66.633194, "maj": 0.9, "group": "showcase", "field": 5.0, "what": "tile", "order": 9, "bytes": 52009, "seconds": 0.75, "status": 200}
+{"id": "M37", "kind": "open_cluster", "ra": 88.076458, "dec": 32.553, "maj": 11.4, "group": "showcase", "field": 15.959999999999999, "what": "dss384", "bytes": 45977, "seconds": 1.35, "status": 200}
+{"id": "M37", "kind": "open_cluster", "ra": 88.076458, "dec": 32.553, "maj": 11.4, "group": "showcase", "field": 15.959999999999999, "what": "dss192", "bytes": 17201, "seconds": 1.03, "status": 200}
+{"id": "M37", "kind": "open_cluster", "ra": 88.076458, "dec": 32.553, "maj": 11.4, "group": "showcase", "field": 15.959999999999999, "what": "ps384", "bytes": 49149, "seconds": 1.35, "status": 200}
+{"id": "M37", "kind": "open_cluster", "ra": 88.076458, "dec": 32.553, "maj": 11.4, "group": "showcase", "field": 15.959999999999999, "what": "header", "bytes": 121059, "seconds": 2.37, "status": 200}
+{"id": "M37", "kind": "open_cluster", "ra": 88.076458, "dec": 32.553, "maj": 11.4, "group": "showcase", "field": 15.959999999999999, "what": "tile", "order": 7, "bytes": 149623, "seconds": 1.04, "status": 200}
+{"id": "M37", "kind": "open_cluster", "ra": 88.076458, "dec": 32.553, "maj": 11.4, "group": "showcase", "field": 15.959999999999999, "what": "tile", "order": 7, "bytes": 149861, "seconds": 0.9, "status": 200}
+{"id": "M37", "kind": "open_cluster", "ra": 88.076458, "dec": 32.553, "maj": 11.4, "group": "showcase", "field": 15.959999999999999, "what": "tile", "order": 7, "bytes": 167195, "seconds": 0.9, "status": 200}
+{"id": "M37", "kind": "open_cluster", "ra": 88.076458, "dec": 32.553, "maj": 11.4, "group": "showcase", "field": 15.959999999999999, "what": "tile", "order": 7, "bytes": 155641, "seconds": 0.9, "status": 200}
+{"id": "NGC7635", "kind": "emission", "ra": 350.19, "dec": 61.212361, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "dss384", "bytes": 34083, "seconds": 1.62, "status": 200}
+{"id": "NGC7635", "kind": "emission", "ra": 350.19, "dec": 61.212361, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "dss192", "bytes": 8643, "seconds": 0.75, "status": 200}
+{"id": "NGC7635", "kind": "emission", "ra": 350.19, "dec": 61.212361, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "ps384", "bytes": 68924, "seconds": 1.63, "status": 200}
+{"id": "NGC7635", "kind": "emission", "ra": 350.19, "dec": 61.212361, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "header", "bytes": 158373, "seconds": 2.29, "status": 200}
+{"id": "NGC7635", "kind": "emission", "ra": 350.19, "dec": 61.212361, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "tile", "order": 5, "bytes": 95905, "seconds": 0.82, "status": 200}
+{"id": "NGC7635", "kind": "emission", "ra": 350.19, "dec": 61.212361, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "tile", "order": 5, "bytes": 119537, "seconds": 0.89, "status": 200}
+{"id": "NGC7635", "kind": "emission", "ra": 350.19, "dec": 61.212361, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "tile", "order": 5, "bytes": 91187, "seconds": 0.75, "status": 200}
+{"id": "NGC7635", "kind": "emission", "ra": 350.19, "dec": 61.212361, "maj": 40.0, "group": "showcase", "field": 56.0, "what": "tile", "order": 5, "bytes": 112376, "seconds": 0.93, "status": 200}
+{"id": "Sh2-132", "kind": "emission", "ra": 334.697917, "dec": 56.135, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "dss384", "bytes": 26751, "seconds": 1.02, "status": 200}
+{"id": "Sh2-132", "kind": "emission", "ra": 334.697917, "dec": 56.135, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "dss192", "bytes": 7396, "seconds": 0.66, "status": 200}
+{"id": "Sh2-132", "kind": "emission", "ra": 334.697917, "dec": 56.135, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "ps384", "bytes": 68691, "seconds": 1.3, "status": 200}
+{"id": "Sh2-132", "kind": "emission", "ra": 334.697917, "dec": 56.135, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "header", "bytes": 86406, "seconds": 1.56, "status": 200}
+{"id": "Sh2-132", "kind": "emission", "ra": 334.697917, "dec": 56.135, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 107290, "seconds": 0.93, "status": 200}
+{"id": "Sh2-132", "kind": "emission", "ra": 334.697917, "dec": 56.135, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 89132, "seconds": 0.76, "status": 200}
+{"id": "Sh2-132", "kind": "emission", "ra": 334.697917, "dec": 56.135, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 76603, "seconds": 0.74, "status": 200}
+{"id": "Sh2-132", "kind": "emission", "ra": 334.697917, "dec": 56.135, "maj": 90.0, "group": "showcase", "field": 125.99999999999999, "what": "tile", "order": 4, "bytes": 57928, "seconds": 0.78, "status": 200}
