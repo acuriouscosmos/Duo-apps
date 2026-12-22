@@ -1259,7 +1259,8 @@ answer).
   its first night (`RunSchedule(tonight:)`) when `applies` holds.
 - **`ChangeAlert`**: a changed pick, or GO to NO-GO and back, before dusk, once each. `VerdictSnapshot.call` is the last GO or
   NO-GO, so GO, MARGINAL, NO-GO is one alert and GO, MARGINAL, GO is none. A verdict that moved without a new download (a changed
-  threshold) is no alert. The alerts of audit F12 for a moved window, likely rain and a step to MARGINAL are gone.
+  threshold) is no alert. The alerts of audit F12 for a moved window and a step to MARGINAL are gone. The one for
+  rain that becomes likely was gone too in build 314.2; Jake asked for it back the same day ("Yea bring back the rain alert").
 - **Daily messages** end "As of the forecast from 11:00 AM, 5 hours old." The second and third nights' messages now name that
   night's plan too (`feed.nextNights`).
 - **`RefreshForecastIntent`** ("Refresh tonight's forecast"): a trial for a Shortcuts automation, not mentioned in the app and with no
