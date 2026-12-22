@@ -244,4 +244,12 @@ import Testing
         #expect(end([1, 1, 1, 1, 1, 1]) == 5)
         #expect(end([1, 1, 1, 0.2, 0.2, 1]) == 3)
     }
+    /// Sh2-174 circles the pole low over the horizon limit: a clear forecast night gives it the hours a later night does.
+    @Test func aClearForecastNightEqualsALaterOne() throws {
+        let plan = PlanMoonTests.plan([PlanMoonTests.entry("Sh2-174", .d2)], nights: 3)
+        let timed = try WeatherRunTests.schedule(plan, weather: WeatherRunTests.weather(), nights: 3)
+        let clear = try WeatherRunTests.schedule(plan, weather: nil, nights: 3)
+        #expect(clear.nights[0].hours > 10)
+        #expect(abs(timed.nights[0].hours - clear.nights[0].hours) < 0.4, "\(timed.nights[0].hours) against \(clear.nights[0].hours)")
+    }
 }
