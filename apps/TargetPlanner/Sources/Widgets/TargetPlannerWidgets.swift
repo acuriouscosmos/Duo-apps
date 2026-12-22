@@ -94,12 +94,16 @@ struct TonightWidget: Widget {
 /// What every family needs from the entry, worked out once.
 struct WidgetState {
     let entry: TonightEntry
+    /// The Home Screen is tinted or clear: the system removes the background and draws everything in one colour, keeping
+    /// only opacity. What colour says elsewhere (hour class, plan block, verdict) is said with opacity here.
+    let oneColor: Bool
     let feed: WidgetFeed?
     let rig: WidgetFeed.RigFeed?
     let fmt: NightFormatter
 
-    init(_ entry: TonightEntry) {
+    init(_ entry: TonightEntry, oneColor: Bool = false) {
         self.entry = entry
+        self.oneColor = oneColor
         feed = entry.feed
         rig = entry.feed?.rig(entry.rigID)
         fmt = NightFormatter(timeZone: entry.feed.flatMap { TimeZone(identifier: $0.timeZoneID) } ?? .current)
@@ -119,7 +123,8 @@ struct WidgetState {
     }
     var levelText: String { verdict?.level?.rawValue ?? "No forecast" }
     var color: Color {
-        switch verdict?.level {
+        if oneColor { return .white }
+        return switch verdict?.level {
         case .go: .green
         case .marginal: .yellow
         case .noGo: .red
@@ -130,6 +135,11 @@ struct WidgetState {
     /// "Clear from 11:00 PM" and the like (VerdictText.clear); nil without a forecast.
     var clearText: String? { VerdictText.clear(verdict?.clear, time: fmt.time) }
     var hasClearSpell: Bool { verdict?.clear?.isEmpty == false }
+    var clearColor: Color { hasClearSpell ? (oneColor ? .white : .green) : .white.opacity(0.7) }
+    /// Facts beside the plan (Moon, warnings, forecast age): stepped back in one colour, so the verdict and the plan lead.
+    var sideText: Color { .white.opacity(oneColor ? 0.75 : 1) }
+    /// Hours per filter: full strength in one colour, where they are the plan's progress.
+    var progressText: Color { .white.opacity(oneColor ? 1 : 0.85) }
     var moonText: String { "Moon \(Int(((feed?.moonIllumination ?? 0) * 100).rounded()))%" }
     var ageText: String? { verdict?.forecastFetchedAt.map { "Forecast " + NightFormatter.age(from: $0, to: entry.date) } }
     var top: [WidgetFeed.FeedTarget] { rig?.top ?? [] }
@@ -164,25 +174,27 @@ struct WidgetState {
     /// The name only: the model's filter pick said nothing for emission targets (audit B11).
     func targetLine(_ t: WidgetFeed.FeedTarget) -> String { t.name }
 
-    /// Hour colour for the cloud strip: the verdict's class during the night, grey in daylight.
+    /// Hour colour for the cloud strip: the verdict's class during the night, grey in daylight. In one colour the
+    /// usable hours are the brightest.
     func color(forHour date: Date) -> Color {
         guard let mark = verdict?.hours.first(where: { abs($0.start.timeIntervalSince(date)) < 1800 }) else {
-            return .gray
+            return oneColor ? .white.opacity(0.2) : .gray
         }
         switch mark.hourClass {
-        case .good: return .green
-        case .fair: return .yellow
-        case .bad: return .red
+        case .good: return oneColor ? .white : .green
+        case .fair: return oneColor ? .white.opacity(0.65) : .yellow
+        case .bad: return oneColor ? .white.opacity(0.38) : .red
         }
     }
 }
 
 struct TonightWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: TonightEntry
 
     var body: some View {
-        let s = WidgetState(entry)
+        let s = WidgetState(entry, oneColor: renderingMode == .accented)
         Group {
             switch family {
             case .accessoryInline: InlineView(s: s)
@@ -221,6 +233,7 @@ struct VerdictBlock: View {
                 .foregroundStyle(s.color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .widgetAccentable()
             if let w = s.verdict?.bestWindow {
                 Text(s.fmt.time(w.start)).font(.subheadline.bold())
                 Text("to \(s.fmt.time(w.end))").font(.subheadline)
@@ -242,12 +255,12 @@ struct SmallView: View {
                 if let clear = s.clearText {
                     Text(clear)
                         .font(.caption.bold())
-                        .foregroundStyle(s.hasClearSpell ? Color.green : .white.opacity(0.7))
+                        .foregroundStyle(s.clearColor)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
-                Label(s.moonText, systemImage: "moon.fill").font(.caption).foregroundStyle(.white)
+                Label(s.moonText, systemImage: "moon.fill").font(.caption).foregroundStyle(s.sideText)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -265,7 +278,7 @@ struct MediumView: View {
                 VStack(alignment: .leading) {
                     VerdictBlock(s: s)
                     Spacer(minLength: 0)
-                    Label(s.moonText, systemImage: "moon.fill").font(.caption)
+                    Label(s.moonText, systemImage: "moon.fill").font(.caption).foregroundStyle(s.sideText)
                 }
                 .frame(width: 110, alignment: .leading)
                 VStack(alignment: .leading, spacing: 4) {
@@ -274,8 +287,10 @@ struct MediumView: View {
                     if let b = s.focusBlock {
                         Label(s.planNow ?? "\(b.name) with \(b.filter)", systemImage: "calendar")
                             .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.8)
+                            .widgetAccentable()
                         Text(s.filterLine(b)).font(.caption2.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
-                            .foregroundStyle(.white.opacity(0.85))
+                            .foregroundStyle(s.progressText)
+                            .widgetAccentable()
                     }
                 }
             }
@@ -300,6 +315,7 @@ struct LargeView: View {
                         if let age = s.ageText { Text(age) }
                     }
                     .font(.caption)
+                    .foregroundStyle(s.sideText)
                 }
                 Text("Cloud, next 12 hours").font(.caption2).foregroundStyle(.white.opacity(0.7))
                 CloudStrip(s: s, hours: 12).frame(height: 40)
@@ -312,8 +328,8 @@ struct LargeView: View {
                     ForEach(Array(s.planEntries.enumerated()), id: \.offset) { i, b in
                         VStack(alignment: .leading, spacing: 1) {
                             HStack {
-                                Circle().fill(PlanStrip.color(i)).frame(width: 8, height: 8)
-                                Text("\(b.name) with \(b.filter)").font(.caption.bold()).lineLimit(1)
+                                Circle().fill(PlanStrip.color(i, oneColor: s.oneColor)).frame(width: 8, height: 8)
+                                Text("\(b.name) with \(b.filter)").font(.caption.bold()).lineLimit(1).widgetAccentable()
                                 Spacer()
                                 if let st = b.start, let e = b.end {
                                     Text("\(s.fmt.time(st)) to \(s.fmt.time(e))").font(.caption2)
@@ -322,8 +338,8 @@ struct LargeView: View {
                                         .lineLimit(1)
                                 }
                             }
-                            Text(s.filterLine(b)).font(.caption2.monospacedDigit()).foregroundStyle(.white.opacity(0.8))
-                                .lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 14)
+                            Text(s.filterLine(b)).font(.caption2.monospacedDigit()).foregroundStyle(s.progressText)
+                                .lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 14).widgetAccentable()
                         }
                     }
                 }
@@ -354,7 +370,7 @@ struct WarningLines: View {
         VStack(alignment: .leading, spacing: 2) {
             if let clear = s.clearText {
                 Label(clear, systemImage: s.hasClearSpell ? "moon.stars.fill" : "cloud.fill")
-                    .foregroundStyle(s.hasClearSpell ? Color.green : .white.opacity(0.7))
+                    .foregroundStyle(s.clearColor)
                     .minimumScaleFactor(0.8)
             }
             if let rain = s.verdict?.rain {
@@ -373,6 +389,7 @@ struct WarningLines: View {
             }
         }
         .font(.caption)
+        .foregroundStyle(s.sideText)
         .lineLimit(compact ? 1 : 2)
     }
 }
@@ -491,16 +508,21 @@ struct InlineView: View {
 struct PlanStrip: View {
     let s: WidgetState
     static let palette: [Color] = [.orange, .cyan, .pink, .mint]
-    static func color(_ i: Int) -> Color { palette[i % palette.count] }
+    /// One colour (tinted or clear Home Screen): opacity steps, matched by the circles in the list below.
+    static let steps: [Double] = [1, 0.7, 0.48, 0.3]
+    static func color(_ i: Int, oneColor: Bool) -> Color {
+        oneColor ? .white.opacity(steps[i % steps.count]) : palette[i % palette.count]
+    }
 
     var body: some View {
         let plan = s.feed?.plan ?? []
         let start = s.feed?.darkStart ?? s.entry.date, end = s.feed?.darkEnd ?? s.entry.date.addingTimeInterval(36_000)
+        let top = s.oneColor ? 0.7 : 1.0   // the now marker stands above the blocks, since it can't differ in colour
         Chart {
             ForEach(Array(plan.enumerated()), id: \.offset) { i, b in
                 if let bs = b.start, let be = b.end {
-                    RectangleMark(xStart: .value("Start", bs), xEnd: .value("End", be), yStart: .value("Bottom", 0), yEnd: .value("Top", 1))
-                        .foregroundStyle(Self.color(i))
+                    RectangleMark(xStart: .value("Start", bs), xEnd: .value("End", be), yStart: .value("Bottom", 0), yEnd: .value("Top", top))
+                        .foregroundStyle(Self.color(i, oneColor: s.oneColor))
                 }
             }
             if s.entry.date > start && s.entry.date < end {
