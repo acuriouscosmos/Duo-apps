@@ -1160,3 +1160,16 @@ active plan: kept for the span, `orderEachNight` on.
   plan whose target the Moon leaves out (`LookAheadRow`); it stood only in the More menu. The calendar's "Moon up" and
   "Dark" are opaque colours (`Theme.Series.moonUp`, `darkHours`), so the key matches the bars: before, both swatches
   came out the same grey.
+
+## 2026-12-22 — A run's kind can have several filters
+Jake: "select supernova remnant and get both d1 and d2 or do a dark nebula with uv ir cut and IR pass".
+- **`PlanEntry.filterNames`** (optional, raw values; read as `chosenFilters`): the filters a run chose. `plannedFilters` is what an
+  entry is shot with: its hour goals' filters, else the chosen ones, else `filter`. Chosen filters limit `goals` to the
+  ones shot here; `hourGoals` keeps the rest, because the target's record copies it.
+- **Sharing**: still one filter per target per night. Without hour goals `Plan.share(_:filter:)` favours the filter with
+  the fewest hours since the plan began (earlier hours don't count), so they even out over the run, each inside its own
+  Moon rule. Goals count instead when the target's record has one for every chosen filter.
+- **Hours the sky allows** a candidate are the steps any of its filters may use, each once (`SkyHours(track:rules:)`); the run
+  page and the look ahead still list each filter with its own ceiling.
+- **App**: the filter menu on the setup page ticks several and stays open; on a narrow row it goes under the kind's name.
+  A saved entry with several filters and no goals gets the filter menu and logging row an entry with goals has.

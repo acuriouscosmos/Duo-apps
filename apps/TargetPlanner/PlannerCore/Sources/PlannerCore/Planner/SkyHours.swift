@@ -66,6 +66,7 @@ public struct SkyHours: Sendable, Equatable {
         public var runs: [Range<Int>] { SeasonSky.runs(allowed) }
     }
 
+    /// The rule asked about; the first of several.
     public let rule: MoonRule
     public let nights: [Night]
     /// "Sky allows at most": the allowed hours of every night together.
@@ -73,13 +74,22 @@ public struct SkyHours: Sendable, Equatable {
     /// Dark hours up over the same nights, whatever the Moon does.
     public let upTotal: Double
 
-    public init(track: SkyTrack, rule: MoonRule) {
-        self.rule = rule
+    public init(track: SkyTrack, rule: MoonRule) { self.init(track: track, rules: [rule]) }
+
+    /// Several filters on one target: a step counts once, when any of their rules allows it.
+    public init(track: SkyTrack, rules: [MoonRule]) {
+        rule = rules[0]
         nights = track.nights.indices.map { k in
-            Night(night: track.sky.nights[k].noon, allowed: track.allowed(rule, night: k), up: track.nights[k].up)
+            Night(night: track.sky.nights[k].noon, allowed: Self.anyOf(rules.map { track.allowed($0, night: k) }), up: track.nights[k].up)
         }
         total = nights.reduce(0) { $0 + $1.hours }
         upTotal = nights.reduce(0) { $0 + $1.upHours }
+    }
+
+    static func anyOf(_ lanes: [[Bool]]) -> [Bool] {
+        guard var out = lanes.first else { return [] }
+        for lane in lanes.dropFirst() { for i in out.indices where lane[i] { out[i] = true } }
+        return out
     }
 
     /// Nights with any allowed time.

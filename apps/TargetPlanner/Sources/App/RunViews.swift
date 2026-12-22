@@ -239,7 +239,7 @@ struct RunNightsSection: View {
     @ViewBuilder private func fillerRow(_ c: RunCandidate?, night k: Int) -> some View {
         if let c {
             HStack(spacing: Theme.Space.small) {
-                Text("\(c.target.displayName) with \(c.filter.rawValue) could use \(c.hours.nights[k].hours, specifier: "%.1f") hours")
+                Text("\(c.target.displayName) with \(c.filters.words) could use \(c.hours.nights[k].hours, specifier: "%.1f") hours")
                     .noteText()
                 Spacer(minLength: Theme.Space.small)
                 if let add {

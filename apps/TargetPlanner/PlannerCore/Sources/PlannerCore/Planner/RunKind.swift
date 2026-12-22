@@ -71,3 +71,12 @@ public enum RunKind: String, Sendable, Codable, CaseIterable, Identifiable {
     public static let listingOrder: [RunKind] = [.remnant, .planetary, .dark, .galaxy, .cluster, .sulfurRich, .oxygenRich,
                                                  .hydrogenRich, .reflection]
 }
+
+extension [ImagingFilter] {
+    /// "D1", "D1 and D2", "D1, D2 and IR pass".
+    public var words: String {
+        let names = map(\.rawValue)
+        guard names.count > 1 else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " and " + names.last!
+    }
+}

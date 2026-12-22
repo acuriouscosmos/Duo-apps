@@ -325,8 +325,12 @@ extension AppModel {
     /// The framework's sample run as the active plan (simulator only): 30 nights, order chosen each night, no goals.
     func seedSampleRun() {
         guard !userLog.plans.contains(where: { $0.name == "Winter run" }) else { return }
-        let entries = [("LDN1622", ImagingFilter.uvIRCut), ("IC443", .d2), ("Sh2-240", .d2)].compactMap { id, f in
-            target(id).map { PlanEntry(targetID: id, targetName: $0.displayName, filter: f) }
+        let wanted: [(String, [ImagingFilter])] = [("LDN1622", [.uvIRCut, .irPass]), ("IC443", [.d1, .d2]), ("Sh2-240", [.d2])]
+        let entries = wanted.compactMap { id, filters -> PlanEntry? in
+            guard let t = target(id) else { return nil }
+            var e = PlanEntry(targetID: id, targetName: t.displayName, filter: filters[0])
+            e.chosenFilters = filters
+            return e
         }
         savePlan(name: "Winter run", entries: entries, nights: 30, untilGoals: false, orderEachNight: true)
     }

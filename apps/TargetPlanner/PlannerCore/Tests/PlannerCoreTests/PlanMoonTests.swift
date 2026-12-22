@@ -194,6 +194,59 @@ import Testing
         #expect(try #require(two.nights.last).emptyReason == "Every target has reached its hours")
     }
 
+    /// Several filters without goals (Jake, 2026-12-22): both get their share of the run, each inside its own rule.
+    @Test func chosenFiltersEvenOut() throws {
+        var remnant = Self.entry("IC443", .d1), dark = Self.entry("LDN1622", .uvIRCut)
+        remnant.chosenFilters = [.d2, .d1]
+        dark.chosenFilters = [.uvIRCut, .irPass]
+        #expect(remnant.plannedFilters == [.d1, .d2] && remnant.openFilters == [.d1, .d2] && !remnant.goalsMet)
+        let alone = try Self.schedule(Self.plan([remnant])).projects[0]
+        #expect(alone.totals.map(\.filter) == [.d1, .d2])
+        #expect(abs(alone.totals[0].hours - alone.totals[1].hours) < 12)
+        let run = try Self.schedule(Self.plan([remnant, dark]))
+        for p in run.projects {
+            for t in p.totals { #expect(t.hours > 10 && t.hours <= t.ceiling + 1e-9, "\(p.name) \(t.filter) \(t.hours)") }
+        }
+        // One filter alone and two of the same rule take the same time off the mount.
+        let single = try Self.schedule(Self.plan([Self.entry("IC443", .d1), dark]))
+        #expect(abs(single.hours - run.hours) < 5)
+    }
+
+    /// Hours from before the run don't count against a filter; hours in it do.
+    @Test func filterWithFewestHoursOfTheRunGoesFirst() {
+        var e = Self.entry("IC443", .d1)
+        e.chosenFilters = [.d1, .d2]
+        var p = Self.plan([e])
+        let before = p.firstNight.addingTimeInterval(-20 * 86400)
+        p.entries[0].logs = [HourLog(night: before, hours: 30, filter: .d1)]
+        #expect(p.share(p.entries[0], filter: .d1) == p.share(p.entries[0], filter: .d2))
+        p.entries[0].logs.append(HourLog(night: p.firstNight, hours: 4, filter: .d1))
+        #expect(p.share(p.entries[0], filter: .d2) == 1 && p.share(p.entries[0], filter: .d1) == 0.2)
+    }
+
+    /// The chosen filters limit the goals shot in the run; the others stay for the target's record.
+    @Test func chosenFiltersLimitTheGoals() throws {
+        var e = Self.entry("IC443", .d1)
+        e.hourGoals = ["D1": 10, "D2": 8, "IR pass": 4]
+        e.chosenFilters = [.d1, .d2]
+        #expect(e.goals.map { $0.filter } == [.d1, .d2] && e.goalProgress.goal == 18 && e.hourGoals?.count == 3)
+        e.logs = [HourLog(night: Self.sky.nights[0].noon, hours: 10, filter: .d1), HourLog(night: Self.sky.nights[0].noon, hours: 8, filter: .d2)]
+        #expect(e.goalsMet)
+        // Asking for another filter adds it; dropping one takes it out.
+        e.setGoal(4, for: .irPass)
+        #expect(e.plannedFilters == [.d1, .d2, .irPass] && e.openFilters == [.irPass])
+        e.setGoal(nil, for: .d2)
+        #expect(e.plannedFilters == [.d1, .irPass])
+        // Goals for none of the chosen filters: shot without goals.
+        var other = Self.entry("IC443", .d2)
+        other.hourGoals = ["D1": 10]
+        other.chosenFilters = [.d2]
+        #expect(other.goals.isEmpty && other.openFilters == [.d2])
+        let back = try JSONDecoder().decode(PlanEntry.self, from: JSONEncoder().encode(e))
+        #expect(back == e)
+        #expect(Self.entry("A", .d1).chosenFilters == nil && Self.entry("A", .d1).plannedFilters == [.d1])
+    }
+
     /// Without the half weight the dark nebula gets nothing beside a better-ranked D2 target (framework finding).
     @Test func moonDownTimeGoesToTheFilterThatNeedsIt() throws {
         let both = try Self.schedule(Self.plan([Self.entry("IC443", .d2), Self.entry("LDN1622", .uvIRCut)]))
