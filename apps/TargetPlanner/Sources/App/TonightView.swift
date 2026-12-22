@@ -226,7 +226,8 @@ struct HourlyConditionsList: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let f = model.forecastEntry?.forecast {
+        // The last download alone: the hours kept from before it are for tonight's verdict and chart.
+        if let f = model.forecastEntry?.latest {
             List {
                 Section {
                     Text("Cloud in percent, transparency (lower is better), seeing 1 to 5 (higher is better; the dot is Astrospheric's colour), wind in miles per hour")

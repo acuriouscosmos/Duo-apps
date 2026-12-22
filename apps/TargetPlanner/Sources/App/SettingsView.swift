@@ -340,14 +340,14 @@ struct RawForecastView: View {
             List {
                 Section("Response") {
                     LabeledContent("Fetched", value: entry.fetchedAt.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent("First hour (UTC)", value: entry.forecast.utcStart.formatted(.iso8601))
-                    LabeledContent("ModelTime", value: entry.forecast.modelTime ?? "—")
-                    LabeledContent("Call cost", value: entry.forecast.creditCost.map(String.init) ?? "—")
-                    LabeledContent("Credits remaining", value: entry.forecast.creditsRemaining.map(String.init) ?? "—")
-                    LabeledContent("Hours", value: "\(entry.forecast.hourCount)")
+                    LabeledContent("First hour (UTC)", value: entry.latest.utcStart.formatted(.iso8601))
+                    LabeledContent("ModelTime", value: entry.latest.modelTime ?? "—")
+                    LabeledContent("Call cost", value: entry.latest.creditCost.map(String.init) ?? "—")
+                    LabeledContent("Credits remaining", value: entry.latest.creditsRemaining.map(String.init) ?? "—")
+                    LabeledContent("Hours", value: "\(entry.latest.hourCount)")
                     ForEach(ForecastField.allCases, id: \.self) { field in
                         LabeledContent(field.rawValue,
-                                       value: "\(entry.forecast.series[field.rawValue]?.compactMap { $0 }.count ?? 0) values")
+                                       value: "\(entry.latest.series[field.rawValue]?.compactMap { $0 }.count ?? 0) values")
                             .font(.footnote)
                     }
                     if let url = shareFile(entry) {
@@ -355,8 +355,8 @@ struct RawForecastView: View {
                     }
                 }
                 Section("First 12 hours") {
-                    ForEach(0..<min(entry.forecast.hourCount, 12), id: \.self) { hour in
-                        HourRow(forecast: entry.forecast, hour: hour, time: model.time(entry.forecast.date(ofHour: hour)))
+                    ForEach(0..<min(entry.latest.hourCount, 12), id: \.self) { hour in
+                        HourRow(forecast: entry.latest, hour: hour, time: model.time(entry.latest.date(ofHour: hour)))
                     }
                 }
                 Section("Raw (first 6,000 characters)") {
