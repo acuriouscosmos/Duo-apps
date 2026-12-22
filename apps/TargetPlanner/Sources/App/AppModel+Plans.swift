@@ -28,9 +28,12 @@ extension AppModel {
         return (userLog.loggedHours(for: e.targetID), nil)
     }
 
-    /// Starting hour goal for a new filter (all panels for a mosaic); the user sets the real one.
+    /// Starting hour goal for a new filter (all panels for a mosaic): the one last set for this target, rig and framing, which
+    /// a fresh number would overwrite in its record, else 10; the user sets the real one.
     static let defaultGoalHours = 10.0
-    func suggestedGoal(_ e: PlanEntry, filter: ImagingFilter, rigID: String) -> Double { Self.defaultGoalHours }
+    func suggestedGoal(_ e: PlanEntry, filter: ImagingFilter, rigID: String) -> Double {
+        userLog.rememberedGoals(for: e.targetID, rigID: rigID, mosaic: e.mosaic)?[filter.rawValue] ?? Self.defaultGoalHours
+    }
 
     /// The entry with hour goals when it has none yet: the goals last set for this target with this rig and
     /// framing (feature audit FS1: goals carry from one plan to the next), else a starting goal for its own filter.
@@ -363,7 +366,7 @@ extension AppModel {
               e.loggedHours > 0 else { return "" }
         let carried = String(format: " It carries on from the %.2f hours already logged.", e.loggedHours)
         return plan.untilGoals && e.goalsMet
-            ? carried + " Those reach its hour goals, so raise them under Filters and hours to schedule it." : carried
+            ? carried + " Those reach its hour goals, so raise them under Goals to schedule it." : carried
     }
 
     /// The stepper on the Plan tab: sets the hours for the night that logging goes to, in one slot of the target's

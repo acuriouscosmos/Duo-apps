@@ -254,7 +254,8 @@ struct RunSetupPage: View {
     the target pages. A dark nebula needs 1.2 magnitudes of dust or more. A target of several kinds is listed once.
 
     A kind can have several filters. Each of its targets then shoots one filter a night, and the hours even out between \
-    them over the run. Hour goals you have set for a target and all of its filters count instead.
+    them over the run. Hour goals you have set for a target and all of its filters count instead; set them with \
+    Goals on the saved plan's entries.
 
     When each filter may shoot with the Moon up is set in Settings, Rigs and filters, Moon rules.
     """

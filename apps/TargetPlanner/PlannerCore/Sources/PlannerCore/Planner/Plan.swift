@@ -150,6 +150,22 @@ public struct PlanEntry: Codable, Sendable, Equatable, Identifiable {
         }
     }
 
+    /// The first hour goal of an entry without any. Its other filters get one too: an entry with goals is shot only with the
+    /// filters that have one, so a goal for D1 alone would quietly stop its D2. `hours` gives each filter its start.
+    public mutating func startGoals(with f: ImagingFilter, hours: (ImagingFilter) -> Double) {
+        guard goals.isEmpty else { return setGoal(hourGoals?[f.rawValue] ?? hours(f), for: f) }
+        for g in plannedFilters.filter({ $0 != f }) + [f] { setGoal(hourGoals?[g.rawValue] ?? hours(g), for: g) }
+    }
+
+    /// No hour goals: the filters that had one are the entry's chosen filters from then on.
+    public mutating func clearGoals() {
+        guard !goals.isEmpty else { return }
+        let shot = plannedFilters
+        hourGoals = nil
+        chosenFilters = shot
+        if !shot.contains(filter) { filter = shot[0] }
+    }
+
     /// Hours logged with one filter (logs without a filter count as the entry's filter).
     public func loggedHours(filter f: ImagingFilter) -> Double {
         logs.filter { ($0.filter ?? filter) == f }.reduce(0) { $0 + $1.hours }

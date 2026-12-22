@@ -225,6 +225,57 @@ import Testing
     }
 
     /// The chosen filters limit the goals shot in the run; the others stay for the target's record.
+    /// The first goal set on a run's entry must not stop its other filter; taking the goals away keeps both.
+    @Test func firstGoalCoversEveryFilter() {
+        var e = Self.entry("IC443", .d1)
+        e.chosenFilters = [.d1, .d2]
+        e.startGoals(with: .d1) { $0 == .d1 ? 40 : 10 }
+        #expect(e.plannedFilters == [.d1, .d2])
+        #expect(e.hourGoals == ["D1": 40, "D2": 10])
+        e.setGoal(15, for: .d2)
+        e.clearGoals()
+        #expect(e.goals.isEmpty && e.plannedFilters == [.d1, .d2])
+        // One filter: its own stays beside the new one, and can then be switched off.
+        var one = Self.entry("M81", .uvIRCut)
+        one.startGoals(with: .irPass) { _ in 10 }
+        #expect(one.plannedFilters == [.uvIRCut, .irPass])
+        one.setGoal(nil, for: .uvIRCut)
+        one.clearGoals()
+        #expect(one.plannedFilters == [.irPass] && one.filter == .irPass)
+    }
+
+    /// A running plan keeps its hour goals through a save, a new run on the same target, and being made active again.
+    @Test func goalsSurviveRuns() throws {
+        let goals = ["D1": 6.0, "D2": 24, "UV/IR cut": 12, "IR pass": 12]
+        var e = Self.entry("LBN797", .d1)
+        e.hourGoals = goals
+        var old = Self.plan([e], each: false)
+        old.keepUntilGoals = true
+        old.orderEachNight = nil
+        var log = UserLog()
+        log.plans = [old]
+        // As the file is written: none of the newer fields is in it.
+        let data = try JSONEncoder().encode(log)
+        let text = String(decoding: data, as: UTF8.self)
+        for key in ["filterNames", "standby", "orderEachNight"] { #expect(!text.contains(key)) }
+        log = try JSONDecoder().decode(UserLog.self, from: data)
+        #expect(log.plans[0].entries[0].hourGoals == goals)
+
+        var shot = Self.entry("LBN797", .d2), spare = Self.entry("NGC7000", .d1)
+        shot.chosenFilters = [.d2]
+        spare.standby = true
+        let run = Self.plan([shot, spare])
+        log.plans.append(run)
+        log.activate(run.id)
+        #expect(log.plans[0].status == .paused && log.plans[0].entries[0].hourGoals == goals)
+        #expect(log.plans[0].entries[0].goals.count == 4)
+        log.setHours(2, slot: HourLog(night: old.firstNight, hours: 2, filter: .d2), target: "LBN797")
+        log.activate(old.id)
+        log = try JSONDecoder().decode(UserLog.self, from: try JSONEncoder().encode(log))
+        #expect(log.plans[0].status == .active && log.plans[0].entries[0].hourGoals == goals)
+        #expect(log.rememberedGoals(for: "LBN797", rigID: "FRA400", mosaic: nil) == goals)
+    }
+
     @Test func chosenFiltersLimitTheGoals() throws {
         var e = Self.entry("IC443", .d1)
         e.hourGoals = ["D1": 10, "D2": 8, "IR pass": 4]

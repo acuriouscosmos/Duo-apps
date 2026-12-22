@@ -325,6 +325,14 @@ extension AppModel {
     /// A sample run as the active plan (simulator only): two targets and a standby, 30 nights, order chosen each night, no
     /// goals.
     func seedSampleRun() {
+        // Launch argument -samplePlan goals: the plan Jake runs since 2026-12-21, kept until its hours are reached.
+        if UserDefaults.standard.string(forKey: "samplePlan") == "goals", let t = target("LBN797") {
+            guard !userLog.plans.contains(where: { $0.name == "Goal hours" }) else { return }
+            var e = PlanEntry(targetID: t.id, targetName: t.displayName, filter: .d1)
+            e.hourGoals = ["D1": 6, "D2": 24, "UV/IR cut": 12, "IR pass": 12]
+            savePlan(name: "Goal hours", entries: [e], nights: 5)
+            return
+        }
         guard !userLog.plans.contains(where: { $0.name == "Winter run" }) else { return }
         let wanted: [(String, [ImagingFilter])] = [("LDN1622", [.uvIRCut, .irPass]), ("IC443", [.d1, .d2]), ("NGC7000", [.d1])]
         let entries = wanted.compactMap { id, filters -> PlanEntry? in
@@ -503,7 +511,7 @@ struct TargetRecordView: View {
             } header: {
                 Text("Remembered for the next plan")
             } footer: {
-                Text("A new plan entry for this target starts from these. Change goals on the Plan tab, under Filters and hours.")
+                Text("A new plan entry for this target starts from these. Change goals on the Plan tab, under Goals.")
             }
         }
     }

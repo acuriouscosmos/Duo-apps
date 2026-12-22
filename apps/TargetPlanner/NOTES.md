@@ -1205,3 +1205,10 @@ tonight changes (Phase C).
   on a fully clear night: 8.3 hours by the forecast, 11.3 by the calendar. Settle it before Phase B replays hours.
 - Simulator scenes of build 304.1 looked right (outer display only). Not seen there: the calendar after six weather nights, an
   Unlikely night's "If it clears", the inner display.
+- **Goals on every plan entry** (Jake, 2026-12-22: "Where do I adjust hour goals in a plan? Was this accidentally removed?"). The button
+  had always been shown only on entries that already had goals, and a run is saved for a number of nights, without any. It now
+  stands on every entry. The first goal gives each of the entry's filters one (`PlanEntry.startGoals`), since an entry with goals is
+  shot only with the filters that have one; "Remove hour goals" (`clearGoals`) keeps the filters. A new goal starts at the one
+  last set for the target, else 10 hours. Jake also missed it in his running plan, which has goals: nothing in the code can clear an
+  entry's goals but the editor (`goalsSurviveRuns`), but the whole card was dimmed on a night the entry is dropped, and the row could
+  fall back to bare symbols. Now only the top lines dim, the row keeps its words, and the hours themselves open the goals.
