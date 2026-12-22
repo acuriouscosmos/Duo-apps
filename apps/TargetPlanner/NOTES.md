@@ -1200,3 +1200,8 @@ tonight changes (Phase C).
   forecast arrives (`AppModel.weatherKey`). A plan entry's Details make it the standby or a main target.
 - Simulator: `-runWeather sample | none`, `-runKinds dark,remnant`.
 - Swift on Linux: Docker Hub was rate limited; the same `library/swift` image is on `mirror.gcr.io` without a sign-in.
+- **Known difference, left as it is**: on forecast nights a block ends where the target is within 5 degrees of the horizon limit
+  (`Planner.shownUsable`, the Plan tab's rule since 2026-12-16); label and calendar nights count down to the limit itself. Sh2-174
+  on a fully clear night: 8.3 hours by the forecast, 11.3 by the calendar. Settle it before Phase B replays hours.
+- Simulator scenes of build 304.1 looked right (outer display only). Not seen there: the calendar after six weather nights, an
+  Unlikely night's "If it clears", the inner display.
