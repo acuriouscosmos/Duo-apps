@@ -41,6 +41,14 @@ public struct SkyTrack: Sendable {
         self.init(ra: target.raDeg, dec: target.decDeg, sky: sky, nights: nights)
     }
 
+    /// The night the season ends, this one or the next to come: the first of a week of nights with under
+    /// `SeasonSky.usableHours` above the horizon profile. nil when that doesn't happen within the nights covered.
+    var seasonEnd: Int? {
+        let short = nights.map { SeasonSky.hours($0.up) < SeasonSky.usableHours - 1e-9 }
+        guard let start = short.firstIndex(of: false) else { return nil }
+        return short.indices.dropFirst(start).first { k in k + 7 <= short.count && !short[k..<k + 7].contains(false) }
+    }
+
     /// The steps of night `k` a rule lets this target be shot in.
     public func allowed(_ rule: MoonRule, night k: Int) -> [Bool] {
         let n = nights[k], s = sky.nights[k]

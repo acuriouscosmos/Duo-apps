@@ -13,6 +13,9 @@ public struct EntryBias: Sendable, Equatable {
     /// Hours the plan's span holds for an entry without hour goals: those already given and those the sky still
     /// allows. Read by plans that choose their order; a target missing here counts as wanting everything.
     public var ceilings: [String: Double] = [:]
+    /// Extra weight of a moonlight target whose season may end before its hours are reached (`SeasonPressure`). Read by
+    /// plans that choose their order; 1 for a target missing here.
+    public var urgency: [String: Double] = [:]
 
     public init(filters: [String: ImagingFilter] = [:], qualities: [String: Double] = [:], ceilings: [String: Double] = [:]) {
         self.filters = filters
@@ -112,7 +115,9 @@ extension Plan {
             let ti = index[e.targetID]!
             // Audit F13: an entry with more of its hours still to go gets more of the night.
             var weight = PlanWeight.hoursLeft(share: share(e, bias: bias))
-            if choosesOrder { weight *= PlanWeight.rank(quality: bias.qualities[e.targetID] ?? best, best: best) }
+            if choosesOrder {
+                weight *= PlanWeight.rank(quality: bias.qualities[e.targetID] ?? best, best: best) * (bias.urgency[e.targetID] ?? 1)
+            }
             weighted[ti] = tracks[ti].weighted(weight)
         }
         // Moon-down time goes first to the filters that need it.
