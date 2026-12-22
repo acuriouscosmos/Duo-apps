@@ -1118,3 +1118,23 @@ D1 or D2 and farther from the Moon than the rule time exactly as before (`narrow
 - Scenes: `-logbookScene run` seeds the framework's sample run, `-lookAhead 1` opens its look ahead.
 - The look ahead waits for the catalog (`model.catalog != nil` in its task id): run 287's scenes opened it before the catalog
   was read and it stayed at "Next 0 nights". Any page that looks targets up once must do the same.
+
+## 2026-12-22 — Run planner Phase C: "Plan a run by the Moon"
+Plan tab, New plan menu and the empty state. Three pages (`Sources/App/RunPlannerViews.swift`): rig, span (14, 30, 60
+nights) and kinds with a filter each; the candidates per kind, up to four ticked by the app; the run (calendar, both
+numbers per target, night by night, empty nights with the best other target and an Add button). Save makes an ordinary
+active plan: kept for the span, `orderEachNight` on.
+- **`RunKind`** (`Planner/RunKind.swift`): nine kinds. Hydrogen-alpha rich = 50 R or more, measured or published; oxygen and
+  sulfur rich = the line tags; dark nebulae with `rankingExtinction` of 1.2 or more. Filters start at D1 (hydrogen, oxygen,
+  remnants, planetaries), D2 (sulfur), UV/IR cut (the rest), or the nearest in the wheel. A target of several ticked kinds
+  is listed once (`listingOrder`: its own type first, then the rarer line).
+- **`RunCandidates`** (`Planner/RunCandidates.swift`): rank on a standard night times the ranking's time factor on the span's
+  mean allowed hours. Own targets (shortlist, in progress) first; done and skip left out; an own target no night allows is
+  listed last with the reason. The list stops early where no later target can enter it (tested against the full
+  list), so 10,800 galaxies cost only the ones near the top.
+- **Suggestion**: one per kind, then up to four, by hours added times rank. An hour that n chosen targets could already use
+  counts 1/(n+1). The framework's "hours no chosen target uses" was tried first: one circumpolar D1 target (Sh2-174, 340
+  of 340 hours) then covered everything and shut the others out. Never two targets closer than the frame's short side.
+- **Goals**: an entry takes the hour goals last set for its target and rig when they include the run's filter. The app
+  proposes none.
+- Scenes: `-runScene setup | targets | run` opens that page with dark nebulae, sulfur rich and remnants ticked.
