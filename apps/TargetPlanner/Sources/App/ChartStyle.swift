@@ -12,6 +12,8 @@ extension Theme {
         static let horizon = Color(white: 0.45)
         /// The Moon, always dashed.
         static let moon = Color(white: 0.72)
+        /// Dark time with the Moon up, in the calendar of coming nights.
+        static let moonUp = Color(white: 0.72).opacity(0.28)
         /// Dark time: the wash behind the dark window, and the season's dark hours with the target up.
         static let night = Color.indigo
         static let nightWash = Color.indigo.opacity(0.18)

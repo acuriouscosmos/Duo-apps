@@ -10,6 +10,8 @@ struct SettingsView: View {
     @AppStorage(AppBackgroundStyle.key) private var backgroundStyle = AppBackgroundStyle.standard
     /// Launch argument -settingsPage appearance (CI screenshots): Settings opens on that page.
     @State private var showAppearance = UserDefaults.standard.string(forKey: "settingsPage") == "appearance"
+    /// -settingsPage moon: Settings opens on the Moon rules.
+    @State private var showMoonRules = UserDefaults.standard.string(forKey: "settingsPage") == "moon"
 
     var body: some View {
         NavigationStack {
@@ -27,6 +29,7 @@ struct SettingsView: View {
             }
             .appBackground()
             .navigationDestination(isPresented: $showAppearance) { AppearanceSettingsPage() }
+            .navigationDestination(isPresented: $showMoonRules) { MoonRulesPage() }
             .navigationTitle("Settings")
             // Settings is a sheet opened by the gear button on each tab.
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -597,6 +600,7 @@ struct FilterWheelSection: View {
                         if on { model.settings.filtersInWheel.insert(f) } else { model.settings.filtersInWheel.remove(f) }
                     }))
             }
+            NavigationLink("Moon rules") { MoonRulesPage() }
         } header: {
             Text("Filters in the wheel")
         } footer: {

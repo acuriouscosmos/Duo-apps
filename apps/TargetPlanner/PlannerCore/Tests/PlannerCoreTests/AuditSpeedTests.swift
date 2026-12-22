@@ -61,7 +61,7 @@ import Testing
         let listed = SettingsChange.fields.map(\.name)
         #expect(Set(stored) == Set(listed), "not sorted: \(Set(stored).symmetricDifference(listed).sorted())")
         #expect(listed.count == Set(listed).count)
-        #expect(stored.count == 20)
+        #expect(stored.count == 21)
     }
 
     @Test func nothingChangedIsNothing() {

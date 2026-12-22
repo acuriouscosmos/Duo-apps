@@ -37,6 +37,8 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
     public var flipMinutes = 10.0
     /// Mosaics: the least time a panel gets in a night; a block shoots one or two panels (those with the fewest hours).
     public var minimumPanelHours = 2.0
+    /// When each filter may shoot while the Moon is about (run planner, Jake, 2026-12-21).
+    public var moonRules = MoonRules()
 
     public init() {}
 
@@ -52,7 +54,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         case site, rigs, activeRigID, darknessLimit, minimumWindowMinutes, flags, rankGuessesLower,
              thresholds, notificationsOn, notifyHour, notifyMinute, meridianFlipLoss,
              mosaicRigIDs, filtersInWheel, narrowbandMoonlight, logReminderOn, setupMinutes, flipMinutes,
-             minimumPanelHours, seasonAlertOn
+             minimumPanelHours, seasonAlertOn, moonRules
     }
 
     public init(from decoder: Decoder) throws {
@@ -80,6 +82,7 @@ public struct PlannerSettings: Codable, Sendable, Equatable {
         setupMinutes = try c.field(Double.self, .setupMinutes, lenient: l) ?? d.setupMinutes
         flipMinutes = try c.field(Double.self, .flipMinutes, lenient: l) ?? d.flipMinutes
         minimumPanelHours = try c.field(Double.self, .minimumPanelHours, lenient: l) ?? d.minimumPanelHours
+        moonRules = try c.field(MoonRules.self, .moonRules, lenient: l) ?? d.moonRules
         // Unknown filter names (a later version's) are skipped rather than failing the whole file.
         if let names = try c.field([String].self, .filtersInWheel, lenient: l) {
             filtersInWheel = Set(names.compactMap(ImagingFilter.init(rawValue:)))

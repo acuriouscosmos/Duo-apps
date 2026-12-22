@@ -35,6 +35,12 @@ extension AppModel {
         return await Task.detached(priority: .userInitiated) { Season(target: target, sky: sky) }.value
     }
 
+    /// A target's coming nights before any Moon rule (`SkyHours` applies one).
+    func skyTrack(for target: Target, nights: Int) async -> SkyTrack {
+        let sky = await seasonSky()
+        return await Task.detached(priority: .userInitiated) { SkyTrack(target: target, sky: sky, nights: nights) }.value
+    }
+
     /// After each re-score: which visible targets leave their season within 30 nights of the night on screen.
     func refreshSeasonTags() {
         let site = settings.site, limit = settings.darknessLimit, first = nightDay(nightOffset)
