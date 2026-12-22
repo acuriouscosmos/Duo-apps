@@ -64,7 +64,11 @@ import Testing
         for kinds: [RunKind: ImagingFilter] in [[.dark: .uvIRCut, .remnant: .d2, .sulfurRich: .d2], [.hydrogenRich: .d1],
                                                 [.galaxy: .uvIRCut, .cluster: .uvIRCut, .planetary: .d1, .oxygenRich: .d1]] {
             let c = Self.make(kinds), s = c.suggestion(apart: Self.apart)
-            #expect(s.count <= Plan.maxEntries && Set(s.map(\.kind)) == Set(c.groups.filter { $0.list.contains(where: \.isPossible) }.map(\.kind)))
+            #expect(s.count == Plan.maxRunEntries)
+            // One of each sort where the ticked kinds have both, else from different kinds where there are two.
+            let sorts = Set(c.groups.map(\.takesMoonlight))
+            #expect(Set(s.map(\.takesMoonlight)) == sorts && Set(s.map(\.kind)).count == min(kinds.count, 2))
+            #expect((RunCandidates.pairNote(s) == nil) == (sorts.count == 2))
             for (i, a) in s.enumerated() {
                 #expect(a.isPossible)
                 for b in s.dropFirst(i + 1) { #expect(!RunCandidates.shareFrame(a.target, b.target, apart: Self.apart)) }
@@ -77,14 +81,33 @@ import Testing
         #expect(c.suggestion(apart: Self.apart).first?.id == "IC410")
     }
 
-    @Test func fillerIsAllowedThatNight() throws {
-        let c = Self.make([.hydrogenRich: .d1, .dark: .uvIRCut])
-        let chosen = c.all.filter { $0.id == "LDN1622" }
-        // The night before the full Moon only D1 far from the Moon may shoot.
-        let f = try #require(c.filler(night: 1, chosen: chosen, apart: Self.apart))
-        #expect(f.filters == [.d1] && f.hours.nights[1].hours >= 1)
-        let dark = Self.make([.dark: .uvIRCut])
-        #expect(dark.filler(night: 1, chosen: [], apart: Self.apart) == nil)
+    @Test func sortsFollowTheMoonRules() {
+        let c = Self.make([.hydrogenRich: [.d1], .dark: [.uvIRCut, .irPass], .galaxy: [.uvIRCut, .d1]])
+        #expect(Dictionary(uniqueKeysWithValues: c.groups.map { ($0.kind, $0.takesMoonlight) }) == [.hydrogenRich: true, .dark: false, .galaxy: true])
+        #expect(c.all.allSatisfy { a in a.takesMoonlight == c.groups.first { $0.kind == a.kind }!.takesMoonlight })
+        #expect(MoonRule(maxLit: 0.9, minSeparation: 45).takesMoonlight && !MoonRule(maxLit: 0.5, minSeparation: 45).takesMoonlight)
+    }
+
+    /// The standby's hours are its own allowed ones that no chosen target could use.
+    @Test func standbysCountIdleHoursOnly() throws {
+        let c = Self.make([.remnant: .d2, .dark: .uvIRCut, .hydrogenRich: .d1])
+        let chosen = c.suggestion(apart: Self.apart)
+        let list = c.standbys(for: chosen, apart: Self.apart)
+        #expect(!list.isEmpty && list.count <= 6)
+        for s in list {
+            #expect(!chosen.contains { RunCandidates.shareFrame($0.target, s.candidate.target, apart: Self.apart) })
+            var hours = 0.0, nights = 0
+            for (k, n) in s.candidate.hours.nights.enumerated() {
+                let idle = SeasonSky.hours(n.allowed.indices.map { i in n.allowed[i] && !chosen.contains { $0.hours.nights[k].allowed[i] } })
+                if idle >= 1 { hours += idle; nights += 1 }
+            }
+            #expect(abs(hours - s.idleHours) < 1e-9 && nights == s.nights && nights > 0)
+        }
+        #expect(c.standbys(for: [], apart: Self.apart).isEmpty)
+        // One that is the user's own leads.
+        let last = try #require(list.last)
+        let mine = Self.make([.remnant: .d2, .dark: .uvIRCut, .hydrogenRich: .d1], flags: [last.id: .shortlist])
+        #expect(mine.standbys(for: chosen, apart: Self.apart).first?.id == last.id)
     }
 
     /// Two filters on a kind (Jake, 2026-12-22): the candidate's hours are the steps either allows, each once.

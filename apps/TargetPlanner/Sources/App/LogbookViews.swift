@@ -322,14 +322,16 @@ extension AppModel {
         settings.flags = [ids[0]: .inProgress, ids[1]: .shortlist, ids[2]: .inProgress, "M33": .done, "M45": .skip]
     }
 
-    /// The framework's sample run as the active plan (simulator only): 30 nights, order chosen each night, no goals.
+    /// A sample run as the active plan (simulator only): two targets and a standby, 30 nights, order chosen each night, no
+    /// goals.
     func seedSampleRun() {
         guard !userLog.plans.contains(where: { $0.name == "Winter run" }) else { return }
-        let wanted: [(String, [ImagingFilter])] = [("LDN1622", [.uvIRCut, .irPass]), ("IC443", [.d1, .d2]), ("Sh2-240", [.d2])]
+        let wanted: [(String, [ImagingFilter])] = [("LDN1622", [.uvIRCut, .irPass]), ("IC443", [.d1, .d2]), ("NGC7000", [.d1])]
         let entries = wanted.compactMap { id, filters -> PlanEntry? in
             guard let t = target(id) else { return nil }
             var e = PlanEntry(targetID: id, targetName: t.displayName, filter: filters[0])
             e.chosenFilters = filters
+            if id == "NGC7000" { e.standby = true }
             return e
         }
         savePlan(name: "Winter run", entries: entries, nights: 30, untilGoals: false, orderEachNight: true)

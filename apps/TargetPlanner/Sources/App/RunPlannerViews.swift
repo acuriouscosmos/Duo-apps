@@ -48,14 +48,16 @@ extension AppModel {
     /// The run as an ordinary plan that chooses its order each night. An entry takes the hour goals last set for its
     /// target when they cover the run's filters, and the hours already logged; the app proposes no goals. Without goals
     /// an entry's filters even out their hours over the run (`Plan.share`).
-    func runPlan(_ setup: RunSetup, chosen: [RunCandidate], name: String) -> Plan {
+    /// `standby`: shot only in hours none of the chosen can use.
+    func runPlan(_ setup: RunSetup, chosen: [RunCandidate], standby: RunCandidate? = nil, name: String) -> Plan {
         let rig = rigNamed(setup.rigID)
-        let entries = chosen.map { c -> PlanEntry in
+        let entries = (chosen + [standby].compactMap(\.self)).map { c -> PlanEntry in
             let t = c.target
             let mosaic = settings.mosaicRigIDs.contains(rig.id) && t.majArcmin > rig.fovLongDeg * 60
                 ? Mosaic.suggest(for: t, rig: rig).flatMap { $0.panels > 1 ? $0 : nil } : nil
             var e = PlanEntry(targetID: t.id, targetName: t.displayName, filter: c.filters[0], mosaic: mosaic)
             e.chosenFilters = c.filters
+            if c.id == standby?.id { e.standby = true }
             if let goals = userLog.rememberedGoals(for: t.id, rigID: rig.id, mosaic: mosaic),
                c.filters.allSatisfy({ goals[$0.rawValue] != nil }) {
                 e.hourGoals = goals
@@ -81,7 +83,7 @@ extension AppModel {
     }
 }
 
-/// "Plan a run by the Moon": what kind of run, the targets, then the run itself, saved as an ordinary plan.
+/// "Plan a run": what kind of run, the targets, then the run itself, saved as an ordinary plan.
 struct RunPlannerView: View {
     enum Step: Hashable { case targets, run }
 
@@ -96,10 +98,12 @@ struct RunPlannerView: View {
 
     init(rigID: String) {
         var start = RunSetup(rigID: rigID)
-        // Launch argument -runScene setup | targets | run (CI screenshots): starts on that page with three kinds ticked.
+        // Launch argument -runScene setup | targets | run (CI screenshots): starts on that page with three kinds
+        // ticked, or those of -runKinds dark,remnant.
         let scene = UserDefaults.standard.string(forKey: "runScene")
         if scene != nil {
-            start.kinds = [.dark, .sulfurRich, .remnant]
+            let named = UserDefaults.standard.string(forKey: "runKinds").map { $0.split(separator: ",").compactMap { RunKind(rawValue: String($0)) } }
+            start.kinds = Set(named ?? [.dark, .sulfurRich, .remnant])
             start.filters = [.dark: [.uvIRCut, .irPass], .remnant: [.d1, .d2]]
         }
         _setup = State(initialValue: start)
@@ -177,7 +181,7 @@ struct RunSetupPage: View {
             }
         }
         .appBackground()
-        .navigationTitle("Plan a run by the Moon")
+        .navigationTitle("Plan a run")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -242,8 +246,9 @@ struct RunSetupPage: View {
     }
 
     private static let note = """
-    A run is up to four targets over the coming nights, planned from the Moon and your horizon alone. Weather is left \
-    out: every night counts as clear.
+    A run is two targets over the coming nights: ideally one that needs dark sky and one that takes moonlight, which costs \
+    the first one nothing. A standby fills clear hours neither can use. Targets are picked by the Moon and your horizon. \
+    The run then follows the weather for the next six nights and counts every later one as clear.
 
     Hydrogen-alpha rich means 50 rayleighs or more, measured or published. Oxygen rich and Sulfur rich are the tags on \
     the target pages. A dark nebula needs 1.2 magnitudes of dust or more. A target of several kinds is listed once.
@@ -265,7 +270,7 @@ struct TickMark: View {
     }
 }
 
-/// Step 2: the candidates of each kind, up to four ticked.
+/// Step 2: the candidates of each kind, up to two ticked.
 struct RunTargetsPage: View {
     @Environment(AppModel.self) private var model
     let setup: RunSetup
@@ -278,13 +283,16 @@ struct RunTargetsPage: View {
     var body: some View {
         List {
             if let found {
+                if let note = RunCandidates.pairNote(chosen) {
+                    Section { Label(note, systemImage: "info.circle").font(.label).foregroundStyle(.secondary) }
+                }
                 ForEach(found.groups) { group in section(group) }
             } else {
                 ProgressView("Working out \(setup.nights) nights…")
             }
         }
         .appBackground()
-        .navigationTitle("\(chosen.count) of \(Plan.maxEntries) targets")
+        .navigationTitle("\(chosen.count) of \(Plan.maxRunEntries) targets")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -302,13 +310,15 @@ struct RunTargetsPage: View {
             }
         } header: {
             Text("\(group.kind.label) with \(group.filters.words)")
+        } footer: {
+            Text(group.takesMoonlight ? "Takes moonlight." : "Needs dark sky.")
         }
     }
 
     private func isChosen(_ c: RunCandidate) -> Bool { chosen.contains { $0.id == c.id } }
 
     private func row(_ c: RunCandidate) -> some View {
-        let on = isChosen(c), full = chosen.count >= Plan.maxEntries
+        let on = isChosen(c), full = chosen.count >= Plan.maxRunEntries
         return Button {
             if on { chosen.removeAll { $0.id == c.id } } else { chosen.append(c) }
         } label: {
@@ -349,8 +359,11 @@ struct RunTargetsPage: View {
     }
 }
 
-/// Step 3: the run, with its empty nights flagged, and saving it as a plan. Split on the hinge on the inner display.
+/// Step 3: the run, its standby, and saving it as a plan. Split on the hinge on the inner display.
 struct RunPage: View {
+    /// The standby: the best one for the chosen targets, unless the menu was used.
+    enum StandbyChoice: Hashable { case best, none, target(String) }
+
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontal
     let setup: RunSetup
@@ -358,6 +371,8 @@ struct RunPage: View {
     @Binding var chosen: [RunCandidate]
     let onSaved: () -> Void
     @State private var ahead: AppModel.LookAhead?
+    @State private var standbys: [RunCandidates.Standby] = []
+    @State private var choice = StandbyChoice.best
     @State private var night = 0
     @State private var name = ""
 
@@ -368,16 +383,18 @@ struct RunPage: View {
                               height: proxy.size.height + insets.top + insets.bottom)
             if horizontal == .regular, let ahead {
                 HingeSplit(full: full, insets: insets) {
-                    List { overview(ahead) }.appBackground()
+                    List { RunWeatherSection(run: ahead.run); RunProjectsSection(ahead: ahead) }.appBackground()
                 } second: {
-                    List { saving; nights(ahead) }.appBackground()
+                    List { standbySection; saving; RunCalendarSection(ahead: ahead, selected: $night) }.appBackground()
                 }
             } else {
                 List {
                     if let ahead {
-                        overview(ahead)
+                        RunWeatherSection(run: ahead.run)
+                        RunProjectsSection(ahead: ahead)
+                        standbySection
                         saving
-                        nights(ahead)
+                        RunCalendarSection(ahead: ahead, selected: $night)
                     } else {
                         ProgressView("Laying out \(setup.nights) nights…")
                     }
@@ -390,31 +407,56 @@ struct RunPage: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    model.saveRun(model.runPlan(setup, chosen: chosen, name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
+                    model.saveRun(model.runPlan(setup, chosen: chosen, standby: standby(in: standbys)?.candidate,
+                                                name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
                     onSaved()
                 }
-                .disabled(chosen.isEmpty)
+                .disabled(chosen.isEmpty || ahead == nil)
             }
         }
-        .task(id: chosen.map(\.id)) {
-            guard !chosen.isEmpty else { return }
-            let made = await model.lookAhead(model.runPlan(setup, chosen: chosen, name: ""), nights: setup.nights)
+        .task(id: "\(chosen.map(\.id)) \(choice) \(model.weatherKey)") {
+            guard !chosen.isEmpty, let found else { return }
+            let picked = chosen, apart = model.rigNamed(setup.rigID).fovShortDeg, mineFirst = setup.mineFirst
+            let list = await Task.detached(priority: .userInitiated) {
+                found.standbys(for: picked, apart: apart, mineFirst: mineFirst)
+            }.value
+            let made = await model.lookAhead(model.runPlan(setup, chosen: picked, standby: standby(in: list)?.candidate, name: ""), nights: setup.nights)
             guard !Task.isCancelled else { return }
+            standbys = list
             ahead = made
         }
     }
 
-    @ViewBuilder private func overview(_ ahead: AppModel.LookAhead) -> some View {
-        let empty = ahead.run.emptyNights.count
-        Section {
-            RunCalendar(ahead: ahead, selected: $night)
-        } header: {
-            Text("Next \(ahead.run.nights.count) nights")
-        } footer: {
-            Text(empty == 0 ? "Something to shoot on every night." : empty == 1 ? "One night has nothing to shoot."
-                 : "\(empty) nights have nothing to shoot.")
+    private func standby(in list: [RunCandidates.Standby]) -> RunCandidates.Standby? {
+        switch choice {
+        case .best: list.first
+        case .none: nil
+        case .target(let id): list.first { $0.id == id } ?? list.first
         }
-        RunProjectsSection(ahead: ahead)
+    }
+
+    private var standbySection: some View {
+        let now = standby(in: standbys)
+        return Section {
+            if standbys.isEmpty {
+                Text("No other target of the ticked kinds has hours these leave free.").noteText()
+            } else {
+                Picker("Standby", selection: Binding(get: { now?.id }, set: { choice = $0.map(StandbyChoice.target) ?? .none })) {
+                    ForEach(standbys) { s in
+                        Text("\(s.candidate.target.displayName) with \(s.candidate.filters.words)").tag(Optional(s.id))
+                    }
+                    Text("None").tag(String?.none)
+                }
+                if let now {
+                    Text(String(format: "Up to %.0f hours on %d %@ that the others can't use", now.idleHours, now.nights,
+                                now.nights == 1 ? "night" : "nights")).noteText()
+                }
+            }
+        } header: {
+            Text("Standby")
+        } footer: {
+            Text("Shot only in hours the others can't use.")
+        }
     }
 
     private var saving: some View {
@@ -425,11 +467,5 @@ struct RunPage: View {
         } footer: {
             Text("Save makes this the active plan; it chooses its order each night.")
         }
-    }
-
-    private func nights(_ ahead: AppModel.LookAhead) -> some View {
-        let apart = model.rigNamed(setup.rigID).fovShortDeg
-        return RunNightsSection(ahead: ahead, selected: $night, filler: { found?.filler(night: $0, chosen: chosen, apart: apart) },
-                                add: chosen.count < Plan.maxEntries ? { chosen.append($0) } : nil)
     }
 }

@@ -162,6 +162,7 @@ struct TonightView: View {
         case .goalMet: "Hours reached"
         case .moon: "Too much Moon"
         case .tooShort: "Dropped"
+        case .standby: "Standby"
         }
     }
 

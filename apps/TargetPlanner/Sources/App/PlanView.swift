@@ -95,7 +95,7 @@ struct PlanView: View {
             Menu {
                 Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
                 Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
-                Button("Plan a run by the Moon", systemImage: "moon.stars") { showRun = true }
+                Button("Plan a run", systemImage: "moon.stars") { showRun = true }
             } label: {
                 Label("New plan", systemImage: "plus")
             }
@@ -104,7 +104,7 @@ struct PlanView: View {
         if let plan = model.userLog.activePlan {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Button("Look ahead by the Moon", systemImage: "moon.stars") { lookingAhead = plan }
+                    Button("Look ahead", systemImage: "moon.stars") { lookingAhead = plan }
                     Toggle("Choose the order each night", isOn: Binding(
                         get: { plan.choosesOrder }, set: { on in model.updatePlan(plan.id) { $0.orderEachNight = on } }))
                     Button("Rename", systemImage: "pencil") {
@@ -138,16 +138,17 @@ struct PlanView: View {
             }
             Button("Build tonight's best plan", systemImage: "wand.and.stars") { showBuilder = true }
             Button("Build by hand", systemImage: "list.number") { showHandBuilt = true }
-            Button("Plan a run by the Moon", systemImage: "moon.stars") { showRun = true }
+            Button("Plan a run", systemImage: "moon.stars") { showRun = true }
         }
     }
 
     private func header(_ plan: Plan) -> some View {
         let night = plan.nightNumber(of: model.nightDay(0), timeZone: model.timeZone)
-        let done = plan.untilGoals ? plan.entries.allSatisfy(\.goalsMet) : plan.entries.allSatisfy { e in
+        // A standby has no part in what the plan still wants.
+        let done = plan.untilGoals ? plan.mainEntries.allSatisfy(\.goalsMet) : plan.mainEntries.allSatisfy { e in
             model.goalHours(e, rigID: plan.rigID).map { model.userLog.loggedHours(for: e.targetID) >= $0 } ?? false
         }
-        let totals = plan.entries.reduce((logged: 0.0, goal: 0.0)) { acc, e in
+        let totals = plan.mainEntries.reduce((logged: 0.0, goal: 0.0)) { acc, e in
             let p = e.goalProgress
             return (acc.logged + p.logged, acc.goal + p.goal)
         }
@@ -337,7 +338,10 @@ struct PlanEntryRow: View {
                         .background(PlanTimeline.color(for: index), in: RoundedRectangle(cornerRadius: Theme.Corner.chip))
                         .accessibilityLabel("Entry \(index + 1)")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.displayName).font(.rowTitle).lineLimit(1)
+                        HStack(spacing: Theme.Space.small) {
+                            Text(entry.displayName).font(.rowTitle).lineLimit(1)
+                            if plan.isStandby(entry) { StateChip(text: "Standby").fixedSize() }
+                        }
                         Text(windowText(timing, filter: filter))
                             .font(.value).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                     }
@@ -378,6 +382,16 @@ struct PlanEntryRow: View {
                     FilterGoalsList(entry: entry)
                 }
                 details(timing)
+                if plan.entries.count > 1 {
+                    let standby = plan.isStandby(entry)
+                    Button(standby ? "Make it a main target" : "Make it the standby", systemImage: standby ? "star" : "hourglass") {
+                        model.setStandby(!standby, entry: entry.id, plan: plan.id)
+                    }
+                    .font(.label).buttonStyle(.borderless)
+                    if !standby {
+                        Text("A standby is shot only in hours the other targets can't use.").noteText()
+                    }
+                }
             }
         }
         .opacity(dropped == nil && timing?.past != true ? 1 : 0.55)
@@ -440,6 +454,7 @@ struct PlanEntryRow: View {
 
     /// "D1 · 9:40 PM to 1:15 AM · 3.5 hours", or why there is no block tonight.
     private func windowText(_ timing: EntryTiming?, filter: ImagingFilter) -> String {
+        if timing?.dropped == .standby { return "\(filter.rawValue) · not needed tonight" }
         if let dropped = timing?.dropped { return "\(filter.rawValue) · dropped tonight: \(dropped.label)" }
         if let t = timing, let s = t.start, let e = t.end {
             return "\(filter.rawValue) · " + (t.past ? "done earlier, " : "") + "\(model.time(s)) to \(model.time(e)) · \(Scorer.formatHours(t.hours))"

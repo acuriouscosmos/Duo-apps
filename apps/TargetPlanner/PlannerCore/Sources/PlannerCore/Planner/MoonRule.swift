@@ -32,6 +32,9 @@ public struct MoonRule: Codable, Sendable, Hashable {
     /// The Moon must be below the horizon.
     public var moonDownOnly: Bool { maxLit <= 0 }
     public var anyPhase: Bool { maxLit >= 1 }
+    /// Good for bright nights: a Moon three quarters lit may be up. A target whose filters all fall short of this needs
+    /// dark sky (the pair a run starts with is one of each).
+    public var takesMoonlight: Bool { allowsPhase(0.75) }
 
     /// `lit`: the Moon's lit fraction; `separation`: degrees between the Moon and the target.
     public func allows(moonUp: Bool, lit: Double, separation: Double) -> Bool {

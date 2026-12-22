@@ -108,9 +108,12 @@ A new app folder needs its own app record in App Store Connect (can't be created
   branch (PR 38); the probe tiles behind its fixture are on the check-only branch `claude/project-thread-mlp1fd`.
   Run planner (Jake, 2026-12-21; framework https://claude.ai/artifact/4bMvofg4Zqgm11AkJcS7xd ; NOTES 2026-12-22), three
   phases on `claude/project-thread-tosso3`, one PR each: A Moon rules per filter and sky hours (merged, PR 39), B every plan
-  obeys the rules (`PlanNight`, `RunSchedule`, "Look ahead by the Moon"; merged, PR 40), C the builder ("Plan a run by the Moon",
+  obeys the rules (`PlanNight`, `RunSchedule`, "Look ahead"; merged, PR 40), C the builder ("Plan a run",
   `RunKind`, `RunCandidates`, `Sources/App/RunPlannerViews.swift`; merged, PR 42). Then, asked by Jake 2026-12-22: several
   filters per kind (`PlanEntry.chosenFilters`, `plannedFilters`; read the latter for what an entry is shot with).
+  Weather-aware runs (Jake, 2026-12-22; framework https://claude.ai/artifact/TEPrfCTzYs69jtQocWF3cT ; NOTES 2026-12-22), three
+  phases on `claude/project-thread-t3z4bz`, one PR each: A six nights by the weather (`NightOutlook`, `RunWeather`), two targets per
+  new run plus a standby (`PlanEntry.standby`); then B a likely finish range, C steady picks and alerts.
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
