@@ -324,7 +324,7 @@ extension AppModel {
 
     /// The framework's sample run as the active plan (simulator only): 30 nights, order chosen each night, no goals.
     func seedSampleRun() {
-        guard userLog.plans.isEmpty else { return }
+        guard !userLog.plans.contains(where: { $0.name == "Winter run" }) else { return }
         let entries = [("LDN1622", ImagingFilter.uvIRCut), ("IC443", .d2), ("Sh2-240", .d2)].compactMap { id, f in
             target(id).map { PlanEntry(targetID: id, targetName: $0.displayName, filter: f) }
         }

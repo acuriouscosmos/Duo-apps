@@ -53,8 +53,9 @@ struct LookAheadView: View {
                 }
             }
         }
-        .task(id: model.seasonKey) {
-            guard count > 0 else { return }
+        // Opened in the first moments after a launch, the plan's targets are not there yet: wait for the catalog.
+        .task(id: "\(model.seasonKey) \(model.catalog != nil)") {
+            guard count > 0, model.catalog != nil else { return }
             ahead = await model.lookAhead(plan, nights: count)
         }
     }

@@ -24,6 +24,7 @@ settle 240 -logbookScene nights
 # AKARI dust gap scenes (elnath-akari, elnath-akari-4, cas-akari, taurus-akari; PR 38) are in git history.
 # Run planner Phase A scenes (sky-hours-ldn1622, sky-hours-ic443, moon-rules; PR 39) are in git history.
 # Run planner Phase B (2026-12-22): a sample run on the Plan tab, its look ahead, and a listed-order plan's look ahead.
+# plan-ahead comes first: a scene keeps the plan the one before it saved.
+plan-ahead 40 -logbookScene plan -lookAhead 1
 run-plan 40 -logbookScene run
 run-ahead 40 -logbookScene run -lookAhead 1
-plan-ahead 40 -logbookScene plan -lookAhead 1

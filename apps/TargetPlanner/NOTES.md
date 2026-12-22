@@ -1116,3 +1116,5 @@ D1 or D2 and farther from the Moon than the rule time exactly as before (`narrow
   goes to 60 nights (`Plan.maxNights`); the widget and the ASIAIR text follow the night's order in a plan that chooses it.
   Run colours `Theme.runColors` (four hues, worst colour-blind pair 11.9 against a target of 8).
 - Scenes: `-logbookScene run` seeds the framework's sample run, `-lookAhead 1` opens its look ahead.
+- The look ahead waits for the catalog (`model.catalog != nil` in its task id): run 287's scenes opened it before the catalog
+  was read and it stayed at "Next 0 nights". Any page that looks targets up once must do the same.
