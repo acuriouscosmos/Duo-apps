@@ -29,6 +29,13 @@ nonisolated enum Theme {
     static let planTints: [Color] = [Color(white: 0.95), Color(white: 0.78), Color(white: 0.63), Color(white: 0.50)]
     static func planTint(_ index: Int) -> Color { planTints[((index % planTints.count) + planTints.count) % planTints.count] }
 
+    /// A run's targets in the calendar of coming nights, where a column is too thin for a number: blue, pale blue,
+    /// magenta, clay. Checked against each other for colour-blind eyes (worst pair 11.9, target 8) and kept clear of
+    /// the verdict colours, the accent and the emission lines. A key or a named swatch always stands beside them.
+    static let runColors: [Color] = [Color(red: 0.227, green: 0.447, blue: 0.918), Color(red: 0.604, green: 0.863, blue: 0.973),
+                                     Color(red: 0.753, green: 0.251, blue: 0.643), Color(red: 0.725, green: 0.541, blue: 0.384)]
+    static func runColor(_ index: Int) -> Color { runColors[((index % runColors.count) + runColors.count) % runColors.count] }
+
     /// Behind sheets shown over the sky map, so text keeps its contrast over bright nebula (audit C4).
     static let mapSheet = Color(red: 0.07, green: 0.07, blue: 0.09).opacity(0.92)
 

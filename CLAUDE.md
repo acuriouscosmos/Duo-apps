@@ -107,8 +107,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   AKARI dust gaps filled from Planck at tile load (`DustGapFill`, NOTES 2026-12-21) on the `claude/project-thread-gk9adz`
   branch (PR 38); the probe tiles behind its fixture are on the check-only branch `claude/project-thread-mlp1fd`.
   Run planner (Jake, 2026-12-21; framework https://claude.ai/artifact/4bMvofg4Zqgm11AkJcS7xd ; NOTES 2026-12-22), three
-  phases on `claude/project-thread-tosso3`, one PR each: A Moon rules per filter and sky hours, B every plan obeys
-  the rules, C the builder.
+  phases on `claude/project-thread-tosso3`, one PR each: A Moon rules per filter and sky hours (merged, PR 39), B every plan
+  obeys the rules (`PlanNight`, `RunSchedule`, "Look ahead by the Moon"), C the builder.
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
@@ -123,7 +123,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   - Logged hours live in the target's record (`UserLog.records`); a plan entry's `logs` are a mirror. Change hours
     only through `UserLog.saveLog/removeLog/setHours/updateRecord`. The pre-record file `userlog.json` is never written.
   - Moon rules (`MoonRules`, Settings) are Jake's limits per filter, not a sky model. Sky hours are worded "at most" or
-    "the sky allows".
+    "the sky allows". Every plan is timed through `PlanNight`, which applies them; never call `planTracks` for a plan
+    without `moonRules`.
   - No hour estimates in the UI (Jake, 2026-12-17); the SNR model only ranks and picks a filter. Jake's own image
     data (integration results log) is record only and never feeds the model.
   - A new `PlannerSettings` field needs a line in `SettingsChange.fields` (what a change to it must redo); a test

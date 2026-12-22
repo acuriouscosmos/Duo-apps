@@ -1087,3 +1087,34 @@ per phase: A the rules and the hours the sky allows, B plans obey the rules, C t
 - **Linux scratch**: Docker Hub refused manifests now and then (pull limit on the shared address); retrying worked. Swift
   6.1.3, stand-ins for Security and CryptoKit, SkyDataTests cut: 460 pass.
 - `-seasonScene <id>` now shows the next 30 nights above the season; `-startTab settings -settingsPage moon`.
+
+## 2026-12-22 — Run planner Phase B: plans obey the Moon rules, order each night, look ahead
+**Existing plans change on bright Moon nights** (Jake's answer: every plan obeys the rules). Plans whose targets are all
+D1 or D2 and farther from the Moon than the rule time exactly as before (`narrowbandFarFromTheMoonIsUnchanged`).
+- **One night of a plan is `PlanNight`** (`Planner/PlanNight.swift`): each entry's filter, its track with the rule applied,
+  and the times. It replaces the assembly that stood four times in `publishTonight` and `previewTimings`. The filter
+  of the night travels in `EntryTiming.filter`; the app reads it through `filterTonight(_:)`. The old
+  `PlanEntry.filterTonight(moonIllumination:)` (narrowband first over half lit) is gone.
+- **Rule in the tracks**: `NightTracks.planTracks(moonRules:)` makes a forbidden step worth 0 and not usable; `usableAnyMoon`
+  keeps what it was, so an entry the rule leaves too little time says "Too much Moon for its filter", not "Not usable".
+  The ranking (Targets, Tonight) has no Moon rule.
+- **Filter of a night** (`FilterChoice`): among filters that still want hours, the share of the goal left times the allowed
+  time, D1 and D2 steps at half while a broadband filter of the entry could use them. One filter per entry per night.
+- **Giving way** (`Planner.givingWay`): in one plan a D1 or D2 step is worth half where a target with a UV/IR cut, L-Quad or
+  IR pass filter could use it. Without it a dark nebula gets no hours beside a better-ranked D2 target. Applies to
+  the listed order, the chosen order and the times "Build tonight's best plan" shows.
+- **`Plan.orderEachNight`** (optional; missing = the listed order): the order comes fresh from `Planner.build` on the plan's
+  entries, weighed by `PlanWeight.standingQuality` (rank on a standard moonless night) and hours left. Such a plan stops an
+  entry at its goals even when kept for a number of nights; an entry without goals wants everything the span allows
+  and gives way as it is served. Switch: Plan tab, More, "Choose the order each night". Off unless switched on.
+- **`RunSchedule`** (`Planner/RunSchedule.swift`): the plan over its coming nights on the season grid, no weather, hours carried
+  forward night to night. Hours are block time less setup and flip. Against the prototype's sample run (LDN 1622
+  84 hours, IC 443 100, Sh2-240 32, 216 in all) it gives 92, 96 and 20, 209 in all, with the same six empty nights and
+  ceilings within an hour: blocks here come from the app's planner (an hour at least, its own weights), so the
+  sharing differs by a few hours.
+- **App**: Plan tab, More, "Look ahead by the Moon" (`Sources/App/RunViews.swift`; hinge split on the inner display); "Keep for"
+  goes to 60 nights (`Plan.maxNights`); the widget and the ASIAIR text follow the night's order in a plan that chooses it.
+  Run colours `Theme.runColors` (four hues, worst colour-blind pair 11.9 against a target of 8).
+- Scenes: `-logbookScene run` seeds the framework's sample run, `-lookAhead 1` opens its look ahead.
+- The look ahead waits for the catalog (`model.catalog != nil` in its task id): run 287's scenes opened it before the catalog
+  was read and it stayed at "Next 0 nights". Any page that looks targets up once must do the same.

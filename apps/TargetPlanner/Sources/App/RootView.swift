@@ -47,8 +47,9 @@ struct RootView: View {
             // Launch argument -logbookScene <page>: opens the Logbook on sample hours (CI screenshots, simulator only).
             // -logbookScene watch | mytargets: the same sample with statuses and goals, on Tonight or in My targets.
             // -logbookScene plan: the same sample's plan (four filter goals on its first entry) on the Plan tab.
+            // -logbookScene run: a sample run (three targets, 30 nights) on the Plan tab; -lookAhead 1 opens its look ahead.
             if let scene = UserDefaults.standard.string(forKey: "logbookScene") {
-                tab = scene == "watch" || scene == "mytargets" ? .tonight : scene == "plan" ? .plan : .logbook
+                tab = scene == "watch" || scene == "mytargets" ? .tonight : scene == "plan" || scene == "run" ? .plan : .logbook
             }
             // Launch argument -startTab targets | plan | settings: opens on that tab (CI screenshots of its bars).
             switch UserDefaults.standard.string(forKey: "startTab") {
@@ -95,8 +96,9 @@ extension RootView {
     func applyProjectScene() async {
         #if targetEnvironment(simulator)
         guard let scene = UserDefaults.standard.string(forKey: "logbookScene"),
-              scene == "watch" || scene == "mytargets" || scene == "plan" else { return }
+              scene == "watch" || ["mytargets", "plan", "run"].contains(scene) else { return }
         for _ in 0..<120 where model.catalog == nil { try? await Task.sleep(for: .milliseconds(250)) }
+        if scene == "run" { return model.seedSampleRun() }
         model.seedSampleProjects()
         // The watch is worked out a moment after the statuses change.
         try? await Task.sleep(for: .seconds(3))

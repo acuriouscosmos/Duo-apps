@@ -1,7 +1,7 @@
 import Foundation
 
 /// One candidate's night on the 5-minute dark grid, as the planner needs it.
-public struct PlanTrack: Sendable {
+public struct PlanTrack: Sendable, Equatable {
     public let targetID: String
     /// v(t) = altitude weight × cloud weight × sky factor (spec, Plan my night).
     public let value: [Double]
@@ -15,9 +15,12 @@ public struct PlanTrack: Sendable {
     /// Altitude weight alone (above the horizon profile when over 0), without cloud: for the times a target clears
     /// and leaves the horizon (audit F8). Defaults to `usable`.
     public let up: [Double]
+    /// `usable` as it was before a Moon rule took steps out (run planner, Phase B): tells a target the Moon rules out
+    /// from one that is not up. Defaults to `usable`.
+    public let usableAnyMoon: [Double]
 
     public init(targetID: String, value: [Double], usable: [Double], altitude: [Double] = [],
-                moonSeparation: [Double?] = [], transitStep: Int? = nil, up: [Double] = []) {
+                moonSeparation: [Double?] = [], transitStep: Int? = nil, up: [Double] = [], usableAnyMoon: [Double] = []) {
         self.targetID = targetID
         self.value = value
         self.usable = usable
@@ -25,6 +28,7 @@ public struct PlanTrack: Sendable {
         self.moonSeparation = moonSeparation.isEmpty ? Array(repeating: nil, count: value.count) : moonSeparation
         self.transitStep = transitStep
         self.up = up.count == value.count ? up : usable
+        self.usableAnyMoon = usableAnyMoon.count == value.count ? usableAnyMoon : usable
     }
 
     /// The same track from step `from` on, with steps renumbered from 0 ("From now", audit F1).
@@ -32,18 +36,35 @@ public struct PlanTrack: Sendable {
         let f = min(max(from, 0), value.count)
         return PlanTrack(targetID: targetID, value: Array(value[f...]), usable: Array(usable[f...]),
                          altitude: Array(altitude[f...]), moonSeparation: Array(moonSeparation[f...]),
-                         transitStep: transitStep.flatMap { $0 >= f ? $0 - f : nil }, up: Array(up[f...]))
+                         transitStep: transitStep.flatMap { $0 >= f ? $0 - f : nil }, up: Array(up[f...]),
+                         usableAnyMoon: Array(usableAnyMoon[f...]))
     }
 
     public var usableMinutes: Double { usable.reduce(0, +) * NightContext.stepMinutes }
+
+    /// Too little time tonight because of the Moon rule: there would be enough without it.
+    public func isRuledOutByMoon(minimumMinutes: Double) -> Bool {
+        usableMinutes < minimumMinutes && usableAnyMoon.reduce(0, +) * NightContext.stepMinutes >= minimumMinutes
+    }
 
     /// The same track with its value scaled by `weight` (audit F13: rank and hours left). Usable time, and so
     /// which entries are dropped for being short, is unchanged.
     public func weighted(_ weight: Double) -> PlanTrack {
         guard abs(weight - 1) > 1e-12 else { return self }
         let w = max(weight, 0)
-        return PlanTrack(targetID: targetID, value: value.map { $0 * w }, usable: usable, altitude: altitude,
-                         moonSeparation: moonSeparation, transitStep: transitStep, up: up)
+        return replacing(value: value.map { $0 * w })
+    }
+
+    /// The same track with its value at half on the steps in `dark`: a D1 or D2 target gives way there to a filter
+    /// that needs the Moon down (`PlanWeight.yielding`).
+    func halved(on dark: [Bool]) -> PlanTrack {
+        guard dark.contains(true) else { return self }
+        return replacing(value: value.indices.map { $0 < dark.count && dark[$0] ? value[$0] * PlanWeight.yielding : value[$0] })
+    }
+
+    private func replacing(value: [Double]) -> PlanTrack {
+        PlanTrack(targetID: targetID, value: value, usable: usable, altitude: altitude, moonSeparation: moonSeparation,
+                  transitStep: transitStep, up: up, usableAnyMoon: usableAnyMoon)
     }
 }
 
@@ -53,6 +74,11 @@ public struct PlanTrack: Sendable {
 public enum PlanWeight {
     /// The lowest weight a rank can give, so the bottom of the top 25 still fills a gap in the night.
     public static let minimumRankWeight = 0.25
+
+    /// What a D1 or D2 step is worth while a UV/IR cut or IR pass target of the same plan could use it (run planner):
+    /// Moon-down time goes first to the filters that need it. Without this a better-ranked D2 target takes every
+    /// moonless hour and a dark nebula beside it gets none, since D2 is allowed all night.
+    public static let yielding = 0.5
 
     /// The part of a row's score that isn't time: F^0.25 · C^0.30 · S^0.10 · (1 + H). The planner weighs time
     /// itself, step by step, so the time factor is left out rather than counted twice.
@@ -120,12 +146,18 @@ public struct PlanOption: Sendable, Equatable {
 /// Why an entry has no block tonight.
 public enum DropReason: String, Sendable, Equatable, Codable {
     case notUp, tooShort, goalMet
+    /// The filter's Moon rule leaves it too little time (run planner, Phase B).
+    case moon
+    /// A plan that chooses its order each night gave the night to its other targets.
+    case othersFirst
 
     public var label: String {
         switch self {
         case .notUp: "Not usable tonight"
         case .tooShort: "Under 30 usable minutes tonight"
         case .goalMet: "Hours reached"
+        case .moon: "Too much Moon for its filter"
+        case .othersFirst: "The other targets have the night"
         }
     }
 
@@ -135,6 +167,8 @@ public enum DropReason: String, Sendable, Equatable, Codable {
         case .notUp: "not usable"
         case .tooShort: "under 30 usable minutes"
         case .goalMet: "hours reached"
+        case .moon: "too much Moon for its filter"
+        case .othersFirst: "the other targets have the night"
         }
     }
 }
@@ -265,7 +299,7 @@ public enum Planner {
         // Entries that can't reach the minimum even alone are out first.
         for ti in order where tracks[ti].usableMinutes < config.keepMinimumMinutes {
             keep.removeAll { $0 == ti }
-            dropped.append((ti, .notUp))
+            dropped.append((ti, tracks[ti].isRuledOutByMoon(minimumMinutes: config.keepMinimumMinutes) ? .moon : .notUp))
         }
         let minimumBlock = config.keepMinimumSteps + config.switchSteps
         while !keep.isEmpty {

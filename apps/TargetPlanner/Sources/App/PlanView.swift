@@ -13,6 +13,7 @@ struct PlanView: View {
     @State private var planToDelete: Plan?
     @State private var planToRename: UUID?
     @State private var newName = ""
+    @State private var lookingAhead: Plan?
 
     var body: some View {
         GeometryReader { proxy in
@@ -58,6 +59,11 @@ struct PlanView: View {
         }
         .sheet(isPresented: $showBuilder, onDismiss: finishReplacedPlan) { PlanBuilderSheet() }
         .sheet(isPresented: $showHandBuilt) { HandPlanSheet() }
+        .fullScreenCover(item: $lookingAhead) { LookAheadView(plan: $0) }
+        // Launch argument -lookAhead 1 (CI screenshots): opens it once the sample run is there.
+        .onChange(of: model.userLog.activePlan?.id, initial: true) {
+            if UserDefaults.standard.bool(forKey: "lookAhead") { lookingAhead = model.userLog.activePlan }
+        }
         // One delete confirmation for the active plan (More menu) and the other plans (swipe).
         .confirmationDialog("Delete this plan?", isPresented: Binding(get: { planToDelete != nil },
                                                                       set: { if !$0 { planToDelete = nil } }),
@@ -91,6 +97,9 @@ struct PlanView: View {
         if let plan = model.userLog.activePlan {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button("Look ahead by the Moon", systemImage: "moon.stars") { lookingAhead = plan }
+                    Toggle("Choose the order each night", isOn: Binding(
+                        get: { plan.choosesOrder }, set: { on in model.updatePlan(plan.id) { $0.orderEachNight = on } }))
                     Button("Rename", systemImage: "pencil") {
                         newName = plan.name
                         planToRename = plan.id
@@ -177,7 +186,7 @@ struct PlanView: View {
             }
             if !plan.untilGoals {
                 Stepper("Keep for \(plan.nights) nights", value: Binding(
-                    get: { plan.nights }, set: { n in model.updatePlan(plan.id) { $0.nights = n } }), in: 1...30)
+                    get: { plan.nights }, set: { n in model.updatePlan(plan.id) { $0.nights = n } }), in: 1...Plan.maxNights)
             }
             CopyPlanButton(plan: plan)
         } header: {
@@ -204,11 +213,14 @@ struct PlanView: View {
             ForEach(plan.entries) { entry in
                 PlanEntryRow(plan: plan, entry: entry)
             }
-            .onMove { from, to in model.updatePlan(plan.id) { $0.entries.move(fromOffsets: from, toOffset: to) } }
+            // A plan that chooses its order each night has no order to drag.
+            .onMove(perform: plan.choosesOrder ? nil : { from, to in
+                model.updatePlan(plan.id) { $0.entries.move(fromOffsets: from, toOffset: to) }
+            })
             .onDelete { offsets in model.updatePlan(plan.id) { $0.entries.remove(atOffsets: offsets) } }
         } header: {
             HStack {
-                Text("Entries in order")
+                Text(plan.choosesOrder ? "Entries, order chosen each night" : "Entries in order")
                 Spacer()
                 EditButton().font(.caption)
             }
