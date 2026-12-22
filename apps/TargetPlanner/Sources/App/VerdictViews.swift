@@ -51,7 +51,7 @@ struct VerdictCardContent: View {
         VStack(alignment: .leading, spacing: Theme.Space.medium) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: Theme.Space.tight) {
-                    Text(v.level?.rawValue ?? "Astronomy only")
+                    Text(v.level?.rawValue ?? (v.forecastFrom == nil ? "Astronomy only" : "No verdict"))
                         .font(.largeTitle.bold())
                         .foregroundStyle(colour)
                     if let clear = VerdictText.clear(v.clear, time: fmt.time) {
@@ -126,6 +126,7 @@ struct VerdictCardContent: View {
     /// What needs a look tonight, in the order it matters: rain, wind, fog, dew, a second opinion that disagrees.
     private func warnings(_ fmt: NightFormatter) -> [Warning] {
         var out: [Warning] = []
+        if let partial = VerdictText.partial(v, time: fmt.time) { out.append(Warning(text: partial, symbol: "clock")) }
         if let rain = v.rain {
             out.append(Warning(text: VerdictText.rain(rain, time: fmt.time),
                                symbol: rain.kind?.contains("snow") == true ? "cloud.snow" : "cloud.rain"))
