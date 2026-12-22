@@ -22,6 +22,9 @@
     857 GHz colour tiles from the Planck Legacy Archive, by CDS.
   - AKARI far-infrared: based on observations with AKARI, a JAXA project with the participation of ESA (FIS
     all-sky survey, Doi et al. 2015). Colour tiles (65, 90 and 140 micrometres) by CDS.
+- Target pictures (downloaded, not bundled; see LICENSE-IMAGES.txt on the target pictures release): photos from the
+  Digitized Sky Survey 2 in colour (credit above), cut out with hips2fits, a service provided by CDS; line colours
+  from the Northern Sky Narrowband Survey DR0.2 (credit above). Shared under CC BY-NC-SA 4.0.
 - Dark nebula outlines: Lynds, Catalogue of Dark Nebulae (1962), from the app's catalog.
 
 ## d3-celestial licence

@@ -45,6 +45,8 @@ final class AppModel {
     }
     /// The sky map's camera, layers and tile packs (Map tab). Lives here so it outlives any view.
     let skyMap = SkyMapModel()
+    /// The real-sky pictures in the target rows and on target pages.
+    let targetPictures = TargetImageModel()
     /// The plan "Build the next plan" was pressed on, while the builder is open. It is marked finished only when
     /// the builder saves another plan (code audit C11); cancelling leaves it as it was.
     @ObservationIgnored var planBeingReplaced: UUID?
@@ -732,13 +734,15 @@ final class AppModel {
         recomputeAstronomy()
         // Screenshot scenes (-skymapScene) skip the permission prompt, which would cover the map.
         let scenes = ["skymapScene", "seasonScene", "mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
-                      "dustScene", "logbookScene", "startTab", "runScene"]
+                      "dustScene", "logbookScene", "startTab", "runScene", "pageScene"]
         if settings.notificationsOn, scenes.allSatisfy({ UserDefaults.standard.string(forKey: $0) == nil }) {
             await Notifier.requestAuthorization()
         }
         scheduleBackgroundRefresh()
         refreshProjectWatch()
         skyMap.appBecameActive()
+        targetPictures.cellularAllowed = { [skyMap] in skyMap.settings.cellularPacks }
+        targetPictures.retryIfStopped()
         Notifier.pruneVerdicts(today: nightDay(0), timeZone: timeZone)
         let rain = await refreshPrecipitation(force: false)
         let fetched = await refresh(.foreground, quietWhenRefused: true)

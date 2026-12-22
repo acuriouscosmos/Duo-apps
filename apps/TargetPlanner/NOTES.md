@@ -1287,3 +1287,18 @@ answer).
   light ground, which stands in for the system's own drawing. Not seen: real tinted or clear widgets, which need the phone.
 - Open, older than this change and not touched: at an assumed 338 x 354 points the large widget with three plan entries is taller than its
   space (top and bottom are cut), and the medium one cuts the end time in "Now NGC 6888 with D1 until 11:...".
+
+## 2026-12-22: Real-sky pictures of targets (aesthetics audit E3; plan https://claude.ai/artifact/HE6kwL1Dvf55SGaV6z4oE9)
+- **The pictures** are made once by the `target-images` workflow (`tools/skymap/target_images.py`; how to rebuild and publish:
+  `tools/skymap/README.md`) and published as release `targetimages-v1`: `manifest.json`, `thumbs.sqlite` (192 px WebP per target north
+  of -35 degrees, plus each page picture's offset, length and checksum) and `banners.bin` (1026 x 480 WebP, end to end).
+  Source per target: DSS2 colour photo, or the narrowband packs in red, teal and yellow where a photo barely shows the nebula. Hand
+  corrections with their reason: `target_images_overrides.json`. Report and contact sheets: `tools/skymap/out/`.
+- **App**: `TargetImageModel` downloads the thumbnails once through `PackStore.install` (resumes, checksum, Wi-Fi unless Storage allows
+  cellular), keeps 300 decoded, and fetches a page picture with one HTTP Range request when the page opens. GitHub must answer 206; a
+  200 would be the whole file, so it is dropped. Page pictures live in the map's on-demand cache and go oldest first.
+- **Views** (`TargetPictureViews.swift`): `TargetThumbnail` (64 points, so the row height did not change; the type glyph moves to its
+  corner) and `TargetPageHeader` (name and score on the picture, a tap opens the map). Without a picture both look as before.
+- Switch: Settings, Appearance (`targetPictures` in UserDefaults, a look, so not a `PlannerSettings` field). Off keeps the files;
+  Storage deletes them and switches the pictures off, or they would come straight back.
+- New pictures need a new release tag in `TargetImageRelease`, never a changed file under the old one: phones keep the manifest.

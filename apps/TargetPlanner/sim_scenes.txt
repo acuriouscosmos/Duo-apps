@@ -29,7 +29,11 @@ settle 240 -logbookScene nights
 # Weather-aware runs Phase A scenes (run-targets, run-page, run-standby, run-calendar, run-ahead, plan-standby, plan-goals,
 # plan-goal-hours; PR 44) are in git history.
 # Weather-aware runs Phase B scenes (run-page, run-open, plan-settings, run-finish; PR 45) are in git history.
-# Weather-aware runs Phase C (2026-12-22): the Plan tab's Tonight section and the look ahead, both from the kept pick. The
-# simulator has no forecast, so the lines about a pick that stands are not seen here.
-plan-tonight 45 -logbookScene plan
-run-ahead 45 -logbookScene run -lookAhead 1 -runWeather sample
+# Weather-aware runs Phase C scenes (plan-tonight, run-ahead; PR 46) are in git history.
+# Target pictures: the list without them and with them, then a page with a photo, one with line colours, and Storage's
+# and Appearance's switch. The first picture scene also downloads the thumbnails (about 40 MB) from the release.
+targets-off 45 -startTab targets -targetPictures NO
+targets 90 -startTab targets
+page-photo 45 -pageScene M31
+page-lines 45 -pageScene Sh2-240
+settings-look 30 -startTab settings -settingsPage appearance

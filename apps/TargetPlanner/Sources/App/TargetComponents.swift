@@ -276,16 +276,30 @@ struct FactTile: View {
 /// are on the target page, where there is room to label them.
 struct TargetRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(TargetImageModel.key) private var picturesOn = true
     let row: ScoredTarget
 
+    /// The very large text sizes need the width for the words.
+    private var showsPicture: Bool { picturesOn && !typeSize.isAccessibilitySize }
+
     var body: some View {
+        HStack(spacing: Theme.Space.medium) {
+            if showsPicture { TargetThumbnail(target: row.target).opacity(row.hidden != nil ? 0.6 : 1) }
+            lines
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var lines: some View {
         let hidden = row.hidden != nil
-        VStack(alignment: .leading, spacing: Theme.Space.tight) {
+        return VStack(alignment: .leading, spacing: Theme.Space.tight) {
             HStack(spacing: Theme.Space.small) {
-                KindIcon(kind: row.target.kind).foregroundStyle(.secondary)
+                // The type glyph sits on the picture's corner when there is one.
+                if !showsPicture { KindIcon(kind: row.target.kind).foregroundStyle(.secondary) }
                 Text(row.target.displayName).font(.rowTitle).lineLimit(1).layoutPriority(1)
                 if let name = row.target.commonName {
-                    Text(name).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(name).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 if model.settings.flags[row.target.id] == .inProgress {
                     Image(systemName: "hourglass").font(.footnote).foregroundStyle(.secondary).accessibilityLabel("In progress")
@@ -303,7 +317,6 @@ struct TargetRow: View {
                 .minimumScaleFactor(0.85)
             notable
         }
-        .padding(.vertical, 2)
     }
 
     /// "5.2 hours · peak 72° · transit 11:40 PM"

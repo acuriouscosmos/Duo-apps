@@ -15,8 +15,9 @@ struct RootView: View {
     /// Sky map Phase F: -framingScene <target id> (the target page's framing preview over real sky).
     /// Audit package 9: -fieldScene <target id>[:framings] (Also in this field and the framings), -dustScene <target id>
     /// (the Brightness section with measured dust).
+    /// Target pictures: -pageScene <target id> (the whole target page).
     @State private var packageScene: String? = ["mosaicScene", "rigScene", "verdictScene", "framingScene", "fieldScene",
-                                                "dustScene"]
+                                                "dustScene", "pageScene"]
         .first { UserDefaults.standard.string(forKey: $0) != nil }
 
     var body: some View {
@@ -133,6 +134,10 @@ struct PackageSceneView: View {
                 MosaicEditorSheet(target: t, filter: nil, rig: model.rig)
             } else {
                 ProgressView("Loading the catalog…")
+            }
+        case "pageScene":
+            NavigationStack {
+                if model.catalog != nil, !model.rows.isEmpty { TargetDetailView(id: value) } else { ProgressView("Loading the catalog…") }
             }
         case "rigScene":
             NavigationStack { RigEditor(rigID: value) }
