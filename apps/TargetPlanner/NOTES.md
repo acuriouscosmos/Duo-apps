@@ -1212,3 +1212,35 @@ tonight changes (Phase C).
   last set for the target, else 10 hours. Jake also missed it in his running plan, which has goals: nothing in the code can clear an
   entry's goals but the editor (`goalsSurviveRuns`), but the whole card was dimmed on a night the entry is dropped, and the row could
   fall back to bare symbols. Now only the top lines dim, the row keeps its words, and the hours themselves open the goals.
+
+## 2026-12-22: Weather-aware runs, Phase B (likely finish)
+PR 44 (Phase A) merged. Beyond the six forecast nights the app now says when a run is likely done, by playing it through past
+weather. Only for hour goals Jake sets; no recommended hours anywhere.
+- **The record** (`Resources/Weather/clear-hours.bin`, 37 KB): `tools/weather/build_clear_hours.py` builds it from NOAA's public hourly
+  airport files (bucket `noaa-ghcnh-pds`), 2010 to December 2026. Clear = Providence reports 2 oktas or less, unless Boston and
+  Hartford both report 4 or more. Two rows of bits (reported, clear), one per **UTC** hour, behind a JSON header. It agrees with the
+  framework's analysis copy to 0.2% of the hours. That copy's README says "UTC minus 5"; its times are UTC (found by shifting:
+  at minus 5 a fifth of the hours disagree). Never include fully automated stations: they see no cloud above 12,000 feet.
+- **`TypicalWeather`** answers within 100 km of the airport and nowhere else; `TypicalNights` lays the past years over the coming
+  365 nights by calendar date (years with nine in ten dark hours reported; nights past the record's end take the year before).
+- **`RunFinish`** plays the run through every past year with the app's own planner: `RunSchedule.Stage` holds what no night changes, and its
+  `shoot` is the one place a night is laid out, for the look ahead and the replays alike. Forecast nights as they are; Likely =
+  clear, Open = that past year's hours, Unlikely = nothing. Nights he skips are drawn by a hash of past year, replay and calendar date
+  (four replays a year, one when every clear night is shot), so the range does not jitter from day to day. 10, 50 and 90% of the
+  replays; not done before the season's end counts as never. A quarter to half a second in a debug build.
+- **Checked against the framework**: the monthly table within a tenth. The 15-hour pair, medians over the twelve months: first night
+  12.7 and last 24.4 against 13.8 and 24.2 there. Its targets were not recorded, so the middle depends on the pair chosen (13 to
+  18.5 against 19.0). On the same targets the app's planner needs 1 to 4 nights more than the framework's plain rule, which has no
+  setup, flips or shortest block.
+- **`SeasonPressure`**: in a plan that chooses its order, a moonlight target with an hour goal weighs up to five times as much as the hours
+  it still needs near the hours to expect before its season ends (`SkyTrack.seasonEnd`: a week of nights under two hours, so a
+  target back in season a year later still has an end). Past that it falls off again, so a hopeless goal takes nothing. Replays, pairs from every
+  month, half the clear nights: both reach 20 hours in 64% of runs against 51%, 30 hours in 47% against 32%; the dark-sky target alone
+  reaches its own a little less often (95 against 97%, 83 against 90%). Tonight's plan uses it too (`EntryBias.urgency`).
+- **Low targets, one rule**: `Planner.trimmed` now trims a block for cloud only, not for a low target, so a block runs to the site's own horizon
+  limit on forecast nights as it does on later ones. The Plan tab's blocks for a low target end later than before (Sh2-174 on a clear
+  night was 8.3 hours against 11.3).
+- **App**: "Likely finish" under the six nights on Look ahead and on the builder's run page (`RunFinishSection`,
+  `AppModel+Finish.swift`, last answer kept per plan). A target without a goal has no line; the clear hours to expect stand there
+  instead. "Clear nights you shoot" (a quarter, half, three quarters, all) is in Settings, Plans and logging.
+- Simulator: `-samplePlan ranges` (the winter run with 12-hour goals), `-settingsPage plans`.

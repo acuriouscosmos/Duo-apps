@@ -333,16 +333,18 @@ extension AppModel {
             savePlan(name: "Goal hours", entries: [e], nights: 5)
             return
         }
-        guard !userLog.plans.contains(where: { $0.name == "Winter run" }) else { return }
+        // -samplePlan ranges: the same run with hour goals, for its likely finish.
+        let goals = UserDefaults.standard.string(forKey: "samplePlan") == "ranges", name = goals ? "Winter goals" : "Winter run"
+        guard !userLog.plans.contains(where: { $0.name == name }) else { return }
         let wanted: [(String, [ImagingFilter])] = [("LDN1622", [.uvIRCut, .irPass]), ("IC443", [.d1, .d2]), ("NGC7000", [.d1])]
         let entries = wanted.compactMap { id, filters -> PlanEntry? in
             guard let t = target(id) else { return nil }
             var e = PlanEntry(targetID: id, targetName: t.displayName, filter: filters[0])
             e.chosenFilters = filters
-            if id == "NGC7000" { e.standby = true }
+            if id == "NGC7000" { e.standby = true } else if goals { for f in filters { e.setGoal(12, for: f) } }
             return e
         }
-        savePlan(name: "Winter run", entries: entries, nights: 30, untilGoals: false, orderEachNight: true)
+        savePlan(name: name, entries: entries, nights: 30, untilGoals: false, orderEachNight: true)
     }
     #endif
 }

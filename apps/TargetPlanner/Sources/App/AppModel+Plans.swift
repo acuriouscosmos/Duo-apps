@@ -75,6 +75,7 @@ extension AppModel {
         guard let plan, plan.choosesOrder else { return EntryBias() }
         let targets = plan.entries.compactMap { e in target(e.targetID).map { (e, $0) } }
         var bias = EntryBias(qualities: standingQualities(targets.map(\.1), rigID: plan.rigID))
+        bias.urgency = await seasonPressure(plan).urgency(plan, night: 0)
         let count = plan.nightsAhead(from: nightDay(0), timeZone: timeZone)
         let open = targets.filter { $0.0.goals.isEmpty }
         guard count > 0, !open.isEmpty else { return bias }
@@ -103,16 +104,18 @@ extension AppModel {
         let targets = plan.entries.compactMap { target($0.targetID) }
         let options = PlanNightOptions(settings: settings), qualities = standingQualities(targets, rigID: plan.rigID)
         let site = settings.site, limit = settings.darknessLimit, first = nightDay(0), sources = weatherSources()
+        let pressure = await seasonPressure(plan)
         return await Task.detached(priority: .userInitiated) {
             let tracks = Dictionary(targets.map { ($0.id, SkyTrack(target: $0, sky: sky, nights: nights)) }, uniquingKeysWith: { a, _ in a })
             let weather = RunWeather(site: site, limit: limit, firstNight: first, forecast: sources.forecast, precipitation: sources.service)
             return LookAhead(sky: sky, run: RunSchedule(plan: plan, tracks: tracks, options: options, qualities: qualities, weather: weather,
-                                                        targets: Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })))
+                                                        targets: Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }),
+                                                        pressure: pressure))
         }.value
     }
 
     /// The Astrospheric forecast and the National Weather Service's hours for this site, where there are any.
-    private func weatherSources() -> (forecast: Forecast?, service: PrecipForecast?) {
+    func weatherSources() -> (forecast: Forecast?, service: PrecipForecast?) {
         #if targetEnvironment(simulator)
         // Launch argument -runWeather sample | none (CI screenshots; the simulator has no Astrospheric key).
         switch UserDefaults.standard.string(forKey: "runWeather") {

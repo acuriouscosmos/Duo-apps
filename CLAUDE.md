@@ -113,7 +113,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   filters per kind (`PlanEntry.chosenFilters`, `plannedFilters`; read the latter for what an entry is shot with).
   Weather-aware runs (Jake, 2026-12-22; framework https://claude.ai/artifact/TEPrfCTzYs69jtQocWF3cT ; NOTES 2026-12-22), three
   phases on `claude/project-thread-t3z4bz`, one PR each: A six nights by the weather (`NightOutlook`, `RunWeather`), two targets per
-  new run plus a standby (`PlanEntry.standby`); then B a likely finish range, C steady picks and alerts.
+  new run plus a standby (`PlanEntry.standby`; merged, PR 44); B a likely finish range from past weather (`RunFinish`,
+  `TypicalWeather`, record built by `tools/weather/build_clear_hours.py`, `SeasonPressure`); then C steady picks and alerts.
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
@@ -130,6 +131,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   - Moon rules (`MoonRules`, Settings) are Jake's limits per filter, not a sky model. Sky hours are worded "at most" or
     "the sky allows". Every plan is timed through `PlanNight`, which applies them; never call `planTracks` for a plan
     without `moonRules`.
+  - A finish is a range worded "likely", only for an hour goal Jake set, and only near home (`TypicalWeather.reach`). The bundled
+    record's hours are UTC. A night is laid out in one place, `RunSchedule.Stage.shoot`.
   - No hour estimates in the UI (Jake, 2026-12-17); the SNR model only ranks and picks a filter. Jake's own image
     data (integration results log) is record only and never feeds the model.
   - A forecast download starts a few hours after its model run. Read `ForecastCache.Entry.forecast` (joined with the hours

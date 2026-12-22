@@ -203,6 +203,9 @@ final class AppModel {
     @ObservationIgnored var seasonTagTask: Task<Void, Never>?
     /// The year of nights the target pages share, and the key it was built for.
     @ObservationIgnored var seasonSkyCache: (key: String, sky: SeasonSky)?
+    /// Past weather over the same year, and each plan's likely finish (AppModel+Finish).
+    @ObservationIgnored var typicalNightsCache: (key: String, nights: TypicalNights?)?
+    @ObservationIgnored var finishCache: [UUID: (key: String, plan: Plan, finish: LikelyFinish)] = [:]
     @ObservationIgnored var seasonSkyTask: (key: String, task: Task<SeasonSky, Never>)?
     /// The night whose log reminder the user dismissed with "Nothing captured".
     var logReminderDismissed: Date? = UserDefaults.standard.object(forKey: "logReminder.dismissed") as? Date {

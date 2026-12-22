@@ -23,5 +23,17 @@ struct EstimateSection: View {
         } header: {
             Text("Planning")
         }
+        Section {
+            Picker("Clear nights you shoot", selection: $model.settings.clearNightsShot) {
+                Text("A quarter").tag(0.25)
+                Text("Half").tag(0.5)
+                Text("Three quarters").tag(0.75)
+                Text("All").tag(1.0)
+            }
+        } header: {
+            Text("Likely finish")
+        } footer: {
+            Text("How many clear nights a run's finish range counts on.")
+        }
     }
 }

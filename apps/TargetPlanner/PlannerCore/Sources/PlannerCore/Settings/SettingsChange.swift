@@ -71,6 +71,8 @@ public enum SettingsChange: Int, Comparable, Sendable, CaseIterable {
         field("minimumPanelHours", .publish) { $0.minimumPanelHours },
         // Plans keep each filter inside its rule; the ranking has no Moon rule.
         field("moonRules", .publish) { $0.moonRules },
+        // Weighs a target whose season is ending in tonight's plan.
+        field("clearNightsShot", .publish) { $0.clearNightsShot },
         // Read when the project watch is refreshed, which the app does for this switch by itself.
         field("seasonAlertOn", .saveOnly) { $0.seasonAlertOn },
     ]
