@@ -118,7 +118,7 @@ struct MoonRulesPage: View {
                     ValueStepper(title: "Moon up", text: Self.phaseText(rule), value: $model.settings.moonRules[f].maxLitPercent,
                                  range: 0...100, step: 5)
                     if !rule.moonDownOnly {
-                        ValueStepper(title: "Distance", text: String(format: "%.0f degrees or more", rule.minSeparation),
+                        ValueStepper(title: "Least distance", text: String(format: "%.0f degrees", rule.minSeparation),
                                      value: $model.settings.moonRules[f].minSeparation, range: 0...120, step: 5)
                     }
                 } header: {
