@@ -57,15 +57,24 @@ struct CopySymbol: View {
 
 /// A target row's shape while the ranking runs (aesthetics audit D2).
 struct TargetRowPlaceholder: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(TargetImageModel.key) private var picturesOn = true
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.tight) {
-            HStack(spacing: Theme.Space.small) {
-                Text("NGC 0000 placeholder name").font(.rowTitle)
-                Spacer(minLength: Theme.Space.small)
-                Circle().stroke(Color(.tertiarySystemFill), lineWidth: 4).frame(width: 34, height: 34).padding(2)
+        HStack(spacing: Theme.Space.medium) {
+            if picturesOn, !typeSize.isAccessibilitySize {
+                Color(.tertiarySystemFill).frame(width: TargetThumbnail.size, height: TargetThumbnail.size)
+                    .clipShape(RoundedRectangle(cornerRadius: TargetThumbnail.corner, style: .continuous))
             }
-            Text("0.0 hours · peak 00° · transit 00:00 PM").font(.value)
-            Text("Placeholder for the notable line").font(.note)
+            VStack(alignment: .leading, spacing: Theme.Space.tight) {
+                HStack(spacing: Theme.Space.small) {
+                    Text("NGC 0000 placeholder").font(.rowTitle).lineLimit(1)
+                    Spacer(minLength: Theme.Space.small)
+                    Circle().stroke(Color(.tertiarySystemFill), lineWidth: 4).frame(width: 34, height: 34).padding(2)
+                }
+                Text("0.0 hours · peak 00° · transit 00:00 PM").font(.value).lineLimit(1)
+                Text("Placeholder for the notable line").font(.note)
+            }
         }
         .redacted(reason: .placeholder)
         .accessibilityHidden(true)

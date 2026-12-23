@@ -118,6 +118,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   alerts (`TonightPick`, `ChangeAlert`, the unadvertised Shortcuts action `RefreshForecastIntent`; merged, PR 46).
   Layered app icon (`Resources/AppIcon.icon`, written by hand) and widgets that read in tinted and clear modes (Jake, 2026-12-22; audit
   C5 and G1; NOTES 2026-12-22) on `claude/project-thread-0usnrh`. The audit's two-pane unfolded layout (C2) is not wanted.
+  Real-sky target pictures (Jake, 2026-12-22; audit E3; plan https://claude.ai/artifact/HE6kwL1Dvf55SGaV6z4oE9 ; NOTES
+  2026-12-22): the `target-images` workflow makes them, the app shows them in rows and on target pages.
   The check-only branch `claude/audit-build-check` holds the audit build's screenshot harness (NEVER merge it;
   deleting it needs Jake's OK).
   The catalog is rebuilt only by the `sky-data` workflow (build → fit outlines → measure Hα and dust → build → review).
@@ -152,6 +154,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
     `.appBackground()` (`Sources/App/AppBackground.swift`; the style is chosen in Settings, Appearance). The sky
     map's sheets keep `Theme.mapSheet`.
   - Widgets: a colour that means something needs an opacity for the one-colour Home Screen (`WidgetState.oneColor`).
+  - Target pictures (`TargetImageModel`, release `targetimages-v1`): a changed picture means a new release tag, never a new file under
+    the old one. A view that shows one must also look right without it (off, offline, no picture).
   - Charts use `Theme.Series`, `nightAxes(values:timeZone:)` (site time, stated explicitly) and `ChartKey` swatches
     from `Sources/App/ChartStyle.swift`; no sentence under a chart explaining its colours.
   - At most five tabs: with the bars on the side the phone's tab bar has five places (a sixth tab becomes a More

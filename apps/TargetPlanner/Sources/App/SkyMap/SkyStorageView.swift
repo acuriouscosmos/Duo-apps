@@ -63,6 +63,7 @@ struct SkyStorageView: View {
             } header: {
                 Text("On-demand tiles")
             }
+            TargetPictureStorage()
         }
         .appBackground()
         .navigationTitle("Sky map storage")

@@ -27,21 +27,8 @@ struct TargetDetailView: View {
         let p = CoordinateFormat.position(of: t, jnow: jnow)
         let ra = CoordinateFormat.ra(p.ra), dec = CoordinateFormat.dec(p.dec)
         return List {
-            // Aesthetics audit B7: the name large, what it is under it, the score ring at the right.
-            Section {
-                HStack(alignment: .top, spacing: Theme.Space.medium) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(t.commonName ?? t.displayName).font(.title2.bold())
-                        Text(Self.subtitle(t)).font(.label).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: Theme.Space.small)
-                    ScoreRing(score: row.score, band: row.band, dimmed: row.hidden != nil, size: 56)
-                }
-                .listRowInsets(EdgeInsets(top: Theme.Space.tight, leading: Theme.Space.tight, bottom: Theme.Space.tight,
-                                          trailing: Theme.Space.tight))
-                .listRowBackground(Color.clear)
-                .accessibilityElement(children: .combine)
-            }
+            // The sky at the target with its name and score on it; the plain header (aesthetics audit B7) without a picture.
+            Section { TargetPageHeader(row: row, subtitle: Self.subtitle(t)).id(t.id) }
 
             Section {
                 VStack(alignment: .leading, spacing: 10) {
@@ -141,6 +128,7 @@ struct TargetDetailView: View {
                 if t.isBrightnessEstimate {
                     Text("Brightness is a type default, not a catalog value.").labelText()
                 }
+                TargetPictureSourceRows(id: t.id).id(t.id)
                 let names = (t.otherNames + t.aliases).filter { !$0.isEmpty }
                 if !names.isEmpty {
                     Text(names.joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)

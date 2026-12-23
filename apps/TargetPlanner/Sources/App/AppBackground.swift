@@ -166,7 +166,7 @@ extension View {
     func appBackground() -> some View { modifier(AppBackgroundModifier()) }
 }
 
-/// Settings, Appearance: the four backgrounds, each with a swatch of itself.
+/// Settings, Appearance: the four backgrounds, each with a swatch of itself, and the switch for target pictures.
 struct AppearanceSettingsPage: View {
     @AppStorage(AppBackgroundStyle.key) private var style = AppBackgroundStyle.standard
 
@@ -198,6 +198,7 @@ struct AppearanceSettingsPage: View {
             } footer: {
                 Text("Every style stays dark for use at the telescope.")
             }
+            TargetPictureSettings()
         }
         .appBackground()
         .navigationTitle("Appearance")

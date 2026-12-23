@@ -1,0 +1,29 @@
+{
+ "format_version": 1,
+ "tag": "targetimages-v1",
+ "created": "2026-12-22T21:31Z",
+ "targets": 3,
+ "sources": {
+  "lines": 2,
+  "photo": 1
+ },
+ "thumb_pixels": 192,
+ "banner_pixels": [
+  1026,
+  480
+ ],
+ "codec": "webp",
+ "licence": "CC BY-NC-SA 4.0; see LICENSE-IMAGES.txt",
+ "files": [
+  {
+   "name": "thumbs.sqlite",
+   "bytes": 28672,
+   "sha256": "8a736ead07275997b26057d89d36aefbce6dcf1fa720ad39b5566f384574aaf7"
+  },
+  {
+   "name": "banners.bin",
+   "bytes": 24352,
+   "sha256": "7abda7479a1d6c76215dea7313aa0d1ac9ab87d7509e6cab5936490f75bcc6e3"
+  }
+ ]
+}
