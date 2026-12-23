@@ -239,7 +239,7 @@ extension TargetImageModel {
         case .waitingForWiFi: "The pictures download once Wi-Fi is available."
         case .downloading(let done, let total): "Downloading: \(size(done)) of \(size(total))."
         case .retrying: "Interrupted. Trying again shortly; nothing is downloaded twice."
-        case .ready: "Wide pictures on target pages download as you open them."
+        case .ready: "Page pictures load as you open a target."
         case .failed(let reason): "Stopped: \(reason)"
         }
     }

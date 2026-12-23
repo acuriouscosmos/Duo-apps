@@ -1302,3 +1302,5 @@ answer).
 - Switch: Settings, Appearance (`targetPictures` in UserDefaults, a look, so not a `PlannerSettings` field). Off keeps the files;
   Storage deletes them and switches the pictures off, or they would come straight back.
 - New pictures need a new release tag in `TargetImageRelease`, never a changed file under the old one: phones keep the manifest.
+- Seen in the simulator, outer display (run 325): the list with and without pictures, a photo page (M31), a line-colour page (Sh2-240), the
+  switch. Longer names are cut a little sooner beside a picture. Not seen: the inner display, fast scrolling, and going offline.
