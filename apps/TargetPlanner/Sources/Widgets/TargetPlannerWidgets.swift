@@ -65,7 +65,7 @@ struct TonightProvider: AppIntentTimelineProvider {
         let (feed, found) = Self.read()
         let now = Date.now
         let dates = feed?.entryDates(from: now) ?? [now]
-        // After sunrise each entry moves on to the next night the app wrote (feed.nextNights).
+        // When a night's dark window ends, the entries move on to the next night the app wrote (feed.nextNights).
         let entries = dates.map { TonightEntry(date: $0, feed: feed?.night(at: $0), rigID: configuration.rig.rigID,
                                                storeFound: found) }
         return Timeline(entries: entries, policy: .atEnd)
@@ -110,10 +110,10 @@ struct WidgetState {
     }
 
     var verdict: NightVerdict? { rig?.verdict }
-    /// The feed's night has ended (after its sunrise): the app hasn't run since.
+    /// The feed's night has ended (its dark window ended): the app hasn't run since.
     var nightOver: Bool {
-        guard let sunrise = feed?.sunrise else { return false }
-        return entry.date >= sunrise
+        guard let end = feed?.end else { return false }
+        return entry.date >= end
     }
     var problem: String? {
         if !entry.storeFound { return "Shared data unavailable" }

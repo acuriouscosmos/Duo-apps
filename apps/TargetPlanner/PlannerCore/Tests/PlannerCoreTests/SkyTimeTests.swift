@@ -26,7 +26,7 @@ import Testing
         let tl = MapTimeline(now: t0 - 7_200, night: night)
         #expect(tl.resolve(nil) == t0 + 5_400)
         #expect(tl.resolve(t0 + 12_000) == t0 + 12_000)
-        // Last night's scrubbed time (the span moved on at sunrise) falls back to the default.
+        // Last night's scrubbed time (the span moved on in the morning) falls back to the default.
         #expect(tl.resolve(t0 - 80_000) == t0 + 5_400)
     }
 

@@ -31,17 +31,18 @@ public enum NightMath {
         return cal.component(.hour, from: now) < 12 ? noon(today, addingNights: -1, timeZone: timeZone) : today
     }
 
-    /// Noon of "tonight" at `now`: today's date, except between midnight and the sunrise that ends last night, when
-    /// it is still last night's (Jake, 2026-12-15: tonight moves on to the coming night at sunrise).
-    /// `sunriseEnding` gives the sunrise that ends the night starting on a noon's evening.
-    public static func tonight(now: Date, timeZone: TimeZone, sunriseEnding: (Date) -> Date) -> Date {
+    /// Noon of "tonight" at `now`: today's date, except between midnight and the end of last night's dark window, when
+    /// it is still last night's (Jake, 2026-12-25: up before sunrise, and wants the coming night then).
+    /// `endOfNight` gives the end of the night starting on a noon's evening (`NightTimes.end(limit:)`).
+    public static func tonight(now: Date, timeZone: TimeZone, endOfNight: (Date) -> Date) -> Date {
         let today = noon(of: now, timeZone: timeZone)
         guard now < today else { return today }
         let yesterday = noon(today, addingNights: -1, timeZone: timeZone)
-        return now < sunriseEnding(yesterday) ? yesterday : today
+        return now < endOfNight(yesterday) ? yesterday : today
     }
 
-    /// "Last night" while hours logged now still go to the night before tonight (sunrise to noon), else "Tonight".
+    /// "Last night" while hours logged now still go to the night before tonight (the end of the dark window to
+    /// noon), else "Tonight".
     public static func logNightLabel(now: Date, timeZone: TimeZone, tonight: Date) -> String {
         logNight(now: now, timeZone: timeZone) < tonight ? "Last night" : "Tonight"
     }

@@ -16,19 +16,19 @@ import Testing
         #expect(size < 16_000, "feed is \(size) bytes")
     }
 
-    @Test func entriesEveryHalfHourUntilSunrise() {
+    @Test func entriesEveryHalfHourUntilTheNightIsOver() {
         let now = Date(timeIntervalSince1970: 1_797_000_000)
         let feed = WidgetFeed.sample(now: now)
         let dates = feed.entryDates(from: now)
         #expect(dates.first == now)
         #expect(zip(dates, dates.dropFirst()).allSatisfy { $1.timeIntervalSince($0) == 1800 })
-        #expect(dates.last! < feed.sunrise!)
+        #expect(dates.last! < feed.darkEnd!)
         #expect(feed.cloudStrip(from: now).count == 12)
     }
 
-    /// After sunrise the widget moves on to the next night the app wrote, without the app running
+    /// When a night is over the widget moves on to the next one the app wrote, without the app running
     /// (Jake, 2026-12-15: widgets stuck on "Open Target Planner for tonight" in the morning).
-    @Test func movesOnToTheNextNightAfterSunrise() throws {
+    @Test func movesOnToTheNextNightWhenOneIsOver() throws {
         let now = Date(timeIntervalSince1970: 1_797_000_000)
         var feed = WidgetFeed.sample(now: now)
         let day = 86_400.0
@@ -37,19 +37,21 @@ import Testing
         var third = WidgetFeed.sample(now: now.addingTimeInterval(2 * day))
         third.moonIllumination = 0.5
         feed.nextNights = [second, third]
-        let sunrise = try #require(feed.sunrise)
+        let end = try #require(feed.darkEnd)
+        #expect(end < feed.sunrise!)
         #expect(feed.night(at: now) == feed)
-        #expect(feed.night(at: sunrise.addingTimeInterval(60)).moonIllumination == 0.4)
-        #expect(feed.night(at: sunrise.addingTimeInterval(day + 60)).moonIllumination == 0.5)
+        #expect(feed.night(at: end.addingTimeInterval(-60)) == feed)
+        #expect(feed.night(at: end.addingTimeInterval(60)).moonIllumination == 0.4)
+        #expect(feed.night(at: end.addingTimeInterval(day + 60)).moonIllumination == 0.5)
         // Past the last night: the last one, whose night is over (the widget then asks for the app).
-        #expect(feed.night(at: sunrise.addingTimeInterval(3 * day)).moonIllumination == 0.5)
+        #expect(feed.night(at: end.addingTimeInterval(3 * day)).moonIllumination == 0.5)
         // Old feeds without following nights still work.
         var old = feed
         old.nextNights = nil
-        #expect(old.night(at: sunrise.addingTimeInterval(60)) == old)
-        // The timeline runs past the first sunrise, every half hour, capped at 36 hours.
+        #expect(old.night(at: end.addingTimeInterval(60)) == old)
+        // The timeline runs past the first night's end, every half hour, capped at 36 hours.
         let dates = feed.entryDates(from: now)
-        #expect(dates.last! > sunrise)
+        #expect(dates.last! > end)
         #expect(dates.count == 72)
         // Three nights still fit comfortably in one keychain item, and decode back.
         let data = try JSONEncoder().encode(feed)

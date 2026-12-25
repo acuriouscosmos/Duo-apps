@@ -1304,3 +1304,16 @@ answer).
 - New pictures need a new release tag in `TargetImageRelease`, never a changed file under the old one: phones keep the manifest.
 - Seen in the simulator, outer display (run 325): the list with and without pictures, a photo page (M31), a line-colour page (Sh2-240), the
   switch. Longer names are cut a little sooner beside a picture. Not seen: the inner display, fast scrolling, and going offline.
+
+## 2026-12-25: "Tonight" moves on when the dark window ends, not at sunrise
+Jake, 6:31 AM: "Morning forecast still doesn't look ahead. It needs to change sooner then sunrise since I'm up before then."
+- One rule, `NightTimes.end(limit:)`: the end of the dark window at the Darkness setting (astronomical or nautical dawn), or
+  sunrise on a night that never gets that dark. `AppModel.nightDay` reads it, so every screen, the plan, the pick for tonight, the
+  alerts, the season and the map move on together. The widgets use `WidgetFeed.end` (`darkEnd ?? sunrise`), the same moment, and have a
+  timeline entry exactly then.
+- An app that is open at that moment moves on by itself within a minute (`AppModel.followTheNight`); before, only opening it did.
+- Logging is not touched: until noon hours go to the night before (`NightMath.logNight`). The label "Last night" and the reminder banner
+  on the Plan tab now start when the dark window ends.
+- The map follows: from then on it opens at the coming dusk, so the sky of the morning's twilight can't be scrubbed to.
+- In that hour and a half the change alert and the pick already belong to the coming night.
+- Seen on the phone the same morning: the cloud bars cover the whole night (the fix of 2026-12-22 holds).
