@@ -203,6 +203,7 @@ public struct Backup: Codable, Sendable, Equatable {
                 parts.append(count(log.plans.count, "plan"))
                 parts.append(count(nights, "hour log"))
                 parts.append(count(log.results.count, "integration result"))
+                if !log.nightNotes.isEmpty { parts.append(count(log.nightNotes.count, "night note")) }
             }
             if settings != nil { parts.append("settings and horizon") }
             return parts.joined(separator: ", ")
@@ -239,7 +240,7 @@ public struct Backup: Codable, Sendable, Equatable {
             }
             return Contents(settings: b.settings, userLog: b.userLog, created: b.created, partial: true)
         }
-        if !keys.isDisjoint(with: ["plans", "manualHours", "results", "calibration", "records", "schema"]) {
+        if !keys.isDisjoint(with: ["plans", "manualHours", "results", "calibration", "records", "schema", "nightNotes"]) {
             let (log, partial) = decodeEither(UserLog.self, data)
             guard let log else { throw ImportError.notTargetPlanner }
             return Contents(settings: nil, userLog: log, created: nil, partial: partial)

@@ -14,10 +14,11 @@ public enum Logbook {
         }
     }
 
-    /// One night: its logs over all targets, and the hours in total.
+    /// One night: its logs over all targets (none for a night with only a note), its note, and the hours in total.
     public struct Night: Sendable, Equatable, Identifiable {
         public var night: Date
         public var lines: [Line]
+        public var note: String?
         public var hours: Double { lines.reduce(0) { $0 + $1.log.hours } }
         public var id: Date { night }
     }
@@ -45,7 +46,7 @@ public enum Logbook {
 
     static func name(_ id: String, _ r: TargetRecord) -> String { r.targetName.isEmpty ? id : r.targetName }
 
-    /// Every night with a log, newest first; within a night by target name, then rig, panel and filter.
+    /// Every night with a log or a note, newest first; within a night by target name, then rig, panel and filter.
     public static func nights(_ log: UserLog) -> [Night] {
         var lines: [Line] = []
         for (id, r) in log.records {
@@ -64,7 +65,14 @@ public enum Logbook {
                 out.append(Night(night: line.log.night, lines: [line]))
             }
         }
-        return out
+        for note in log.nightNotes {
+            if let i = out.firstIndex(where: { HourLog.sameNoon($0.night, note.night) }) {
+                out[i].note = note.text
+            } else {
+                out.append(Night(night: note.night, lines: [], note: note.text))
+            }
+        }
+        return out.sorted { $0.night > $1.night }
     }
 
     /// Hours per filter in display order (D1, D2, …), filters with no hours left out.
@@ -140,9 +148,10 @@ public enum Logbook {
 
     static let csvHeader = "night,target,name,rig,filter,panel,grid,hours,subs,sub_seconds,moon_lit_percent,"
         + "moon_up_percent,moon_separation_deg,altitude_low_deg,altitude_high_deg,window_start,window_end,"
-        + "window_is_plan_block,forecast_verdict,cloud_percent,transparency,seeing"
+        + "window_is_plan_block,forecast_verdict,cloud_percent,transparency,seeing,night_note"
 
-    /// Every logged night as CSV, oldest first, then one row per target for hours with no date (empty night).
+    /// Every logged night as CSV, oldest first, then one row per target for hours with no date (empty night). The
+    /// night's note is on each of its rows; a night with only a note is a row with no target and no hours.
     /// Nights are the site's calendar date the evening started on; window times are ISO 8601 with the site's offset.
     public static func hoursCSV(_ log: UserLog, timeZone: TimeZone) -> String {
         let stamp = ISO8601DateFormatter()
@@ -151,6 +160,9 @@ public enum Logbook {
         func num(_ v: Double?, _ format: String) -> String { v.map { String(format: format, $0) } ?? "" }
         var rows: [String] = []
         for night in nights(log).reversed() {
+            if night.lines.isEmpty {
+                rows.append(CSV.row([CSV.day(night.night, timeZone)] + Array(repeating: "", count: 21) + [night.note ?? ""]))
+            }
             for line in night.lines {
                 let l = line.log, c = l.conditions
                 rows.append(CSV.row([
@@ -162,12 +174,13 @@ public enum Logbook {
                     c?.windowStart.map(stamp.string(from:)) ?? "", c?.windowEnd.map(stamp.string(from:)) ?? "",
                     c.map { $0.fromPlanBlock ? "yes" : "no" } ?? "", c?.verdict?.rawValue ?? "",
                     num(c?.cloud, "%.0f"), num(c?.transparency, "%.1f"), num(c?.seeing, "%.1f"),
+                    night.note ?? "",
                 ]))
             }
         }
         for (id, r) in log.records.sorted(by: { $0.key < $1.key }) where r.undatedHours > 0 {
             rows.append(CSV.row(["", id, name(id, r), "", "", "", "", String(format: "%.2f", r.undatedHours)]
-                                + Array(repeating: "", count: 14)))
+                                + Array(repeating: "", count: 15)))
         }
         return ([csvHeader] + rows).joined(separator: "\n") + "\n"
     }

@@ -17,6 +17,10 @@ public struct UserLog: Codable, Sendable, Equatable {
     private var storedRecords: [String: TargetRecord] = [:]
     /// Measured results of finished integrations (record only; nothing reads them for estimates).
     public var results: [IntegrationResult] = []
+    /// Notes on whole nights, oldest first, one per night. Change them through `saveNightNote` and `removeNightNote`.
+    /// Not in files written before 2026-12-26; the format number is unchanged, so an older build still reads the file
+    /// (and drops the notes when it next saves).
+    public internal(set) var nightNotes: [NightNote] = []
 
     /// Plans. Each entry's `logs` are filled from the target's record after every change, so plan code reads hours
     /// as before.
@@ -33,7 +37,7 @@ public struct UserLog: Codable, Sendable, Equatable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schema, plans, records, manualHours, results }
+    enum CodingKeys: String, CodingKey { case schema, plans, records, manualHours, results, nightNotes }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -46,6 +50,7 @@ public struct UserLog: Codable, Sendable, Equatable {
         }
         let plans = try c.list(Plan.self, .plans, lenient: l) ?? []
         results = try c.list(IntegrationResult.self, .results, lenient: l) ?? []
+        nightNotes = try c.list(NightNote.self, .nightNotes, lenient: l) ?? []
         if schema >= 2 {
             storedRecords = try c.dict(TargetRecord.self, .records, lenient: l) ?? [:]
         } else {
@@ -65,6 +70,7 @@ public struct UserLog: Codable, Sendable, Equatable {
         try c.encode(bare, forKey: .plans)
         try c.encode(storedRecords, forKey: .records)
         try c.encode(results, forKey: .results)
+        try c.encode(nightNotes, forKey: .nightNotes)
     }
 
     // MARK: Moving a file from before the record

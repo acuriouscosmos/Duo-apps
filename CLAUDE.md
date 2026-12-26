@@ -133,6 +133,7 @@ A new app folder needs its own app record in App Store Connect (can't be created
   - One PR per phase; Jake merges. TestFlight = manual `build.yml` run on the branch.
   - Logged hours live in the target's record (`UserLog.records`); a plan entry's `logs` are a mirror. Change hours
     only through `UserLog.saveLog/removeLog/setHours/updateRecord`. The pre-record file `userlog.json` is never written.
+    A note on a whole night (Jake, 2026-12-26) is `UserLog.nightNotes`, changed only through `saveNightNote/removeNightNote`.
   - Moon rules (`MoonRules`, Settings) are Jake's limits per filter, not a sky model. Sky hours are worded "at most" or
     "the sky allows". Every plan is timed through `PlanNight`, which applies them; never call `planTracks` for a plan
     without `moonRules`.

@@ -30,10 +30,9 @@ settle 240 -logbookScene nights
 # plan-goal-hours; PR 44) are in git history.
 # Weather-aware runs Phase B scenes (run-page, run-open, plan-settings, run-finish; PR 45) are in git history.
 # Weather-aware runs Phase C scenes (plan-tonight, run-ahead; PR 46) are in git history.
-# Target pictures: the list without them and with them, then a page with a photo, one with line colours, and Storage's
-# and Appearance's switch. The first picture scene also downloads the thumbnails (about 40 MB) from the release.
-targets-off 45 -startTab targets -targetPictures NO
-targets 90 -startTab targets
-page-photo 45 -pageScene M31
-page-lines 45 -pageScene Sh2-240
-settings-look 30 -startTab settings -settingsPage appearance
+# Target pictures scenes (targets-off, targets, page-photo, page-lines, settings-look; PR 50) are in git history.
+# Night notes: a night with a note and one with nothing else, the note open, a new note, and a target's record.
+note-nights 30 -logbookScene nights
+note-edit 30 -logbookScene note
+note-new 30 -logbookScene newnote
+note-record 30 -logbookScene record
