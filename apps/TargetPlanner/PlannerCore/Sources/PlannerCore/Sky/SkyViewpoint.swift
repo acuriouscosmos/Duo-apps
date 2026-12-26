@@ -37,7 +37,7 @@ public struct SkyViewpoint: Sendable, Equatable {
 
     /// The map's default time (Jake, 2026-12-18): the start of astronomical darkness while that is still ahead,
     /// otherwise now. A night without astronomical darkness uses nautical dusk, then sunset; now when it has none.
-    /// "Tonight" moves on at sunrise (AppModel.nightDay), so after sunrise this is the coming night's dusk.
+    /// "Tonight" moves on when the dark window ends (AppModel.nightDay), so from then on this is the coming night's dusk.
     public static func mapTime(now: Date, night: NightTimes?) -> Date {
         guard let n = night, let dusk = n.astronomicalDusk ?? n.nauticalDusk ?? n.sunset else { return now }
         return now < dusk ? dusk : now

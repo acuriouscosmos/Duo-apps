@@ -146,6 +146,8 @@ A new app folder needs its own app record in App Store Connect (can't be created
   - A forecast download starts a few hours after its model run. Read `ForecastCache.Entry.forecast` (joined with the hours
     kept from before) for anything about the night, `latest` only to show the download itself. An hour before the
     forecast starts is unknown, never cloudy (`NightVerdict.forecastFrom`).
+  - "Tonight" moves on to the coming night when the dark window ends (`NightTimes.end(limit:)`, and `WidgetFeed.end` in the
+    widgets), not at sunrise or midnight (Jake, 2026-12-25). Hours logged before noon go to the night before.
   - A new `PlannerSettings` field needs a line in `SettingsChange.fields` (what a change to it must redo); a test
     fails until it has one.
   - Colours are defined only in `Sources/App/Theme.swift` (accent = taps only; good, marginal, poor; warning; the

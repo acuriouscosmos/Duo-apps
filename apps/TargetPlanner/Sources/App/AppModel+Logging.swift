@@ -144,11 +144,11 @@ extension AppModel {
 
     func nightKey(_ night: Date) -> String { CSV.day(night, timeZone) }
 
-    /// The night that ended most recently (tonight moves on at sunrise, so this is the night before it).
+    /// The night that ended most recently (tonight moves on when the dark window ends, so this is the night before it).
     var lastNight: Date { NightMath.noon(nightDay(0), addingNights: -1, timeZone: timeZone) }
 
     /// The reminder to show on the Plan tab: the night that ended most recently had a usable forecast and a plan
-    /// block, nothing is logged for it, and it wasn't dismissed. Shown from sunrise until the next sunrise.
+    /// block, nothing is logged for it, and it wasn't dismissed. Shown from the end of the dark window until the next one ends.
     var dueLogReminder: LogReminder.Record? {
         _ = logReminderRevision
         guard settings.logReminderOn else { return nil }

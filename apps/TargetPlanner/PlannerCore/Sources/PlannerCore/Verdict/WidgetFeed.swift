@@ -119,14 +119,16 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
     public var planName: String?
     public var plan: [FeedBlock]?
     /// The following nights the forecast reaches, in order, so the widget can move on to the coming night
-    /// after sunrise without the app running (nil in feeds written before this existed).
+    /// when this one is over without the app running (nil in feeds written before this existed).
     public var nextNights: [WidgetFeed]?
 
-    /// The night to show at `date`: the first one whose sunrise is still ahead, or the last one written
-    /// (whose night is then over).
+    /// When this night is over: the end of its dark window, or sunrise without one (`NightTimes.end` in the app).
+    public var end: Date? { darkEnd ?? sunrise }
+
+    /// The night to show at `date`: the first one that isn't over, or the last one written.
     public func night(at date: Date) -> WidgetFeed {
         let all = [self] + (nextNights ?? [])
-        return all.first { $0.sunrise.map { date < $0 } ?? true } ?? all[all.count - 1]
+        return all.first { $0.end.map { date < $0 } ?? true } ?? all[all.count - 1]
     }
 
     /// Plan entries with a block tonight, in order.
@@ -172,17 +174,19 @@ public struct WidgetFeed: Codable, Sendable, Equatable {
         return Array(cloud.filter { $0.date > start }.prefix(hours))
     }
 
-    /// Widget timeline dates: now, then every 30 minutes until the last written night's sunrise
-    /// (at least one entry, at most 36 hours).
+    /// Widget timeline dates: now, then every 30 minutes until the last written night is over (at least one entry, at
+    /// most 36 hours), and the moment each night is over, so the widget moves on then and not up to half an hour late.
     public func entryDates(from now: Date) -> [Date] {
         var dates = [now]
-        guard let end = (nextNights?.last ?? self).sunrise ?? sunrise, end > now else { return dates }
+        guard let end = (nextNights?.last ?? self).end ?? self.end, end > now else { return dates }
         var t = now.addingTimeInterval(1800)
         while t < end, dates.count < 72 {
             dates.append(t)
             t = t.addingTimeInterval(1800)
         }
-        return dates
+        let last = dates[dates.count - 1]
+        let changes = ([self] + (nextNights ?? [])).compactMap(\.end).filter { $0 > now && $0 < last }
+        return Set(dates + changes).sorted()
     }
 
     /// Builds the feed from tonight's context and the per-rig results.

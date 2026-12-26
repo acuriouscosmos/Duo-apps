@@ -8,6 +8,12 @@ public struct NightTimes: Sendable, Equatable {
     public var astronomicalDawn: Date?
     public var nauticalDawn: Date?
     public var sunrise: Date?
+
+    /// When the night is over and "tonight" moves on to the coming one: the end of the dark window at `limit`, or
+    /// sunrise on a night that never gets that dark. The widgets use the same rule (`WidgetFeed.end`).
+    public func end(limit: DarknessLimit) -> Date? {
+        (limit == .astronomical ? astronomicalDawn : nauticalDawn) ?? sunrise
+    }
 }
 
 public enum Twilight {

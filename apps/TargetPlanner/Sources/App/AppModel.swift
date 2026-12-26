@@ -200,7 +200,7 @@ final class AppModel {
     var nightOffset = 0 {
         didSet { if nightOffset != oldValue { rebuildTracks(debounce: false) } }
     }
-    /// The night the current tracks were built for, to notice when "tonight" has moved on (sunrise).
+    /// The night the current tracks were built for, to notice when "tonight" has moved on (`nightDay`).
     @ObservationIgnored private var tracksDay: Date?
     private var trackTask: Task<Void, Never>?
     private var scoreTask: Task<Void, Never>?
@@ -352,10 +352,10 @@ final class AppModel {
     }
 
     /// Noon on the local date whose evening starts night `offset`. "Tonight" moves on to the coming night
-    /// at sunrise (Jake, 2026-12-15): there's no point ranking a night the Sun has already ended.
+    /// when the dark window ends (Jake, 2026-12-25; before that it was sunrise): no hours are left in it to rank.
     /// The arithmetic is `NightMath` in PlannerCore (code audit C18), tested across the clock changes.
     func nightDay(_ offset: Int) -> Date {
-        let tonight = NightMath.tonight(now: .now, timeZone: timeZone) { sunrise(endingNightOf: $0) }
+        let tonight = NightMath.tonight(now: .now, timeZone: timeZone) { endOfNight($0) }
         return NightMath.noon(tonight, addingNights: offset, timeZone: timeZone)
     }
 
@@ -363,17 +363,18 @@ final class AppModel {
     /// yesterday evening, so a morning log goes to last night (`NightMath`, tested across the clock changes).
     func logNight() -> Date { NightMath.logNight(now: .now, timeZone: timeZone) }
 
-    /// "Last night" between sunrise and noon (when logging still goes to last night), else "Tonight".
+    /// "Last night" between the end of the dark window and noon (when logging still goes to last night), else "Tonight".
     var logNightLabel: String { NightMath.logNightLabel(now: .now, timeZone: timeZone, tonight: nightDay(0)) }
 
-    @ObservationIgnored private var sunriseCache: (day: Date, site: Site, sunrise: Date)?
+    @ObservationIgnored private var nightEndCache: (day: Date, site: Site, limit: DarknessLimit, end: Date)?
 
-    /// Sunrise ending the night that starts on `day`'s evening (6 AM local if the Sun doesn't rise).
-    private func sunrise(endingNightOf day: Date) -> Date {
-        if let c = sunriseCache, c.day == day, c.site == settings.site { return c.sunrise }
-        let s = Twilight.night(of: day, observer: site, timeZone: timeZone).sunrise ?? day.addingTimeInterval(18 * 3600)
-        sunriseCache = (day, settings.site, s)
-        return s
+    /// The end of the night that starts on `day`'s evening (6 AM local if the Sun neither gets that low nor rises).
+    private func endOfNight(_ day: Date) -> Date {
+        let limit = settings.darknessLimit
+        if let c = nightEndCache, c.day == day, c.site == settings.site, c.limit == limit { return c.end }
+        let end = Twilight.night(of: day, observer: site, timeZone: timeZone).end(limit: limit) ?? day.addingTimeInterval(18 * 3600)
+        nightEndCache = (day, settings.site, limit, end)
+        return end
     }
 
     /// Night label for the picker: "Tonight", "Sun 14 Dec".
@@ -553,7 +554,7 @@ final class AppModel {
                 tonight = TonightPlan(planID: plan.id, steps: c.steps, tracks: night.tracks, timings: night.timings,
                                       from: fromStep > 0 ? now : nil)
             }
-            // The following nights the forecast reaches, so the widget moves on after sunrise by itself.
+            // The following nights the forecast reaches, so the widget moves on by itself when tonight is over.
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = settings.site.timeZone
             var following: [(WidgetFeed, [EntryTiming]?)] = []
@@ -792,11 +793,15 @@ final class AppModel {
         try? data.write(to: Self.precipURL, options: .atomic)
     }
 
-    /// Rebuilds the tracks when "tonight" has moved on since they were built (the app stayed open, or
-    /// came back, across sunrise).
-    private func rebuildIfNightMovedOn() {
-        guard catalog != nil, let built = tracksDay, built != nightDay(nightOffset) else { return }
-        rebuildTracks(debounce: false)
+    /// While the app is open: moves on to the coming night when the dark window ends, checked once a minute
+    /// (the Darkness setting or the site can change that moment). Ends when the caller's task is cancelled.
+    func followTheNight() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(60))
+            guard !Task.isCancelled, catalog != nil, let built = tracksDay, built != nightDay(nightOffset) else { continue }
+            recomputeAstronomy()
+            rebuildTracks(debounce: false)
+        }
     }
 
     /// Background app refresh: fetch if the policy allows, then recompute and publish before returning,
