@@ -22,6 +22,8 @@ struct LogbookView: View {
     @State private var editing: LineEdit?
     @State private var deleting: LogRef?
     @State private var removingResult: IntegrationResult?
+    @State private var noting: NoteEdit?
+    @State private var deletingNote: NightNote?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -77,7 +79,14 @@ struct LogbookView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Log a night", systemImage: "plus") { picking = true }
+                    Menu {
+                        Button("Log hours", systemImage: "clock") { picking = true }
+                        Button("Add a night note", systemImage: "note.text") {
+                            noting = NoteEdit(night: model.logNight(), original: nil)
+                        }
+                    } label: {
+                        Label("Add", systemImage: "plus")
+                    }
                 }
                 SettingsToolbarItem(model: model)
             }
@@ -99,6 +108,7 @@ struct LogbookView: View {
             }
             .deleteLogDialog($deleting)
             .removeResultDialog($removingResult)
+            .nightNoteSheets(editing: $noting, deleting: $deletingNote)
             .task { await applyScene() }
         }
     }
@@ -122,6 +132,9 @@ struct LogbookView: View {
         }
         ForEach(nights) { night in
             Section {
+                if let text = night.note {
+                    NightNoteRow(note: NightNote(night: night.night, text: text), editing: $noting, deleting: $deletingNote)
+                }
                 ForEach(night.lines) { line in
                     Button { editing = LineEdit(targetID: line.targetID, log: line.log) } label: {
                         VStack(alignment: .leading, spacing: 4) {
@@ -141,7 +154,16 @@ struct LogbookView: View {
                 HStack {
                     Text("Night of " + model.day(night.night, format: "EEE d MMM yyyy"))
                     Spacer()
-                    Text(String(format: "%.2f hours", night.hours)).monospacedDigit()
+                    if !night.lines.isEmpty {
+                        Text(String(format: "%.2f hours", night.hours)).monospacedDigit()
+                    }
+                    if night.note == nil {
+                        Button { noting = NoteEdit(night: night.night, original: nil) } label: {
+                            Image(systemName: "note.text.badge.plus").padding(.leading, 8).contentShape(.rect)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Add a note to this night")
+                    }
                 }
             }
         }
@@ -174,7 +196,8 @@ struct LogbookView: View {
         }
     }
 
-    /// CI screenshots (simulator only): -logbookScene nights | targets | record | editor, on sample hours.
+    /// CI screenshots (simulator only): -logbookScene nights | targets | record | editor | note | newnote, on sample
+    /// hours.
     private func applyScene() async {
         #if targetEnvironment(simulator)
         guard let scene = UserDefaults.standard.string(forKey: "logbookScene") else { return }
@@ -187,6 +210,9 @@ struct LogbookView: View {
         case "record": if let id = ids.first { path.append(RecordRoute(targetID: id)) }
         case "editor":
             if let id = ids.first, let log = model.userLog.records[id]?.logs.first { editing = LineEdit(targetID: id, log: log) }
+        case "note":
+            if let note = model.userLog.nightNotes.last { noting = NoteEdit(night: note.night, original: note) }
+        case "newnote": noting = NoteEdit(night: model.logNight(), original: nil)
         default: break
         }
         #endif
@@ -302,6 +328,9 @@ extension AppModel {
         }
         log.results.append(IntegrationResult(date: night(0), targetID: targets[0].id, targetName: targets[0].displayName,
                                              rigID: rigA, filter: .d1, snrDB: 31.42, hours: 12.5, note: "600 second subs"))
+        log.saveNightNote("Meridian flip failed at 2:10 AM while I was asleep. The mount got lost and pointed at the ground.",
+                          on: night(0), replacing: nil)
+        log.saveNightNote("Cloud all night, nothing shot.", on: night(2), replacing: nil)
         userLog = log
         return targets.map(\.id)
     }
@@ -413,6 +442,8 @@ struct TargetRecordView: View {
     let targetID: String
     /// Off inside a sheet over the target's own page.
     var linksToTarget = true
+    @State private var noting: NoteEdit?
+    @State private var deletingNote: NightNote?
     @State private var editing: LogEdit?
     @State private var deleting: LogRef?
     @State private var removingResult: IntegrationResult?
@@ -439,6 +470,9 @@ struct TargetRecordView: View {
             }
             ForEach(nights(record), id: \.night) { group in
                 Section("Night of " + model.day(group.night, format: "EEE d MMM yyyy")) {
+                    if let text = model.userLog.nightNote(on: group.night) {
+                        NightNoteRow(note: NightNote(night: group.night, text: text), editing: $noting, deleting: $deletingNote)
+                    }
                     ForEach(group.logs, id: \.self) { log in
                         Button { editing = LogEdit(log: log) } label: {
                             VStack(alignment: .leading, spacing: 4) {
@@ -474,6 +508,7 @@ struct TargetRecordView: View {
         }
         .deleteLogDialog($deleting)
         .removeResultDialog($removingResult)
+        .nightNoteSheets(editing: $noting, deleting: $deletingNote)
     }
 
     /// The record's logs by night, newest first.

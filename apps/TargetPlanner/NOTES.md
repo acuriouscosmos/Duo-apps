@@ -1317,3 +1317,15 @@ Jake, 6:31 AM: "Morning forecast still doesn't look ahead. It needs to change so
 - The map follows: from then on it opens at the coming dusk, so the sky of the morning's twilight can't be scrubbed to.
 - In that hour and a half the change alert and the pick already belong to the coming night.
 - Seen on the phone the same morning: the cloud bars cover the whole night (the fix of 2026-12-22 holds).
+
+## 2026-12-26: Notes on whole nights in the Logbook (Jake: a meridian flip failed while he slept)
+- `NightNote` (night, text) in `UserLog.nightNotes`, one per night, for the night and not a target; no hours needed. Change it only
+  through `saveNightNote(_:on:replacing:)` and `removeNightNote`. A note saved onto a night that already has one goes below it, so
+  nothing typed is lost.
+- The saved format stays 2 (a new optional key), so an older build still opens the file; it drops the notes when it next saves.
+  Backups carry them.
+- `Logbook.nights` now also returns nights with only a note; the totals still count only nights with hours. The hours CSV has a last
+  column `night_note` (on every row of the night; a night with only a note is a row with no target).
+- Screens (`Sources/App/NightNoteViews.swift`): the Logbook's plus is a menu (Log hours, Add a night note), a night without a note has a
+  note button in its header, and the note also shows under that night in each target's record. It opens on `logNight()`, so in the
+  morning that is the night that just ended.

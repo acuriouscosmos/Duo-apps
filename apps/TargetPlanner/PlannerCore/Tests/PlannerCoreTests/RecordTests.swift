@@ -379,11 +379,11 @@ import Testing
         let rows = Logbook.hoursCSV(log, timeZone: Self.eastern).split(separator: "\n").map(String.init)
         #expect(rows.count == 6 && rows[0] == Logbook.csvHeader)
         let columns = rows[0].split(separator: ",").count
-        #expect(columns == 22)
-        #expect(rows[1] == "2026-12-15,NGC6888,NGC 6888,FRA400,D1,,,2.00,,,,,,,,,,,,,,")
+        #expect(columns == 23)
+        #expect(rows[1] == "2026-12-15,NGC6888,NGC 6888,FRA400,D1,,,2.00,,,,,,,,,,,,,,,")
         #expect(rows[3] == "2026-12-16,IC1805,\"IC 1805, Heart\",FRA400,D1,,,2.00,12,600,43,60,71,41,68,"
-                + "2026-12-16T19:00:00-05:00,2026-12-16T23:00:00-05:00,yes,GO,8,12.0,3.4")
-        #expect(rows[5] == ",NGC7000,NGC 7000,,,,,6.00,,,,,,,,,,,,,,")
+                + "2026-12-16T19:00:00-05:00,2026-12-16T23:00:00-05:00,yes,GO,8,12.0,3.4,")
+        #expect(rows[5] == ",NGC7000,NGC 7000,,,,,6.00,,,,,,,,,,,,,,,")
         // Every row has the header's number of fields (the quoted name holds one comma).
         #expect(rows[1].split(separator: ",", omittingEmptySubsequences: false).count == columns)
         #expect(rows[5].split(separator: ",", omittingEmptySubsequences: false).count == columns)
